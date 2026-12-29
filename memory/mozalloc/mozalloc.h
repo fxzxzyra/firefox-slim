@@ -21,21 +21,6 @@
 #  include <stdlib.h>
 #endif
 
-#if defined(MOZ_MEMORY) && defined(IMPL_MFBT)
-#  define MOZ_MEMORY_IMPL
-#  include "mozmemory_wrap.h"
-#  define MALLOC_FUNCS MALLOC_FUNCS_MALLOC
-// See mozmemory_wrap.h for more details. Files that are part of libmozglue,
-// need to use _impl suffixes, which is becoming cumbersome. We'll have to use
-// something like a malloc.h wrapper and allow the use of the functions without
-// a _impl suffix. In the meanwhile, this is enough to get by for C++ code.
-#  define NOTHROW_MALLOC_DECL(name, return_type, ...) \
-    MOZ_MEMORY_API return_type name##_impl(__VA_ARGS__) noexcept(true);
-#  define MALLOC_DECL(name, return_type, ...) \
-    MOZ_MEMORY_API return_type name##_impl(__VA_ARGS__);
-#  include "malloc_decls.h"
-#endif
-
 #if defined(__cplusplus)
 #  include "mozilla/mozalloc_abort.h"
 #  include "mozilla/CheckedArithmetic.h"
@@ -45,21 +30,6 @@
 #include "mozilla/Types.h"
 
 MOZ_BEGIN_EXTERN_C
-
-/*
- * We need to use malloc_impl and free_impl in this file when they are
- * defined, because of how mozglue.dll is linked on Windows, where using
- * malloc/free would end up using the symbols from the MSVCRT instead of
- * ours.
- */
-#ifndef free_impl
-#  define free_impl free
-#  define free_impl_
-#endif
-#ifndef malloc_impl
-#  define malloc_impl malloc
-#  define malloc_impl_
-#endif
 
 /*
  * Each declaration below is analogous to a "standard" allocation
@@ -106,8 +76,7 @@ MOZ_END_EXTERN_C
 
 #ifdef __cplusplus
 
-/* NB: This is defined with MFBT_API just to silence vacuous warnings
- * about symbol visibility on OS X/gcc.
+/*
  * These symbols are force-inline mainly for performance reasons, and
  * not exported. While the standard doesn't allow that, we are in a
  * controlled environment where the issues the standard tries to
@@ -118,12 +87,7 @@ MOZ_END_EXTERN_C
 #    pragma clang diagnostic ignored "-Winline-new-delete"
 #  endif
 
-#  if defined(XP_MACOSX)
-#    define MOZALLOC_EXPORT_NEW MFBT_API MOZ_ALWAYS_INLINE_EVEN_DEBUG
-#  else
-#    define MOZALLOC_EXPORT_NEW MOZ_ALWAYS_INLINE_EVEN_DEBUG
-#  endif
-
+#  define MOZALLOC_EXPORT_NEW MOZ_ALWAYS_INLINE_EVEN_DEBUG
 #  include "mozilla/cxxalloc.h"
 #  ifdef __clang__
 #    pragma clang diagnostic pop
@@ -176,7 +140,7 @@ class InfallibleAllocPolicy {
 
   template <typename T>
   void free_(T* aPtr, size_t aNumElems = 0) {
-    free_impl(aPtr);
+    free(aPtr);
   }
 
   void reportAllocOverflow() const { mozalloc_abort("alloc overflow"); }
@@ -185,14 +149,5 @@ class InfallibleAllocPolicy {
 };
 
 #endif /* ifdef __cplusplus */
-
-#ifdef malloc_impl_
-#  undef malloc_impl_
-#  undef malloc_impl
-#endif
-#ifdef free_impl_
-#  undef free_impl_
-#  undef free_impl
-#endif
 
 #endif /* ifndef mozilla_mozalloc_h */

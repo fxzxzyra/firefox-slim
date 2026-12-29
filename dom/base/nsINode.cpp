@@ -9,6 +9,7 @@
 #include "nsINode.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "AccessCheck.h"
 #include "GeometryUtils.h"
@@ -161,7 +162,7 @@ void* nsINode::operator new(size_t aSize, nsNodeInfoManager* aManager) {
   MOZ_ASSERT(aManager, "nsNodeInfoManager needs to be initialized");
   return aManager->Allocate(aSize);
 }
-void nsINode::operator delete(void* aPtr) { free_impl(aPtr); }
+void nsINode::operator delete(void* aPtr) { free(aPtr); }
 
 bool nsINode::IsInclusiveDescendantOf(const nsINode* aNode) const {
   MOZ_ASSERT(aNode, "The node is nullptr.");

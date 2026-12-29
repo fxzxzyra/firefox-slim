@@ -180,12 +180,10 @@ void TestFull(const char* aTestName, int aNum, const char* aMode, int aSeven) {
   e2 = (char*)realloc(e2, 512);
   Report(e2);
 
-  // First realloc is like malloc;  second realloc creates a min-sized block.
-  // XXX: on Windows, second realloc frees the block.
+  // realloc with a null pointer acts like malloc.
   // Analyze 1: reported.
   // Analyze 2: freed, irrelevant.
   char* e3 = (char*)realloc(nullptr, 1023);
-  // e3 = (char*) realloc(e3, 0);
   MOZ_ASSERT(e3);
   Report(e3);
 
@@ -227,26 +225,6 @@ void TestFull(const char* aTestName, int aNum, const char* aMode, int aSeven) {
   ReportOnAlloc(g3);
   Report(g3);
 
-  // All the odd-ball ones.
-  // Analyze 1: all unreported.
-  // Analyze 2: all freed, irrelevant.
-  // XXX: no memalign on Mac
-  // void* w = memalign(64, 65);           // rounds up to 128
-  // UseItOrLoseIt(w, aSeven);
-
-  // XXX: posix_memalign doesn't work on B2G
-  // void* x;
-  // posix_memalign(&y, 128, 129);         // rounds up to 256
-  // UseItOrLoseIt(x, aSeven);
-
-  // XXX: valloc doesn't work on Windows.
-  // void* y = valloc(1);                  // rounds up to 4096
-  // UseItOrLoseIt(y, aSeven);
-
-  // XXX: C11 only
-  // void* z = aligned_alloc(64, 256);
-  // UseItOrLoseIt(z, aSeven);
-
   if (aNum == 1) {
     // Analyze 1.
     Analyze(std::move(f));
@@ -262,10 +240,6 @@ void TestFull(const char* aTestName, int aNum, const char* aMode, int aSeven) {
   free(e);
   Report(e2);
   free(e3);
-  // free(w);
-  // free(x);
-  // free(y);
-  // free(z);
 
   // Do some allocations that will only show up in cumulative mode.
   for (int i = 0; i < 100; i++) {

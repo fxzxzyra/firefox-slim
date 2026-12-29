@@ -34,16 +34,8 @@
 #endif
 
 #ifdef MALLOC_DECL
-// NOTHROW_MALLOC_DECL is intended for functions where the standard library
-// declares the functions in question as `throw()`.  Not all platforms
-// consistent declare certain functions as `throw()`, though.
-
-// Bionic and OS X don't seem to care about `throw()`ness.
-#  if defined(ANDROID) || defined(XP_DARWIN)
-#    undef NOTHROW_MALLOC_DECL
-#    define NOTHROW_MALLOC_DECL MALLOC_DECL
-// Some places don't care about the distinction.
-#  elif !defined(NOTHROW_MALLOC_DECL)
+// Match libc's exception specifications when declaring the entry points.
+#  ifndef NOTHROW_MALLOC_DECL
 #    define NOTHROW_MALLOC_DECL MALLOC_DECL
 #  endif
 
@@ -80,31 +72,8 @@ MALLOC_DECL(jemalloc_stats_lite, void, jemalloc_stats_lite_t*)
 // that main thread only arenas are only used on the main thread.
 MALLOC_DECL(jemalloc_set_main_thread, void)
 
-// On some operating systems (Mac), we use madvise(MADV_FREE) to hand pages
-// back to the operating system.  On Mac, the operating system doesn't take
-// this memory back immediately; instead, the OS takes it back only when the
-// machine is running out of physical memory.
-//
-// This is great from the standpoint of efficiency, but it makes measuring our
-// actual RSS difficult, because pages which we've MADV_FREE'd shouldn't count
-// against our RSS.
-//
-// This function explicitly purges any MADV_FREE'd pages from physical memory,
-// causing our reported RSS match the amount of memory we're actually using.
-//
-// Note that this call is expensive in two ways.  First, it may be slow to
-// execute, because it may make a number of slow syscalls to free memory.  This
-// function holds the big jemalloc locks, so basically all threads are blocked
-// while this function runs.
-//
-// This function is also expensive in that the next time we go to access a page
-// which we've just explicitly decommitted, the operating system has to attach
-// to it a physical page!  If we hadn't run this function, the OS would have
-// less work to do.
-//
-// If MALLOC_DOUBLE_PURGE is not defined, this function does nothing.
-//
-// It may only be used from the main thread.
+// Purge lazily released pages on the main thread. This is a no-op without
+// MALLOC_DOUBLE_PURGE.
 MALLOC_DECL(jemalloc_purge_freed_pages, void)
 
 // Free all unused dirty pages in all arenas. Calling this function will slow

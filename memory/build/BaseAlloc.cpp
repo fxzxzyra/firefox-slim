@@ -5,6 +5,7 @@
 #include "BaseAlloc.h"
 
 #include <cstring>
+#include <unistd.h>
 
 #include "mozilla/Saturate.h"
 
@@ -886,12 +887,6 @@ size_t BaseAllocCell::CommitAll() {
 static size_t GetPid() { return size_t(getpid()); }
 
 static void BaseLog(const char* fmt, ...) {
-#  ifdef _WIN32
-#    define LOG_STDERR GetStdHandle(STD_ERROR_HANDLE)
-#  else
-#    define LOG_STDERR 2
-#  endif
-
   char buf[256];
   size_t pos = SNPrintf(buf, sizeof(buf), "BaseAlloc[%zu] ", GetPid());
   va_list vargs;
@@ -900,7 +895,7 @@ static void BaseLog(const char* fmt, ...) {
   MOZ_ASSERT(pos < sizeof(buf));
   va_end(vargs);
 
-  FdPuts(LOG_STDERR, buf, pos);
+  FdPuts(STDERR_FILENO, buf, pos);
 }
 #endif  // BASE_ALLOC_LOGGING
 

@@ -12,7 +12,6 @@ import gzip
 import io
 import json
 import os
-import platform
 import re
 import shutil
 import sys
@@ -260,22 +259,11 @@ def fixStackTraces(inputFilename, isZipped, opener):
     # script is installed as a symlink.
     sys.path.append(os.path.dirname(__file__))
 
-    bpsyms = os.environ.get("BREAKPAD_SYMBOLS_PATH", None)
-    sysname = platform.system()
-    if bpsyms and os.path.exists(bpsyms):
-        import fix_stacks as fixModule
+    import fix_stacks
 
-        def fix(line):
-            return fixModule.fixSymbols(line, jsonMode=True, breakpadSymsDir=bpsyms)
-
-    elif sysname in ("Linux", "Darwin", "Windows"):
-        import fix_stacks as fixModule
-
-        def fix(line):
-            return fixModule.fixSymbols(line, jsonMode=True)
-
-    else:
-        return
+    bpsyms = os.environ.get("BREAKPAD_SYMBOLS_PATH")
+    if bpsyms and not os.path.exists(bpsyms):
+        bpsyms = None
 
     # Fix stacks, writing output to a temporary file, and then overwrite the
     # original file.
@@ -297,7 +285,9 @@ def fixStackTraces(inputFilename, isZipped, opener):
 
     with opener(inputFilename, "rb") as inputFile:
         for line in inputFile:
-            tmpFile.write(fix(line))
+            tmpFile.write(
+                fix_stacks.fixSymbols(line, jsonMode=True, breakpadSymsDir=bpsyms)
+            )
 
     tmpFile.close()
 
@@ -379,22 +369,7 @@ def getDigestFromFile(args, inputFile):
             # `SmokeDMD.cpp`. When running that test, there is too much
             # variation in the stack traces across different machines and
             # platforms to do exact output matching. However, every stack trace
-            # should have at least three frames that contain `DMD` (in one of
-            # `DMD.cpp`, `SmokeDMD.cpp`, `SmokeDMD`, or `SmokeDMD.exe`). Some
-            # example frames from automation (where `..` indicates excised path
-            # segments):
-            #
-            # Linux debug, with stack fixing using breakpad syms:
-            # `#01: replace_realloc(void*, unsigned long) [../dmd/DMD.cpp:1110]`
-            #
-            # Linux opt, with native stack fixing:
-            # `#02: TestFull(char const*, int, char const*, int) (../dmd/test/SmokeDMD.cpp:165)`
-            #
-            # Mac opt, with native stack fixing:
-            # `#03: RunTests() (../build/tests/bin/SmokeDMD + 0x21f9)`
-            #
-            # Windows opt, with native stack fixing failing due to a missing PDB:
-            # `#04: ??? (..\\build\\tests\\bin\\SmokeDMD.exe + 0x1c58)`
+            # should have at least three frames that contain "DMD".
             #
             # If we see three such frames, we replace the entire stack trace
             # with a single, predictable frame. This imprecise matching will at

@@ -5,17 +5,12 @@
 #define MOZ_MEMORY_IMPL
 #include "mozmemory_wrap.h"
 
-#ifdef _WIN32
-#  include <windows.h>
-#  include <io.h>
-typedef intptr_t ssize_t;
-#else
-#  include <sys/mman.h>
-#  include <unistd.h>
-#endif
+#include <sys/mman.h>
+#include <unistd.h>
 #include <fcntl.h>
 #include <stdlib.h>
 #include <algorithm>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -33,34 +28,23 @@ static void die(const char* message) {
   exit(1);
 }
 
-#ifdef XP_LINUX
 MOZ_RUNINIT static size_t sPageSize = []() { return sysconf(_SC_PAGESIZE); }();
-#endif
 
 /* We don't want to be using malloc() to allocate our internal tracking
  * data, because that would change the parameters of what is being measured,
- * so we want to use data types that directly use mmap/VirtualAlloc. */
+ * so we want to use data types that directly use mmap. */
 template <typename T, size_t Len>
 class MappedArray {
  public:
   MappedArray() : mPtr(nullptr) {
-#ifdef XP_LINUX
     MOZ_RELEASE_ASSERT(!((sizeof(T) * Len) & (sPageSize - 1)),
                        "MappedArray size must be a multiple of the page size");
-#endif
   }
 
   ~MappedArray() {
     if (mPtr) {
-#ifdef _WIN32
-      VirtualFree(mPtr, sizeof(T) * Len, MEM_RELEASE);
-#elif defined(XP_LINUX)
-      munmap(reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(mPtr) -
-                                     sPageSize),
+      munmap(reinterpret_cast<char*>(mPtr) - sPageSize,
              sizeof(T) * Len + sPageSize * 2);
-#else
-      munmap(mPtr, sizeof(T) * Len);
-#endif
     }
   }
 
@@ -69,36 +53,18 @@ class MappedArray {
       return mPtr[aIndex];
     }
 
-#ifdef _WIN32
-    mPtr = reinterpret_cast<T*>(VirtualAlloc(
-        nullptr, sizeof(T) * Len, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-    if (mPtr == nullptr) {
-      die("VirtualAlloc error");
+    // Guard pages keep this mapping separate in /proc/self/smaps so it
+    // can be excluded when measuring the allocator's RSS.
+    constexpr size_t dataSize = sizeof(T) * Len;
+    void* mapping = mmap(nullptr, dataSize + 2 * sPageSize, PROT_NONE,
+                         MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+    if (mapping == MAP_FAILED) {
+      die("mmap failed");
     }
-#else
-    size_t data_size = sizeof(T) * Len;
-    size_t size = data_size;
-#  ifdef XP_LINUX
-    // See below
-    size += sPageSize * 2;
-#  endif
-    mPtr = reinterpret_cast<T*>(mmap(nullptr, size, PROT_READ | PROT_WRITE,
-                                     MAP_ANON | MAP_PRIVATE, -1, 0));
-    if (mPtr == MAP_FAILED) {
-      die("Mmap error");
+    mPtr = reinterpret_cast<T*>(static_cast<char*>(mapping) + sPageSize);
+    if (mprotect(mPtr, dataSize, PROT_READ | PROT_WRITE) != 0) {
+      die("mprotect failed");
     }
-#  ifdef XP_LINUX
-    // On Linux we request a page on either side of the allocation and
-    // mprotect them.  This prevents mappings in /proc/self/smaps from being
-    // merged and allows us to parse this file to calculate the allocator's RSS.
-    MOZ_ASSERT(0 == mprotect(mPtr, sPageSize, 0));
-    MOZ_ASSERT(0 == mprotect(reinterpret_cast<void*>(
-                                 reinterpret_cast<uintptr_t>(mPtr) + data_size +
-                                 sPageSize),
-                             sPageSize, 0));
-    mPtr = reinterpret_cast<T*>(reinterpret_cast<uintptr_t>(mPtr) + sPageSize);
-#  endif
-#endif
     return mPtr[aIndex];
   }
 
@@ -271,34 +237,18 @@ class Buffer {
 /* Helper class to read from a file descriptor line by line. */
 class FdReader {
  public:
-  explicit FdReader(int aFd, bool aNeedClose = false)
-      : mFd(aFd),
-        mNeedClose(aNeedClose),
-        mData(&mRawBuf, 0),
-        mBuf(&mRawBuf, sizeof(mRawBuf)) {}
-
-  FdReader(FdReader&& aOther) noexcept
-      : mFd(aOther.mFd),
-        mNeedClose(aOther.mNeedClose),
-        mData(&mRawBuf, 0),
-        mBuf(&mRawBuf, sizeof(mRawBuf)) {
-    memcpy(mRawBuf, aOther.mRawBuf, sizeof(mRawBuf));
-    aOther.forget();
+  explicit FdReader(const char* aFilename)
+      : mFd(aFilename ? open(aFilename, O_RDONLY) : STDIN_FILENO),
+        mNeedClose(aFilename && mFd >= 0),
+        mData(mRawBuf, 0),
+        mBuf(mRawBuf, sizeof(mRawBuf)) {
+    if (mFd < 0) {
+      perror(aFilename);
+    }
   }
 
   FdReader& operator=(const FdReader&) = delete;
   FdReader(const FdReader&) = delete;
-
-  FdReader& operator=(FdReader&& aOther) {
-    mFd = aOther.mFd;
-    mNeedClose = aOther.mNeedClose;
-    mData = aOther.mData;
-    mBuf = aOther.mBuf;
-
-    aOther.forget();
-
-    return *this;
-  }
 
   ~FdReader() {
     if (mNeedClose) {
@@ -306,15 +256,8 @@ class FdReader {
     }
   }
 
- private:
-  void forget() {
-    mFd = -1;
-    mNeedClose = false;
-    mData = Buffer();
-    mBuf = Buffer();
-  }
+  bool IsOpen() const { return mFd >= 0; }
 
- public:
   /* Read a line from the file descriptor and returns it as a Buffer instance */
   Buffer ReadLine() {
     while (true) {
@@ -343,42 +286,31 @@ class FdReader {
       /* And move it to the beginning of the read buffer. */
       mData.Slide(mBuf);
 
-      FillBuffer();
-
-      if (!mData) {
-        return Buffer();
+      size_t space = mBuf.Length() - mData.Length();
+      if (!space) {
+        die("Input line too long");
       }
+      char* next = mRawBuf + mData.Length();
+      ssize_t len;
+      do {
+        len = read(mFd, next, space);
+      } while (len < 0 && errno == EINTR);
+      if (len < 0) {
+        die("Read error");
+      }
+      if (!len) {
+        return mData.Split(mData.Length());
+      }
+      mData.Extend(Buffer(next, len));
     }
   }
 
  private:
-  /* Fill the read buffer. */
-  void FillBuffer() {
-    size_t size = mBuf.GetEnd() - mData.GetEnd();
-    Buffer remainder(mData.GetEnd(), size);
-
-    ssize_t len = 1;
-    while (remainder && len > 0) {
-      len = ::read(mFd, const_cast<char*>(remainder.get()), size);
-      if (len < 0) {
-        die("Read error");
-      }
-      size -= len;
-      mData.Extend(remainder.Split(len));
-    }
-  }
-
-  /* File descriptor to read from. */
-  int mFd;
-  bool mNeedClose;
-
-  /* Part of data that was read from the file descriptor but not returned with
-   * ReadLine yet. */
-  Buffer mData;
-  /* Buffer representation of mRawBuf */
-  Buffer mBuf;
-  /* read() buffer */
+  const int mFd;
+  const bool mNeedClose;
   char mRawBuf[4096];
+  Buffer mData;
+  Buffer mBuf;
 };
 
 MOZ_BEGIN_EXTERN_C
@@ -460,19 +392,19 @@ class Distribution {
     mTotalRequests++;
   }
 
-  void printDist(platform_handle_t std_err) {
+  void printDist() {
     MOZ_ASSERT(mMaxSize);
 
     // The translation to turn a slot index into a memory request size.
     const size_t array_offset_add = (1 << mShift) + mNextSmallest;
 
-    FdPrintf(std_err, "\n%zu-bin Distribution:\n", mMaxSize);
-    FdPrintf(std_err, "   request   :  count percent\n");
+    FdPrintf(STDERR_FILENO, "\n%zu-bin Distribution:\n", mMaxSize);
+    FdPrintf(STDERR_FILENO, "   request   :  count percent\n");
     size_t range_start = mNextSmallest + 1;
     for (size_t j = 0; j < mArraySlots; j++) {
       size_t range_end = (j << mShift) + array_offset_add;
-      FdPrintf(std_err, "%5zu - %5zu: %6zu %6zu%%\n", range_start, range_end,
-               mRequests[j], percent(mRequests[j], mTotalRequests));
+      FdPrintf(STDERR_FILENO, "%5zu - %5zu: %6zu %6zu%%\n", range_start,
+               range_end, mRequests[j], percent(mRequests[j], mTotalRequests));
       range_start = range_end + 1;
     }
   }
@@ -497,7 +429,6 @@ class Distribution {
   size_t mRequests[MAX_NUM_BUCKETS];
 };
 
-#ifdef XP_LINUX
 struct MemoryMap {
   uintptr_t mStart;
   uintptr_t mEnd;
@@ -521,21 +452,12 @@ struct MemoryMap {
 };
 
 class SMapsReader : private FdReader {
- private:
-  explicit SMapsReader(FdReader&& reader) : FdReader(std::move(reader)) {}
-
  public:
-  static Maybe<SMapsReader> open() {
-    int fd = ::open(FILENAME, O_RDONLY);
-    if (fd < 0) {
-      perror(FILENAME);
-      return mozilla::Nothing();
-    }
+  SMapsReader() : FdReader("/proc/self/smaps") {}
 
-    return Some(SMapsReader(FdReader(fd, true)));
-  }
+  using FdReader::IsOpen;
 
-  Maybe<MemoryMap> readMap(platform_handle_t aStdErr) {
+  Maybe<MemoryMap> readMap() {
     // This is not very tolerant of format changes because things like
     // parseNumber will crash if they get a bad value.  TODO: make this
     // soft-fail.
@@ -556,7 +478,7 @@ class SMapsReader : private FdReader {
     // Mode.
     Buffer mode = line.SplitChar(' ');
     if (mode.Length() != 4) {
-      FdPrintf(aStdErr, "Couldn't parse SMAPS file\n");
+      FdPrintf(STDERR_FILENO, "Couldn't parse SMAPS file\n");
       return Nothing();
     }
     bool readable = mode[0] == 'r';
@@ -606,25 +528,14 @@ class SMapsReader : private FdReader {
     return Some(MemoryMap({range_start, range_end, readable, private_, is_anon,
                            is_stack, is_special, rss}));
   }
-
-  static constexpr char FILENAME[] = "/proc/self/smaps";
 };
-#endif  // XP_LINUX
 
 /* Class to handle dispatching the replay function calls to replace-malloc. */
 class Replay {
+  static constexpr size_t MAX_NUM_BINS = 100;
+
  public:
-  Replay() {
-#ifdef _WIN32
-    // See comment in FdPrintf.h as to why native win32 handles are used.
-    mStdErr = GetStdHandle(STD_ERROR_HANDLE);
-#else
-    mStdErr = fileno(stderr);
-#endif
-#ifdef XP_LINUX
-    BuildInitialMapInfo();
-#endif
-  }
+  Replay() { BuildInitialMapInfo(); }
 
   void enableSlopCalculation() { mCalculateSlop = true; }
   void enableMemset() { mDoMemset = true; }
@@ -772,19 +683,15 @@ class Replay {
     }
     mOps++;
     jemalloc_stats_t stats;
-    // Using a variable length array here is a GCC & Clang extension. But it
-    // allows us to place this on the stack and not alter jemalloc's profiling.
+    // Keep stats on the stack to avoid perturbing the allocator.
     const size_t num_bins = ::jemalloc_stats_num_bins();
-    const size_t MAX_NUM_BINS = 100;
     if (num_bins > MAX_NUM_BINS) {
       die("Exceeded maximum number of jemalloc stats bins");
     }
     jemalloc_bin_stats_t bin_stats[MAX_NUM_BINS] = {{0}};
     ::jemalloc_stats_internal(&stats, bin_stats);
 
-#ifdef XP_LINUX
     size_t rss = get_rss();
-#endif
 
     size_t num_objects = 0;
     size_t num_sloppy_objects = 0;
@@ -834,68 +741,67 @@ class Replay {
     size_t committed = stats.allocated + stats.waste + stats.pages_dirty +
                        stats.bookkeeping + stats.bin_unused;
 
-    FdPrintf(mStdErr, "\n");
-    FdPrintf(mStdErr, "Objects:          %9zu\n", num_objects);
-    FdPrintf(mStdErr, "Slots:            %9zu\n", mNumUsedSlots);
-    FdPrintf(mStdErr, "Ops:              %9zu\n", mOps);
-    FdPrintf(mStdErr, "mapped:           %9zu\n", stats.mapped);
-    FdPrintf(mStdErr, "committed:        %9zu\n", committed);
-#ifdef XP_LINUX
+    FdPrintf(STDERR_FILENO, "\n");
+    FdPrintf(STDERR_FILENO, "Objects:          %9zu\n", num_objects);
+    FdPrintf(STDERR_FILENO, "Slots:            %9zu\n", mNumUsedSlots);
+    FdPrintf(STDERR_FILENO, "Ops:              %9zu\n", mOps);
+    FdPrintf(STDERR_FILENO, "mapped:           %9zu\n", stats.mapped);
+    FdPrintf(STDERR_FILENO, "committed:        %9zu\n", committed);
     if (rss) {
-      FdPrintf(mStdErr, "rss:              %9zu\n", rss);
+      FdPrintf(STDERR_FILENO, "rss:              %9zu\n", rss);
     }
-#endif
-    FdPrintf(mStdErr, "allocated:        %9zu\n", stats.allocated);
-    FdPrintf(mStdErr, "waste:            %9zu\n", stats.waste);
-    FdPrintf(mStdErr, "dirty:            %9zu\n", stats.pages_dirty);
-    FdPrintf(mStdErr, "fresh:            %9zu\n", stats.pages_fresh);
-    FdPrintf(mStdErr, "madvised:         %9zu\n", stats.pages_madvised);
-    FdPrintf(mStdErr, "bookkeep:         %9zu\n", stats.bookkeeping);
-    FdPrintf(mStdErr, "bin-unused:       %9zu\n", stats.bin_unused);
-    FdPrintf(mStdErr, "quantum-max:      %9zu\n", stats.quantum_max);
-    FdPrintf(mStdErr, "quantum-wide-max: %9zu\n", stats.quantum_wide_max);
-    FdPrintf(mStdErr, "subpage-max:      %9zu\n", stats.subpage_max);
-    FdPrintf(mStdErr, "large-max:        %9zu\n", stats.large_max);
+    FdPrintf(STDERR_FILENO, "allocated:        %9zu\n", stats.allocated);
+    FdPrintf(STDERR_FILENO, "waste:            %9zu\n", stats.waste);
+    FdPrintf(STDERR_FILENO, "dirty:            %9zu\n", stats.pages_dirty);
+    FdPrintf(STDERR_FILENO, "fresh:            %9zu\n", stats.pages_fresh);
+    FdPrintf(STDERR_FILENO, "madvised:         %9zu\n", stats.pages_madvised);
+    FdPrintf(STDERR_FILENO, "bookkeep:         %9zu\n", stats.bookkeeping);
+    FdPrintf(STDERR_FILENO, "bin-unused:       %9zu\n", stats.bin_unused);
+    FdPrintf(STDERR_FILENO, "quantum-max:      %9zu\n", stats.quantum_max);
+    FdPrintf(STDERR_FILENO, "quantum-wide-max: %9zu\n", stats.quantum_wide_max);
+    FdPrintf(STDERR_FILENO, "subpage-max:      %9zu\n", stats.subpage_max);
+    FdPrintf(STDERR_FILENO, "large-max:        %9zu\n", stats.large_max);
     if (mCalculateSlop) {
       size_t slop = mTotalAllocatedSize - mTotalRequestedSize;
-      FdPrintf(mStdErr,
+      FdPrintf(STDERR_FILENO,
                "Total slop for all allocations: %zuKiB/%zuKiB (%zu%%)\n",
                slop / 1024, mTotalAllocatedSize / 1024,
                percent(slop, mTotalAllocatedSize));
     }
-    FdPrintf(mStdErr, "Live sloppy objects: %zu/%zu (%zu%%)\n",
+    FdPrintf(STDERR_FILENO, "Live sloppy objects: %zu/%zu (%zu%%)\n",
              num_sloppy_objects, num_objects,
              percent(num_sloppy_objects, num_objects));
-    FdPrintf(mStdErr, "Live sloppy bytes: %zuKiB/%zuKiB (%zu%%)\n",
+    FdPrintf(STDERR_FILENO, "Live sloppy bytes: %zuKiB/%zuKiB (%zu%%)\n",
              total_slop / 1024, total_allocated / 1024,
              percent(total_slop, total_allocated));
 
-    FdPrintf(mStdErr, "\n%8s %11s %10s %8s %9s %9s %8s\n", "bin-size",
+    FdPrintf(STDERR_FILENO, "\n%8s %11s %10s %8s %9s %9s %8s\n", "bin-size",
              "unused (c)", "total (c)", "used (c)", "non-full (r)", "total (r)",
              "used (r)");
     for (unsigned i = 0; i < num_bins; i++) {
       auto& bin = bin_stats[i];
       MOZ_ASSERT(bin.size);
-      FdPrintf(mStdErr, "%8zu %8zuKiB %7zuKiB %7zu%% %12zu %9zu %7zu%%\n",
+      FdPrintf(STDERR_FILENO, "%8zu %8zuKiB %7zuKiB %7zu%% %12zu %9zu %7zu%%\n",
                bin.size, bin.bytes_unused / 1024, bin.bytes_total / 1024,
                percent(bin.bytes_total - bin.bytes_unused, bin.bytes_total),
                bin.num_non_full_runs, bin.num_runs,
                percent(bin.num_runs - bin.num_non_full_runs, bin.num_runs));
     }
 
-    FdPrintf(mStdErr, "\n%5s %8s %9s %7s\n", "bin", "slop", "used", "percent");
+    FdPrintf(STDERR_FILENO, "\n%5s %8s %9s %7s\n", "bin", "slop", "used",
+             "percent");
     for (unsigned i = 0; i < num_bins; i++) {
       auto& bin = bin_stats[i];
       size_t used = bin.bytes_total - bin.bytes_unused;
-      FdPrintf(mStdErr, "%5zu %8zu %9zu %6zu%%\n", bin.size, bin_slop[i], used,
-               percent(bin_slop[i], used));
+      FdPrintf(STDERR_FILENO, "%5zu %8zu %9zu %6zu%%\n", bin.size, bin_slop[i],
+               used, percent(bin_slop[i], used));
     }
-    FdPrintf(mStdErr, "%5s %8zu %9zu %6zu%%\n", "large", large_slop, large_used,
-             percent(large_slop, large_used));
-    FdPrintf(mStdErr, "%5s %8zu %9zu %6zu%%\n", "huge", huge_slop, huge_used,
-             percent(huge_slop, huge_used));
+    FdPrintf(STDERR_FILENO, "%5s %8zu %9zu %6zu%%\n", "large", large_slop,
+             large_used, percent(large_slop, large_used));
+    FdPrintf(STDERR_FILENO, "%5s %8zu %9zu %6zu%%\n", "huge", huge_slop,
+             huge_used, percent(huge_slop, huge_used));
 
-    print_distributions(stats, bin_stats);
+    print_distributions(stats, bin_stats, num_bins);
   }
 
  private:
@@ -903,12 +809,10 @@ class Replay {
    * Create and print frequency distributions of memory requests.
    */
   void print_distributions(jemalloc_stats_t& stats,
-                           jemalloc_bin_stats_t* bin_stats) {
-    const size_t num_bins = ::jemalloc_stats_num_bins();
-
+                           jemalloc_bin_stats_t* bin_stats, size_t num_bins) {
     // We compute distributions for all of the bins for small allocations
     // (num_bins) plus two more distributions for larger allocations.
-    Distribution dists[num_bins + 2];
+    Distribution dists[MAX_NUM_BINS + 2];
 
     unsigned last_size = 0;
     unsigned num_dists = 0;
@@ -958,11 +862,10 @@ class Replay {
     }
 
     for (unsigned i = 0; i < num_dists; i++) {
-      dists[i].printDist(mStdErr);
+      dists[i].printDist();
     }
   }
 
-#ifdef XP_LINUX
   size_t get_rss() {
     if (mGetRSSFailed) {
       return 0;
@@ -970,14 +873,14 @@ class Replay {
 
     // On Linux we can determine the RSS of the heap area by examining the
     // smaps file.
-    mozilla::Maybe<SMapsReader> reader = SMapsReader::open();
-    if (!reader) {
+    SMapsReader reader;
+    if (!reader.IsOpen()) {
       mGetRSSFailed = true;
       return 0;
     }
 
     size_t rss = 0;
-    while (Maybe<MemoryMap> map = reader->readMap(mStdErr)) {
+    while (Maybe<MemoryMap> map = reader.readMap()) {
       if (map->IsCandidate() && !mSlots.ownsMapping(map->mStart) &&
           !InitialMapsContains(map->mStart)) {
         rss += map->mRSS;
@@ -1004,17 +907,18 @@ class Replay {
       return;
     }
 
-    Maybe<SMapsReader> reader = SMapsReader::open();
-    if (!reader) {
+    SMapsReader reader;
+    if (!reader.IsOpen()) {
       mGetRSSFailed = true;
       return;
     }
 
-    while (Maybe<MemoryMap> map = reader->readMap(mStdErr)) {
+    while (Maybe<MemoryMap> map = reader.readMap()) {
       if (map->IsCandidate()) {
         if (mNumInitialMaps >= MAX_INITIAL_MAPS) {
-          FdPrintf(mStdErr, "Too many initial mappings, can't compute RSS\n");
-          mGetRSSFailed = false;
+          FdPrintf(STDERR_FILENO,
+                   "Too many initial mappings, can't compute RSS\n");
+          mGetRSSFailed = true;
           return;
         }
 
@@ -1022,7 +926,6 @@ class Replay {
       }
     }
   }
-#endif
 
  private:
   MemSlot& SlotForResult(Buffer& aResult) {
@@ -1046,7 +949,6 @@ class Replay {
     }
   }
 
-  platform_handle_t mStdErr;
   size_t mOps = 0;
 
   // The number of slots that have been used. It is used to iterate over slots
@@ -1061,7 +963,6 @@ class Replay {
   bool mCalculateSlop = false;
   bool mDoMemset = false;
 
-#ifdef XP_LINUX
   // If we have a failure reading smaps info then this is used to disable that
   // feature.
   bool mGetRSSFailed = false;
@@ -1076,7 +977,6 @@ class Replay {
   static constexpr unsigned MAX_INITIAL_MAPS = 64;
   uintptr_t mInitialMaps[MAX_INITIAL_MAPS];
   unsigned mNumInitialMaps = 0;
-#endif  // XP_LINUX
 };
 
 MOZ_RUNINIT static Replay replay;
@@ -1102,18 +1002,9 @@ int main(int argc, const char* argv[]) {
     }
   }
 
-  FdReader reader(0);
-  if (filename) {
-#ifdef XP_WIN
-    int fd = _open(filename, _O_RDONLY);
-#else
-    int fd = open(filename, O_RDONLY);
-#endif
-    if (fd < 0) {
-      perror(filename);
-      exit(1);
-    }
-    reader = FdReader(fd, true);
+  FdReader reader(filename);
+  if (!reader.IsOpen()) {
+    return EXIT_FAILURE;
   }
 
   /* Read log from reader and dispatch function calls to the Replay instance.

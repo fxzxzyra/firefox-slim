@@ -4,11 +4,7 @@
 
 #include <cstdarg>
 
-#ifdef _WIN32
-#  include <windows.h>
-#else
-#  include <unistd.h>
-#endif
+#include <unistd.h>
 #include <cmath>
 #include <cstring>
 #include <cstdint>
@@ -208,29 +204,23 @@ int SNPrintf(char* aBuf, size_t aSize, const char* aFormat, ...) {
   return ret;
 }
 
-void VFdPrintf(platform_handle_t aFd, const char* aFormat, va_list aArgs) {
+void VFdPrintf(int aFd, const char* aFormat, va_list aArgs) {
   char buf[256];
   int len = VSNPrintf(buf, 256, aFormat, aArgs);
   FdPuts(aFd, buf, len);
 }
 
-void FdPrintf(platform_handle_t aFd, const char* aFormat, ...) {
+void FdPrintf(int aFd, const char* aFormat, ...) {
   va_list args;
   va_start(args, aFormat);
   VFdPrintf(aFd, aFormat, args);
   va_end(args);
 }
 
-void FdPuts(platform_handle_t aFd, const char* aBuf, size_t aSize) {
+void FdPuts(int aFd, const char* aBuf, size_t aSize) {
   if (!aFd) {
     return;
   }
 
-#ifdef _WIN32
-  // See comment in FdPrintf.h as to why WriteFile is used.
-  DWORD written;
-  WriteFile(aFd, aBuf, aSize, &written, nullptr);
-#else
   [[maybe_unused]] ssize_t _ = write(aFd, aBuf, aSize);
-#endif
 }

@@ -83,11 +83,7 @@ function test(aPrefix, aArgs) {
 
   runProcess(new FileUtils.File(gPythonName), args);
 
-  // Compare |expectedFile| with |actualFile|. We produce nice diffs with
-  // /usr/bin/diff on systems that have it (Mac and Linux). Otherwise (Windows)
-  // we do a string compare of the file contents and then print them both if
-  // they don't match.
-
+  // Prefer a unified diff, but compare the files directly if diff is absent.
   let success;
   try {
     let rv = runProcess(new FileUtils.File("/usr/bin/diff"), [

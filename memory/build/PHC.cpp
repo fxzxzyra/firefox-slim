@@ -53,16 +53,8 @@
 //
 // The basic cost of PHC's operation is as follows.
 //
-// - The physical memory cost is 64 pages plus some metadata (including stack
-//   traces) for each page. This amounts to 256 KiB per process on
-//   architectures with 4 KiB pages and 1024 KiB on macOS/AArch64 which uses
-//   16 KiB pages.
-//
-// - The virtual memory cost is the physical memory cost plus the guard pages:
-//   another 64 pages. This amounts to another 256 KiB per process on
-//   architectures with 4 KiB pages and 1024 KiB on macOS/AArch64 which uses
-//   16 KiB pages. PHC is currently only enabled on 64-bit platforms so the
-//   impact of the virtual memory usage is negligible.
+// - Each slot reserves a 4 KiB allocation page and a 4 KiB guard page.
+//   Only the allocation page and its metadata require physical memory.
 //
 // - Every allocation requires a size check and a decrement-and-check of an
 //   atomic counter. When the counter reaches zero a PHC allocation can occur,
@@ -99,14 +91,10 @@
 #include <algorithm>
 #include <bit>
 
-#ifdef XP_WIN
-#  include <process.h>
-#else
-#  include <sys/mman.h>
-#  include <sys/types.h>
-#  include <pthread.h>
-#  include <unistd.h>
-#endif
+#include <pthread.h>
+#include <sys/mman.h>
+#include <sys/types.h>
+#include <unistd.h>
 
 #include "mozjemalloc.h"
 #include "BaseArray.h"
@@ -128,12 +116,6 @@ using namespace mozilla;
 //---------------------------------------------------------------------------
 // Utilities
 //---------------------------------------------------------------------------
-
-#ifdef ANDROID
-// Android doesn't have pthread_atfork defined in pthread.h.
-extern "C" MOZ_EXPORT int pthread_atfork(void (*)(void), void (*)(void),
-                                         void (*)(void));
-#endif
 
 #ifndef DISALLOW_COPY_AND_ASSIGN
 #  define DISALLOW_COPY_AND_ASSIGN(T) \
@@ -166,60 +148,11 @@ class StackTrace : public phc::StackTrace {
   }
 };
 
-// WARNING WARNING WARNING: this function must only be called when PHC::mMutex
-// is *not* locked, otherwise we might get deadlocks.
-//
-// How? On Windows, MozStackWalk() can lock a mutex, M, from the shared library
-// loader. Another thread might call malloc() while holding M locked (when
-// loading a shared library) and try to lock PHC::mMutex, causing a deadlock.
-// So PHC::mMutex can't be locked during the call to MozStackWalk(). (For
-// details, see https://bugzilla.mozilla.org/show_bug.cgi?id=374829#c8. On
-// Linux, something similar can happen; see bug 824340. So we just disallow it
-// on all platforms.)
-//
-// In DMD, to avoid this problem we temporarily unlock the equivalent mutex for
-// the MozStackWalk() call. But that's grotty, and things are a bit different
-// here, so we just require that stack traces be obtained before locking
-// PHC::mMutex.
-//
-// Unfortunately, there is no reliable way at compile-time or run-time to ensure
-// this pre-condition. Hence this large comment.
-//
+// Walk the stack before acquiring PHC::mMutex. The loader may allocate
+// memory while holding a lock that stack walking also needs (bug 824340).
 void StackTrace::Fill() {
   mLength = 0;
-
-// These ifdefs should be kept in sync with the conditions in
-// phc_implies_frame_pointers in build/moz.configure/memory.configure
-#if defined(XP_WIN) && defined(_M_IX86)
-  // This avoids MozStackWalk(), which causes unusably slow startup on Win32
-  // when it is called during static initialization (see bug 1241684).
-  //
-  // This code is cribbed from the Gecko Profiler, which also uses
-  // FramePointerStackWalk() on Win32: Registers::SyncPopulate() for the
-  // frame pointer, and GetStackTop() for the stack end.
-  CONTEXT context;
-  RtlCaptureContext(&context);
-  void** fp = reinterpret_cast<void**>(context.Ebp);
-
-  PNT_TIB pTib = reinterpret_cast<PNT_TIB>(NtCurrentTeb());
-  void* stackEnd = static_cast<void*>(pTib->StackBase);
-  FramePointerStackWalk(StackWalkCallback, kMaxFrames, this, fp, stackEnd);
-#elif defined(XP_DARWIN)
-  // This avoids MozStackWalk(), which has become unusably slow on Mac due to
-  // changes in libunwind.
-  //
-  // This code is cribbed from the Gecko Profiler, which also uses
-  // FramePointerStackWalk() on Mac: Registers::SyncPopulate() for the frame
-  // pointer, and GetStackTop() for the stack end.
-#  pragma GCC diagnostic push
-#  pragma GCC diagnostic ignored "-Wframe-address"
-  void** fp = reinterpret_cast<void**>(__builtin_frame_address(1));
-#  pragma GCC diagnostic pop
-  void* stackEnd = pthread_get_stackaddr_np(pthread_self());
-  FramePointerStackWalk(StackWalkCallback, kMaxFrames, this, fp, stackEnd);
-#else
   MozStackWalk(StackWalkCallback, nullptr, kMaxFrames, this);
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -245,17 +178,8 @@ using Time = uint64_t;   // A moment in time.
 using Delay = uint32_t;  // A time duration.
 static constexpr Delay DELAY_MAX = UINT32_MAX / 2;
 
-// PHC only runs if the page size is 4 KiB; anything more is uncommon and would
-// use too much memory. So we hardwire this size for all platforms but macOS
-// on ARM processors. For the latter we make an exception because the minimum
-// page size supported is 16KiB so there's no way to go below that.
-static const size_t kPhcPageSize =
-#if defined(XP_DARWIN) && defined(__aarch64__)
-    16384
-#else
-    4096
-#endif
-    ;
+// phc_init checks the kernel page size before reserving the region.
+static constexpr size_t kPhcPageSize = 4096;
 
 // We align the PHC area to a multiple of the jemalloc and JS GC chunk size
 // (both use 1MB aligned chunks) so that their address computations don't lead
@@ -275,11 +199,7 @@ static_assert((kPhcAlign % kPhcPageSize) == 0);
 //    mappings, half of Linux's default limit (Bug 1969856).  For 4KB pages
 //    that's 128MB.
 #ifdef HAVE_64BIT_BUILD
-#  if defined(XP_DARWIN) && defined(__aarch64__)
-static const size_t kPhcVirtualReservation = 512 * 1024 * 1024;
-#  else
 static const size_t kPhcVirtualReservation = 128 * 1024 * 1024;
-#  endif
 #else
 static const size_t kPhcVirtualReservation = 2 * 1024 * 1024;
 #endif
@@ -317,16 +237,6 @@ static Delay CheckProbability(int64_t aProb) {
   // The minimum is 2 that way not every allocation goes straight to PHC.
   return RoundUpPow2(std::clamp(aProb, int64_t(2), int64_t(0x80000000)));
 }
-
-// On MacOS, the first __thread/thread_local access calls malloc, which leads
-// to an infinite loop. So we use pthread-based TLS instead, which somehow
-// doesn't have this problem.
-#if !defined(XP_DARWIN)
-#  define PHC_THREAD_LOCAL(T) MOZ_THREAD_LOCAL(T)
-#else
-#  define PHC_THREAD_LOCAL(T) \
-    detail::ThreadLocal<T, detail::ThreadLocalKeyStorage>
-#endif
 
 enum class AllocPageState {
   NeverAllocated = 0,
@@ -521,9 +431,6 @@ class PHCRegion {
     // The memory allocated here is never freed, because it would happen at
     // process termination when it would be of little use.
 
-    // On Windows in particular we want to control how the memory is initially
-    // reserved.  Windows pages memory in immediately which creates performance
-    // problems and could affect stability.
     void* pages =
         pages_mmap_aligned(kPhcVirtualReservation, kPhcAlign, ReserveOnly);
     if (!pages) {
@@ -818,7 +725,6 @@ class PHC : public BaseAllocClass {
     *aInfo = {TagUnknown, nullptr, 0, 0};
   }
 
-#ifndef XP_WIN
   static void prefork() MOZ_NO_THREAD_SAFETY_ANALYSIS {
     PHC::sPHC->mMutex.Lock();
   }
@@ -826,7 +732,6 @@ class PHC : public BaseAllocClass {
     PHC::sPHC->mMutex.Unlock();
   }
   static void postfork_child() { PHC::sPHC->mMutex.Init(); }
-#endif
 
   void IncPageAllocHits() MOZ_REQUIRES(mMutex) {
 #if PHC_LOGGING
@@ -1243,7 +1148,7 @@ class PHC : public BaseAllocClass {
   //   exactly. (Note that (b) isn't necessary for this use -- MozStackWalk()
   //   could be safely called -- but it is necessary for the first use above.)
   //
-  static PHC_THREAD_LOCAL(bool) tlsIsDisabled;
+  static MOZ_THREAD_LOCAL(bool) tlsIsDisabled;
 
   // Delay until the next attempt at a page allocation.  The delay is made up of
   // two parts the global delay and each thread's local portion of that delay:
@@ -1255,10 +1160,10 @@ class PHC : public BaseAllocClass {
   // See the comment in MaybePageAlloc() for an explanation of why it uses
   // ReleaseAcquire semantics.
   static Atomic<Delay, ReleaseAcquire> sAllocDelay;
-  static PHC_THREAD_LOCAL(Delay) tlsAllocDelay;
+  static MOZ_THREAD_LOCAL(Delay) tlsAllocDelay;
 
   // The last value we set tlsAllocDelay to before starting to count down.
-  static PHC_THREAD_LOCAL(Delay) tlsLastDelay;
+  static MOZ_THREAD_LOCAL(Delay) tlsLastDelay;
 
   // Using mfbt/Array.h makes MOZ_GUARDED_BY more reliable than a C array.
   BaseArray<AllocPageInfo> mAllocPages MOZ_GUARDED_BY(mMutex);
@@ -1367,10 +1272,10 @@ PtrKind PHC::GetPtrKind(const void* aPtr) {
 alignas(kCacheLineSize) PHCRegion PHC::sRegion;
 PHC* PHC::sPHC;
 
-PHC_THREAD_LOCAL(bool) PHC::tlsIsDisabled;
-PHC_THREAD_LOCAL(Delay) PHC::tlsAllocDelay;
+MOZ_THREAD_LOCAL(bool) PHC::tlsIsDisabled;
+MOZ_THREAD_LOCAL(Delay) PHC::tlsAllocDelay;
 Atomic<Delay, ReleaseAcquire> PHC::sAllocDelay;
-PHC_THREAD_LOCAL(Delay) PHC::tlsLastDelay;
+MOZ_THREAD_LOCAL(Delay) PHC::tlsLastDelay;
 
 // When PHC wants to crash we first have to unlock so that the crash reporter
 // can call into PHC to lockup its pointer. That also means that before calling
@@ -1429,12 +1334,8 @@ void phc_init() {
     return;
   }
 
-#ifndef XP_WIN
-  // Avoid deadlocks when forking by acquiring our state lock prior to forking
-  // and releasing it after forking. See |LogAlloc|'s |phc_init| for
-  // in-depth details.
+  // A forked child must not inherit a lock held by another thread.
   pthread_atfork(PHC::prefork, PHC::postfork_parent, PHC::postfork_child);
-#endif
 }
 
 //---------------------------------------------------------------------------
@@ -1535,14 +1436,7 @@ void* PHC::MaybePageAlloc(const Maybe<arena_id_t>& aArenaId, size_t aReqSize,
 #endif
   uint8_t* pagePtr = sRegion.AllocPagePtr(index);
   MOZ_ASSERT(pagePtr);
-  bool ok =
-#ifdef XP_WIN
-      !!VirtualAlloc(pagePtr, kPhcPageSize, MEM_COMMIT, PAGE_READWRITE);
-#else
-      mprotect(pagePtr, kPhcPageSize, PROT_READ | PROT_WRITE) == 0;
-#endif
-
-  if (!ok) {
+  if (mprotect(pagePtr, kPhcPageSize, PROT_READ | PROT_WRITE) != 0) {
     UnpopNextFree(index);
     IncPageAllocMisses();
     LogNoAlloc(aReqSize, aAlignment, newAllocDelay);
@@ -1594,16 +1488,10 @@ void PHC::FreePage(uintptr_t aIndex, const Maybe<arena_id_t>& aArenaId,
     MOZ_REQUIRES(mMutex) {
   void* pagePtr = sRegion.AllocPagePtr(aIndex);
 
-#ifdef XP_WIN
-  if (!VirtualFree(pagePtr, kPhcPageSize, MEM_DECOMMIT)) {
-    Crash("VirtualFree failed");
-  }
-#else
   if (mmap(pagePtr, kPhcPageSize, PROT_NONE, MAP_FIXED | MAP_PRIVATE | MAP_ANON,
            -1, 0) == MAP_FAILED) {
     Crash("mmap failed");
   }
-#endif
 
   SetPageFreed(aIndex, aArenaId, aFreeStack, aReuseDelay);
 }
@@ -2155,24 +2043,11 @@ void SetPHCProbabilities(int64_t aAvgDelayFirst, int64_t aAvgDelayNormal,
 #if PHC_LOGGING
 static size_t GetPid() { return size_t(getpid()); }
 
-static size_t GetTid() {
-#  if defined(XP_WIN)
-  return size_t(GetCurrentThreadId());
-#  else
-  return size_t(pthread_self());
-#  endif
-}
+static size_t GetTid() { return size_t(pthread_self()); }
 #endif  // PHC_LOGGING
 
 static void Log(const char* fmt, ...) {
 #if PHC_LOGGING
-#  if defined(XP_WIN)
-#    define LOG_STDERR \
-      reinterpret_cast<intptr_t>(GetStdHandle(STD_ERROR_HANDLE))
-#  else
-#    define LOG_STDERR 2
-#  endif
-
   char buf[256];
   size_t pos = SNPrintf(buf, sizeof(buf), "PHC[%zu,%zu,~%zu] ", GetPid(),
                         GetTid(), size_t(PHC::Now()));
@@ -2182,6 +2057,6 @@ static void Log(const char* fmt, ...) {
   MOZ_ASSERT(pos < sizeof(buf));
   va_end(vargs);
 
-  FdPuts(LOG_STDERR, buf, pos);
+  FdPuts(STDERR_FILENO, buf, pos);
 #endif  // PHC_LOGGING
 }

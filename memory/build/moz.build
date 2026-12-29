@@ -56,13 +56,6 @@ else:
         "Fallback.cpp",
     ]
 
-if CONFIG["OS_TARGET"] == "Darwin" and (
-    CONFIG["MOZ_REPLACE_MALLOC"] or CONFIG["MOZ_MEMORY"]
-):
-    SOURCES += [
-        "Zone.c",
-    ]
-
 SOURCE_HEADERS += [
     "Arena.h",
     "ArenaAvailRuns.h",
@@ -76,11 +69,6 @@ SOURCE_HEADERS += [
 ]
 
 Library("memory")
-
-if CONFIG["OS_TARGET"] == "Android" and CONFIG["CC_TYPE"] == "clang":
-    CXXFLAGS += [
-        "-Wno-tautological-pointer-compare",
-    ]
 
 if CONFIG["MOZ_BUILD_APP"] != "memory":
     FINAL_LIBRARY = "mozglue"

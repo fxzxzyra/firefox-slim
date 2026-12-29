@@ -35,7 +35,7 @@ MOZALLOC_EXPORT_NEW void* operator new(size_t size) noexcept(false) {
 
 MOZALLOC_EXPORT_NEW void* operator new(size_t size,
                                        const std::nothrow_t&) noexcept(true) {
-  return malloc_impl(size);
+  return malloc(size);
 }
 
 MOZALLOC_EXPORT_NEW void* operator new[](size_t size) noexcept(false) {
@@ -53,7 +53,7 @@ MOZALLOC_EXPORT_NEW void* operator new[](size_t size,
 #  pragma GCC diagnostic ignored "-Walloc-size-larger-than="
 #endif
 
-  return malloc_impl(size);
+  return malloc(size);
 
 #if defined(__GNUC__) && !defined(__clang__)
 #  pragma GCC diagnostic pop
@@ -61,35 +61,21 @@ MOZALLOC_EXPORT_NEW void* operator new[](size_t size,
 }
 
 MOZALLOC_EXPORT_NEW void operator delete(void* ptr) noexcept(true) {
-  return free_impl(ptr);
+  return free(ptr);
 }
 
 MOZALLOC_EXPORT_NEW void operator delete(void* ptr,
                                          const std::nothrow_t&) noexcept(true) {
-  return free_impl(ptr);
+  return free(ptr);
 }
 
 MOZALLOC_EXPORT_NEW void operator delete[](void* ptr) noexcept(true) {
-  return free_impl(ptr);
+  return free(ptr);
 }
 
 MOZALLOC_EXPORT_NEW void operator delete[](
     void* ptr, const std::nothrow_t&) noexcept(true) {
-  return free_impl(ptr);
+  return free(ptr);
 }
-
-#if defined(XP_WIN)
-// We provide the global sized delete overloads unconditionally because the
-// MSVC runtime headers do, despite compiling with /Zc:sizedDealloc-
-MOZALLOC_EXPORT_NEW void operator delete(void* ptr,
-                                         size_t /*size*/) noexcept(true) {
-  return free_impl(ptr);
-}
-
-MOZALLOC_EXPORT_NEW void operator delete[](void* ptr,
-                                           size_t /*size*/) noexcept(true) {
-  return free_impl(ptr);
-}
-#endif
 
 #endif /* mozilla_cxxalloc_h */

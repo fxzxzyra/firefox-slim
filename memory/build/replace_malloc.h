@@ -8,11 +8,7 @@
 // The replace_malloc facility allows an external library to replace or
 // supplement the jemalloc implementation.
 //
-// The external library may be hooked by setting one of the following
-// environment variables to the library path:
-//   - LD_PRELOAD on Linux,
-//   - DYLD_INSERT_LIBRARIES on OSX,
-//   - MOZ_REPLACE_MALLOC_LIB on Windows and Android.
+// Load the replacement library with LD_PRELOAD.
 //
 // An initialization function is called before any malloc replacement
 // function, and has the following declaration:

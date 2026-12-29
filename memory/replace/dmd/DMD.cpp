@@ -14,20 +14,9 @@
 #  error "DMD requires MOZ_PROFILING"
 #endif
 
-#ifdef XP_WIN
-#  include <windows.h>
-#  include <process.h>
-#else
-#  include <pthread.h>
-#  include <sys/types.h>
-#  include <unistd.h>
-#endif
-
-#ifdef ANDROID
-#  include <android/log.h>
-#endif
-
-#include "nscore.h"
+#include <pthread.h>
+#include <sys/types.h>
+#include <unistd.h>
 
 #include "mozilla/Assertions.h"
 #include "mozilla/CheckedArithmetic.h"
@@ -74,12 +63,6 @@ inline void StatusMsg(const char* aFmt, ...) {
 //---------------------------------------------------------------------------
 // Utilities
 //---------------------------------------------------------------------------
-
-#ifndef DISALLOW_COPY_AND_ASSIGN
-#  define DISALLOW_COPY_AND_ASSIGN(T) \
-    T(const T&);                      \
-    void operator=(const T&)
-#endif
 
 static malloc_table_t gMallocTable;
 
@@ -210,16 +193,12 @@ static size_t MallocSizeOf(const void* aPtr) {
 }
 
 void DMDFuncs::StatusMsg(const char* aFmt, va_list aAp) {
-#ifdef ANDROID
-  __android_log_vprint(ANDROID_LOG_INFO, "DMD", aFmt, aAp);
-#else
   // The +64 is easily enough for the "DMD[<pid>] " prefix and the NUL.
   size_t size = strlen(aFmt) + 64;
   char* fmt = (char*)InfallibleAllocPolicy::malloc_(size);
   snprintf(fmt, size, "DMD[%d] %s", getpid(), aFmt);
   vfprintf(stderr, fmt, aAp);
   InfallibleAllocPolicy::free_(fmt);
-#endif
 }
 
 /* static */
@@ -360,40 +339,8 @@ static Options* gOptions;
 // The global lock
 //---------------------------------------------------------------------------
 
-// MutexBase implements the platform-specific parts of a mutex.
-
-#ifdef XP_WIN
-
-class MutexBase {
-  CRITICAL_SECTION mCS;
-
-  DISALLOW_COPY_AND_ASSIGN(MutexBase);
-
- public:
-  MutexBase() { InitializeCriticalSection(&mCS); }
-  ~MutexBase() { DeleteCriticalSection(&mCS); }
-
-  void Lock() { EnterCriticalSection(&mCS); }
-  void Unlock() { LeaveCriticalSection(&mCS); }
-};
-
-#else
-
-class MutexBase {
-  pthread_mutex_t mMutex;
-
- public:
-  MutexBase() { pthread_mutex_init(&mMutex, nullptr); }
-  MutexBase(const MutexBase&) = delete;
-  const MutexBase& operator=(const MutexBase&) = delete;
-
-  void Lock() { pthread_mutex_lock(&mMutex); }
-  void Unlock() { pthread_mutex_unlock(&mMutex); }
-};
-
-#endif
-
-class Mutex : private MutexBase {
+class Mutex {
+  pthread_mutex_t mMutex = PTHREAD_MUTEX_INITIALIZER;
   bool mIsLocked = false;
 
  public:
@@ -402,7 +349,7 @@ class Mutex : private MutexBase {
   const Mutex& operator=(const Mutex&) = delete;
 
   void Lock() {
-    MutexBase::Lock();
+    pthread_mutex_lock(&mMutex);
     MOZ_ASSERT(!mIsLocked);
     mIsLocked = true;
   }
@@ -410,7 +357,7 @@ class Mutex : private MutexBase {
   void Unlock() {
     MOZ_ASSERT(mIsLocked);
     mIsLocked = false;
-    MutexBase::Unlock();
+    pthread_mutex_unlock(&mMutex);
   }
 
   bool IsLocked() { return mIsLocked; }
@@ -443,16 +390,6 @@ class AutoUnlockState {
 // Per-thread blocking of intercepts
 //---------------------------------------------------------------------------
 
-// On MacOS, the first __thread/thread_local access calls malloc, which leads
-// to an infinite loop. So we use pthread-based TLS instead, which somehow
-// doesn't have this problem.
-#if !defined(XP_DARWIN)
-#  define DMD_THREAD_LOCAL(T) MOZ_THREAD_LOCAL(T)
-#else
-#  define DMD_THREAD_LOCAL(T) \
-    detail::ThreadLocal<T, detail::ThreadLocalKeyStorage>
-#endif
-
 class Thread {
   // Required for allocation via InfallibleAllocPolicy::new_.
   friend class InfallibleAllocPolicy;
@@ -465,7 +402,7 @@ class Thread {
 
   Thread() = default;
 
-  static DMD_THREAD_LOCAL(Thread*) tlsThread;
+  static MOZ_THREAD_LOCAL(Thread*) tlsThread;
 
  public:
   static void Init() {
@@ -502,7 +439,7 @@ class Thread {
   bool InterceptsAreBlocked() const { return mBlockIntercepts; }
 };
 
-DMD_THREAD_LOCAL(Thread*) Thread::tlsThread;
+MOZ_THREAD_LOCAL(Thread*) Thread::tlsThread;
 
 // An object of this class must be created (on the stack) before running any
 // code that might allocate.
@@ -611,49 +548,12 @@ static uint32_t gGCStackTraceTableWhenSizeExceeds = 4 * 1024;
   MOZ_ASSERT(gStateLock->IsLocked());
   MOZ_ASSERT(aT->InterceptsAreBlocked());
 
-  // On Windows, MozStackWalk can acquire a lock from the shared library
-  // loader.  Another thread might call malloc while holding that lock (when
-  // loading a shared library).  So we can't be in gStateLock during the call
-  // to MozStackWalk.  For details, see
-  // https://bugzilla.mozilla.org/show_bug.cgi?id=374829#c8
-  // On Linux, something similar can happen;  see bug 824340.
-  // So let's just release it on all platforms.
+  // Release the state lock before walking the stack. The dynamic loader
+  // may allocate while holding its own lock (bug 824340).
   StackTrace tmp;
   {
     AutoUnlockState unlock;
-    // In each of the following cases, skipFrames is chosen so that the
-    // first frame in each stack trace is a replace_* function (or as close as
-    // possible, given the vagaries of inlining on different platforms).
-#if defined(XP_WIN) && defined(_M_IX86)
-    // This avoids MozStackWalk(), which causes unusably slow startup on Win32
-    // when it is called during static initialization (see bug 1241684).
-    //
-    // This code is cribbed from the Gecko Profiler, which also uses
-    // FramePointerStackWalk() on Win32: REGISTERS_SYNC_POPULATE() for the
-    // frame pointer, and GetStackTop() for the stack end.
-    CONTEXT context;
-    RtlCaptureContext(&context);
-    void** fp = reinterpret_cast<void**>(context.Ebp);
-
-    PNT_TIB pTib = reinterpret_cast<PNT_TIB>(NtCurrentTeb());
-    void* stackEnd = static_cast<void*>(pTib->StackBase);
-    FramePointerStackWalk(StackWalkCallback, MaxFrames, &tmp, fp, stackEnd);
-#elif defined(XP_MACOSX)
-    // This avoids MozStackWalk(), which has become unusably slow on Mac due to
-    // changes in libunwind.
-    //
-    // This code is cribbed from the Gecko Profiler, which also uses
-    // FramePointerStackWalk() on Mac: REGISTERS_SYNC_POPULATE() for the frame
-    // pointer, and GetStackTop() for the stack end.
-#  pragma GCC diagnostic push
-#  pragma GCC diagnostic ignored "-Wframe-address"
-    void** fp = reinterpret_cast<void**>(__builtin_frame_address(1));
-#  pragma GCC diagnostic pop
-    void* stackEnd = pthread_get_stackaddr_np(pthread_self());
-    FramePointerStackWalk(StackWalkCallback, MaxFrames, &tmp, fp, stackEnd);
-#else
     MozStackWalk(StackWalkCallback, nullptr, MaxFrames, &tmp);
-#endif
   }
 
   StackTraceTable::AddPtr p = gStackTraceTable->lookupForAdd(&tmp);
@@ -1313,7 +1213,6 @@ const char* Options::ModeString() const {
 // DMD start-up
 //---------------------------------------------------------------------------
 
-#ifndef XP_WIN
 static void prefork() {
   if (gStateLock) {
     gStateLock->Lock();
@@ -1325,7 +1224,6 @@ static void postfork() {
     gStateLock->Unlock();
   }
 }
-#endif
 
 // WARNING: this function runs *very* early -- before all static initializers
 // have run.  For this reason, non-scalar globals such as gStateLock and
@@ -1346,7 +1244,6 @@ static bool Init(malloc_table_t* aMallocTable) {
 
   gDMDBridge = InfallibleAllocPolicy::new_<DMDBridge>();
 
-#ifndef XP_WIN
   // Avoid deadlocks when forking by acquiring our state lock prior to forking
   // and releasing it after forking. See |LogAlloc|'s |replace_init| for
   // in-depth details.
@@ -1354,7 +1251,7 @@ static bool Init(malloc_table_t* aMallocTable) {
   // Note: This must run after attempting an allocation so as to give the
   // system malloc a chance to insert its own atfork handler.
   pthread_atfork(prefork, postfork, postfork);
-#endif
+
   // Parse $DMD env var.
   gOptions = InfallibleAllocPolicy::new_<Options>(e);
 

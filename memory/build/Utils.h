@@ -8,10 +8,7 @@
 #include <cstring>
 #include <type_traits>
 #include <limits.h>
-
-#ifdef XP_WIN
-#  include <io.h>  // for _write()
-#endif
+#include <unistd.h>
 
 #include "mozilla/CheckedInt.h"
 #include "mozilla/MathAlgorithms.h"
@@ -205,15 +202,10 @@ unsigned inline operator/(unsigned num, FastDivisor<T> divisor) {
 
 static inline const char* _getprogname(void) { return "<jemalloc>"; }
 
-#ifdef XP_WIN
-#  define STDERR_FILENO 2
-#else
-#  define _write write
-#endif
 inline void _malloc_message(const char* p) {
-  // Pretend to check _write() errors to suppress gcc warnings about
+  // Pretend to check write() errors to suppress gcc warnings about
   // warn_unused_result annotations in some versions of glibc headers.
-  if (_write(STDERR_FILENO, p, (unsigned int)strlen(p)) < 0) {
+  if (write(STDERR_FILENO, p, strlen(p)) < 0) {
     return;
   }
 }
