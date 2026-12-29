@@ -59,12 +59,6 @@ export const AppConstants: Readonly<{
 
   readonly platform: "linux";
 
-  // Most of our frontend code assumes that any desktop Unix platform
-  // is "linux". Add the distinction for code that needs it.
-
-  // #ifdef XP_LINUX, XP_OPENBSD, XP_NETBSD, XP_FREEBSD, XP_SOLARIS
-  unixstyle: "linux";
-
   isPlatformAndVersionAtLeast(platform: Platform, version: string): boolean;
   isPlatformAndVersionAtMost(platform: Platform, version: string): boolean;
 
@@ -151,9 +145,6 @@ export const AppConstants: Readonly<{
   MOZ_SYSTEM_POLICIES: boolean;
 
   MOZ_SELECTABLE_PROFILES: boolean;
-
-  // #ifdef MOZ_GECKOVIEW
-  MOZ_GECKOVIEW: boolean;
 }>;
 
 type Platform = "linux" | "win" | "macosx" | "ios" | "android" | "other";

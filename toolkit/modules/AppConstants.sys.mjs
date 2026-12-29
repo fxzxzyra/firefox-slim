@@ -59,19 +59,9 @@ export var AppConstants = Object.freeze({
 
   MOZ_PNG_APNG: @MOZ_PNG_APNG_BOOL@,
 
-  MOZ_WIDGET_GTK:
-  true,
-
-  XP_UNIX:
-  true,
-
-  platform:
-  "linux",
-
-// Most of our frontend code assumes that any desktop Unix platform
-// is "linux". Add the distinction for code that needs it.
-  unixstyle:
-    "linux",
+  MOZ_WIDGET_GTK: true,
+  XP_UNIX: true,
+  platform: "linux",
 
   isPlatformAndVersionAtLeast(platform, version) {
     let platformVersion = Services.sysinfo.getProperty("version");
@@ -197,13 +187,6 @@ export var AppConstants = Object.freeze({
   MOZ_SELECTABLE_PROFILES: @MOZ_SELECTABLE_PROFILES_BOOL@,
 
   MOZ_ENTERPRISE: @MOZ_ENTERPRISE_BOOL@,
-
-  MOZ_GECKOVIEW:
-#ifdef MOZ_GECKOVIEW
-    true,
-#else
-    false,
-#endif
 
   USE_LIBZ_RS: @USE_LIBZ_RS_BOOL@,
 

@@ -55,12 +55,6 @@ var gExceptionPaths = [
   "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/tests/generated/",
 ];
 
-// These are not part of the omni.ja file, so we find them only when running
-// the test on a non-packaged build.
-if (AppConstants.platform == "macosx") {
-  gExceptionPaths.push("resource://gre/res/cursors/");
-}
-
 // Each allowlist entry should have a comment indicating which file is
 // referencing the listed file in a way that the test can't detect, or a
 // bug number to remove or use the file if it is indeed currently unreferenced.
@@ -71,13 +65,6 @@ var allowlist = [
   // Intentionally unreferenced, see bug 1941134
   { file: "resource://gre/res/designmode.css" },
   { file: "resource://gre/res/EditorOverride.css" },
-
-  // The l10n build system can't package string files only for some platforms.
-  // See bug 1339424 for why this is hard to fix.
-  {
-    file: "chrome://global/locale/fallbackMenubar.properties",
-    platforms: ["linux", "win"],
-  },
 
   // This file is referenced by the build system to generate the
   // Firefox .desktop entry. See bug 1824327 (and perhaps bug 1526672)
@@ -106,11 +93,6 @@ var allowlist = [
   { file: "resource://gre/localization/en-US/toolkit/global/antiTracking.ftl" },
 
   // Starting from here, files in the allowlist are bugs that need fixing.
-  // Bug 1339424 (wontfix?)
-  {
-    file: "chrome://browser/locale/taskbar.properties",
-    platforms: ["linux", "macosx"],
-  },
   // Bug 1348559
   { file: "chrome://pippki/content/resetpassword.xhtml" },
   // Bug 1337345
@@ -138,11 +120,6 @@ var allowlist = [
   // dom/xml/nsXMLPrettyPrinter.cpp
   { file: "resource://gre/localization/en-US/dom/XMLPrettyPrint.ftl" },
 
-  // Bug 1854618 - referenced by aboutWebauthn.html which is only for Linux and Mac
-  {
-    file: "resource://gre/localization/en-US/toolkit/about/aboutWebauthn.ftl",
-    platforms: ["win", "android"],
-  },
   // Bug 1721741:
   // (The references to these files are dynamically generated, so the test can't
   // find the references)
@@ -174,22 +151,9 @@ if (AppConstants.NIGHTLY_BUILD) {
   );
 }
 
-if (AppConstants.platform == "android") {
-  // The l10n build system can't package string files only for some platforms.
-  // Referenced by aboutGlean.html
-  allowlist.push({
-    file: "resource://gre/localization/en-US/toolkit/about/aboutGlean.ftl",
-  });
-}
-
 allowlist = new Set(
   allowlist
-    .filter(
-      item =>
-        "isFromDevTools" in item == isDevtools &&
-        (!item.skipUnofficial || !AppConstants.MOZILLA_OFFICIAL) &&
-        (!item.platforms || item.platforms.includes(AppConstants.platform))
-    )
+    .filter(item => ("isFromDevTools" in item) == isDevtools)
     .map(item => item.file)
 );
 
