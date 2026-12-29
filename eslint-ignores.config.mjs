@@ -242,8 +242,6 @@ export default [
   "toolkit/components/enterprisepolicies/tests/browser/config_broken_json.json",
   "toolkit/mozapps/extensions/test/xpcshell/data/test_AddonRepository_fail.json",
 
-  // Built files
-
   // Uses preprocessing
   "toolkit/components/reader/Readerable.sys.mjs",
 

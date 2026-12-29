@@ -37,10 +37,6 @@ media/mp4parse-rust/mp4parse.h
 security/ct/CTKnownLogs.h
 security/manager/ssl/StaticHPKPins.h
 
-# Ignored because these files are used to generate a windows.h STL wrapper,
-# and reformatting them can break generating that wrapper.
-config/windows-h-.*.h
-
 # Exclude tools/clang-tidy/test from automatic reformatting, since it can
 # break some of the tests in that directory.
 tools/clang-tidy/test/.*
@@ -86,7 +82,6 @@ gfx/skia/.*
 gfx/ycbcr/.*
 intl/hyphenation/hyphen/.*
 intl/icu/.*
-ipc/chromium/src/third_party/.*
 js/src/dtoa.c.*
 js/src/editline/.*
 js/src/jit/arm64/vixl/.*
@@ -107,7 +102,6 @@ media/mozva/va/.*
 media/openmax_il/.*
 media/webrtc/signaling/src/sdp/sipcc/.*
 media/webrtc/trunk/.*
-mobile/android/geckoview/src/thirdparty/.*
 modules/libbz2/.*
 modules/pdfium/.*
 mozglue/tests/glibc_printf_tests/.*

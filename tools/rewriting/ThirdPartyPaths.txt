@@ -53,7 +53,6 @@ gfx/vr/service/osvr/
 gfx/wr/
 gfx/ycbcr/
 intl/icu/
-ipc/chromium/src/third_party/
 js/src/dtoa.c
 js/src/editline/
 js/src/jit/arm64/vixl/

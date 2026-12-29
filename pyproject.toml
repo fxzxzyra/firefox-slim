@@ -69,7 +69,6 @@ lint.exclude = [
   "security/manager/ssl/tests/unit/**",
   "servo/components/style/**",
   "taskcluster/scripts/robustcheckout.py",
-  "testing/condprofile/condprof/android.py",
   "testing/condprofile/condprof/creator.py",
   "testing/condprofile/condprof/desktop.py",
   "testing/condprofile/condprof/runner.py",
@@ -104,12 +103,10 @@ lint.exclude = [
   "dom/canvas/test/webgl-conf/checkout/closure-library/**",
   "editor/libeditor/tests/browserscope/**",
   "intl/icu/**",
-  "ipc/chromium/src/third_party/**",
   "js/*.configure",
   "gfx/angle/vendor_from_git.py",
   "gfx/skia/**",
   "memory/moz.configure",
-  "mobile/android/*.configure",
   "python/mozbuild/mozbuild/test/configure/data/**",
   "third_party/nss/**",
   "testing/marionette/harness/marionette_harness/runner/mixins/**",
@@ -156,7 +153,6 @@ keep-runtime-typing = true
 "python/mozbuild/mozbuild/dotproperties.py" = ["F821"]
 "python/mozbuild/mozbuild/testing.py" = ["F821"]
 "python/mozbuild/mozbuild/util.py" = ["F821"]
-"testing/mozharness/mozharness/mozilla/testing/android.py" = ["F821"]
 "testing/mochitest/runtests.py" = ["F821"]
 
 [tool.ruff.format]
