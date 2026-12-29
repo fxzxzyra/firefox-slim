@@ -8,10 +8,6 @@
 #include <pthread.h>
 #include <stdio.h>
 
-#if defined(XP_DARWIN)
-#  include <pthread_spis.h>
-#endif
-
 #include "mozilla/PlatformMutex.h"
 
 #define REPORT_PTHREADS_ERROR(result, msg) \
@@ -34,39 +30,21 @@ mozilla::detail::MutexImpl::MutexImpl() {
 
 #if defined(DEBUG)
 #  define MUTEX_KIND PTHREAD_MUTEX_ERRORCHECK
-// Linux with glibc, FreeBSD and macOS 10.14+ support adaptive mutexes that
-// spin for a short number of tries before sleeping.  NSPR's locks did this,
-// too, and it seems like a reasonable thing to do.
-#elif (defined(__linux__) && defined(__GLIBC__)) || defined(__FreeBSD__)
+#elif defined(__GLIBC__)
+// Spin briefly before sleeping on contended locks.
 #  define MUTEX_KIND PTHREAD_MUTEX_ADAPTIVE_NP
-#elif defined(XP_DARWIN)
-#  if defined(PTHREAD_MUTEX_POLICY_FIRSTFIT_NP)
-#    define POLICY_KIND PTHREAD_MUTEX_POLICY_FIRSTFIT_NP
-#  else
-#    define POLICY_KIND (3)  // The definition is missing in old SDKs
-#  endif
 #endif
 
-#if defined(MUTEX_KIND) || defined(POLICY_KIND)
-#  define ATTR_REQUIRED
-#endif
-
-#if defined(ATTR_REQUIRED)
+#if defined(MUTEX_KIND)
   pthread_mutexattr_t attr;
 
   TRY_CALL_PTHREADS(
       pthread_mutexattr_init(&attr),
       "mozilla::detail::MutexImpl::MutexImpl: pthread_mutexattr_init failed");
 
-#  if defined(MUTEX_KIND)
   TRY_CALL_PTHREADS(pthread_mutexattr_settype(&attr, MUTEX_KIND),
                     "mozilla::detail::MutexImpl::MutexImpl: "
                     "pthread_mutexattr_settype failed");
-#  elif defined(POLICY_KIND)
-  TRY_CALL_PTHREADS(pthread_mutexattr_setpolicy_np(&attr, POLICY_KIND),
-                    "mozilla::detail::MutexImpl::MutexImpl: "
-                    "pthread_mutexattr_setpolicy_np failed");
-#  endif
   attrp = &attr;
 #endif
 
@@ -74,7 +52,7 @@ mozilla::detail::MutexImpl::MutexImpl() {
       pthread_mutex_init(&mMutex, attrp),
       "mozilla::detail::MutexImpl::MutexImpl: pthread_mutex_init failed");
 
-#if defined(ATTR_REQUIRED)
+#if defined(MUTEX_KIND)
   TRY_CALL_PTHREADS(pthread_mutexattr_destroy(&attr),
                     "mozilla::detail::MutexImpl::MutexImpl: "
                     "pthread_mutexattr_destroy failed");

@@ -10,7 +10,6 @@ EXPORTS.mozilla += [
     "/third_party/decimal/Decimal.h",
     "AwakeTimeStamp.h",
     "decimal/DoubleConversion.h",
-    "Futex.h",
     "IntegerPrintfMacros.h",
     "LoggingCore.h",
     "LSX.h",

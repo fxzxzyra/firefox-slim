@@ -17,12 +17,6 @@ using mozilla::TimeDuration;
 
 static const long NanoSecPerSec = 1000000000;
 
-// macOS has the clock functions, but not pthread_condattr_setclock.
-#if defined(HAVE_CLOCK_MONOTONIC) && !defined(__APPLE__)
-#  define CV_USE_CLOCK_API
-#endif
-
-#ifdef CV_USE_CLOCK_API
 // The C++ specification defines std::condition_variable::wait_for in terms of
 // std::chrono::steady_clock, which is closest to CLOCK_MONOTONIC.
 static const clockid_t WhichClock = CLOCK_MONOTONIC;
@@ -51,10 +45,8 @@ static void moz_timespecadd(struct timespec* lhs, struct timespec* rhs,
   MOZ_RELEASE_ASSERT(sec.isValid());
   result->tv_sec = sec.value();
 }
-#endif
 
 mozilla::detail::ConditionVariableImpl::ConditionVariableImpl() {
-#ifdef CV_USE_CLOCK_API
   pthread_condattr_t attr;
   int r0 = pthread_condattr_init(&attr);
   MOZ_RELEASE_ASSERT(!r0);
@@ -67,10 +59,6 @@ mozilla::detail::ConditionVariableImpl::ConditionVariableImpl() {
 
   int r3 = pthread_condattr_destroy(&attr);
   MOZ_RELEASE_ASSERT(!r3);
-#else
-  int r = pthread_cond_init(&mCond, nullptr);
-  MOZ_RELEASE_ASSERT(!r);
-#endif
 }
 
 mozilla::detail::ConditionVariableImpl::~ConditionVariableImpl() {
@@ -102,7 +90,7 @@ mozilla::CVStatus mozilla::detail::ConditionVariableImpl::wait_for(
 
   int r;
 
-  // Clamp to 0, as time_t is unsigned.
+  // Treat negative durations as immediate timeouts.
   TimeDuration rel_time = a_rel_time < TimeDuration::FromSeconds(0)
                               ? TimeDuration::FromSeconds(0)
                               : a_rel_time;
@@ -113,7 +101,6 @@ mozilla::CVStatus mozilla::detail::ConditionVariableImpl::wait_for(
   rel_ts.tv_nsec =
       static_cast<uint64_t>(rel_time.ToMicroseconds() * 1000.0) % NanoSecPerSec;
 
-#ifdef CV_USE_CLOCK_API
   struct timespec now_ts;
   r = clock_gettime(WhichClock, &now_ts);
   MOZ_RELEASE_ASSERT(!r);
@@ -122,11 +109,6 @@ mozilla::CVStatus mozilla::detail::ConditionVariableImpl::wait_for(
   moz_timespecadd(&now_ts, &rel_ts, &abs_ts);
 
   r = pthread_cond_timedwait(&mCond, &lock.mMutex, &abs_ts);
-#else
-  // Our non-clock-supporting platforms, OS X and Android, do support waiting
-  // on a condition variable with a relative timeout.
-  r = pthread_cond_timedwait_relative_np(&mCond, &lock.mMutex, &rel_ts);
-#endif
 
   if (r == 0) {
     return CVStatus::NoTimeout;
