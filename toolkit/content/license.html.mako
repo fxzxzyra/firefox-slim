@@ -17,11 +17,7 @@
     <meta name="color-scheme" content="light dark">
     <meta name="viewport" content="width=device-width">
     <title>Licenses</title>
-## Android packages neither info-pages.css nor the design tokens it imports;
-## its aboutLicense.css stands alone.
-% if config.get("MOZ_BUILD_APP") != "mobile/android":
     <link rel="stylesheet" href="chrome://global/skin/in-content/info-pages.css">
-% endif
     <link rel="stylesheet" href="chrome://global/skin/aboutLicense.css">
   </head>
 
@@ -69,9 +65,6 @@ ${app_license_block}\
       <li><a href="#acknowledgements">Acknowledgements</a>
 % endif
       <li><a href="#trademarks">Trademarks</a>
-% if config.get("OS_ARCH") == "WINNT":
-      <li><a href="#proprietary-notices">Proprietary Operating System Components</a>
-% endif
     </ul>
 
 % if app_license_list_block:
@@ -163,51 +156,6 @@ ${license['text']}\
 
 
 
-% if config.get("OS_ARCH") == "WINNT":
-
-    <hr>
-
-    <h2><a id="proprietary-notices"></a>Proprietary Operating System Components</h2>
-
-    <p>Under some circumstances, under our
-    <a href="https://www.mozilla.org/foundation/licensing/binary-components/">binary components policy</a>,
-    Mozilla may decide to include additional
-    operating system vendor code with the installer of our products designed
-    for that vendor's proprietary platform, to make our products work well on
-    that specific operating system. The following license statements
-    apply to such inclusions.</p>
-
-    <h3><a id="directx"></a>Microsoft Windows: Terms for 'Microsoft Distributable Code'</h3>
-
-    <p>These terms apply to the following files;
-    they are referred to below as "Distributable Code":
-      <ul>
-        <li><var>msvc*.dll</var> (C and C++ runtime libraries)</li>
-        <li><var>vcruntime*.dll</var> (Visual C++ Runtime)</li>
-      </ul>
-    </p>
-
-<pre>
-Copyright (c) Microsoft Corporation.
-
-The Distributable Code may be used and distributed only if you comply with the
-following terms:
-
-(i)   You may use, copy, and distribute the Distributable Code only as part of
-      this product;
-(ii)  You may not use the Distributable Code on a platform other than Windows;
-(iii) You may not alter any copyright, trademark or patent notice in the
-      Distributable Code;
-(iv)  You may not modify or distribute the source code of any Distributable
-      Code so that any part of the source code becomes subject to the MPL or
-      any other copyleft license;
-(v)   You must comply with any technical limitations in the Distributable Code
-      that only allow you to use it in certain ways; and
-(vi)  You must comply with all domestic and international export laws and
-      regulations that apply to the Distributable Code.
-</pre>
-
-% endif
 
 % if app_license_body_block:
 <!-- List of product-specific licenses for non-Firefox apps. -->

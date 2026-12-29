@@ -154,7 +154,6 @@ def licenses(command_context, output):
             command_context.topsrcdir, "toolkit", "content", "license.html.mako"
         ),
         records,
-        substs,
         read_blocks(blocks),
     )
 

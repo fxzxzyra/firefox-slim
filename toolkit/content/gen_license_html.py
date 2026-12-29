@@ -83,12 +83,8 @@ def read_blocks(paths):
     return blocks
 
 
-def render(template_path, licenses, substs, blocks=None):
-    """Render about:license.
-
-    Kept free of buildconfig, which is an objdir module, so `mach vendor
-    licenses` can call it with the substs it already holds.
-    """
+def render(template_path, licenses, blocks=None):
+    """Render about:license for the build and mach vendor licenses."""
     for license in licenses:
         if not license.get("html"):
             license["text"] = html.escape(license["text"], quote=False)
@@ -105,7 +101,6 @@ def render(template_path, licenses, substs, blocks=None):
     return Template(filename=template_path, output_encoding=None).render(
         licenses=sorted(licenses, key=sort_key),
         acknowledgements=acknowledgements,
-        config=substs,
         **(blocks or dict.fromkeys(APP_BLOCKS, "")),
     )
 
@@ -133,12 +128,5 @@ def main(output, template_path, licenses_path, *app_block_paths):
                 license["paths"] = sorted(set(license["paths"]) | set(extra))
             licenses += compiled.values()
 
-    output.write(
-        render(
-            template_path,
-            licenses,
-            buildconfig.substs,
-            read_blocks(app_block_paths),
-        )
-    )
+    output.write(render(template_path, licenses, read_blocks(app_block_paths)))
     return deps
