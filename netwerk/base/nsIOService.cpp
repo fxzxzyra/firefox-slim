@@ -1742,11 +1742,10 @@ NS_IMETHODIMP
 IOServiceProxyCallback::OnProxyAvailable(nsICancelable* request,
                                          nsIChannel* channel, nsIProxyInfo* pi,
                                          nsresult status) {
-  // Checking proxy status for speculative connect
+  // Speculate only when resolution explicitly permits a direct connection.
   nsAutoCString type;
-  if (NS_SUCCEEDED(status) && pi && NS_SUCCEEDED(pi->GetType(type)) &&
-      !type.EqualsLiteral("direct")) {
-    // proxies dont do speculative connect
+  if (NS_FAILED(status) ||
+      (pi && (NS_FAILED(pi->GetType(type)) || !type.EqualsLiteral("direct")))) {
     return NS_OK;
   }
 

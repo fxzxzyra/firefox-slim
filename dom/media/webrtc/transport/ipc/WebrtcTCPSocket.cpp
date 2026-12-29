@@ -247,7 +247,11 @@ NS_IMETHODIMP WebrtcTCPSocket::OnProxyAvailable(nsICancelable* aRequest,
   MOZ_ASSERT(NS_IsMainThread());
   mProxyRequest = nullptr;
 
-  if (NS_SUCCEEDED(aResult) && aProxyinfo) {
+  if (NS_FAILED(aResult)) {
+    CloseWithReason(aResult);
+    return aResult;
+  }
+  if (aProxyinfo) {
     nsresult rv = aProxyinfo->GetType(mProxyType);
     if (NS_WARN_IF(NS_FAILED(rv))) {
       CloseWithReason(rv);
@@ -263,10 +267,13 @@ NS_IMETHODIMP WebrtcTCPSocket::OnProxyAvailable(nsICancelable* aRequest,
       return rv;
     }
 
-    if (mProxyType == "socks" || mProxyType == "socks4" ||
-        mProxyType == "direct") {
+    if (mProxyType == "socks" || mProxyType == "socks4") {
       OpenWithoutHttpProxy(aProxyinfo);
       return NS_OK;
+    }
+    if (mProxyType != "direct") {
+      CloseWithReason(NS_ERROR_PROXY_CONNECTION_REFUSED);
+      return NS_ERROR_PROXY_CONNECTION_REFUSED;
     }
   }
 
@@ -518,7 +525,7 @@ void WebrtcTCPSocket::InvokeOnClose(nsresult aReason) {
   MOZ_ASSERT(mProxyCallbacks, "webrtc TCP callback should be non-null");
 
   if (mProxyRequest) {
-    mProxyRequest->Cancel(aReason);
+    mProxyRequest->Cancel(NS_BINDING_ABORTED);
     mProxyRequest = nullptr;
   }
 

@@ -3,12 +3,6 @@
 // These are defined in test_tcpsocket_client_and_server_basics.html
 /* global createServer, createSocket, socketCompartmentInstanceOfArrayBuffer */
 
-// Bug 788960 and later bug 1329245 have taught us that attempting to connect to
-// a port that is not listening or is no longer listening fails to consistently
-// result in the error (or any) event we expect on Darwin/OSX/"OS X".
-const isOSX = Services.appinfo.OS === "Darwin";
-const testConnectingToNonListeningPort = !isOSX;
-
 const SERVER_BACKLOG = -1;
 
 const SOCKET_EVENTS = ["open", "data", "drain", "error", "close"];
@@ -574,23 +568,32 @@ async function test_basics() {
   // we tell it to.
   listeningServer.close();
 
-  // (We don't run this check on OS X where it's flakey; see definition up top.)
-  if (testConnectingToNonListeningPort) {
-    // - try and connect, get an error
-    clientSocket = createSocket("127.0.0.1", serverPort, {
-      binaryType: "arraybuffer",
-    });
-    clientQueue = listenForEventsOnSocket(clientSocket, "client");
-    is((await clientQueue.waitForEvent()).type, "error", "fail to connect");
-    is(
-      clientSocket.readyState,
-      "closed",
-      "client readyState should be closed after the failure to connect"
-    );
-  }
+  clientSocket = createSocket("127.0.0.1", serverPort, {
+    binaryType: "arraybuffer",
+  });
+  clientQueue = listenForEventsOnSocket(clientSocket, "client");
+  is((await clientQueue.waitForEvent()).type, "error", "fail to connect");
+  is(
+    clientSocket.readyState,
+    "closed",
+    "client readyState should be closed after the failure to connect"
+  );
 }
 
 add_task(test_basics);
+
+add_task(async function test_close_during_proxy_resolution() {
+  const socket = createSocket("127.0.0.1", 8085, { binaryType: "arraybuffer" });
+  const events = listenForEventsOnSocket(socket, "client");
+  is(socket.readyState, "connecting", "The socket is waiting for a route");
+  socket.close();
+  is(
+    (await events.waitForEvent()).type,
+    "close",
+    "Cancellation closes the socket without opening it or firing an error"
+  );
+  is(socket.readyState, "closed", "The socket remains closed");
+});
 
 /**
  * Test that TCPSocket works with ipv6 address.

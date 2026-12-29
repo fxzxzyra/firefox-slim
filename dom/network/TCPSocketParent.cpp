@@ -87,7 +87,7 @@ mozilla::ipc::IPCResult TCPSocketParent::RecvOpen(
   }
   mSocket = new TCPSocket(nullptr, aHost, aPort, aUseSSL, aUseArrayBuffers);
   mSocket->SetSocketBridgeParent(this);
-  NS_ENSURE_SUCCESS(mSocket->Init(nullptr), IPC_OK());
+  NS_ENSURE_SUCCESS(mSocket->Init(), IPC_OK());
   return IPC_OK();
 }
 
@@ -216,6 +216,7 @@ nsresult TCPSocketParent::GetPort(uint16_t* aPort) {
 
 void TCPSocketParent::ActorDestroy(ActorDestroyReason why) {
   if (mSocket) {
+    mSocket->SetSocketBridgeParent(nullptr);
     mSocket->Close();
   }
   mSocket = nullptr;

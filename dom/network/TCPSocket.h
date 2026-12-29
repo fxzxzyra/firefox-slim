@@ -137,14 +137,10 @@ class TCPSocket final : public DOMEventTargetHelper,
   IMPL_EVENT_HANDLER(error);
   IMPL_EVENT_HANDLER(close);
 
-  nsresult Init(nsIProxyInfo* aProxyInfo);
+  nsresult Init();
 
   // Inform this socket that a buffered send() has completed sending.
   void NotifyCopyComplete(nsresult aStatus);
-
-  // Initialize this socket from a low-level connection that hasn't connected
-  // yet (called from RecvOpenBind() in TCPSocketParent).
-  nsresult InitWithUnconnectedTransport(nsISocketTransport* aTransport);
 
  private:
   ~TCPSocket();
@@ -180,6 +176,7 @@ class TCPSocket final : public DOMEventTargetHelper,
   void CloseHelper(bool waitForUnsentData);
 
   nsresult ResolveProxy();
+  nsresult OpenTransport(nsIProxyInfo* aProxyInfo);
 
   TCPReadyState mReadyState;
   // Whether to use strings or array buffers for the "data" event.

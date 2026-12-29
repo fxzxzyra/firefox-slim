@@ -214,23 +214,8 @@ nsresult TCPSocket::CreateStream() {
   return NS_OK;
 }
 
-nsresult TCPSocket::InitWithUnconnectedTransport(
-    nsISocketTransport* aTransport) {
+nsresult TCPSocket::Init() {
   mReadyState = TCPReadyState::Connecting;
-  mTransport = aTransport;
-
-  MOZ_ASSERT(XRE_GetProcessType() != GeckoProcessType_Content);
-
-  nsCOMPtr<nsISerialEventTarget> mainTarget = GetMainThreadSerialEventTarget();
-  mTransport->SetEventSink(this, mainTarget);
-
-  nsresult rv = CreateStream();
-  NS_ENSURE_SUCCESS(rv, rv);
-
-  return NS_OK;
-}
-
-nsresult TCPSocket::Init(nsIProxyInfo* aProxyInfo) {
   nsCOMPtr<nsIObserverService> obs =
       do_GetService("@mozilla.org/observer-service;1");
   if (obs) {
@@ -240,8 +225,6 @@ nsresult TCPSocket::Init(nsIProxyInfo* aProxyInfo) {
   }
 
   if (XRE_IsContentProcess()) {
-    mReadyState = TCPReadyState::Connecting;
-
     nsCOMPtr<nsISerialEventTarget> target;
     if (nsCOMPtr<nsIGlobalObject> global = GetRelevantGlobal()) {
       target = global->SerialEventTarget();
@@ -251,8 +234,21 @@ nsresult TCPSocket::Init(nsIProxyInfo* aProxyInfo) {
     return NS_OK;
   }
 
+  // Resolve in the process that opens the transport. The child sends only
+  // the destination and socket options, never a proxy or its credentials.
+  nsresult rv = ResolveProxy();
+  if (NS_FAILED(rv) && mSocketBridgeParent) {
+    MaybeReportErrorAndCloseIfOpen(rv);
+  }
+  return rv;
+}
+
+nsresult TCPSocket::OpenTransport(nsIProxyInfo* aProxyInfo) {
+  MOZ_ASSERT(!XRE_IsContentProcess());
   nsCOMPtr<nsISocketTransportService> sts =
       do_GetService("@mozilla.org/network/socket-transport-service;1");
+
+  NS_ENSURE_TRUE(sts, NS_ERROR_NOT_AVAILABLE);
 
   AutoTArray<nsCString, 1> socketTypes;
   if (mSsl) {
@@ -266,14 +262,16 @@ nsresult TCPSocket::Init(nsIProxyInfo* aProxyInfo) {
                            aProxyInfo, nullptr, getter_AddRefs(transport));
   NS_ENSURE_SUCCESS(rv, rv);
 
-  // Must happen before InitWithUnconnectedTransport, which opens the streams
-  // and thereby dispatches the connect to the socket thread.
+  // Set connection flags before opening the streams starts the connection.
   if (mConnectionFlags) {
     rv = transport->SetConnectionFlags(mConnectionFlags);
     NS_ENSURE_SUCCESS(rv, rv);
   }
 
-  return InitWithUnconnectedTransport(transport);
+  mTransport = transport;
+  rv = mTransport->SetEventSink(this, GetMainThreadSerialEventTarget());
+  NS_ENSURE_SUCCESS(rv, rv);
+  return CreateStream();
 }
 
 void TCPSocket::InitWithSocketChild(TCPSocketChild* aSocketBridge) {
@@ -947,7 +945,11 @@ already_AddRefed<TCPSocket> TCPSocket::Constructor(
       new TCPSocket(global, aHost, aPort, aOptions.mUseSecureTransport,
                     aOptions.mBinaryType == TCPSocketBinaryType::Arraybuffer,
                     aOptions.mConnectionFlags);
-  socket->ResolveProxy();
+  nsresult rv = socket->Init();
+  if (NS_FAILED(rv)) {
+    aRv.Throw(rv);
+    return nullptr;
+  }
 
   return socket.forget();
 }
@@ -1000,19 +1002,28 @@ NS_IMETHODIMP
 TCPSocket::OnProxyAvailable(nsICancelable* aRequest, nsIChannel* aChannel,
                             nsIProxyInfo* aProxyInfo, nsresult aResult) {
   mProxyRequest = nullptr;
-  if (NS_SUCCEEDED(aResult) && aProxyInfo) {
-    nsCString proxyType;
-    nsresult rv = aProxyInfo->GetType(proxyType);
-    if (NS_WARN_IF(NS_FAILED(rv))) {
-      Close();
-      return rv;
+  if (mReadyState == TCPReadyState::Closing) {
+    return MaybeReportErrorAndCloseIfOpen(NS_OK);
+  }
+  if (NS_FAILED(aResult)) {
+    return MaybeReportErrorAndCloseIfOpen(aResult);
+  }
+
+  if (aProxyInfo) {
+    nsCString type;
+    nsresult rv = aProxyInfo->GetType(type);
+    if (NS_FAILED(rv)) {
+      return MaybeReportErrorAndCloseIfOpen(rv);
     }
-    // Only supports SOCKS proxy for now.
-    if (proxyType == "socks" || proxyType == "socks4") {
-      return Init(aProxyInfo);
+    if (type == "direct") {
+      aProxyInfo = nullptr;
+    } else if (type != "socks" && type != "socks4") {
+      // Raw TCP cannot use an HTTP proxy. Do not silently bypass it.
+      return MaybeReportErrorAndCloseIfOpen(NS_ERROR_PROXY_CONNECTION_REFUSED);
     }
   }
-  return Init(nullptr);
+  nsresult rv = OpenTransport(aProxyInfo);
+  return NS_FAILED(rv) ? MaybeReportErrorAndCloseIfOpen(rv) : NS_OK;
 }
 
 nsresult TCPSocket::CreateInputStreamPump() {

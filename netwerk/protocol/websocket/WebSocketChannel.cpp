@@ -2897,23 +2897,12 @@ nsresult WebSocketChannel::SetupRequest() {
 nsresult WebSocketChannel::DoAdmissionDNS() {
   nsresult rv;
 
-  nsCString hostName;
-  rv = mURI->GetHost(hostName);
-  NS_ENSURE_SUCCESS(rv, rv);
-  mAddress = hostName;
-  nsCString path;
-  rv = mURI->GetFilePath(path);
-  NS_ENSURE_SUCCESS(rv, rv);
-  mPath = std::move(path);
-  rv = mURI->GetPort(&mPort);
-  NS_ENSURE_SUCCESS(rv, rv);
-  if (mPort == -1) mPort = (mEncrypted ? kDefaultWSSPort : kDefaultWSPort);
   nsCOMPtr<nsIDNSService> dns;
   dns = mozilla::components::DNS::Service(&rv);
   NS_ENSURE_SUCCESS(rv, rv);
   nsCOMPtr<nsIEventTarget> main = GetMainThreadSerialEventTarget();
   nsCOMPtr<nsICancelable> cancelable;
-  rv = dns->AsyncResolveNative(hostName, nsIDNSService::RESOLVE_TYPE_DEFAULT,
+  rv = dns->AsyncResolveNative(mAddress, nsIDNSService::RESOLVE_TYPE_DEFAULT,
                                nsIDNSService::RESOLVE_DEFAULT_FLAGS, -1,
                                this, main, mLoadInfo->GetOriginAttributes(),
                                getter_AddRefs(cancelable));
@@ -2930,22 +2919,20 @@ nsresult WebSocketChannel::DoAdmissionDNS() {
 nsresult WebSocketChannel::ApplyForAdmission() {
   LOG(("WebSocketChannel::ApplyForAdmission() %p\n", this));
 
-  // Websockets has a policy of 1 session at a time being allowed in the
-  // CONNECTING state per server IP address (not hostname)
+  // Proxied connections use the hostname for admission without local DNS.
+  // Both routes need the port and path for the admission key.
+  nsresult rv = mURI->GetHost(mAddress);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mURI->GetFilePath(mPath);
+  NS_ENSURE_SUCCESS(rv, rv);
+  rv = mURI->GetPort(&mPort);
+  NS_ENSURE_SUCCESS(rv, rv);
+  if (mPort == -1) mPort = mEncrypted ? kDefaultWSSPort : kDefaultWSPort;
 
-  // Check to see if a proxy is being used before making DNS call
-  nsCOMPtr<nsIProtocolProxyService> pps;
-  pps = mozilla::components::ProtocolProxy::Service();
+  nsCOMPtr<nsIProtocolProxyService> pps =
+      mozilla::components::ProtocolProxy::Service();
+  NS_ENSURE_TRUE(pps, NS_ERROR_NOT_AVAILABLE);
 
-  if (!pps) {
-    // go straight to DNS
-    // expect the callback in ::OnLookupComplete
-    LOG((
-        "WebSocketChannel::ApplyForAdmission: checking for concurrent open\n"));
-    return DoAdmissionDNS();
-  }
-
-  nsresult rv;
   nsCOMPtr<nsICancelable> cancelable;
   rv = pps->AsyncResolve(
       mHttpChannel,
@@ -3120,9 +3107,6 @@ WebSocketChannel::OnLookupComplete(nsICancelable* aRequest,
   // These failures are not fatal - we just use the hostname as the key
   if (NS_FAILED(aStatus)) {
     LOG(("WebSocketChannel::OnLookupComplete: No DNS Response\n"));
-
-    // set host in case we got here without calling DoAdmissionDNS()
-    mURI->GetHost(mAddress);
   } else {
     nsCOMPtr<nsIDNSAddrRecord> record = do_QueryInterface(aRecord);
     MOZ_ASSERT(record);
@@ -3156,8 +3140,12 @@ WebSocketChannel::OnProxyAvailable(nsICancelable* aRequest,
   }
 
   nsAutoCString type;
-  if (NS_SUCCEEDED(status) && pi && NS_SUCCEEDED(pi->GetType(type)) &&
-      !type.EqualsLiteral("direct")) {
+  if (NS_SUCCEEDED(status) && pi) {
+    status = pi->GetType(type);
+  }
+  if (NS_FAILED(status)) {
+    AbortSession(status);
+  } else if (pi && !type.EqualsLiteral("direct")) {
     LOG(("WebSocket OnProxyAvailable [%p] Proxy found skip DNS lookup\n",
          this));
     // call DNS callback directly without DNS resolver
