@@ -80,7 +80,6 @@ pref_groups = [
     "svg",
     "telemetry",
     "test",
-    "threads",
     "timer",
     "toolkit",
     "ui",
