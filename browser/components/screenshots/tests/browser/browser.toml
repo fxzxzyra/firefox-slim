@@ -35,6 +35,7 @@ skip-if = [
 ["browser_overlay_keyboard_test.js"]
 
 ["browser_screenshots_download_filenames.js"]
+support-files = ["missing-title-test-page.html"]
 
 ["browser_screenshots_downloads_private.js"]
 

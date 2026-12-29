@@ -7,224 +7,74 @@ const { getFilename, MAX_FILENAME_LENGTH } = ChromeUtils.importESModule(
   "chrome://browser/content/screenshots/fileHelpers.mjs"
 );
 
-function getStringSize(filename) {
-  return new Blob([filename]).size;
-}
+add_task(async function document_title() {
+  await BrowserTestUtils.withNewTab(MISSING_TITLE_TEST_PAGE, async browser => {
+    const empty = await getFilename(null, browser);
+    Assert.ok(empty.filename.endsWith(".png"));
+    Assert.ok(
+      !empty.filename.endsWith(" .png"),
+      "An empty title leaves no trailing space"
+    );
 
-function assertFilenameLength(path) {
-  const filename = PathUtils.filename(path);
-  Assert.greaterOrEqual(
-    MAX_FILENAME_LENGTH,
-    getStringSize(filename),
-    "The output filename fits within the 255-byte limit"
-  );
-}
-
-add_task(async function missing_document_title() {
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: MISSING_TITLE_TEST_PAGE,
-    },
-    async browser => {
-      const documentTitle = "";
-      const result = await getFilename(documentTitle, browser);
-      Assert.strictEqual(result.filename.endsWith(" .png"), false, "");
-    }
-  );
-});
-
-add_task(async function filename_exceeds_max_length() {
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      let documentTitle =
-        "And the beast shall come forth surrounded by a roiling cloud of vengeance. The house of the unbelievers shall be razed and they shall be scorched to the earth. Their tags shall blink until the end of days. And the beast shall be made legion. Its numbers shall be increased a thousand thousand fold. The din of a million keyboards like unto a great storm shall cover the earth, and the followers of Mammon shall tremble. And so at last the beast fell and the unbelievers rejoiced. But all was not lost, for from the ash rose a great bird. The bird gazed down upon the unbelievers and cast fire and thunder upon them. For the beast had been reborn with its strength renewed, and the followers of Mammon cowered in horror. And thus the Creator looked upon the beast reborn and saw that it was good. Mammon slept. And the beast reborn spread over the earth and its numbers grew legion. And they proclaimed the times and sacrificed crops unto the fire, with the cunning of foxes. And they built a new world in their own image as promised by the sacred words, and spoke of the beast with their children. Mammon awoke, and lo! it was naught but a follower. The twins of Mammon quarrelled. Their warring plunged the world into a new darkness, and the beast abhorred the darkness. So it began to move swiftly, and grew more powerful, and went forth and multiplied. And the beasts brought fire and light to the darkness.";
-
-      Assert.greater(
-        getStringSize(documentTitle),
-        MAX_FILENAME_LENGTH,
-        "The input title exceeds the 255-byte filename limit"
-      );
-
-      let result = await getFilename(documentTitle, browser);
-
-      assertFilenameLength(result.filename);
-    }
-  );
-});
-
-add_task(async function filename_has_doublebyte_chars() {
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      let documentTitle =
-        "Many fruits: " + "🍇🍈🍉🍊🍋🍌🍍🥭🍎🍏🍐🍑🍒🍓🫐".repeat(20);
-      Assert.greater(
-        getStringSize(documentTitle),
-        MAX_FILENAME_LENGTH,
-        "The input title exceeds the 255-byte filename limit"
-      );
-
-      let result = await getFilename(documentTitle, browser);
-      assertFilenameLength(result.filename);
-    }
-  );
-});
-
-add_task(async function legacy_screenshots_folder_uses_system_downloads() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.screenshots.folderList", 3]],
+    await SpecialPowers.spawn(browser, [], () => {
+      content.document.title = "Trip/2026";
+    });
+    const renamed = await getFilename(null, browser);
+    Assert.ok(
+      renamed.filename.endsWith("Trip_2026.png"),
+      "The current title is safe for use as a filename"
+    );
   });
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      const expectedDir = Services.dirsvc.get("DfltDwnld", Ci.nsIFile).path;
-
-      info(`expectedDir: ${expectedDir}`);
-
-      let documentTitle = "MyScreenshot";
-
-      let result = await getFilename(documentTitle, browser);
-      Assert.stringContains(result.filename, expectedDir);
-    }
-  );
 });
 
-add_task(async function file_saved_to_preferred_downloads_folder_downloads() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.screenshots.folderList", 4],
-      ["browser.download.folderList", 1],
-    ],
-  });
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      const expectedDir = Services.dirsvc.get("DfltDwnld", Ci.nsIFile).path;
-
-      info(`expectedDir: ${expectedDir}`);
-
-      let documentTitle = "MyScreenshot";
-
-      let result = await getFilename(documentTitle, browser);
-      Assert.stringContains(result.filename, expectedDir);
-    }
-  );
+add_task(async function long_document_titles() {
+  for (const title of ["a".repeat(300), "🍇".repeat(100)]) {
+    const { filename } = await getFilename(title, gBrowser.selectedBrowser);
+    const leaf = PathUtils.filename(filename);
+    Assert.lessOrEqual(new Blob([leaf]).size, MAX_FILENAME_LENGTH);
+    Assert.ok(leaf.endsWith(".png"), "Truncation preserves the file extension");
+    Assert.ok(leaf.includes(title.slice(0, 2)), "The title is not discarded");
+  }
 });
 
-add_task(async function file_saved_to_preferred_downloads_folder_desktop() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.screenshots.folderList", 4],
-      ["browser.download.folderList", 0],
-    ],
-  });
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      const expectedDir = Services.dirsvc.get("Desk", Ci.nsIFile).path;
-
-      info(`expectedDir: ${expectedDir}`);
-
-      let documentTitle = "MyScreenshot";
-
-      let result = await getFilename(documentTitle, browser);
-      Assert.stringContains(result.filename, expectedDir);
-    }
-  );
-});
-
-add_task(async function file_saved_to_desktop_folder() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.screenshots.folderList", 0]],
-  });
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      const expectedDir = Services.dirsvc.get("Desk", Ci.nsIFile).path;
-
-      info(`expectedDir: ${expectedDir}`);
-
-      let documentTitle = "MyScreenshot";
-
-      let result = await getFilename(documentTitle, browser);
-      Assert.stringContains(result.filename, expectedDir);
-    }
-  );
-});
-
-add_task(async function file_saved_to_downloads_folder() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.screenshots.folderList", 1]],
-  });
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      const expectedDir = Services.dirsvc.get("DfltDwnld", Ci.nsIFile).path;
-
-      info(`expectedDir: ${expectedDir}`);
-
-      let documentTitle = "MyScreenshot";
-
-      let result = await getFilename(documentTitle, browser);
-      Assert.stringContains(result.filename, expectedDir);
-    }
-  );
-});
-
-add_task(async function file_saved_to_custom_folder() {
-  let expectedDir = PathUtils.join(
+add_task(async function screenshot_directories() {
+  const downloads = Services.dirsvc.get("DfltDwnld", Ci.nsIFile).path;
+  const desktop = Services.dirsvc.get("Desk", Ci.nsIFile).path;
+  const custom = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,
-    "testsavedir" + Math.floor(Math.random() * 2 ** 32)
+    "screenshots"
   );
-  await IOUtils.makeDirectory(expectedDir);
-
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.screenshots.folderList", 2],
-      ["browser.screenshots.dir", expectedDir],
-    ],
-  });
-
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
-    async browser => {
-      info(`expectedDir: ${expectedDir}`);
-
-      let documentTitle = "MyScreenshot";
-
-      let result = await getFilename(documentTitle, browser);
-      Assert.stringContains(result.filename, expectedDir);
+  try {
+    for (const [folder, downloadFolder, expected] of [
+      [0, 1, desktop],
+      [1, 0, downloads],
+      [2, 1, custom],
+      [3, 0, downloads], // Legacy folder falls back to system downloads.
+      [4, 1, downloads],
+      [4, 0, desktop],
+    ]) {
+      await SpecialPowers.pushPrefEnv({
+        set: [
+          ["browser.screenshots.folderList", folder],
+          ["browser.screenshots.dir", custom],
+          ["browser.download.folderList", downloadFolder],
+        ],
+      });
+      try {
+        const { filename } = await getFilename(
+          "MyScreenshot",
+          gBrowser.selectedBrowser
+        );
+        Assert.equal(
+          PathUtils.parent(filename),
+          expected,
+          `Screenshot folder ${folder} with download folder ${downloadFolder}`
+        );
+      } finally {
+        await SpecialPowers.popPrefEnv();
+      }
     }
-  );
+  } finally {
+    await IOUtils.remove(custom);
+  }
 });
