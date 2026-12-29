@@ -146,7 +146,6 @@ class TestToolkitMozConfigure(BaseConfigureTest):
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_ZSTD"))
         self.assertIsNone(sandbox.get_config("MOZ_SYSTEM_LZ4"))
         self.assertIsNone(sandbox.get_config("MOZ_JPEG_LIBS"))
-        self.assertIsNone(sandbox.get_config("MOZ_ENABLE_LIBPROXY"))
         self.assertIsNone(sandbox.get_config("MOZ_OFFICIAL_BRANDING"))
 
         sandbox = self.get_sandbox(

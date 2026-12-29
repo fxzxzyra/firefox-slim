@@ -7,10 +7,8 @@
 #include <gio/gio.h>
 
 #include "GRefPtr.h"
-#include "mozilla/ScopeExit.h"
 #include "nsCOMPtr.h"
 #include "nsString.h"
-#include "nsTArray.h"
 #include "nsXULAppAPI.h"
 
 namespace mozilla::widget::GSettings {
@@ -64,13 +62,6 @@ RefPtr<GVariant> Collection::GetValue(const nsCString& aKey) const {
   return dont_AddRef(g_settings_get_value(mSettings, aKey.get()));
 }
 
-bool Collection::SetString(const nsCString& aKey, const nsCString& aValue) {
-  if (!HasKey(aKey)) {
-    return false;
-  }
-  return g_settings_set_string(mSettings, aKey.get(), aValue.get());
-}
-
 bool Collection::GetString(const nsCString& aKey, nsACString& aResult) const {
   auto value = GetValue(aKey);
   if (!value) {
@@ -85,28 +76,6 @@ bool Collection::GetString(const nsCString& aKey, nsACString& aResult) const {
   return true;
 }
 
-bool Collection::GetStringList(const nsCString& aKey,
-                               nsTArray<nsCString>& aResult) const {
-  auto value = GetValue(aKey);
-  if (!value) {
-    return false;
-  }
-  if (!g_variant_is_of_type(value, G_VARIANT_TYPE_STRING_ARRAY)) {
-    return false;
-  }
-  gsize length = 0;
-  const gchar** strings = g_variant_get_strv(value, &length);
-  if (!strings) {
-    return false;
-  }
-  auto _cleanup = MakeScopeExit([&] { g_free(strings); });
-  aResult.SetCapacity(length);
-  for (gsize i = 0; i < length; ++i) {
-    aResult.AppendElement()->Assign(strings[i]);
-  }
-  return true;
-}
-
 Maybe<bool> Collection::GetBoolean(const nsCString& aKey) const {
   auto value = GetValue(aKey);
   if (!value) {
@@ -116,17 +85,6 @@ Maybe<bool> Collection::GetBoolean(const nsCString& aKey) const {
     return {};
   }
   return Some(g_variant_get_boolean(value));
-}
-
-Maybe<int32_t> Collection::GetInt(const nsCString& aKey) const {
-  auto value = GetValue(aKey);
-  if (!value) {
-    return {};
-  }
-  if (!g_variant_is_of_type(value, G_VARIANT_TYPE_INT32)) {
-    return {};
-  }
-  return Some(g_variant_get_int32(value));
 }
 
 }  // namespace mozilla::widget::GSettings

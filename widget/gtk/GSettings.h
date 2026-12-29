@@ -8,7 +8,6 @@
 #include "mozilla/Maybe.h"
 #include "mozilla/RefPtr.h"
 #include "nsStringFwd.h"
-#include "nsTArrayForwardDeclare.h"
 
 using GSettings = struct _GSettings;
 using GVariant = struct _GVariant;
@@ -24,12 +23,9 @@ class Collection {
 
   Collection(const Collection&) = delete;
 
-  bool SetString(const nsCString& aKey, const nsCString& aValue);
   bool GetString(const nsCString& aKey, nsACString& aResult) const;
-  bool GetStringList(const nsCString& aKey, nsTArray<nsCString>& aResult) const;
 
   Maybe<bool> GetBoolean(const nsCString&) const;
-  Maybe<int32_t> GetInt(const nsCString&) const;
 
  private:
   RefPtr<GVariant> GetValue(const nsCString&) const;
@@ -51,14 +47,6 @@ inline Maybe<bool> GetBoolean(const nsCString& aSchema, const nsCString& aKey) {
     return {};
   }
   return collection.GetBoolean(aKey);
-}
-
-inline Maybe<int32_t> GetInt(const nsCString& aSchema, const nsCString& aKey) {
-  Collection collection(aSchema);
-  if (!collection) {
-    return {};
-  }
-  return collection.GetInt(aKey);
 }
 
 }  // namespace mozilla::widget::GSettings
