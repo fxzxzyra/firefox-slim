@@ -3,7 +3,7 @@
 
 JS_SHELL_ARCHIVE_FILES += [
     "!/dist/bin/js",
-    "!/dist/bin/libmozglue.so",
+    "!/dist/bin/libnspr4.so",
     "%/usr/bin/llvm-symbolizer",
     "!/dist/bin/fuzz-tests",
 ]

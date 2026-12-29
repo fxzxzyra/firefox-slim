@@ -7,7 +7,6 @@ import textwrap
 
 import buildconfig
 import mozpack.path as mozpath
-from mozbuild.nss_libs import nss_link_dylibs
 
 
 def generate_bool(name):
@@ -16,12 +15,7 @@ def generate_bool(name):
 
 
 def generate_string_array(name):
-    value = buildconfig.substs.get(name) or []
-    return (
-        f"pub const {name}: [&str; {len(value)}] = ["
-        + ",".join(map(escape_rust_string, value))
-        + "];\n"
-    )
+    return generate_string_array_literal(name, buildconfig.substs.get(name) or [])
 
 
 def generate_string_array_literal(name, values):
@@ -107,7 +101,6 @@ def generate(output):
     # Write out some useful booleans from the buildconfig.
     output.write(generate_bool("MOZ_SYSTEM_SQLITE"))
     output.write(generate_bool("MOZ_FOLD_LIBS"))
-    output.write(generate_bool("MOZ_GLUE_IN_PROGRAM"))
     output.write(generate_bool("NIGHTLY_BUILD"))
     output.write(generate_bool("RELEASE_OR_BETA"))
     output.write(generate_bool("EARLY_BETA_OR_EARLIER"))
@@ -136,12 +129,10 @@ def generate(output):
 
     output.write(generate_string_array("MOZ_SQLITE_LIBS"))
 
-    # NSS shared libraries the megazord and rusttests link against. The list lives
-    # in mozbuild.nss_libs so that the libsForTests packaging action can use the
-    # same definition.
+    sqlite = "sqlite3" if buildconfig.substs.get("MOZ_SYSTEM_SQLITE") else "mozsqlite3"
     output.write(
         generate_string_array_literal(
             "NSS_LINK_DYLIBS",
-            nss_link_dylibs(buildconfig.defines),
+            [sqlite, "nspr4", "nss3", "nssutil3", "plc4", "plds4", "ssl3"],
         )
     )

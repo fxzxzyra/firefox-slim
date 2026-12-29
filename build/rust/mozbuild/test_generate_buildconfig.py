@@ -65,7 +65,7 @@ class TestGenerateInstallPaths(unittest.TestCase):
         output = io.StringIO()
         with patch.dict(
             buildconfig.__dict__,
-            {"topobjdir": "/obj", "substs": values, "defines": {}},
+            {"topobjdir": "/obj", "substs": values},
         ):
             generate(output)
         declarations = output.getvalue().splitlines()
@@ -89,7 +89,6 @@ class TestGenerateSqliteLinkage(unittest.TestCase):
                             "MOZ_SYSTEM_SQLITE": system,
                             "MOZ_SQLITE_LIBS": libraries,
                         },
-                        "defines": {"MOZ_SYSTEM_SQLITE": system},
                     },
                 ):
                     generate(output)
@@ -100,7 +99,7 @@ class TestGenerateSqliteLinkage(unittest.TestCase):
                 )
                 library = "sqlite3" if system else "mozsqlite3"
                 self.assertIn(
-                    f'pub const NSS_LINK_DYLIBS: [&str; 8] = ["{library}",',
+                    f'pub const NSS_LINK_DYLIBS: [&str; 7] = ["{library}",',
                     generated,
                 )
                 for flag in libraries:

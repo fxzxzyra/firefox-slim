@@ -38,10 +38,7 @@ if CONFIG["JS_STANDALONE"] and CONFIG["FUZZING"]:
 
 # JavaScript Shell packaging
 if CONFIG["MOZ_PACKAGE_JSSHELL"]:
-    JS_SHELL_ARCHIVE_FILES += [
-        "!/dist/bin/js",
-        "!/dist/bin/" + CONFIG["DLL_PREFIX"] + "mozglue" + CONFIG["DLL_SUFFIX"],
-    ]
+    JS_SHELL_ARCHIVE_FILES += ["!/dist/bin/js"]
     if not CONFIG["MOZ_SYSTEM_NSPR"]:
         JS_SHELL_ARCHIVE_FILES += [
             "!/dist/bin/" + CONFIG["DLL_PREFIX"] + "nspr4" + CONFIG["DLL_SUFFIX"],

@@ -31,8 +31,7 @@ if [ "$upload" = "1" ]; then
             js-gdb.py \
             libnspr4.so \
             libplds4.so \
-            libplc4.so \
-            libmozglue.so
+            libplc4.so
     )
     cp -L "$OBJDIR/mozinfo.json" "$UPLOAD_DIR/target.mozinfo.json"
 

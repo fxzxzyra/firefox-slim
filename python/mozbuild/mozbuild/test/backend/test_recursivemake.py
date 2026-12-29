@@ -410,7 +410,7 @@ class TestRecursiveMakeBackend(BackendTester):
         with open(manifest_path) as fh:
             manifest_lines = fh.read().splitlines()
         self.assertEqual(
-            manifest_lines, ["js", "libmozglue.so", "llvm-symbolizer", "fuzz-tests"]
+            manifest_lines, ["js", "libnspr4.so", "llvm-symbolizer", "fuzz-tests"]
         )
 
         top_backend = open(mozpath.join(env.topobjdir, "backend.mk")).read()
