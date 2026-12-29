@@ -58,9 +58,6 @@ support-files = [
 support-files = ["file_print_images.html"]
 
 ["browser_print_in_container.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && debug && verify",
-]
 
 ["browser_print_margins.js"]
 
@@ -93,8 +90,6 @@ support-files = [
 ["browser_print_settings_fallback.js"]
 
 ["browser_print_silent_about_config.js"]
-# Times out on non-Linux, needs debugging.
-skip-if = ["os == 'win'"]
 
 ["browser_print_simplified_mode.js"]
 support-files = ["simplifyNonArticleSample.html"]

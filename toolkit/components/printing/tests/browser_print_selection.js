@@ -217,9 +217,6 @@ add_task(async function open_system_print_with_selection_and_pdf() {
 
       let helper = new PrintHelper(browser);
 
-      // Add another printer so the system dialog link is shown on Windows.
-      helper.addMockPrinter("A printer");
-
       PrintUtils.startPrintWindow(frameBC, {});
 
       await waitForPreviewVisible();

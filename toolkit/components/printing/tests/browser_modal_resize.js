@@ -122,16 +122,9 @@ add_task(async function testResizing() {
       window.STATE_NORMAL,
       "windowState should be STATE_NORMAL"
     );
-    // On Windows the size of the window decoration depends on the size mode.
-    // Trying to set the inner size of a maximized window changes the size mode
-    // but calculates the new window size with the maximized window
-    // decorations. On Linux a maximized window can also cause problems when
-    // the window was maximized recently and the corresponding resize event is
-    // still outstanding.
+    // A pending maximize event can interfere with resizing. Restore first,
+    // then request a specific size since restoring alone may not resize.
     window.restore();
-    // On Linux we would have to wait for the resize event here, but the
-    // restored and maximized size can also be equal. Brute forcing a resize
-    // to a specific size works around that.
     await TestUtils.waitForCondition(async () => {
       let width = window.screen.availWidth * 0.75;
       let height = window.screen.availHeight * 0.75;
