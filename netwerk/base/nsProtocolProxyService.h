@@ -16,6 +16,10 @@
 #include "nsTHashMap.h"
 #include "prtime.h"
 
+namespace mozilla::toolkit::system {
+struct ProxyEndpoint;
+}
+
 namespace mozilla {
 namespace net {
 
@@ -164,8 +168,8 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
                                  nsIProxyInfo* aFailoverProxy,
                                  uint32_t aResolveFlags, nsIProxyInfo** result);
 
-  nsresult ResolveFromEnvironment(nsIURI* uri, const nsProtocolInfo& info,
-                                  uint32_t flags, nsIProxyInfo** result);
+  static RefPtr<nsProxyInfo> MakeProxy(
+      toolkit::system::ProxyEndpoint&& endpoint, uint32_t flags);
 
   /**
    * Shallow copy of the current list of registered filters so that

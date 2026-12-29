@@ -8,6 +8,7 @@
 #include <string_view>
 
 #include "nsString.h"
+#include "nsTArray.h"
 
 namespace mozilla {
 namespace toolkit {
@@ -21,9 +22,13 @@ struct ProxyEndpoint {
   bool mRemoteDNS = false;
 };
 
+// NS_ERROR_NOT_AVAILABLE means the desktop should select the route.
 nsresult GetProxyFromEnvironment(const nsACString& aScheme,
                                  const nsACString& aHost, int32_t aPort,
                                  ProxyEndpoint& aResult);
+nsresult ParseProxyEndpoint(const char* aSpec, ProxyEndpoint& aResult);
+nsTArray<nsCString> LookupSystemProxy(const nsCString& aURI);
+bool BypassAllProxies();
 bool UsesRemoteDNS(std::string_view aProxy);
 bool ProxyResolvesHost(std::string_view aHost);
 bool IsInNoProxyList(std::string_view aScheme, std::string_view aHost,

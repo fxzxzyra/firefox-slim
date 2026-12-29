@@ -30,6 +30,23 @@ TEST(TestProtocolProxyService, Loopback)
   Preferences::ClearUser(pref);
 }
 
+TEST(TestProtocolProxyService, DesktopRoutes)
+{
+  using namespace toolkit::system;
+  ProxyEndpoint endpoint;
+  ASSERT_EQ(ParseProxyEndpoint("socks5://proxy.test:1081", endpoint), NS_OK);
+  EXPECT_EQ(endpoint.mType, ProxyEndpoint::Type::Socks5);
+  EXPECT_TRUE(endpoint.mRemoteDNS);
+  EXPECT_EQ(endpoint.mPort, 1081);
+  ASSERT_EQ(ParseProxyEndpoint("https://proxy.test", endpoint), NS_OK);
+  EXPECT_EQ(endpoint.mPort, 443);
+  EXPECT_FALSE(endpoint.mRemoteDNS);
+  ASSERT_EQ(ParseProxyEndpoint("direct://", endpoint), NS_OK);
+  EXPECT_EQ(endpoint.mType, ProxyEndpoint::Type::Direct);
+  EXPECT_TRUE(endpoint.mHost.IsEmpty());
+  EXPECT_EQ(endpoint.mPort, -1);
+}
+
 TEST(TestProtocolProxyService, Proxy_Env_Vars)
 {
   auto CheckProxy = [](const char* url, int32_t aExpectedPort) {

@@ -2847,6 +2847,21 @@ set_define(
 set_define("MOZ_LAYERS_HAVE_LOG", True, when="--enable-dump-painting")
 
 
+# libproxy support
+# ==============================================================
+with only_when(toolkit_gtk):
+    system_lib_option(
+        "--enable-libproxy",
+        help="Enable libproxy support",
+        when=use_pkg_config,
+    )
+
+    with only_when("--enable-libproxy"):
+        pkg_check_modules("MOZ_LIBPROXY", "libproxy-1.0")
+
+        set_config("MOZ_ENABLE_LIBPROXY", True)
+
+
 # Enable runtime logging
 # ==============================================================
 set_define("MOZ_LOGGING", True)

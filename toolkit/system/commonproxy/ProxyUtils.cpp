@@ -11,6 +11,14 @@
 #include <string_view>
 #include <strings.h>
 
+#ifdef MOZ_ENABLE_LIBPROXY
+extern "C" {
+#  include <proxy.h>
+}
+#else
+#  include <gio/gio.h>
+#endif
+
 #include "mozilla/Atomics.h"
 #include "nsCOMPtr.h"
 #include "nsIStandardURL.h"
@@ -165,35 +173,14 @@ bool ProxyResolvesHost(std::string_view aHost) {
   return false;
 }
 
-nsresult GetProxyFromEnvironment(const nsACString& aScheme,
-                                 const nsACString& aHost, int32_t aPort,
-                                 ProxyEndpoint& aResult) {
+nsresult ParseProxyEndpoint(const char* aSpec, ProxyEndpoint& aResult) {
   aResult = {};
-  nsAutoCString envVar;
-  envVar.Append(aScheme);
-  envVar.AppendLiteral("_proxy");
-  const char* proxyVal = GetEnvRetryUppercase(envVar);
-  if (!proxyVal && aScheme == "ws") {
-    proxyVal = GetEnvRetryUppercase("http_proxy"_ns);
-  } else if (!proxyVal && aScheme == "wss") {
-    proxyVal = GetEnvRetryUppercase("https_proxy"_ns);
-  }
-  if (!proxyVal) {
-    proxyVal = GetEnvRetryUppercase("all_proxy"_ns);
-    if (!proxyVal) {
-      return NS_OK;
-    }
-  }
-
-  const char* bypass = GetEnvRetryUppercase("no_proxy"_ns);
-  if (!*proxyVal ||
-      (bypass && IsInNoProxyList(aScheme, aHost, aPort, bypass))) {
+  if (!strcmp(aSpec, "direct://")) {
     return NS_OK;
   }
-
   // Parse the authority without dispatching to a protocol handler. SOCKS
   // endpoints are not loadable URLs. Never forward userinfo in a route.
-  nsAutoCString spec(proxyVal);
+  nsAutoCString spec(aSpec);
   if (spec.Find("://") == kNotFound) {
     spec.InsertLiteral("http://", 0);
   }
@@ -233,6 +220,68 @@ nsresult GetProxyFromEnvironment(const nsACString& aScheme,
     aResult.mPort = defaultPort;
   }
   return NS_OK;
+}
+
+nsresult GetProxyFromEnvironment(const nsACString& aScheme,
+                                 const nsACString& aHost, int32_t aPort,
+                                 ProxyEndpoint& aResult) {
+  aResult = {};
+  const char* bypass = GetEnvRetryUppercase("no_proxy"_ns);
+  if (bypass && IsInNoProxyList(aScheme, aHost, aPort, bypass)) {
+    return NS_OK;
+  }
+  nsAutoCString envVar;
+  envVar.Append(aScheme);
+  envVar.AppendLiteral("_proxy");
+  const char* proxyVal = GetEnvRetryUppercase(envVar);
+  if (!proxyVal && aScheme == "ws") {
+    proxyVal = GetEnvRetryUppercase("http_proxy"_ns);
+  } else if (!proxyVal && aScheme == "wss") {
+    proxyVal = GetEnvRetryUppercase("https_proxy"_ns);
+  }
+  if (!proxyVal) {
+    proxyVal = GetEnvRetryUppercase("all_proxy"_ns);
+  }
+  if (!proxyVal || !*proxyVal) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  return ParseProxyEndpoint(proxyVal, aResult);
+}
+
+nsTArray<nsCString> LookupSystemProxy(const nsCString& aURI) {
+  // Desktop resolvers may evaluate automatic configuration or use D-Bus.
+  // Only call them on a worker, with the destination origin.
+  nsTArray<nsCString> routes;
+#ifdef MOZ_ENABLE_LIBPROXY
+  auto* factory = px_proxy_factory_new();
+  if (!factory) {
+    return routes;
+  }
+  char** proxies = px_proxy_factory_get_proxies(factory, aURI.get());
+#else
+  auto* resolver = g_proxy_resolver_get_default();
+  char** proxies =
+      g_proxy_resolver_lookup(resolver, aURI.get(), nullptr, nullptr);
+#endif
+  if (proxies) {
+    for (char** proxy = proxies; *proxy; ++proxy) {
+      routes.AppendElement(nsCString(*proxy));
+    }
+#ifdef MOZ_ENABLE_LIBPROXY
+    px_proxy_factory_free_proxies(proxies);
+#else
+    g_strfreev(proxies);
+#endif
+  }
+#ifdef MOZ_ENABLE_LIBPROXY
+  px_proxy_factory_free(factory);
+#endif
+  return routes;
+}
+
+bool BypassAllProxies() {
+  const char* bypass = GetEnvRetryUppercase("no_proxy"_ns);
+  return bypass && !strcmp(bypass, "*");
 }
 
 bool HasProxyEnvVars() {

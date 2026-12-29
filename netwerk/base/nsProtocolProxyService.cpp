@@ -269,6 +269,60 @@ class nsAsyncResolveRequest final : public nsIRunnable, public nsICancelable {
     return mAsyncFilterApplier->AsyncProcess(this);
   }
 
+  nsresult ResolveSystem(const nsProtocolInfo& info, const nsACString& origin) {
+    return NS_DispatchBackgroundTask(
+        NS_NewRunnableFunction(
+            "LookupSystemProxy",
+            [self = RefPtr{this}, info, origin = nsCString(origin)] {
+              auto routes = toolkit::system::LookupSystemProxy(origin);
+              NS_DispatchToMainThread(NS_NewRunnableFunction(
+                  "ApplySystemProxy", [self, info = nsProtocolInfo(info),
+                                       routes = std::move(routes)]() mutable {
+                    self->ApplySystemProxy(info, routes);
+                  }));
+            }),
+        NS_DISPATCH_EVENT_MAY_BLOCK);
+  }
+
+  void ApplySystemProxy(nsProtocolInfo& info,
+                        const nsTArray<nsCString>& routes) {
+    if (!mCallback || NS_FAILED(mStatus)) {
+      return;  // Canceled while the system resolver was running.
+    }
+    if (mPPS->mIsShutdown) {
+      SetResult(NS_ERROR_NOT_AVAILABLE, nullptr);
+      DoCallback();
+      return;
+    }
+
+    RefPtr<nsProxyInfo> first;
+    nsProxyInfo* last = nullptr;
+    for (const auto& route : routes) {
+      toolkit::system::ProxyEndpoint endpoint;
+      if (NS_FAILED(
+              toolkit::system::ParseProxyEndpoint(route.get(), endpoint))) {
+        continue;
+      }
+      auto proxy = mPPS->MakeProxy(std::move(endpoint), mResolveFlags);
+      if (last) {
+        last->SetFailoverProxy(proxy);
+      } else {
+        first = proxy;
+      }
+      last = proxy;
+    }
+    nsresult rv =
+        first ? ProcessLocally(
+                    info,
+                    first == last && first->IsDirect() ? nullptr : first.get(),
+                    true)
+              : NS_ERROR_UNKNOWN_PROXY_HOST;
+    if (NS_FAILED(rv) && mCallback) {
+      SetResult(rv, nullptr);
+      DoCallback();
+    }
+  }
+
   void SetResult(nsresult status, nsIProxyInfo* pi) {
     mStatus = status;
     mProxyInfo = pi;
@@ -679,20 +733,70 @@ nsresult nsProtocolProxyService::AsyncResolveInternal(
   rv = GetProtocolInfo(uri, &info);
   if (NS_FAILED(rv)) return rv;
 
-  nsCOMPtr<nsIProxyInfo> pi;
-
   if (mIsShutdown) {
     return NS_ERROR_NOT_AVAILABLE;
   }
 
-  rv = ResolveFromEnvironment(uri, info, flags, getter_AddRefs(pi));
-  NS_ENSURE_SUCCESS(rv, rv);
+  auto apply = [&](nsIProxyInfo* proxy) {
+    nsresult status = ctx->ProcessLocally(info, proxy, isSyncOK);
+    if (NS_SUCCEEDED(status) && !isSyncOK) {
+      ctx.forget(result);
+    }
+    return status;
+  };
 
-  rv = ctx->ProcessLocally(info, pi, isSyncOK);
-  if (NS_SUCCEEDED(rv) && !isSyncOK) {
-    ctx.forget(result);
+#ifdef FUZZING
+  if (StaticPrefs::fuzzing_necko_enabled()) {
+    return apply(nullptr);
   }
-  return rv;
+#endif
+  if (!(info.flags & nsIProtocolHandler::ALLOWS_PROXY) || !CanUseProxy(uri)) {
+    return apply(nullptr);
+  }
+
+  nsAutoCString host;
+  nsAutoCString scheme(info.scheme);
+  int32_t port = -1;
+
+  uri->GetAsciiHost(host);
+  uri->GetPort(&port);
+
+  if (!(flags & RESOLVE_PREFER_SOCKS_PROXY)) {
+    if ((flags & RESOLVE_PREFER_HTTPS_PROXY) == RESOLVE_PREFER_HTTPS_PROXY) {
+      scheme.AssignLiteral("https");
+    } else if (flags & RESOLVE_IGNORE_URI_SCHEME) {
+      scheme.AssignLiteral("http");
+    }
+  }
+
+  toolkit::system::ProxyEndpoint endpoint;
+  rv = toolkit::system::GetProxyFromEnvironment(scheme, host, port, endpoint);
+
+  if (rv == NS_ERROR_NOT_AVAILABLE) {
+    nsAutoCString authority;
+    rv = uri->GetAsciiHostPort(authority);
+    NS_ENSURE_SUCCESS(rv, rv);
+    if (authority.IsEmpty()) {
+      return apply(nullptr);
+    }
+    if (scheme == "ws") {
+      scheme.AssignLiteral("http");
+    } else if (scheme == "wss") {
+      scheme.AssignLiteral("https");
+    }
+    nsAutoCString origin(scheme + "://"_ns + authority + "/"_ns);
+    rv = ctx->ResolveSystem(info, origin);
+    if (NS_SUCCEEDED(rv)) {
+      ctx.forget(result);
+    }
+    return rv;
+  }
+  NS_ENSURE_SUCCESS(rv, rv);
+  RefPtr<nsProxyInfo> proxy;
+  if (endpoint.mType != toolkit::system::ProxyEndpoint::Type::Direct) {
+    proxy = MakeProxy(std::move(endpoint), flags);
+  }
+  return apply(proxy);
 }
 
 // nsIProtocolProxyService
@@ -952,45 +1056,14 @@ nsresult nsProtocolProxyService::NewProxyInfo_Internal(
   return NS_OK;
 }
 
-nsresult nsProtocolProxyService::ResolveFromEnvironment(
-    nsIURI* uri, const nsProtocolInfo& info, uint32_t flags,
-    nsIProxyInfo** result) {
-  *result = nullptr;
-#ifdef FUZZING
-  if (StaticPrefs::fuzzing_necko_enabled()) {
-    return NS_OK;
-  }
-#endif
-  if (!(info.flags & nsIProtocolHandler::ALLOWS_PROXY) ||
-      !toolkit::system::HasProxyEnvVars() || !CanUseProxy(uri)) {
-    return NS_OK;
-  }
-
-  nsAutoCString host;
-  nsAutoCString scheme(info.scheme);
-  int32_t port = -1;
-
-  uri->GetAsciiHost(host);
-  uri->GetPort(&port);
-
-  if (!(flags & RESOLVE_PREFER_SOCKS_PROXY)) {
-    if ((flags & RESOLVE_PREFER_HTTPS_PROXY) == RESOLVE_PREFER_HTTPS_PROXY) {
-      scheme.AssignLiteral("https");
-    } else if (flags & RESOLVE_IGNORE_URI_SCHEME) {
-      scheme.AssignLiteral("http");
-    }
-  }
-
-  toolkit::system::ProxyEndpoint endpoint;
-  nsresult rv =
-      toolkit::system::GetProxyFromEnvironment(scheme, host, port, endpoint);
-  NS_ENSURE_SUCCESS(rv, rv);
-
+RefPtr<nsProxyInfo> nsProtocolProxyService::MakeProxy(
+    toolkit::system::ProxyEndpoint&& endpoint, uint32_t flags) {
   using Type = toolkit::system::ProxyEndpoint::Type;
   const char* type = nullptr;
   switch (endpoint.mType) {
     case Type::Direct:
-      return NS_OK;
+      type = kProxyType_DIRECT;
+      break;
     case Type::Http:
       type = kProxyType_HTTP;
       break;
@@ -1012,8 +1085,7 @@ nsresult nsProtocolProxyService::ResolveFromEnvironment(
   if (endpoint.mRemoteDNS) {
     proxy->mFlags = nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST;
   }
-  proxy.forget(result);
-  return NS_OK;
+  return proxy;
 }
 
 void nsProtocolProxyService::MaybeDisableDNSPrefetch(nsIProxyInfo* aProxy) {
@@ -1183,7 +1255,7 @@ void nsProtocolProxyService::PruneProxyInfo(const nsProtocolInfo& info,
 bool nsProtocolProxyService::IsEffectivelyDirect() {
   MOZ_ASSERT(NS_IsMainThread());
 
-  return mFilters.IsEmpty() && !toolkit::system::HasProxyEnvVars();
+  return mFilters.IsEmpty() && toolkit::system::BypassAllProxies();
 }
 
 }  // namespace net

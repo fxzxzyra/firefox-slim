@@ -7884,7 +7884,12 @@ void nsHttpChannel::MaybeResolveProxyAndBeginConnect() {
     if (pps2 && pps2->IsEffectivelyDirect()) {
       mozilla::glean::networking::proxy_fast_path_used.Add(1);
       MaybeStartDNSPrefetch();
-    } else if (NS_SUCCEEDED(ResolveProxy())) {
+    } else {
+      rv = ResolveProxy();
+      if (NS_FAILED(rv)) {
+        CloseCacheEntry(false);
+        (void)AsyncAbort(rv);
+      }
       return;
     }
   }
@@ -8653,57 +8658,56 @@ nsHttpChannel::OnProxyAvailable(nsICancelable* request, nsIChannel* channel,
 
   nsresult rv;
 
-  // If status is a failure code, then it means that we failed to resolve
-  // proxy info.  That is a non-fatal error assuming it wasn't because the
-  // request was canceled.  We just failover to DIRECT when proxy resolution
-  // fails.
+  // Only the selected proxy chain may authorize a direct connection.
+  if (NS_FAILED(status)) {
+    CloseCacheEntry(false);
+    return AsyncAbort(status);
+  }
 
-  if (NS_SUCCEEDED(status)) {
-    mProxyInfo = pi;
+  mProxyInfo = pi;
 
-    if (mProxyInfo) {
-      nsAutoCStringN<8> type;
-      mProxyInfo->GetType(type);
-      uint32_t flags = 0;
-      mProxyInfo->GetFlags(&flags);
+  if (mProxyInfo) {
+    nsAutoCStringN<8> type;
+    mProxyInfo->GetType(type);
+    uint32_t flags = 0;
+    mProxyInfo->GetFlags(&flags);
 
-      if (type.EqualsLiteral("socks")) {
-        if (flags & nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST) {
-          glean::networking::proxy_info_type
-              .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks5h)
-              .Add(1);
-        } else {
-          glean::networking::proxy_info_type
-              .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks5)
-              .Add(1);
-        }
-      } else if (type.EqualsLiteral("socks4")) {
-        if (flags & nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST) {
-          glean::networking::proxy_info_type
-              .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks4a)
-              .Add(1);
-        } else {
-          glean::networking::proxy_info_type
-              .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks4)
-              .Add(1);
-        }
-      } else if (type.EqualsLiteral("http")) {
+    if (type.EqualsLiteral("socks")) {
+      if (flags & nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST) {
         glean::networking::proxy_info_type
-            .EnumGet(glean::networking::ProxyInfoTypeLabel::eHttp)
-            .Add(1);
-      } else if (type.EqualsLiteral("https")) {
-        glean::networking::proxy_info_type
-            .EnumGet(glean::networking::ProxyInfoTypeLabel::eHttps)
-            .Add(1);
-      } else if (type.EqualsLiteral("direct")) {
-        glean::networking::proxy_info_type
-            .EnumGet(glean::networking::ProxyInfoTypeLabel::eDirect)
+            .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks5h)
             .Add(1);
       } else {
         glean::networking::proxy_info_type
-            .EnumGet(glean::networking::ProxyInfoTypeLabel::eUnknown)
+            .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks5)
             .Add(1);
       }
+    } else if (type.EqualsLiteral("socks4")) {
+      if (flags & nsIProxyInfo::TRANSPARENT_PROXY_RESOLVES_HOST) {
+        glean::networking::proxy_info_type
+            .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks4a)
+            .Add(1);
+      } else {
+        glean::networking::proxy_info_type
+            .EnumGet(glean::networking::ProxyInfoTypeLabel::eSocks4)
+            .Add(1);
+      }
+    } else if (type.EqualsLiteral("http")) {
+      glean::networking::proxy_info_type
+          .EnumGet(glean::networking::ProxyInfoTypeLabel::eHttp)
+          .Add(1);
+    } else if (type.EqualsLiteral("https")) {
+      glean::networking::proxy_info_type
+          .EnumGet(glean::networking::ProxyInfoTypeLabel::eHttps)
+          .Add(1);
+    } else if (type.EqualsLiteral("direct")) {
+      glean::networking::proxy_info_type
+          .EnumGet(glean::networking::ProxyInfoTypeLabel::eDirect)
+          .Add(1);
+    } else {
+      glean::networking::proxy_info_type
+          .EnumGet(glean::networking::ProxyInfoTypeLabel::eUnknown)
+          .Add(1);
     }
   }
 
