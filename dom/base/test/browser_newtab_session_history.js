@@ -5,80 +5,49 @@ const { TabStateFlusher } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
 );
 
-add_task(async function test_blank() {
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:blank" },
-    async function (browser) {
-      BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
-      await BrowserTestUtils.browserLoaded(browser);
-      ok(!gBrowser.canGoBack, "about:blank wasn't added to session history");
-    }
-  );
+async function navigate(browser, url) {
+  const stopped = BrowserTestUtils.browserStopped(browser, url);
+  BrowserTestUtils.startLoadingURIString(browser, url);
+  await stopped;
+  await TabStateFlusher.flush(browser);
+}
+
+add_task(async function test_initial_blank_pages() {
+  for (const url of ["about:blank", "about:newtab"]) {
+    await BrowserTestUtils.withNewTab(
+      { gBrowser, url, waitForStateStop: url === "about:newtab" },
+      async browser => {
+        await navigate(browser, "https://example.com/");
+        const tab = gBrowser.getTabForBrowser(browser);
+        const { entries } = JSON.parse(SessionStore.getTabState(tab));
+        Assert.deepEqual(
+          entries.map(entry => entry.url),
+          ["https://example.com/"],
+          `The first navigation replaces ${url}`
+        );
+        Assert.ok(!browser.canGoBack, `Back cannot reopen ${url}`);
+      }
+    );
+  }
 });
 
-add_task(async function test_newtab() {
+add_task(async function test_newtab_with_existing_history() {
   await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:blank" },
-    async function (browser) {
-      // Can't load it directly because that'll use a preloaded tab if present.
-      let stopped = BrowserTestUtils.browserStopped(browser, "about:newtab");
-      BrowserTestUtils.startLoadingURIString(browser, "about:newtab");
-      await stopped;
-
-      stopped = BrowserTestUtils.browserStopped(
-        browser,
-        "https://example.com/"
-      );
-      BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
-      await stopped;
-
-      // This makes sure the parent process has the most up-to-date notion
-      // of the tab's session history.
-      await TabStateFlusher.flush(browser);
-
-      let tab = gBrowser.getTabForBrowser(browser);
-      let tabState = JSON.parse(SessionStore.getTabState(tab));
-      Assert.equal(
-        tabState.entries.length,
-        2,
-        "We should have 2 entries in the session history."
-      );
-
-      Assert.equal(
-        tabState.entries[0].url,
-        "about:newtab",
-        "about:newtab should be the first entry."
-      );
-
-      Assert.ok(gBrowser.canGoBack, "Should be able to browse back.");
-    }
-  );
-});
-
-// Test for bug 1676492, when newtab shows a blank page, don't add it to SH
-add_task(async function test_blank_newtab() {
-
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:newtab" },
-    async function (browser) {
-      const loaded = BrowserTestUtils.browserLoaded(browser);
-      BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
-      await loaded;
-
-      await TabStateFlusher.flush(browser);
+    { gBrowser, url: "https://example.org/" },
+    async browser => {
+      await navigate(browser, "about:newtab");
+      await navigate(browser, "https://example.com/");
 
       const tab = gBrowser.getTabForBrowser(browser);
-      const tabState = JSON.parse(SessionStore.getTabState(tab));
-
-      Assert.equal(tabState.entries.length, 1, "Should only have one entry");
-      Assert.equal(
-        tabState.entries[0].url,
-        "https://example.com/",
-        "Should have example.com SH entry"
+      const { entries } = JSON.parse(SessionStore.getTabState(tab));
+      Assert.equal(entries.length, 3, "An explicit visit remains in history");
+      Assert.equal(entries[0].url, "https://example.org/");
+      Assert.equal(entries[1].originalURI ?? entries[1].url, "about:newtab");
+      Assert.equal(entries[2].url, "https://example.com/");
+      Assert.ok(
+        browser.canGoBack,
+        "Back is available after the explicit visit"
       );
-      Assert.ok(!gBrowser.canGoBack, "Should not be able to go back");
     }
   );
-
-  await SpecialPowers.popPrefEnv();
 });

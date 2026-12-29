@@ -10539,14 +10539,25 @@ class TabProgressListener {
           }
         } else if (isSuccessful) {
           this._browser.urlbarChangeTracker.finishedLoad();
+
+          // A blank new tab should not leave a Back destination on the first
+          // navigation. Keep explicit visits in an existing tab's history.
+          if (originalLocation?.spec === "about:newtab") {
+            const history = this._browser.browsingContext.sessionHistory;
+            if (history?.count === 1) {
+              const entry = history.getEntryAtIndex(0);
+              if ((entry.originalURI ?? entry.URI).spec === "about:newtab") {
+                entry.setTransient();
+              }
+            }
+          }
         }
       }
 
       // If we don't already have an icon for this tab then clear the tab's
       // icon. Don't do this on the initial about:blank load to prevent
       // flickering. Don't clear the icon if we already set it from one of the
-      // known defaults. Note we use the original URL since about:newtab
-      // redirects to a prerendered page.
+      // known defaults. Use the original URL for redirected about: pages.
       const shouldRemoveFavicon =
         !this._browser.mIconURL &&
         !ignoreBlank &&
