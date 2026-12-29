@@ -77,11 +77,7 @@ function finishTest() {
   blankCanvas.setAttribute("height", 32);
   blankCanvas.setAttribute("width", 32);
 
-  // Assert that they should be the different.
-  if (!navigator.userAgent.includes("Windows NT 6.1")) {
-    // Fails on Windows 7 for some reason.
-    assertSnapshots(blankCanvas, refCanvas, false, 0, "blank", "reference icon");
-  }
+  assertSnapshots(blankCanvas, refCanvas, false, 0, "blank", "reference icon");
 
   // Render the icon with a non-ascii character in its name to a canvas
   var testCanvas = document.createElement("canvas");

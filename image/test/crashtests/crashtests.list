@@ -8,11 +8,11 @@ load 463696.bmp
 load 570451.png
 # Bug 1390704 - Skip on debug because it triggers a quadratic behavior that makes it take
 # so much time that it can trip on the reftest timeout of 5 minutes.
-skip-if(Android||isDebugBuild||ThreadSanitizer) load 694165-1.xhtml
+skip-if(isDebugBuild||ThreadSanitizer) load 694165-1.xhtml
 load 732319-1.html
 load 844403-1.html
 load 856616.gif
-skip-if(Android&&emulator) skip-if(ThreadSanitizer) load 944353.jpg # this does a large allocation and is prone to oom on android emulators (bug 1971669)
+skip-if(ThreadSanitizer) load 944353.jpg
 load 1205923-1.html
 # Ensure we handle detecting that an image is animated, then failing to decode
 # it. (See bug 1210745.)
@@ -25,7 +25,7 @@ load 1242093-1.html
 load 1242778-1.png
 load 1249576-1.png
 load 1253362-1.html
-skip-if(Android) load 1355898-1.html # bug 1507207
+load 1355898-1.html # bug 1507207
 load 1375842-1.html
 load 1413762-1.gif
 pref(image.downscale-during-decode.enabled,true) load 1443232-1.html

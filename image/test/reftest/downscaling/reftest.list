@@ -17,11 +17,7 @@
 # with this pref enabled. The pref is set via "defaults", so
 # simply appending a new test to the lists below each of those lines should be
 # sufficient.
-#
-# Also note that Mac OS X has its own system-level downscaling algorithm, so
-# tests here may need Mac-specific "fuzzy-if(cocoaWidget,...)" annotations.
-# Similarly, modern versions of Windows have slightly different downscaling
-# behavior than other platforms, and may require "fuzzy-if(winWidget,...)".
+
 
 
 # RUN TESTS NOT AFFECTED BY DOWNSCALE-DURING-DECODE:
@@ -37,7 +33,7 @@ fuzzy(3-3,32-32) == downscale-svg-1f.html downscale-svg-1-ref.html?24
 # ================================================
 defaults pref(image.downscale-during-decode.enabled,false)
 
-fuzzy-if(winWidget,0-16,0-20) fuzzy-if(cocoaWidget,0-106,0-31) == downscale-1.html downscale-1-ref.html
+== downscale-1.html downscale-1-ref.html
 
 fuzzy(0-20,0-999) != downscale-2a.html?203,52,left about:blank
 fuzzy(0-20,0-999) != downscale-2b.html?203,52,left about:blank
@@ -87,9 +83,7 @@ fuzzy(0-20,0-999) != downscale-2c.html?205,53,bottom about:blank
 fuzzy(0-20,0-999) != downscale-2d.html?205,53,bottom about:blank
 fuzzy(0-20,0-999) != downscale-2e.html?205,53,bottom about:blank
 
-# Skip on Android because it runs reftests via http, and moz-icon isn't
-# accessible from http/https origins anymore.
-fuzzy(0-26,0-3940) skip-if(Android) fuzzy-if(appleSilicon,0-20,0-10123) == downscale-moz-icon-1.html downscale-moz-icon-1-ref.html # gtkWidget Bug 1592059: regular is 2616, no-accel is 0, qr passes with 0
+fuzzy(0-26,0-3940) == downscale-moz-icon-1.html downscale-moz-icon-1-ref.html # gtkWidget Bug 1592059: regular is 2616, no-accel is 0, qr passes with 0
 
 == downscale-png.html?16,16,interlaced downscale-png.html?16,16,normal
 == downscale-png.html?24,24,interlaced downscale-png.html?24,24,normal
@@ -128,7 +122,7 @@ fuzzy(0-1,0-167) == 1919368-1.html 1919368-1-ref.html
 # ===============================================
 defaults pref(image.downscale-during-decode.enabled,true)
 
-fuzzy(0-31,0-127) fuzzy-if(winWidget,0-31,0-147) == downscale-1.html downscale-1-ref.html # intermittently 147 pixels on win7 accelerated only (not win8)
+fuzzy(0-31,0-127) == downscale-1.html downscale-1-ref.html
 
 fuzzy(0-20,0-999) != downscale-2a.html?203,52,left about:blank
 fuzzy(0-20,0-999) != downscale-2b.html?203,52,left about:blank
@@ -186,9 +180,7 @@ fuzzy(0-20,0-999) != downscale-2d.html?205,53,bottom about:blank
 fuzzy(0-20,0-999) != downscale-2e.html?205,53,bottom about:blank
 fuzzy(0-20,0-999) != downscale-2f.html?205,53,bottom about:blank
 
-# Skip on Android because it runs reftests via http, and moz-icon isn't
-# accessible from http/https origins anymore.
-fuzzy(0-53,0-6391) skip-if(Android) fuzzy-if(cocoaWidget&&/^14\.70$/.test(os_version)&&isDebugBuild,0-21,0-12086) fuzzy-if(cocoaWidget&&/^14\.70$/.test(os_version)&&optimized&&!swgl,0-21,0-12086) fuzzy-if(appleSilicon,0-20,0-11605) fuzzy-if(gtkWidget,0-21,0-5568) == downscale-moz-icon-1.html downscale-moz-icon-1-ref.html # gtkWidget Bug 1592059, Bug 1934897
+fuzzy(0-53,0-6391) fuzzy-if(gtkWidget,0-21,0-5568) == downscale-moz-icon-1.html downscale-moz-icon-1-ref.html # gtkWidget Bug 1592059, Bug 1934897
 
 == downscale-png.html?16,16,interlaced downscale-png.html?16,16,normal
 == downscale-png.html?24,24,interlaced downscale-png.html?24,24,normal

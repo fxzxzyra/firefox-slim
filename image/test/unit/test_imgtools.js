@@ -107,13 +107,6 @@ function run_test() {
       throw new Error("Couldn't get imgITools service");
     }
 
-    // Ugh, this is an ugly hack. The pixel values we get in Windows are sometimes
-    // +/- 1 value compared to other platforms, so we need to compare against a
-    // different set of reference images. nsIXULRuntime.OS doesn't seem to be
-    // available in xpcshell, so we'll use this as a kludgy way to figure out if
-    // we're running on Windows.
-    var isWindows = mozinfo.os == "win";
-
     /* ========== 1 ========== */
     testnum++;
     testdesc = "test decoding a PNG";
@@ -202,49 +195,39 @@ function run_test() {
     testnum++;
     testdesc = "test encoding a scaled PNG";
 
-    if (!isWindows) {
-      // we'll reuse the container from the previous test
-      istream = imgTools.encodeScaledImage(container, "image/png", 16, 16);
+    // we'll reuse the container from the previous test
+    istream = imgTools.encodeScaledImage(container, "image/png", 16, 16);
 
-      encodedBytes = streamToArray(istream);
-      // Get bytes for expected result
-      if (AppConstants.USE_LIBZ_RS) {
-        refName = "image2jpg16x16.libz-rs.png";
-      } else {
-        refName = isWindows ? "image2jpg16x16-win.png" : "image2jpg16x16.png";
-      }
-      refFile = do_get_file(refName);
-      istream = getFileInputStream(refFile);
-      Assert.equal(istream.available(), AppConstants.USE_LIBZ_RS ? 938 : 955);
-      referenceBytes = streamToArray(istream);
+    encodedBytes = streamToArray(istream);
+    refName = AppConstants.USE_LIBZ_RS
+      ? "image2jpg16x16.libz-rs.png"
+      : "image2jpg16x16.png";
+    refFile = do_get_file(refName);
+    istream = getFileInputStream(refFile);
+    Assert.equal(istream.available(), AppConstants.USE_LIBZ_RS ? 938 : 955);
+    referenceBytes = streamToArray(istream);
 
-      // compare the encoder's output to the reference file.
-      compareArrays(encodedBytes, referenceBytes);
-    }
+    // compare the encoder's output to the reference file.
+    compareArrays(encodedBytes, referenceBytes);
 
     /* ========== 6 ========== */
     testnum++;
     testdesc = "test encoding an unscaled PNG";
 
-    if (!isWindows) {
-      // we'll reuse the container from the previous test
-      istream = imgTools.encodeImage(container, "image/png");
-      encodedBytes = streamToArray(istream);
+    // we'll reuse the container from the previous test
+    istream = imgTools.encodeImage(container, "image/png");
+    encodedBytes = streamToArray(istream);
 
-      // Get bytes for expected result
-      if (AppConstants.USE_LIBZ_RS) {
-        refName = "image2jpg32x32.libz-rs.png";
-      } else {
-        refName = isWindows ? "image2jpg32x32-win.png" : "image2jpg32x32.png";
-      }
-      refFile = do_get_file(refName);
-      istream = getFileInputStream(refFile);
-      Assert.equal(istream.available(), AppConstants.USE_LIBZ_RS ? 2916 : 3026);
-      referenceBytes = streamToArray(istream);
+    refName = AppConstants.USE_LIBZ_RS
+      ? "image2jpg32x32.libz-rs.png"
+      : "image2jpg32x32.png";
+    refFile = do_get_file(refName);
+    istream = getFileInputStream(refFile);
+    Assert.equal(istream.available(), AppConstants.USE_LIBZ_RS ? 2916 : 3026);
+    referenceBytes = streamToArray(istream);
 
-      // compare the encoder's output to the reference file.
-      compareArrays(encodedBytes, referenceBytes);
-    }
+    // compare the encoder's output to the reference file.
+    compareArrays(encodedBytes, referenceBytes);
 
     /* ========== 7 ========== */
     testnum++;
