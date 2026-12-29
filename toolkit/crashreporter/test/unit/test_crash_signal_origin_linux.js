@@ -18,14 +18,7 @@ add_task(async function test_signal_origin_external_sender() {
 
   Services.appinfo.minidumpPath = do_get_tempdir();
 
-  const crashD = do_get_tempdir();
-  crashD.append("crash-events");
-  if (!crashD.exists()) {
-    crashD.create(crashD.DIRECTORY_TYPE, 0o700);
-  }
-  Services.env.set("CRASHES_EVENTS_DIR", crashD.path);
-
-  try {
+  await withCrashEventDir(async () => {
     // IOUtils.readUTF8 stats the file to size its buffer, but /proc/<pid>/comm
     // reports size 0, so we must read a fixed number of bytes instead. comm is
     // bounded by Linux's TASK_COMM_LEN (16); 64 bytes is plenty.
@@ -69,9 +62,7 @@ add_task(async function test_signal_origin_external_sender() {
         "SignalOrigin should match /proc/self/comm of the signal-sending process"
       );
     });
-  } finally {
-    Services.env.set("CRASHES_EVENTS_DIR", "");
-  }
+  });
 });
 
 add_task(async function test_signal_origin_disregard_self() {

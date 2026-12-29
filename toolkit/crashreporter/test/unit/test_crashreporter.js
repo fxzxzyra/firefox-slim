@@ -7,10 +7,7 @@ add_task(async function test_moz_crashreporter() {
   var cr = Services.appinfo;
   Assert.ok(Services.appinfo.crashReporterEnabled);
 
-  // We don't export the PID on Windows, skip that particular check there.
-  if (AppConstants.platform != "win") {
-    Assert.greater(testUtils.getCrashHelperPid(), 0);
-  }
+  Assert.greater(testUtils.getCrashHelperPid(), 0);
 
   try {
     cr.serverURL;

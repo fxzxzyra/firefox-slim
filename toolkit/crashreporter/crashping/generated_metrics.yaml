@@ -810,12 +810,8 @@ memory:
     - https://bugzilla.mozilla.org/1950749
     data_sensitivity:
     - technical
-    description: "Available commit-space in bytes. - Under Windows, computed from\
-      \ the PERFORMANCE_INFORMATION structure by substracting\n  the CommitTotal field\
-      \ from the CommitLimit field.\n- Under Linux, computed from /proc/meminfo's\
-      \ CommitLimit - Committed_AS. Note that\n  the kernel is not guaranteed to enforce\
-      \ that CommittedLimit >= Committed_AS. If\n  Committed_AS > CommittedLimit,\
-      \ this value is set to 0.\n- Not available on other platforms."
+    description: Available commit space in bytes, computed as CommitLimit minus Committed_AS
+      from /proc/meminfo, clamped to zero.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -831,10 +827,7 @@ memory:
     - https://bugzilla.mozilla.org/1950749
     data_sensitivity:
     - technical
-    description: Amount of free physical memory in bytes. - Under Windows, populated
-      with the contents of the MEMORYSTATUSEX's structure ullAvailPhys field. - Under
-      macOS, populated with vm_statistics64_data_t::free_count. - Under Linux, populated
-      with /proc/meminfo's MemFree. - Not available on other platforms.
+    description: Free physical memory in bytes, from MemFree in /proc/meminfo.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -850,9 +843,7 @@ memory:
     - https://bugzilla.mozilla.org/1950749
     data_sensitivity:
     - technical
-    description: "Amount of free swap space in bytes. - Under macOS, populated with\
-      \ the contents of\n  sysctl \"vm.swapusage\" :: xsu_avail.\n- Under Linux, populated\
-      \ with /proc/meminfo's SwapFree. - Not available on other platforms."
+    description: Free swap space in bytes, from SwapFree in /proc/meminfo.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -868,10 +859,8 @@ memory:
     - https://bugzilla.mozilla.org/1950749
     data_sensitivity:
     - technical
-    description: Amount of free virtual memory in bytes - Under Windows, populated
-      with the contents of the MEMORYSTATUSEX's structure ullAvailVirtual field. -
-      Under Linux, populated with /proc/meminfo's MemAvailable. - Not available on
-      other platforms.
+    description: Estimated memory available without swapping in bytes, from MemAvailable
+      in /proc/meminfo.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -954,11 +943,8 @@ memory:
     - https://bugzilla.mozilla.org/1950749
     data_sensitivity:
     - technical
-    description: "Maximum amount of memory that can be committed without extending\
-      \ the swap/page file. - Under Windows, populated with the contents of the PERFORMANCE_INFORMATION's\n\
-      \  structure CommitLimit field.\n- Under Linux, populated with /proc/meminfo\
-      \ MemTotal + SwapTotal. The swap file\n  typically cannot be extended, so that's\
-      \ a hard limit.\n- Not available on other systems."
+    description: Total physical memory plus swap space in bytes, computed as MemTotal
+      plus SwapTotal from /proc/meminfo.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org
@@ -974,10 +960,7 @@ memory:
     - https://bugzilla.mozilla.org/1950749
     data_sensitivity:
     - technical
-    description: Amount of physical memory in bytes. - Under Windows, populated with
-      the contents of the MEMORYSTATUSEX's structure ullTotalPhys field. - Under macOS,
-      populated with sysctl "hw.memsize". - Under Linux, populated with /proc/meminfo's
-      "MemTotal". - Not available on other systems.
+    description: Total physical memory in bytes, from MemTotal in /proc/meminfo.
     expires: never
     notification_emails:
     - crash-reporting-wg@mozilla.org

@@ -1,12 +1,21 @@
 const { makeFakeAppDir } = ChromeUtils.importESModule(
   "resource://testing-common/AppData.sys.mjs"
 );
-var { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 
 function getEventDir() {
   return PathUtils.join(do_get_tempdir().path, "crash-events");
+}
+
+async function withCrashEventDir(callback) {
+  const eventDir = getEventDir();
+  await IOUtils.makeDirectory(eventDir, { permissions: 0o700 });
+  const previousEventDir = Services.env.get("CRASHES_EVENTS_DIR");
+  Services.env.set("CRASHES_EVENTS_DIR", eventDir);
+  try {
+    await callback();
+  } finally {
+    Services.env.set("CRASHES_EVENTS_DIR", previousEventDir);
+  }
 }
 
 function sendCommandAsync(command) {
@@ -66,21 +75,7 @@ async function do_crash(setup, callback, canReturnZero) {
   }
   args.push("-f", tailfile.path);
 
-  let crashD = do_get_tempdir();
-  crashD.append("crash-events");
-  if (!crashD.exists()) {
-    crashD.create(crashD.DIRECTORY_TYPE, 0o700);
-  }
-
-  Services.env.set("CRASHES_EVENTS_DIR", crashD.path);
-
-  try {
-    process.run(true, args, args.length);
-  } catch (ex) {
-    // on Windows we exit with a -1 status when crashing.
-  } finally {
-    Services.env.set("CRASHES_EVENTS_DIR", "");
-  }
+  await withCrashEventDir(() => process.run(true, args, args.length));
 
   if (!canReturnZero) {
     // should exit with an error (should have crashed)
@@ -129,34 +124,39 @@ async function handleMinidump(callback) {
   let memoryfile = minidump.clone();
   memoryfile.leafName = memoryfile.leafName.slice(0, -4) + ".memory.json.gz";
 
-  let cleanup = async function () {
-    for (let file of [minidump, extrafile, memoryfile]) {
-      while (file.exists()) {
-        try {
-          file.remove(false);
-        } catch (e) {
-          // On Windows the file may be locked, wait briefly and try again
-          await new Promise(resolve => do_timeout(50, resolve));
-        }
-      }
+  try {
+    Assert.ok(extrafile.exists());
+    let extra = await IOUtils.readJSON(extrafile.path);
+    // No matter how we crash, there should always be a non-nil crash id and crash time
+    Assert.ok("CrashEventID" in extra);
+    Assert.ok(checkUUID(extra.CrashEventID));
+    Assert.ok("CrashTime" in extra);
+
+    if (callback) {
+      await callback(minidump, extra, extrafile, memoryfile);
     }
-  };
-
-  // Just in case, don't let these files linger.
-  registerCleanupFunction(cleanup);
-
-  Assert.ok(extrafile.exists());
-  let extra = await IOUtils.readJSON(extrafile.path);
-  // No matter how we crash, there should always be a non-nil crash id and crash time
-  Assert.ok("CrashEventID" in extra);
-  Assert.ok(checkUUID(extra.CrashEventID));
-  Assert.ok("CrashTime" in extra);
-
-  if (callback) {
-    await callback(minidump, extra, extrafile, memoryfile);
+  } finally {
+    for (const file of [minidump, extrafile, memoryfile]) {
+      await IOUtils.remove(file.path);
+    }
   }
+}
 
-  await cleanup();
+function checkPHCAnnotations(extra, kind, size, hasFreeStack) {
+  Assert.equal(extra.PHCKind, kind);
+
+  // This is a string holding a decimal address.
+  Assert.ok(/^\d+$/.test(extra.PHCBaseAddress));
+
+  Assert.equal(extra.PHCUsableSize, size);
+
+  // These are strings holding comma-separated lists of decimal addresses.
+  Assert.ok(/^(\d+,)*\d+$/.test(extra.PHCAllocStack));
+  if (hasFreeStack) {
+    Assert.ok(/^(\d+,)*\d+$/.test(extra.PHCFreeStack));
+  } else {
+    Assert.ok(!Object.hasOwn(extra, "PHCFreeStack"));
+  }
 }
 
 function checkUUID(uuid) {

@@ -13,25 +13,23 @@ add_task(async function test_main_process_crash() {
   Assert.ok(cm, "CrashManager available.");
 
   let basename;
-  let count = await new Promise((resolve, reject) => {
-    do_crash(
-      function () {
-        // TelemetrySession setup will trigger the session annotation
-        let { TelemetryController } = ChromeUtils.importESModule(
-          "resource://gre/modules/TelemetryController.sys.mjs"
-        );
-        TelemetryController.testSetup();
-        crashType = CrashTestUtils.CRASH_MOZ_CRASH;
-        crashReporter.annotateCrashReport("ShutdownProgress", "event-test");
-      },
-      minidump => {
-        basename = minidump.leafName;
-        Object.defineProperty(cm, "_eventsDirs", { value: [getEventDir()] });
-        cm.aggregateEventsFiles().then(resolve, reject);
-      },
-      true
-    );
-  });
+  await do_crash(
+    function () {
+      // TelemetrySession setup will trigger the session annotation
+      let { TelemetryController } = ChromeUtils.importESModule(
+        "resource://gre/modules/TelemetryController.sys.mjs"
+      );
+      TelemetryController.testSetup();
+      crashType = CrashTestUtils.CRASH_MOZ_CRASH;
+      crashReporter.annotateCrashReport("ShutdownProgress", "event-test");
+    },
+    minidump => {
+      basename = minidump.leafName;
+    },
+    true
+  );
+  Object.defineProperty(cm, "_eventsDirs", { value: [getEventDir()] });
+  const count = await cm.aggregateEventsFiles();
   Assert.equal(count, 1, "A single crash event file was seen.");
   let crashes = await cm.getCrashes();
   Assert.equal(crashes.length, 1);

@@ -156,13 +156,8 @@ AsyncShutdownTimeout:
 
 AvailablePageFile:
   description: >
-    Available commit-space in bytes.
-    - Under Windows, computed from the PERFORMANCE_INFORMATION structure by substracting
-      the CommitTotal field from the CommitLimit field.
-    - Under Linux, computed from /proc/meminfo's CommitLimit - Committed_AS. Note that
-      the kernel is not guaranteed to enforce that CommittedLimit >= Committed_AS. If
-      Committed_AS > CommittedLimit, this value is set to 0.
-    - Not available on other platforms.
+    Available commit space in bytes, computed as CommitLimit minus Committed_AS
+    from /proc/meminfo, clamped to zero.
   type: usize
   scope: ping
   glean:
@@ -172,12 +167,7 @@ AvailablePageFile:
 
 AvailablePhysicalMemory:
   description: >
-    Amount of free physical memory in bytes.
-    - Under Windows, populated with the contents of the MEMORYSTATUSEX's structure
-    ullAvailPhys field.
-    - Under macOS, populated with vm_statistics64_data_t::free_count.
-    - Under Linux, populated with /proc/meminfo's MemFree.
-    - Not available on other platforms.
+    Free physical memory in bytes, from MemFree in /proc/meminfo.
   type: usize
   scope: ping
   glean:
@@ -187,11 +177,7 @@ AvailablePhysicalMemory:
 
 AvailableSwapMemory:
   description: >
-    Amount of free swap space in bytes.
-    - Under macOS, populated with the contents of
-      sysctl "vm.swapusage" :: xsu_avail.
-    - Under Linux, populated with /proc/meminfo's SwapFree.
-    - Not available on other platforms.
+    Free swap space in bytes, from SwapFree in /proc/meminfo.
   type: usize
   scope: ping
   glean:
@@ -201,10 +187,8 @@ AvailableSwapMemory:
 
 AvailableVirtualMemory:
   description: >
-    Amount of free virtual memory in bytes
-    - Under Windows, populated with the contents of the MEMORYSTATUSEX's structure ullAvailVirtual field.
-    - Under Linux, populated with /proc/meminfo's MemAvailable.
-    - Not available on other platforms.
+    Estimated memory available without swapping in bytes, from MemAvailable
+    in /proc/meminfo.
   type: usize
   scope: ping
   glean:
@@ -302,12 +286,6 @@ CPUInfo:
     model, and stepping.
   type: string
   scope: ping
-
-CPUMicrocodeVersion:
-  description: >
-    Version of the CPU microcode.
-  type: string
-  scope: report
 
 Comments:
   description: >
@@ -1194,12 +1172,8 @@ Throttleable:
 
 TotalPageFile:
   description: >
-    Maximum amount of memory that can be committed without extending the swap/page file.
-    - Under Windows, populated with the contents of the PERFORMANCE_INFORMATION's
-      structure CommitLimit field.
-    - Under Linux, populated with /proc/meminfo MemTotal + SwapTotal. The swap file
-      typically cannot be extended, so that's a hard limit.
-    - Not available on other systems.
+    Total physical memory plus swap space in bytes, computed as MemTotal plus
+    SwapTotal from /proc/meminfo.
   type: usize
   scope: ping
   glean:
@@ -1209,12 +1183,7 @@ TotalPageFile:
 
 TotalPhysicalMemory:
   description: >
-    Amount of physical memory in bytes.
-    - Under Windows, populated with the contents of the MEMORYSTATUSEX's structure
-    ullTotalPhys field.
-    - Under macOS, populated with sysctl "hw.memsize".
-    - Under Linux, populated with /proc/meminfo's "MemTotal".
-    - Not available on other systems.
+    Total physical memory in bytes, from MemTotal in /proc/meminfo.
   type: usize
   scope: ping
   glean:
