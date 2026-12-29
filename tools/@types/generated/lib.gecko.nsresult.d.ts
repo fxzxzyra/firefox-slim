@@ -694,18 +694,6 @@ interface nsIXPCComponents_Results {
   /** The async request has been cancelled by another async request */
   NS_BINDING_CANCELLED_OLD_LOAD: 0x805d0027;
 
-  /** The ProgID classes had not been registered. */
-  NS_ERROR_WDBA_NO_PROGID: 0x80720001;
-
-  /** The existing UserChoice Hash could not be verified. */
-  NS_ERROR_WDBA_HASH_CHECK: 0x80720002;
-
-  /** UserChoice was set, but checking the default did not return our ProgID. */
-  NS_ERROR_WDBA_REJECTED: 0x80720003;
-
-  /** The existing UserChoice Hash was verified, but we're on an older, unsupported Windows build, so do not attempt to update the UserChoice hash. */
-  NS_ERROR_WDBA_BUILD: 0x80720004;
-
   // Codes related to QuotaManager
 
   /** Client initialization attempted before origin has been initialized. */

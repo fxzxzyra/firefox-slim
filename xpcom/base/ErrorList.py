@@ -85,10 +85,6 @@ modules["URL_CLASSIFIER"] = Mod(42)
 # ErrorResult gets its own module to reduce the chance of someone accidentally
 # defining an error code matching one of the ErrorResult ones.
 modules["ERRORRESULT"] = Mod(43)
-# Win32 system error codes, which are not mapped to a specific other value,
-# see Bug 1686041.
-modules["WIN32"] = Mod(44)
-modules["WDBA"] = Mod(45)
 modules["DOM_QM"] = Mod(46)
 modules["CLIPBOARD"] = Mod(47)
 modules["DOM_SERIAL"] = Mod(48)
@@ -1250,15 +1246,6 @@ with modules["ERRORRESULT"]:
     # Used to indicate that we want to throw a RangeError.
     errors["NS_ERROR_INTERNAL_ERRORRESULT_RANGEERROR"] = FAILURE(5)
 
-
-# =======================================================================
-# 45: NS_ERROR_MODULE_WDBA
-# =======================================================================
-with modules["WDBA"]:
-    errors["NS_ERROR_WDBA_NO_PROGID"] = FAILURE(1)
-    errors["NS_ERROR_WDBA_HASH_CHECK"] = FAILURE(2)
-    errors["NS_ERROR_WDBA_REJECTED"] = FAILURE(3)
-    errors["NS_ERROR_WDBA_BUILD"] = FAILURE(4)
 
 # =======================================================================
 # 46: NS_ERROR_MODULE_DOM_QM

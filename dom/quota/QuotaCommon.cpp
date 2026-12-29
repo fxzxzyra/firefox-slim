@@ -429,16 +429,7 @@ void LogError(const nsACString& aExpr, const Maybe<nsresult> aMaybeRv,
     }
 
     rvCode = nsPrintfCString("0x%" PRIX32, static_cast<uint32_t>(rv));
-
-    // XXX NS_ERROR_MODULE_WIN32 should be handled in GetErrorName directly.
-    if (NS_ERROR_GET_MODULE(rv) == NS_ERROR_MODULE_WIN32) {
-      // XXX We could also try to get the Win32 error name here.
-      rvName = nsPrintfCString(
-          "NS_ERROR_GENERATE_FAILURE(NS_ERROR_MODULE_WIN32, 0x%" PRIX16 ")",
-          NS_ERROR_GET_CODE(rv));
-    } else {
-      mozilla::GetErrorName(rv, rvName);
-    }
+    mozilla::GetErrorName(rv, rvName);
   }
 
 #  ifdef QM_ERROR_STACKS_ENABLED
