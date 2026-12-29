@@ -34,9 +34,9 @@ HTTP header values.
 
 - application update testing
 - cross-"server" security tests
-- cross-domain security tests, in combination with the right proxy
-  settings (for example, using [Proxy
-  AutoConfig](https://en.wikipedia.org/wiki/Proxy_auto-config))
+- cross-domain security tests using
+  `XPCShellContentUtils.createHttpServer({ hosts: ["example.com", "example.org"] })`
+  to serve `http://example.com/` and `http://example.org/` from the same test server
 - tests where the behavior is dependent on the values of HTTP headers
   (for example, Content-Type)
 - anything which requires use of files not stored locally
