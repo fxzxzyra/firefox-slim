@@ -2,44 +2,14 @@ var testnum = 0;
 var factory;
 
 function parserForFile(file, expectErrors) {
-  let parser = null;
-  try {
-    let containedErrors = { value: false };
-    parser = factory.createINIParser(file, containedErrors);
-    Assert.ok(!!parser);
-    Assert.equal(expectErrors, containedErrors.value);
-  } catch (e) {
-    dump("INFO | caught error: " + e);
-    // checkParserOutput will handle a null parser when it's expected.
-  }
+  const containedErrors = {};
+  const parser = factory.createINIParser(file, containedErrors);
+  Assert.equal(containedErrors.value, expectErrors);
   return parser;
 }
 
 function checkParserOutput(parser, expected) {
-  // If the expected output is null, we expect the parser to have
-  // failed (and vice-versa).
-  if (!parser || !expected) {
-    Assert.equal(parser, null);
-    Assert.equal(expected, null);
-    return;
-  }
-
-  let output = getParserOutput(parser);
-  for (let section in expected) {
-    Assert.ok(section in output);
-    for (let key in expected[section]) {
-      Assert.ok(key in output[section]);
-      Assert.equal(output[section][key], expected[section][key]);
-      delete output[section][key];
-    }
-    for (let key in output[section]) {
-      Assert.equal(key, "wasn't expecting this key!");
-    }
-    delete output[section];
-  }
-  for (let section in output) {
-    Assert.equal(section, "wasn't expecting this section!");
-  }
+  Assert.deepEqual(getParserOutput(parser), expected);
 }
 
 function getParserOutput(parser) {
@@ -60,7 +30,7 @@ function getParserOutput(parser) {
 
 function run_test() {
   try {
-    var testdata = [
+    const cases = [
       { filename: "data/iniparser01.ini", reference: {} },
       { filename: "data/iniparser02.ini", reference: {} },
       { filename: "data/iniparser03.ini", containsErrors: true, reference: {} },
@@ -113,155 +83,24 @@ function run_test() {
           "☼": { "♣": "♠", "♦": "♥" },
         },
       },
-      {
-        filename: "data/iniparser17.ini",
-        containsErrors: true,
-        reference: { section: { key: "" } },
-      },
     ];
 
-    testdata.push({
-      filename: "data/iniparser01-utf8BOM.ini",
-      reference: testdata[0].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser02-utf8BOM.ini",
-      reference: testdata[1].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser03-utf8BOM.ini",
-      containsErrors: true,
-      reference: testdata[2].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser04-utf8BOM.ini",
-      reference: testdata[3].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser05-utf8BOM.ini",
-      containsErrors: true,
-      reference: testdata[4].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser06-utf8BOM.ini",
-      reference: testdata[5].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser07-utf8BOM.ini",
-      containsErrors: true,
-      reference: testdata[6].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser08-utf8BOM.ini",
-      reference: testdata[7].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser09-utf8BOM.ini",
-      reference: testdata[8].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser10-utf8BOM.ini",
-      reference: testdata[9].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser11-utf8BOM.ini",
-      reference: testdata[10].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser12-utf8BOM.ini",
-      reference: testdata[11].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser13-utf8BOM.ini",
-      reference: testdata[12].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser14-utf8BOM.ini",
-      reference: testdata[13].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser15-utf8BOM.ini",
-      reference: testdata[14].reference,
-    });
-    testdata.push({
-      filename: "data/iniparser16-utf8BOM.ini",
-      reference: testdata[15].reference,
-    });
-
-    // Intentional test for appInfo that can't be preloaded.
-    // eslint-disable-next-line mozilla/use-services
-    let os = Cc["@mozilla.org/xre/app-info;1"].getService(Ci.nsIXULRuntime).OS;
-    if ("WINNT" === os) {
-      testdata.push({
-        filename: "data/iniparser01-utf16leBOM.ini",
-        reference: testdata[0].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser02-utf16leBOM.ini",
-        reference: testdata[1].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser03-utf16leBOM.ini",
-        containsErrors: true,
-        reference: testdata[2].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser04-utf16leBOM.ini",
-        reference: testdata[3].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser05-utf16leBOM.ini",
-        containsErrors: true,
-        reference: testdata[4].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser06-utf16leBOM.ini",
-        reference: testdata[5].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser07-utf16leBOM.ini",
-        containsErrors: true,
-        reference: testdata[6].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser08-utf16leBOM.ini",
-        reference: testdata[7].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser09-utf16leBOM.ini",
-        reference: testdata[8].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser10-utf16leBOM.ini",
-        reference: testdata[9].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser11-utf16leBOM.ini",
-        reference: testdata[10].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser12-utf16leBOM.ini",
-        reference: testdata[11].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser13-utf16leBOM.ini",
-        reference: testdata[12].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser14-utf16leBOM.ini",
-        reference: testdata[13].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser15-utf16leBOM.ini",
-        reference: testdata[14].reference,
-      });
-      testdata.push({
-        filename: "data/iniparser16-utf16leBOM.ini",
-        reference: testdata[15].reference,
-      });
+    const testdata = [...cases];
+    for (const encoding of ["utf8BOM", "utf16leBOM"]) {
+      for (const entry of cases) {
+        testdata.push({
+          ...entry,
+          filename: entry.filename.replace(".ini", `-${encoding}.ini`),
+        });
+      }
     }
+    // Only the unmarked version of this malformed file exists.
+    testdata.push({
+      filename: "data/iniparser17.ini",
+      containsErrors: true,
+      reference: { section: { key: "" } },
+    });
 
-    /* ========== 0 ========== */
     factory = Cc["@mozilla.org/xpcom/ini-parser-factory;1"].getService(
       Ci.nsIINIParserFactory
     );
@@ -269,19 +108,11 @@ function run_test() {
 
     // Test reading from a variety of files and strings. While we're at it,
     // write out each one and read it back to ensure that nothing changed.
-    while (testnum < testdata.length) {
-      dump("\nINFO | test #" + ++testnum);
-      let filename = testdata[testnum - 1].filename;
-      dump(", filename " + filename + "\n");
-      let file = do_get_file(filename);
-      let parser = parserForFile(
-        file,
-        testdata[testnum - 1].containsErrors ?? false
-      );
-      checkParserOutput(parser, testdata[testnum - 1].reference);
-      if (!parser) {
-        continue;
-      }
+    for (const { filename, containsErrors = false, reference } of testdata) {
+      info(`Test #${++testnum} reading ${filename}`);
+      const file = do_get_file(filename);
+      let parser = parserForFile(file, containsErrors);
+      checkParserOutput(parser, reference);
       Assert.ok(parser instanceof Ci.nsIINIParserWriter);
       // write contents out to a new file
       let newfile = do_get_tempdir();
@@ -289,7 +120,7 @@ function run_test() {
       parser.writeFile(newfile);
       // read new file and make sure the contents are the same.
       parser = parserForFile(newfile, false);
-      checkParserOutput(parser, testdata[testnum - 1].reference);
+      checkParserOutput(parser, reference);
       // cleanup after the test
       newfile.remove(false);
 
@@ -300,18 +131,18 @@ function run_test() {
       // re-parsing the formatted string is the easiest
       // way to verify correctness...
       parser.initFromString(formatted);
-      checkParserOutput(parser, testdata[testnum - 1].reference);
+      checkParserOutput(parser, reference);
     }
 
     dump("INFO | test #" + ++testnum + "\n");
 
     // test writing to a new file.
-    var newfile = do_get_tempdir();
+    const newfile = do_get_tempdir();
     newfile.append("nonexistent-file.ini");
     Assert.ok(!newfile.exists());
 
     try {
-      var parser = factory.createINIParser(newfile);
+      factory.createINIParser(newfile);
       Assert.ok(false, "Should have thrown an exception");
     } catch (e) {
       Assert.equal(
@@ -320,7 +151,7 @@ function run_test() {
         "Caught a file not found exception"
       );
     }
-    parser = factory.createINIParser();
+    let parser = factory.createINIParser();
     Assert.ok(!!parser);
     Assert.ok(parser instanceof Ci.nsIINIParserWriter);
     checkParserOutput(parser, {});

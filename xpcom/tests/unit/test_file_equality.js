@@ -9,16 +9,10 @@ function run_test() {
 }
 
 function test_normalized_vs_non_normalized() {
-  // get a directory that exists on all platforms
   var tmp1 = Services.dirsvc.get("TmpD", Ci.nsIFile);
-  var exists = tmp1.exists();
-  Assert.ok(exists);
-  if (!exists) {
-    return;
-  }
+  Assert.ok(tmp1.exists());
 
-  // the test logic below assumes we're starting with a normalized path, but the
-  // default location on macos is a symbolic link, so resolve it before starting
+  // Resolve any symlinks before comparing normalized paths.
   tmp1.normalize();
 
   // this has the same exact path as tmp1, it should equal tmp1

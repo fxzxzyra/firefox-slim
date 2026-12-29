@@ -5,8 +5,7 @@
 "use strict";
 
 add_task(function test_longPath_throwsUnrecognized() {
-  // Build a path that far exceeds PATH_MAX on any platform (4096 on Linux,
-  // 1024 on macOS) so that CreateUnique cannot truncate the leaf enough.
+  // Exceed PATH_MAX even if CreateUnique truncates the leaf name.
   var tempFile = Services.dirsvc.get("TmpD", Ci.nsIFile);
   var longComponent = "T".repeat(255);
   for (let i = 0; i < 20; i++) {

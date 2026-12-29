@@ -1,10 +1,6 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const timerManager = Cc["@mozilla.org/timer-manager;1"].getService(
   Ci.nsITimerManager
 );
@@ -31,12 +27,6 @@ const ignoredTimers = [
   "dom::PeriodicGCTimerCallback", // When Worker is used.
   "IdleRunnableWrapper::SetTimer", // When Worker is used.
 ];
-if (AppConstants.platform == "win") {
-  // On Windows there's a 3min timer added at startup to then add an
-  // idle observer that finally triggers removing leftover temp files.
-  // Ignore that too.
-  ignoredTimers.push("nsAnonTempFileRemover");
-}
 if (
   Services.profiler.IsActive() &&
   !Services.env.exists("MOZ_PROFILER_SHUTDOWN") &&
