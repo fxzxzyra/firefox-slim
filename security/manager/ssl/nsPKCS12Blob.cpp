@@ -220,11 +220,8 @@ UniquePtr<uint8_t[]> nsPKCS12Blob::stringToBigEndianBytes(
   bytesLength = wideLength * 2;
   auto buffer = std::make_unique<uint8_t[]>(bytesLength);
 
-  // We have to use a cast here because on Windows, uni.get() returns
-  // char16ptr_t instead of char16_t*.
   mozilla::NativeEndian::copyAndSwapToBigEndian(
-      buffer.get(), static_cast<const char16_t*>(uni.BeginReading()),
-      wideLength);
+      buffer.get(), uni.BeginReading(), wideLength);
 
   return buffer;
 }

@@ -76,16 +76,6 @@ class MOZ_GSL_POINTER nsTDependentSubstring : public nsTSubstring<T> {
   nsTDependentSubstring(const char_type* aStart MOZ_LIFETIME_BOUND,
                         const char_type* aEnd MOZ_LIFETIME_BOUND);
 
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  nsTDependentSubstring(char16ptr_t aData MOZ_LIFETIME_BOUND, size_type aLength)
-      : nsTDependentSubstring(static_cast<const char16_t*>(aData), aLength) {}
-
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  nsTDependentSubstring(char16ptr_t aStart MOZ_LIFETIME_BOUND,
-                        char16ptr_t aEnd MOZ_LIFETIME_BOUND);
-#endif
-
   nsTDependentSubstring(const const_iterator& aStart,
                         const const_iterator& aEnd);
 
@@ -143,14 +133,6 @@ extern template const nsTDependentSubstring<char> Substring(
 extern template const nsTDependentSubstring<char16_t> Substring(
     const char16_t* aStart MOZ_LIFETIME_BOUND,
     const char16_t* aEnd MOZ_LIFETIME_BOUND);
-
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-inline const nsTDependentSubstring<char16_t> Substring(
-    char16ptr_t aData MOZ_LIFETIME_BOUND, size_t aLength);
-
-const nsTDependentSubstring<char16_t> Substring(
-    char16ptr_t aStart MOZ_LIFETIME_BOUND, char16ptr_t aEnd MOZ_LIFETIME_BOUND);
-#endif
 
 template <typename T>
 inline const nsTDependentSubstring<T> StringHead(const nsTSubstring<T>& aStr,

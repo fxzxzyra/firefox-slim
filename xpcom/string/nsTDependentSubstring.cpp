@@ -57,19 +57,6 @@ nsTDependentSubstring<T>::nsTDependentSubstring(const char_type* aStart,
   MOZ_RELEASE_ASSERT(aStart <= aEnd, "Overflow!");
 }
 
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-template <typename T>
-template <typename Q, typename EnableIfChar16>
-nsTDependentSubstring<T>::nsTDependentSubstring(char16ptr_t aStart,
-                                                char16ptr_t aEnd)
-    : substring_type(static_cast<const char16_t*>(aStart),
-                     static_cast<const char16_t*>(aEnd)) {
-  MOZ_RELEASE_ASSERT(static_cast<const char16_t*>(aStart) <=
-                         static_cast<const char16_t*>(aEnd),
-                     "Overflow!");
-}
-#endif
-
 template <typename T>
 nsTDependentSubstring<T>::nsTDependentSubstring(const const_iterator& aStart,
                                                 const const_iterator& aEnd)
@@ -88,19 +75,6 @@ template nsTDependentSubstring<char> const Substring<char>(char const*,
                                                            char const*);
 template nsTDependentSubstring<char16_t> const Substring<char16_t>(
     char16_t const*, char16_t const*);
-
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-const nsTDependentSubstring<char16_t> Substring(char16ptr_t aData,
-                                                size_t aLength) {
-  return nsTDependentSubstring<char16_t>(aData, aLength);
-}
-
-const nsTDependentSubstring<char16_t> Substring(char16ptr_t aStart,
-                                                char16ptr_t aEnd) {
-  return Substring(static_cast<const char16_t*>(aStart),
-                   static_cast<const char16_t*>(aEnd));
-}
-#endif
 
 template class nsTDependentSubstring<char>;
 template class nsTDependentSubstring<char16_t>;

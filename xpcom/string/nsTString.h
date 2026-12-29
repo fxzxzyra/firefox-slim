@@ -27,14 +27,7 @@ class MOZ_GSL_OWNER nsTString : public nsTSubstring<T> {
 
   using repr_type = mozilla::detail::nsTStringRepr<T>;
 
-#ifdef __clang__
-  // bindgen w/ clang 3.9 at least chokes on a typedef, but using is okay.
   using typename nsTSubstring<T>::substring_type;
-#else
-  // On the other hand msvc chokes on the using statement. It seems others
-  // don't care either way so we lump them in here.
-  typedef typename nsTSubstring<T>::substring_type substring_type;
-#endif
 
   typedef typename substring_type::fallible_t fallible_t;
 
@@ -75,14 +68,6 @@ class MOZ_GSL_OWNER nsTString : public nsTSubstring<T> {
 
   explicit nsTString(mozilla::Span<const char_type> aData)
       : nsTString(aData.Elements(), aData.Length()) {}
-
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  explicit nsTString(char16ptr_t aStr, size_type aLength = size_type(-1))
-      : substring_type(ClassFlags::NULL_TERMINATED) {
-    this->Assign(static_cast<const char16_t*>(aStr), aLength);
-  }
-#endif
 
   nsTString(const self_type& aStr)
       : substring_type(ClassFlags::NULL_TERMINATED) {
@@ -125,13 +110,6 @@ class MOZ_GSL_OWNER nsTString : public nsTSubstring<T> {
     this->Assign(std::move(aStr));
     return *this;
   }
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  self_type& operator=(const char16ptr_t aStr) {
-    this->Assign(static_cast<const char16_t*>(aStr));
-    return *this;
-  }
-#endif
   self_type& operator=(const substring_type& aStr) {
     this->Assign(aStr);
     return *this;
@@ -149,21 +127,9 @@ class MOZ_GSL_OWNER nsTString : public nsTSubstring<T> {
    * returns the null-terminated string
    */
 
-  template <typename U, typename Dummy>
-  struct raw_type {
-    typedef const U* type;
-  };
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Dummy>
-  struct raw_type<char16_t, Dummy> {
-    typedef char16ptr_t type;
-  };
-#endif
-
-  MOZ_NO_DANGLING_ON_TEMPORARIES typename raw_type<T, int>::type get() const {
+  MOZ_NO_DANGLING_ON_TEMPORARIES const T* get() const {
     return this->mData;
   }
-
 
   /**
    * returns character at specified index.
@@ -282,12 +248,6 @@ class MOZ_NON_MEMMOVABLE MOZ_GSL_OWNER nsTAutoStringN : public nsTString<T> {
     this->Assign(aData, aLength);
   }
 
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  explicit nsTAutoStringN(char16ptr_t aData, size_type aLength = size_type(-1))
-      : self_type(static_cast<const char16_t*>(aData), aLength) {}
-#endif
-
   nsTAutoStringN(const self_type& aStr) : self_type() { this->Assign(aStr); }
 
   nsTAutoStringN(self_type&& aStr) : self_type() {
@@ -316,13 +276,6 @@ class MOZ_NON_MEMMOVABLE MOZ_GSL_OWNER nsTAutoStringN : public nsTString<T> {
     this->Assign(aData);
     return *this;
   }
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  self_type& operator=(char16ptr_t aStr) {
-    this->Assign(aStr);
-    return *this;
-  }
-#endif
   self_type& operator=(const self_type& aStr) {
     this->Assign(aStr);
     return *this;

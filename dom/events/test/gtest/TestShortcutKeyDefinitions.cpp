@@ -23,7 +23,7 @@ struct ShortcutKeyMap final {
   uint32_t const mKeyCode;
   char32_t const mCharCode;
   Modifiers const mModifiers;
-  const char16ptr_t mCommand;
+  const char16_t* const mCommand;
 };
 
 static bool GetCommandFor(KeyEventHandler* aFirstHandler,
@@ -42,7 +42,7 @@ static bool GetCommandFor(KeyEventHandler* aFirstHandler,
   return false;
 }
 
-static char16ptr_t GetExpectedCommandFor(
+static const char16_t* GetExpectedCommandFor(
     const nsTArray<ShortcutKeyMap>& aExpectedMap,
     const WidgetKeyboardEvent& aWidgetEvent) {
   MOZ_ASSERT(!aExpectedMap.IsEmpty());
@@ -136,7 +136,7 @@ static void TestAllKeyCodes(KeyEventHandler* aFirstHandler,
     for (const auto& keyCode : kKeyCodes) {
       widgetEvent.mKeyCode = keyCode.mKeyCode;
       widgetEvent.mKeyNameIndex = keyCode.mKeyNameIndex;
-      const char16ptr_t expectedCommand =
+      const char16_t* const expectedCommand =
           GetExpectedCommandFor(aExpectedMap, widgetEvent);
       if (GetCommandFor(aFirstHandler, domEvent, command)) {
         foundCommand++;
@@ -162,7 +162,7 @@ static void TestAllKeyCodes(KeyEventHandler* aFirstHandler,
     for (unsigned char charCode : kCharCodes) {
       widgetEvent.mCharCode = charCode;
       widgetEvent.mKeyValue.Assign(charCode);
-      const char16ptr_t expectedCommand =
+      const char16_t* const expectedCommand =
           GetExpectedCommandFor(aExpectedMap, widgetEvent);
       if (GetCommandFor(aFirstHandler, domEvent, command)) {
         foundCommand++;

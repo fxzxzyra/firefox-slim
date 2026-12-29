@@ -121,13 +121,6 @@ class nsTextFormatter {
       mValue.mString16 = aArg;
     }
 
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-    explicit BoxedValue(const char16ptr_t aArg) : mKind(STRING16) {
-      mValue.mString16 = aArg;
-    }
-
-#endif
-
     explicit BoxedValue(int* aArg) : mKind(INTPOINTER) {
       mValue.mIntPtr = aArg;
     }

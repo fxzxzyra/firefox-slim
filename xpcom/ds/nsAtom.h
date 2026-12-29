@@ -8,7 +8,6 @@
 #include <type_traits>
 
 #include "mozilla/Atomics.h"
-#include "mozilla/Char16.h"
 #include "mozilla/MemoryReporting.h"
 #include "mozilla/TextUtils.h"
 #include "nsISupports.h"
@@ -59,7 +58,7 @@ class nsAtom {
   void AddSizeOfIncludingThis(mozilla::MallocSizeOf aMallocSizeOf,
                               mozilla::AtomsSizes& aSizes) const;
 
-  bool Equals(char16ptr_t aString, uint32_t aLength) const {
+  bool Equals(const char16_t* aString, uint32_t aLength) const {
     return mLength == aLength &&
            memcmp(GetUTF16String(), aString, mLength * sizeof(char16_t)) == 0;
   }
@@ -75,7 +74,7 @@ class nsAtom {
   inline const nsDynamicAtom* AsDynamic() const;
   inline nsDynamicAtom* AsDynamic();
 
-  inline char16ptr_t GetUTF16String() const;
+  inline const char16_t* GetUTF16String() const;
 
   uint32_t GetLength() const { return mLength; }
 
@@ -244,7 +243,7 @@ MozExternalRefCountType nsAtom::Release() {
   return IsStatic() ? 1 : AsDynamic()->Release();
 }
 
-char16ptr_t nsAtom::GetUTF16String() const {
+const char16_t* nsAtom::GetUTF16String() const {
   return IsStatic() ? AsStatic()->String() : AsDynamic()->String();
 }
 

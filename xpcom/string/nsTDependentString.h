@@ -61,20 +61,8 @@ class MOZ_GSL_POINTER nsTDependentString : public nsTString<T> {
     MOZ_RELEASE_ASSERT(aStart <= aEnd, "Overflow!");
   }
 
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  nsTDependentString(char16ptr_t aData MOZ_LIFETIME_BOUND, size_type aLength)
-      : nsTDependentString(static_cast<const char16_t*>(aData), aLength) {}
-#endif
-
   explicit nsTDependentString(const char_type* aData MOZ_LIFETIME_BOUND)
       : nsTDependentString(aData, char_traits::length(aData)) {}
-
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  explicit nsTDependentString(char16ptr_t aData MOZ_LIFETIME_BOUND)
-      : nsTDependentString(static_cast<const char16_t*>(aData)) {}
-#endif
 
   nsTDependentString(const string_type& aStr MOZ_LIFETIME_BOUND,
                      index_type aStartPos)

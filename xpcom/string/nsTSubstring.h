@@ -437,24 +437,6 @@ class nsTSubstring : public mozilla::detail::nsTStringRepr<T> {
             DataFlags::STRINGBUFFER | DataFlags::OWNED | DataFlags::TERMINATED);
   }
 
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  void Assign(char16ptr_t aData) {
-    Assign(static_cast<const char16_t*>(aData));
-  }
-
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  void Assign(char16ptr_t aData, size_type aLength) {
-    Assign(static_cast<const char16_t*>(aData), aLength);
-  }
-
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  [[nodiscard]] bool Assign(char16ptr_t aData, size_type aLength,
-                            const fallible_t& aFallible) {
-    return Assign(static_cast<const char16_t*>(aData), aLength, aFallible);
-  }
-#endif
-
   void NS_FASTCALL AssignASCII(const char* aData, size_type aLength);
   [[nodiscard]] bool NS_FASTCALL AssignASCII(const char* aData,
                                              size_type aLength,
@@ -515,13 +497,6 @@ class nsTSubstring : public mozilla::detail::nsTStringRepr<T> {
     Assign(aData);
     return *this;
   }
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  self_type& operator=(char16ptr_t aData) {
-    Assign(aData);
-    return *this;
-  }
-#endif
   self_type& operator=(const self_type& aStr) {
     Assign(aStr);
     return *this;
@@ -715,13 +690,6 @@ class nsTSubstring : public mozilla::detail::nsTStringRepr<T> {
   [[nodiscard]] bool Append(const char_type* aData, size_type aLength,
                             const fallible_t& aFallible);
 
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  void Append(char16ptr_t aData, size_type aLength = size_type(-1)) {
-    Append(static_cast<const char16_t*>(aData), aLength);
-  }
-#endif
-
   void Append(const self_type& aStr);
 
   [[nodiscard]] bool Append(const self_type& aStr, const fallible_t& aFallible);
@@ -878,13 +846,6 @@ class nsTSubstring : public mozilla::detail::nsTStringRepr<T> {
     Append(aData);
     return *this;
   }
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  self_type& operator+=(char16ptr_t aData) {
-    Append(aData);
-    return *this;
-  }
-#endif
   self_type& operator+=(const self_type& aStr) {
     Append(aStr);
     return *this;
@@ -899,13 +860,6 @@ class nsTSubstring : public mozilla::detail::nsTStringRepr<T> {
               size_type aLength = size_type(-1)) {
     Replace(aPos, 0, aData, aLength);
   }
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  void Insert(char16ptr_t aData, index_type aPos,
-              size_type aLength = size_type(-1)) {
-    Insert(static_cast<const char16_t*>(aData), aPos, aLength);
-  }
-#endif
   void Insert(const self_type& aStr, index_type aPos) {
     Replace(aPos, 0, aStr);
   }
@@ -1081,20 +1035,6 @@ class nsTSubstring : public mozilla::detail::nsTStringRepr<T> {
     *aData = base_string_type::mData;
     return base_string_type::mLength;
   }
-
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  size_type GetMutableData(wchar_t** aData, size_type aNewLen = size_type(-1)) {
-    return GetMutableData(reinterpret_cast<char16_t**>(aData), aNewLen);
-  }
-
-  template <typename Q = T, typename EnableIfChar16 = mozilla::Char16OnlyT<Q>>
-  size_type GetMutableData(wchar_t** aData, size_type aNewLen,
-                           const fallible_t& aFallible) {
-    return GetMutableData(reinterpret_cast<char16_t**>(aData), aNewLen,
-                          aFallible);
-  }
-#endif
 
   mozilla::Span<char_type> GetMutableData(size_type aNewLen = size_type(-1)) {
     if (!EnsureMutable(aNewLen)) {

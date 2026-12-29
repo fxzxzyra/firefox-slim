@@ -11,7 +11,6 @@
 
 #include "fmt/format.h"
 #include "fmt/xchar.h"
-#include "mozilla/Char16.h"
 #include "mozilla/CheckedInt.h"
 #include "mozilla/StringBuffer.h"
 #include "mozilla/fallible.h"
@@ -180,21 +179,11 @@ class nsTStringRepr {
   }
 
   // Accessors.
-  template <typename U, typename Dummy>
-  struct raw_type {
-    typedef const U* type;
-  };
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Dummy>
-  struct raw_type<char16_t, Dummy> {
-    typedef char16ptr_t type;
-  };
-#endif
 
   // Returns a raw pointer to the start of the string's data.
   // You must not assume the returned value is null-terminated.
   // If you need a null terminated string, use nsTString::get().
-  constexpr typename raw_type<T, int>::type Data() const MOZ_LIFETIME_BOUND
+  constexpr const T* Data() const MOZ_LIFETIME_BOUND
       MOZ_NON_TERMINATED_STRING {
     return mData;
   }
@@ -255,17 +244,6 @@ class nsTStringRepr {
    * @return  boolean
    */
   bool EqualsIgnoreCase(const std::string_view& aString) const;
-
-#if defined(MOZ_USE_CHAR16_WRAPPER)
-  template <typename Q = T, typename EnableIfChar16 = Char16OnlyT<Q>>
-  bool NS_FASTCALL Equals(char16ptr_t aData) const {
-    return Equals(static_cast<const char16_t*>(aData));
-  }
-  template <typename Q = T, typename EnableIfChar16 = Char16OnlyT<Q>>
-  bool NS_FASTCALL Equals(char16ptr_t aData, comparator_type aComp) const {
-    return Equals(static_cast<const char16_t*>(aData), aComp);
-  }
-#endif
 
   // An efficient comparison with ASCII that can be used even
   // for wide strings. Call this version when you know the

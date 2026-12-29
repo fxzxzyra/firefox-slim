@@ -8,7 +8,6 @@
 #include <ostream>
 
 #include "mozilla/Attributes.h"
-#include "mozilla/Char16.h"
 #include "nsAString.h"
 #include "nsDependentSubstring.h"
 #include "nsReadableUtils.h"
@@ -36,11 +35,11 @@ static_assert(sizeof(nsTLiteralString<char16_t>) == sizeof(nsTString<char16_t>),
  */
 class MOZ_GSL_OWNER NS_LossyConvertUTF16toASCII : public nsAutoCString {
  public:
-  explicit NS_LossyConvertUTF16toASCII(const char16ptr_t aString) {
+  explicit NS_LossyConvertUTF16toASCII(const char16_t* aString) {
     LossyAppendUTF16toASCII(mozilla::MakeStringSpan(aString), *this);
   }
 
-  NS_LossyConvertUTF16toASCII(const char16ptr_t aString, size_t aLength) {
+  NS_LossyConvertUTF16toASCII(const char16_t* aString, size_t aLength) {
     LossyAppendUTF16toASCII(
         Substring(static_cast<const char16_t*>(aString), aLength), *this);
   }
@@ -88,11 +87,11 @@ struct fmt::formatter<NS_ConvertASCIItoUTF16, char16_t>
  */
 class NS_ConvertUTF16toUTF8 : public nsAutoCString {
  public:
-  explicit NS_ConvertUTF16toUTF8(const char16ptr_t aString) {
+  explicit NS_ConvertUTF16toUTF8(const char16_t* aString) {
     AppendUTF16toUTF8(mozilla::MakeStringSpan(aString), *this);
   }
 
-  NS_ConvertUTF16toUTF8(const char16ptr_t aString, size_t aLength) {
+  NS_ConvertUTF16toUTF8(const char16_t* aString, size_t aLength) {
     AppendUTF16toUTF8(Substring(static_cast<const char16_t*>(aString), aLength),
                       *this);
   }

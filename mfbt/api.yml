@@ -195,12 +195,6 @@ ChaosMode.h:
     - ChaosFeature
     - ChaosMode
 
-Char16.h:
-  macros:
-    - MOZ_USE_CHAR16_WRAPPER
-  types:
-    - char16ptr_t
-
 CheckedArithmetic.h:
   functions:
     - SafeAdd

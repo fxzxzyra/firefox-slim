@@ -192,7 +192,7 @@ class Preferences final : public nsIPrefService,
                                    aKind);
   }
 
-  static nsresult SetString(const char* aPrefName, const char16ptr_t aValue,
+  static nsresult SetString(const char* aPrefName, const char16_t* aValue,
                             PrefValueKind aKind = PrefValueKind::User) {
     return Preferences::SetCString(aPrefName, NS_ConvertUTF16toUTF8(aValue),
                                    aKind);

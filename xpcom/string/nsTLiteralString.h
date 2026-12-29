@@ -24,15 +24,7 @@ class nsTLiteralString : public mozilla::detail::nsTStringRepr<T> {
  public:
   typedef nsTLiteralString<T> self_type;
 
-#ifdef __clang__
-  // bindgen w/ clang 3.9 at least chokes on a typedef, but using is okay.
   using typename mozilla::detail::nsTStringRepr<T>::base_string_type;
-#else
-  // On the other hand msvc chokes on the using statement. It seems others
-  // don't care either way so we lump them in here.
-  typedef typename mozilla::detail::nsTStringRepr<T>::base_string_type
-      base_string_type;
-#endif
 
   typedef typename base_string_type::char_type char_type;
   typedef typename base_string_type::size_type size_type;
@@ -61,19 +53,7 @@ class nsTLiteralString : public mozilla::detail::nsTStringRepr<T> {
 
   operator const nsTString<T>&() const MOZ_LIFETIME_BOUND { return AsString(); }
 
-  template <typename N, typename Dummy>
-  struct raw_type {
-    typedef N* type;
-  };
-
-#ifdef MOZ_USE_CHAR16_WRAPPER
-  template <typename Dummy>
-  struct raw_type<char16_t, Dummy> {
-    typedef char16ptr_t type;
-  };
-#endif
-
-  constexpr const typename raw_type<T, int>::type get() const {
+  constexpr T* get() const {
     return this->mData;
   }
 

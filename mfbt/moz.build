@@ -30,7 +30,6 @@ EXPORTS.mozilla = [
     "BufferList.h",
     "Casting.h",
     "ChaosMode.h",
-    "Char16.h",
     "CheckedArithmetic.h",
     "CheckedInt.h",
     "CompactPair.h",
