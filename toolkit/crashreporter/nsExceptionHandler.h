@@ -22,10 +22,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#  include <signal.h>
-#  if defined(MOZ_OXIDIZED_BREAKPAD)
+#include <signal.h>
+#if defined(MOZ_OXIDIZED_BREAKPAD)
 struct DirectAuxvDumpInfo;
-#  endif  // defined(MOZ_OXIDIZED_BREAKPAD)
+#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
 class nsIFile;
 
@@ -43,12 +43,12 @@ typedef int ThreadId;
 typedef int FileHandle;
 const FileHandle kInvalidFileHandle = -1;
 
-#if defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
+#if defined(MOZ_OXIDIZED_BREAKPAD)
 void GetCurrentProcessAuxvInfo(DirectAuxvDumpInfo* aAuxvInfo);
-void RegisterChildAuxvInfo(pid_t aChildPid,
+void RegisterChildAuxvInfo(GeckoChildID aChildId,
                            const DirectAuxvDumpInfo& aAuxvInfo);
-void UnregisterChildAuxvInfo(pid_t aChildPid);
-#endif  // defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
+void UnregisterChildAuxvInfo(GeckoChildID aChildId);
+#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
 /**
  * Returns true if the crash reporter is using the dummy implementation.

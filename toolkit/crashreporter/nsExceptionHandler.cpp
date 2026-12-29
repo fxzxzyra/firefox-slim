@@ -32,31 +32,33 @@
 
 #include "mozilla/BackgroundTasks.h"
 
-#  include "nsIINIParser.h"
-#    include <sys/prctl.h>  // For prctl() and PR_SET_PTRACER
-#  include "common/linux/linux_libc_support.h"
-#  include "third_party/lss/linux_syscall_support.h"
-#  include "breakpad-client/linux/crash_generation/client_info.h"
-#  include "breakpad-client/linux/crash_generation/crash_generation_server.h"
-#  include "breakpad-client/linux/handler/exception_handler.h"
-#  include <fcntl.h>
-#  include <sys/types.h>
-#  include "sys/sysinfo.h"
-#  include <sys/wait.h>
-#  include <unistd.h>
-#  include "mozilla/ScopeExit.h"
+#include "nsIINIParser.h"
+#include <sys/prctl.h>  // For prctl() and PR_SET_PTRACER
+#include "common/linux/linux_libc_support.h"
+#include "third_party/lss/linux_syscall_support.h"
+#include "breakpad-client/linux/crash_generation/client_info.h"
+#include "breakpad-client/linux/crash_generation/crash_generation_server.h"
+#include "breakpad-client/linux/handler/exception_handler.h"
+#include <fcntl.h>
+#include <sys/types.h>
+#include "sys/sysinfo.h"
+#include <sys/wait.h>
+#include <unistd.h>
+#include "mozilla/ScopeExit.h"
 
-#  if defined(MOZ_OXIDIZED_BREAKPAD)
-#    include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
-#    include <sys/auxv.h>
-#  endif  // defined(MOZ_OXIDIZED_BREAKPAD)
+#if defined(MOZ_OXIDIZED_BREAKPAD)
+#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
+#  include <sys/auxv.h>
+#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
-
-#  include <cxxabi.h>
-#  include <typeinfo>
+#include <cxxabi.h>
+#include <typeinfo>
 #include <fmt/format.h>
 #include <fstream>
+#include <limits.h>
 #include <optional>
+#include <string>
+#include <string.h>
 
 #include <stdlib.h>
 #include <time.h>
@@ -92,31 +94,9 @@ MOZ_GLOBINIT mozilla::phc::AddrInfo gAddrInfo;
 
 namespace CrashReporter {
 
-typedef char XP_CHAR;
-typedef std::string xpstring;
-#  define XP_TEXT(x) x
-#  define CONVERT_XP_CHAR_TO_UTF16(x) NS_ConvertUTF8toUTF16(x)
-#  define CRASH_HELPER_FILENAME u"crashhelper"_ns
-#  define CRASH_REPORTER_FILENAME u"crashreporter"_ns
-#  define XP_PATH_SEPARATOR "/"
-#  define XP_PATH_SEPARATOR_CHAR '/'
-#  define XP_PATH_MAX PATH_MAX
-#    define XP_STRLEN(x) my_strlen(x)
-#    define XP_TTOA(time, buffer) \
-      my_u64tostring(uint64_t(time), (buffer), sizeof(buffer))
-#    define XP_STOA(size, buffer) \
-      my_u64tostring((size), (buffer), sizeof(buffer))
-
-#if defined(__GNUC__)
-#  define MAYBE_UNUSED __attribute__((unused))
-#else
-#  define MAYBE_UNUSED
-#endif  // defined(__GNUC__)
-
-
-static const XP_CHAR extraFileExtension[] = XP_TEXT(".extra");
-static const XP_CHAR memoryReportExtension[] = XP_TEXT(".memory.json.gz");
-constinit static std::optional<xpstring> defaultMemoryReportPath;
+static const char extraFileExtension[] = ".extra";
+static const char memoryReportExtension[] = ".memory.json.gz";
+constinit static std::optional<std::string> defaultMemoryReportPath;
 
 static const char kCrashMainID[] = "crash.main.3\n";
 
@@ -127,13 +107,13 @@ static google_breakpad::ExceptionHandler* gExceptionHandler = nullptr;
 static mozilla::Atomic<bool> gEncounteredChildException(false);
 constinit static nsCString gServerURL;
 
-static MOZ_GLIBCXX_CONSTINIT xpstring pendingDirectory;
-static MOZ_GLIBCXX_CONSTINIT xpstring crashReporterPath;
-static MOZ_GLIBCXX_CONSTINIT xpstring crashHelperPath;
-static MOZ_GLIBCXX_CONSTINIT xpstring memoryReportPath;
+static MOZ_GLIBCXX_CONSTINIT std::string pendingDirectory;
+static MOZ_GLIBCXX_CONSTINIT std::string crashReporterPath;
+static MOZ_GLIBCXX_CONSTINIT std::string crashHelperPath;
+static MOZ_GLIBCXX_CONSTINIT std::string memoryReportPath;
 
 // Where crash events should go.
-static MOZ_GLIBCXX_CONSTINIT xpstring eventsDirectory;
+static MOZ_GLIBCXX_CONSTINIT std::string eventsDirectory;
 
 // If this is false, we don't launch the crash reporter
 static bool doReport = true;
@@ -141,7 +121,7 @@ static bool doReport = true;
 // The time of the last recorded crash, as a time_t value.
 static time_t lastCrashTime = 0;
 // The pathname of a file to store the crash time in
-static XP_CHAR lastCrashTimeFilename[XP_PATH_MAX] = {0};
+static char lastCrashTimeFilename[PATH_MAX] = {0};
 // The UUID to use for the CrashEventID if a main process crash occurs.
 // We should not generate a UUID in the crash handler because GenerateUUID is
 // not async-signal-safe without rewriting the logic. See bug 2081887.
@@ -174,24 +154,19 @@ static inline void my_u64tostring(uint64_t aValue, char* aBuffer,
   my_uitos(aBuffer, aValue, my_uint_len(aValue));
 }
 
-static void CreateFileFromPath(const xpstring& path, nsIFile** file) {
+static void CreateFileFromPath(const std::string& path, nsIFile** file) {
   (void)NS_NewPathStringLocalFile(
       DependentPathString(path.c_str(), path.size()), file);
 }
 
-nsresult GetNativePathFromFile(nsIFile* aFile, PathString& aPathString) {
-  return aFile->GetNativePath(aPathString);
-}
-
 [[nodiscard]]
-static std::optional<xpstring> CreatePathFromFile(nsIFile* file) {
+static std::optional<std::string> CreatePathFromFile(nsIFile* file) {
   AutoPathString path;
-  nsresult rv = GetNativePathFromFile(file, path);
+  nsresult rv = file->GetNativePath(path);
   if (NS_FAILED(rv)) {
     return {};
   }
-  return xpstring(static_cast<xpstring::const_pointer>(path.get()),
-                  path.Length());
+  return std::string(path.get(), path.Length());
 }
 
 static time_t GetCurrentTimeForCrashTime() {
@@ -200,32 +175,13 @@ static time_t GetCurrentTimeForCrashTime() {
   return tv.tv_sec;
 }
 
-static XP_CHAR* Concat(XP_CHAR* str, const XP_CHAR* toAppend, size_t* size) {
-  size_t appendLen = XP_STRLEN(toAppend);
-  if (appendLen >= *size) {
-    appendLen = *size - 1;
-  }
-
-  memcpy(str, toAppend, appendLen * sizeof(XP_CHAR));
-  str += appendLen;
-  *str = '\0';
-  *size -= appendLen;
-
-  return str;
-}
-
 void AnnotateOOMAllocationSize(size_t size) { gOOMAllocationSize = size; }
 
 static size_t gTexturesSize = 0;
 
 void AnnotateTexturesSize(size_t size) { gTexturesSize = size; }
 
-// Like Windows CopyFile for *nix
-//
-// This function is not declared static even though it's not used outside of
-// this file because of an issue in Fennec which prevents breakpad's exception
-// handler from invoking the MinidumpCallback function. See bug 1424304.
-bool copy_file(const char* from, const char* to) {
+static bool copy_file(const char* from, const char* to) {
   const int kBufSize = 4096;
   int fdfrom = sys_open(from, O_RDONLY, 0);
   if (fdfrom < 0) {
@@ -279,9 +235,7 @@ bool copy_file(const char* from, const char* to) {
 class PlatformWriter {
  public:
   PlatformWriter() : mBuffer{}, mPos(0), mFD(kInvalidFileHandle) {}
-  explicit PlatformWriter(const XP_CHAR* aPath) : PlatformWriter() {
-    Open(aPath);
-  }
+  explicit PlatformWriter(const char* aPath) : PlatformWriter() { Open(aPath); }
 
   ~PlatformWriter() {
     if (Valid()) {
@@ -290,7 +244,7 @@ class PlatformWriter {
     }
   }
 
-  void Open(const XP_CHAR* aPath) {
+  void Open(const char* aPath) {
     mFD = sys_open(aPath, O_WRONLY | O_CREAT | O_TRUNC, 0600);
   }
 
@@ -385,7 +339,7 @@ class JSONAnnotationWriter : public AnnotationWriter {
 
   void Write(Annotation aAnnotation, uint64_t aValue) override {
     char buffer[32] = {};
-    XP_STOA(aValue, buffer);
+    my_u64tostring(aValue, buffer, sizeof(buffer));
     Write(aAnnotation, buffer);
   };
 
@@ -439,7 +393,7 @@ class BinaryAnnotationWriter : public AnnotationWriter {
 
   void Write(Annotation aAnnotation, uint64_t aValue) override {
     char buffer[32] = {};
-    XP_STOA(aValue, buffer);
+    my_u64tostring(aValue, buffer, sizeof(buffer));
     Write(aAnnotation, buffer);
   };
 
@@ -462,7 +416,7 @@ static void PHCStackTraceToString(char* aBuffer, size_t aBufferLen,
     if (i != 0) {
       strcat(aBuffer, ",");
     }
-    XP_STOA(uintptr_t(aStack.mPcs[i]), addrString);
+    my_u64tostring(uintptr_t(aStack.mPcs[i]), addrString, sizeof(addrString));
     strncat(aBuffer, addrString, aBufferLen - 1);
   }
 }
@@ -523,30 +477,23 @@ static void WritePHCAddrInfo(AnnotationWriter& writer,
 #endif
 
 /**
- * If minidump_id is null, we assume that dump_path contains the full
- * dump file path.
+ * Derive sibling file names without allocating in the crash handler.
  */
-static void OpenAPIData(PlatformWriter& aWriter, const XP_CHAR* dump_path,
-                        const XP_CHAR* minidump_id = nullptr) {
-  static XP_CHAR extraDataPath[XP_PATH_MAX];
-  size_t size = XP_PATH_MAX;
-  XP_CHAR* p;
-  if (minidump_id) {
-    p = Concat(extraDataPath, dump_path, &size);
-    p = Concat(p, XP_PATH_SEPARATOR, &size);
-    p = Concat(p, minidump_id, &size);
-  } else {
-    p = Concat(extraDataPath, dump_path, &size);
-    // Skip back past the .dmp extension, if any.
-    if (*(p - 4) == XP_TEXT('.')) {
-      p -= 4;
-      size += 4;
-    }
+static bool BuildCrashFilePath(char (&aPath)[PATH_MAX], const char* aDumpPath,
+                               const char* aExtension) {
+  size_t len = my_strlen(aDumpPath);
+  if (len < 4 || memcmp(aDumpPath + len - 4, ".dmp", 4) != 0) {
+    return false;
   }
-  Concat(p, extraFileExtension, &size);
-  aWriter.Open(extraDataPath);
+  len -= 4;
+  size_t extensionLen = my_strlen(aExtension);
+  if (len >= PATH_MAX || extensionLen >= PATH_MAX - len) {
+    return false;
+  }
+  memcpy(aPath, aDumpPath, len);
+  memcpy(aPath + len, aExtension, extensionLen + 1);
+  return true;
 }
-
 
 static void AnnotateMemoryStatus(AnnotationWriter& aWriter) {
   // We can't simply call `sysinfo` as this requires libc.
@@ -845,8 +792,7 @@ static void AnnotateMemoryStatus(AnnotationWriter& aWriter) {
  * @param aMinidumpPath The path of the minidump file, passed as an argument
  *        to the launched program
  */
-static bool LaunchProgram(const XP_CHAR* aProgramPath,
-                          const XP_CHAR* aMinidumpPath) {
+static bool LaunchProgram(const char* aProgramPath, const char* aMinidumpPath) {
   pid_t pid = sys_fork();
 
   if (pid == -1) {
@@ -859,7 +805,6 @@ static bool LaunchProgram(const XP_CHAR* aProgramPath,
   return true;
 }
 
-
 nsresult RecordPlatformAnnotations() {
   if (!GetEnabled()) {
     return NS_ERROR_NOT_INITIALIZED;
@@ -869,20 +814,20 @@ nsresult RecordPlatformAnnotations() {
   // https://github.com/rust-minidump/rust-minidump/blob/main/minidump-processor/json-schema.md,
   // which is the format expected by Socorro.
   MOZ_TRY(RecordAnnotationCString(Annotation::CPUArchitecture,
-#if defined(__i386__) || defined(_M_IX86)
+#if defined(__i386__)
                                   "x86"
-#elif defined(__x86_64__) || defined(_M_X64)
+#elif defined(__x86_64__)
                                   "amd64"
+#elif defined(__powerpc64__) || defined(__PPC64__) || defined(__ppc64__)
+                                  "ppc64"
 #elif defined(__powerpc__) || defined(__POWERPC__) || defined(__ppc__) || \
     defined(__PPC__)
                                   "ppc"
-#elif defined(__powerpc64__) || defined(__PPC64__) || defined(__ppc64__)
-                                  "ppc64"
 #elif defined(__sparc__) || defined(__sparc)
                                   "sparc"
 #elif defined(__arm__)
                                   "arm"
-#elif defined(__aarch64__) || defined(_M_ARM64)
+#elif defined(__aarch64__)
                                   "arm64"
 #else
                                   "unknown"
@@ -1052,41 +997,35 @@ static void WriteAnnotationsForMainProcessCrash(PlatformWriter& pw,
 
 static void WriteCrashEventFile(time_t crashTime, const char* crashTimeString,
                                 const phc::AddrInfo* addrInfo,
-                                const MinidumpDescriptor& descriptor
-) {
-  if (BackgroundTasks::IsBackgroundTaskMode()) {
-    // Do not generate a crash event file if the main process was running a
-    // background task, as the crash won't be visible to the user.
+                                const char* aDumpPath) {
+  if (eventsDirectory.empty() || BackgroundTasks::IsBackgroundTaskMode()) {
     return;
   }
 
-  // Minidump IDs are UUIDs (36) + NULL.
-  static char id_ascii[37] = {};
-  const char* index = strrchr(descriptor.path(), '/');
-  MOZ_ASSERT(index);
-  MOZ_ASSERT(strlen(index) == 1 + 36 + 4);  // "/" + UUID + ".dmp"
-  for (uint32_t i = 0; i < 36; i++) {
-    id_ascii[i] = *(index + 1 + i);
+  // Breakpad names dumps <UUID>.dmp. The event file uses just the UUID.
+  constexpr size_t idLength = 36;
+  const char* slash = strrchr(aDumpPath, '/');
+  if (!slash || my_strlen(slash + 1) != idLength + 4 ||
+      memcmp(slash + 1 + idLength, ".dmp", 4) != 0) {
+    return;
   }
 
-  PlatformWriter eventFile;
-
-  if (!eventsDirectory.empty()) {
-    static XP_CHAR crashEventPath[XP_PATH_MAX];
-    size_t size = XP_PATH_MAX;
-    XP_CHAR* p;
-    p = Concat(crashEventPath, eventsDirectory.c_str(), &size);
-    p = Concat(p, XP_PATH_SEPARATOR, &size);
-    Concat(p, id_ascii, &size);
-
-    eventFile.Open(crashEventPath);
-    eventFile.WriteLiteral(kCrashMainID);
-    eventFile.WriteString(crashTimeString);
-    eventFile.WriteLiteral("\n");
-    eventFile.WriteString(id_ascii);
-    eventFile.WriteLiteral("\n");
-    WriteAnnotationsForMainProcessCrash(eventFile, addrInfo, crashTime);
+  static char crashEventPath[PATH_MAX];
+  size_t len = eventsDirectory.size();
+  if (len > sizeof(crashEventPath) - idLength - 2) {
+    return;
   }
+  memcpy(crashEventPath, eventsDirectory.c_str(), len);
+  memcpy(crashEventPath + len, slash, idLength + 1);
+  crashEventPath[len + idLength + 1] = '\0';
+
+  PlatformWriter eventFile(crashEventPath);
+  eventFile.WriteLiteral(kCrashMainID);
+  eventFile.WriteString(crashTimeString);
+  eventFile.WriteLiteral("\n");
+  eventFile.WriteBuffer(slash + 1, idLength);
+  eventFile.WriteLiteral("\n");
+  WriteAnnotationsForMainProcessCrash(eventFile, addrInfo, crashTime);
 }
 
 void SetUpMemtestEnv() {
@@ -1106,33 +1045,23 @@ void SetUpMemtestEnv() {
 
 // Callback invoked from breakpad's exception handler, this writes out the
 // last annotations after a crash occurs and launches the crash reporter client.
-//
-// This function is not declared static even though it's not used outside of
-// this file because of an issue in Fennec which prevents breakpad's exception
-// handler from invoking it. See bug 1424304.
-bool MinidumpCallback(
-    const MinidumpDescriptor& descriptor,
-    void* context,
-    const phc::AddrInfo* addrInfo, bool succeeded) {
-  static XP_CHAR minidumpPath[XP_PATH_MAX];
-  size_t size = XP_PATH_MAX;
-  XP_CHAR* p;
-  Concat(minidumpPath, descriptor.path(), &size);
-
-  static XP_CHAR memoryReportLocalPath[XP_PATH_MAX];
-  size = XP_PATH_MAX;
-  p = Concat(memoryReportLocalPath, descriptor.path(), &size);
-  // Skip back past the .dmp extension
-  p -= 4;
-  Concat(p, memoryReportExtension, &size);
-
-  if (!memoryReportPath.empty()) {
+static bool MinidumpCallback(const MinidumpDescriptor& descriptor,
+                             void* context, const phc::AddrInfo* addrInfo,
+                             bool succeeded) {
+  const char* minidumpPath = descriptor.path();
+  if (!minidumpPath) {
+    return succeeded;
+  }
+  static char memoryReportLocalPath[PATH_MAX];
+  if (!memoryReportPath.empty() &&
+      BuildCrashFilePath(memoryReportLocalPath, minidumpPath,
+                         memoryReportExtension)) {
     copy_file(memoryReportPath.c_str(), memoryReportLocalPath);
   }
 
   time_t crashTime = GetCurrentTimeForCrashTime();
   char crashTimeString[32];
-  XP_TTOA(crashTime, crashTimeString);
+  my_u64tostring(crashTime, crashTimeString, sizeof(crashTimeString));
 
   // write crash time to file
   if (lastCrashTimeFilename[0] != 0) {
@@ -1140,71 +1069,35 @@ bool MinidumpCallback(
     lastCrashFile.WriteString(crashTimeString);
   }
 
-  WriteCrashEventFile(crashTime, crashTimeString, addrInfo,
-                      descriptor
-  );
+  WriteCrashEventFile(crashTime, crashTimeString, addrInfo, minidumpPath);
 
-  {
-    PlatformWriter apiData;
-    OpenAPIData(apiData, descriptor.path());
+  static char extraDataPath[PATH_MAX];
+  if (BuildCrashFilePath(extraDataPath, minidumpPath, extraFileExtension)) {
+    PlatformWriter apiData(extraDataPath);
     WriteAnnotationsForMainProcessCrash(apiData, addrInfo, crashTime);
   }
 
   SetUpMemtestEnv();
 
   bool returnValue = succeeded;
-  bool isBackgroundTaskMode = false;
-  isBackgroundTaskMode = BackgroundTasks::IsBackgroundTaskMode();
-  if (doReport && isSafeToDump && !isBackgroundTaskMode) {
+  if (doReport && isSafeToDump && !BackgroundTasks::IsBackgroundTaskMode()) {
     // We launch the crash reporter client/dialog only if we've been explicitly
     // asked to report crashes and if we weren't already trying to unset the
     // exception handler (which is indicated by isSafeToDump being false).
     returnValue = LaunchProgram(crashReporterPath.c_str(), minidumpPath);
   }
 
-
   return returnValue;
 }
 
-static size_t EnsureTrailingSlash(XP_CHAR* aBuf, size_t aBufLen) {
-  size_t len = XP_STRLEN(aBuf);
-  if ((len + 1) < aBufLen && len > 0 &&
-      aBuf[len - 1] != XP_PATH_SEPARATOR_CHAR) {
-    aBuf[len] = XP_PATH_SEPARATOR_CHAR;
-    ++len;
-    aBuf[len] = 0;
+static bool BuildTempPath(PathString& aResult) {
+  const char* tmp = PR_GetEnv("TMPDIR");
+  aResult.Assign(tmp && *tmp ? tmp : "/tmp");
+  if (aResult.Last() != '/') {
+    aResult.Append('/');
   }
-  return len;
+  return aResult.Length() < PATH_MAX;
 }
-
-
-static size_t BuildTempPath(char* aBuf, size_t aBufLen) {
-  const char* tempenv = PR_GetEnv("TMPDIR");
-  const char* tmpPath = "/tmp/";
-  if (!tempenv) {
-    tempenv = tmpPath;
-  }
-  size_t size = aBufLen;
-  Concat(aBuf, tempenv, &size);
-  return EnsureTrailingSlash(aBuf, aBufLen);
-}
-
-
-template <typename PathStringT>
-static bool BuildTempPath(PathStringT& aResult) {
-  if (!aResult.IsEmpty()) {
-    return true;
-  }
-
-  aResult.SetLength(XP_PATH_MAX);
-  size_t actualLen = BuildTempPath(aResult.BeginWriting(), XP_PATH_MAX);
-  if (!actualLen) {
-    return false;
-  }
-  aResult.SetLength(actualLen);
-  return true;
-}
-
 
 // Prepares annotations that require runtime processing at the point of crash.
 // This runs in an exception handler and should be moved out to the crash
@@ -1260,8 +1153,7 @@ static bool ShouldReport() {
 static void TerminateHandler() {
   // The Itanium C++ ABI counts a terminate handler reached from a throw as
   // an exception handler and runs __cxa_begin_catch() before it, so the
-  // in-flight exception's type is still available here. Windows uses the
-  // MSVC ABI, which has no equivalent entry point.
+  // in-flight exception's type is still available here.
   if (const std::type_info* type = abi::__cxa_current_exception_type()) {
     // The name stays mangled: abi::__cxa_demangle() allocates, and this
     // handler can be reached with the heap already in a bad state.
@@ -1346,8 +1238,7 @@ nsresult SetExceptionHandler(bool force /*=false*/) {
 
   // Locate the crash reporter executable
   PathString crashReporterPath_temp;
-  nsresult rv = LocateExecutable(CRASH_REPORTER_FILENAME,
-                                 crashReporterPath_temp);
+  nsresult rv = LocateExecutable(u"crashreporter"_ns, crashReporterPath_temp);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
@@ -1525,7 +1416,7 @@ static nsresult EnsureDirectoryExists(nsIFile* dir) {
 // the specified environment variable.
 static nsresult SetupCrashReporterDirectory(nsIFile* aAppDataDirectory,
                                             const char* aDirName,
-                                            const XP_CHAR* aEnvVarName,
+                                            const char* aEnvVarName,
                                             nsIFile** aDirectory = nullptr) {
   nsCOMPtr<nsIFile> directory;
   nsresult rv = aAppDataDirectory->Clone(getter_AddRefs(directory));
@@ -1535,7 +1426,7 @@ static nsresult SetupCrashReporterDirectory(nsIFile* aAppDataDirectory,
   NS_ENSURE_SUCCESS(rv, rv);
 
   EnsureDirectoryExists(directory);
-  std::optional<xpstring> directoryPath = CreatePathFromFile(directory);
+  std::optional<std::string> directoryPath = CreatePathFromFile(directory);
 
   if (!directoryPath) {
     return NS_ERROR_FAILURE;
@@ -1557,17 +1448,16 @@ static nsresult SetupCrashReporterDirectory(nsIFile* aAppDataDirectory,
 // If any piece of data doesn't exist, initialize it first.
 nsresult SetupExtraData(nsIFile* aAppDataDirectory) {
   nsCOMPtr<nsIFile> dataDirectory;
-  nsresult rv =
-      SetupCrashReporterDirectory(aAppDataDirectory, "Crash Reports",
-                                  XP_TEXT("MOZ_CRASHREPORTER_DATA_DIRECTORY"),
-                                  getter_AddRefs(dataDirectory));
+  nsresult rv = SetupCrashReporterDirectory(aAppDataDirectory, "Crash Reports",
+                                            "MOZ_CRASHREPORTER_DATA_DIRECTORY",
+                                            getter_AddRefs(dataDirectory));
 
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
 
   rv = SetupCrashReporterDirectory(aAppDataDirectory, "Pending Pings",
-                                   XP_TEXT("MOZ_CRASHREPORTER_PING_DIRECTORY"));
+                                   "MOZ_CRASHREPORTER_PING_DIRECTORY");
 
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
@@ -1599,10 +1489,10 @@ nsresult SetupExtraData(nsIFile* aAppDataDirectory) {
   memset(lastCrashTimeFilename, 0, sizeof(lastCrashTimeFilename));
 
   PathString filename;
-  rv = GetNativePathFromFile(lastCrashFile, filename);
+  rv = lastCrashFile->GetNativePath(filename);
   NS_ENSURE_SUCCESS(rv, rv);
 
-  if (filename.Length() < XP_PATH_MAX) {
+  if (filename.Length() < PATH_MAX) {
     strncpy(lastCrashTimeFilename, filename.get(), filename.Length());
   }
 
@@ -1965,12 +1855,7 @@ static nsresult PrefSubmitReports(bool* aSubmitReports, bool writePref) {
   reporterSettings->AppendNative("Crash Reports"_ns);
   reporterSettings->AppendNative("crashreporter_settings.json"_ns);
 
-  // On e.g. Linux, std::filesystem requires sometimes linking libstdc++fs,
-  // and we don't do that yet, so limit the use of std::filesystem::path where
-  // it's really needed, which is Windows, because implicit conversions from
-  // wstring in fstream constructors are not supported as of
-  // https://cplusplus.github.io/LWG/issue3430.
-  std::optional<xpstring> file_path = CreatePathFromFile(reporterSettings);
+  std::optional<std::string> file_path = CreatePathFromFile(reporterSettings);
 
   if (!file_path) {
     return NS_ERROR_FAILURE;
@@ -2034,8 +1919,7 @@ nsresult SetSubmitReports(bool aSubmitReports) {
 }
 
 static void SetCrashEventsDir(nsIFile* aDir) {
-  static const XP_CHAR eventsDirectoryEnv[] =
-      XP_TEXT("MOZ_CRASHREPORTER_EVENTS_DIRECTORY");
+  static const char eventsDirectoryEnv[] = "MOZ_CRASHREPORTER_EVENTS_DIRECTORY";
 
   nsCOMPtr<nsIFile> eventsDir;
 
@@ -2051,7 +1935,7 @@ static void SetCrashEventsDir(nsIFile* aDir) {
     eventsDir = aDir;
   }
 
-  std::optional<xpstring> path = CreatePathFromFile(eventsDir);
+  std::optional<std::string> path = CreatePathFromFile(eventsDir);
   if (!path) {
     return;  // There's no clean failure from this
   }
@@ -2089,8 +1973,8 @@ static void PopulatePendingDir(nsIFile* aUserAppDataDir) {
   pendingDir->Append(u"pending"_ns);
 
   PathString path;
-  if (NS_SUCCEEDED(GetNativePathFromFile(pendingDir, path))) {
-    pendingDirectory = xpstring(path.get());
+  if (NS_SUCCEEDED(pendingDir->GetNativePath(path))) {
+    pendingDirectory = std::string(path.get());
   }
 }
 
@@ -2135,7 +2019,7 @@ bool GetCrashEventsDir(nsAString& aPath) {
   if (eventsDirectory.empty()) {
     return false;
   }
-  aPath = CONVERT_XP_CHAR_TO_UTF16(eventsDirectory.c_str());
+  aPath = NS_ConvertUTF8toUTF16(eventsDirectory.c_str());
   return true;
 }
 
@@ -2145,8 +2029,8 @@ void SetMemoryReportFile(nsIFile* aFile) {
   }
 
   PathString path;
-  if (NS_SUCCEEDED(GetNativePathFromFile(aFile, path))) {
-    memoryReportPath = xpstring(path.get());
+  if (NS_SUCCEEDED(aFile->GetNativePath(path))) {
+    memoryReportPath = std::string(path.get());
   }
 }
 
@@ -2336,7 +2220,7 @@ bool WriteExtraFile(const nsAString& id, const AnnotationTable& annotations) {
 
   extra->Append(id + u".extra"_ns);
   PathString path;
-  NS_ENSURE_SUCCESS(GetNativePathFromFile(extra, path), false);
+  NS_ENSURE_SUCCESS(extra->GetNativePath(path), false);
 
   PlatformWriter pw(path.get());
   return WriteExtraFile(pw, annotations);
@@ -2370,7 +2254,7 @@ static bool MoveToPending(nsIFile* dumpFile, nsIFile* extraFile,
     // Generate the correct memory report filename from the dumpFile's name
     leafName.Replace(
         leafName.Length() - 4, 4,
-        static_cast<nsString>(CONVERT_XP_CHAR_TO_UTF16(memoryReportExtension)));
+        static_cast<nsString>(NS_ConvertUTF8toUTF16(memoryReportExtension)));
     if (NS_FAILED(memoryReport->MoveTo(pendingDir, leafName))) {
       return false;
     }
@@ -2401,8 +2285,7 @@ nsresult OOPInit(bool force /*=false*/) {
 
   // Locate the crash helper executable
   PathString crashHelperPath_temp;
-  nsresult rv = LocateExecutable(CRASH_HELPER_FILENAME,
-                                 crashHelperPath_temp);
+  nsresult rv = LocateExecutable(u"crashhelper"_ns, crashHelperPath_temp);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
@@ -2549,7 +2432,7 @@ bool TakeMinidumpForChild(GeckoChildID aChildId, nsIFile** dump,
     return false;
   }
 
-  CreateFileFromPath(xpstring((XP_CHAR*)crash_report->path), dump);
+  CreateFileFromPath(crash_report->path, dump);
   nsCString error =
       crash_report->error ? nsCString(crash_report->error) : ""_ns;
   release_crash_report(crash_report);
@@ -2671,8 +2554,7 @@ bool CreateMinidumpsAndPair(GeckoChildID aId, ThreadId aTargetBlamedThread,
   }
 
   nsCOMPtr<nsIFile> targetMinidump;
-  CreateFileFromPath(xpstring((XP_CHAR*)crash_report->path),
-                     getter_AddRefs(targetMinidump));
+  CreateFileFromPath(crash_report->path, getter_AddRefs(targetMinidump));
   nsCString error =
       crash_report->error ? nsCString(crash_report->error) : ""_ns;
   release_crash_report(crash_report);
@@ -2695,8 +2577,7 @@ bool CreateMinidumpsAndPair(GeckoChildID aId, ThreadId aTargetBlamedThread,
   }
 
   nsCOMPtr<nsIFile> incomingDump;
-  CreateFileFromPath(xpstring((XP_CHAR*)crash_report->path),
-                     getter_AddRefs(incomingDump));
+  CreateFileFromPath(crash_report->path, getter_AddRefs(incomingDump));
   release_crash_report(crash_report);
   MOZ_ASSERT(incomingDump);
 
@@ -2740,7 +2621,7 @@ bool UnsetRemoteExceptionHandler(bool wasSet) {
   // On Linux we don't unset breakpad's exception handler if the sandbox is
   // enabled because it requires invoking `sigaltstack` and we don't want to
   // allow that syscall in the sandbox. See bug 1622452.
-#if !defined(XP_LINUX) || !defined(MOZ_SANDBOX)
+#if !defined(MOZ_SANDBOX)
   if (wasSet) {
     std::set_terminate(oldTerminateHandler);
     delete gExceptionHandler;
@@ -2753,7 +2634,7 @@ bool UnsetRemoteExceptionHandler(bool wasSet) {
   return true;
 }
 
-#if defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
+#if defined(MOZ_OXIDIZED_BREAKPAD)
 
 void GetCurrentProcessAuxvInfo(DirectAuxvDumpInfo* aAuxvInfo) {
   aAuxvInfo->program_header_count = getauxval(AT_PHNUM);
@@ -2777,6 +2658,6 @@ void UnregisterChildAuxvInfo(GeckoChildID aChildId) {
   }
 }
 
-#endif  // defined(XP_LINUX) && defined(MOZ_OXIDIZED_BREAKPAD)
+#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
 }  // namespace CrashReporter
