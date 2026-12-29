@@ -1006,7 +1006,7 @@ void CodeBlock::sendToProfiler(
     }
     uintptr_t start = uintptr_t(base() + codeRange.begin());
     uintptr_t size = codeRange.end() - codeRange.begin();
-    funcIonSpewer.spewer.saveWasmProfile(start, size, std::move(desc));
+    funcIonSpewer.spewer.saveWasmProfile(start, size, desc.get());
   }
 
   // Save the collected baseline perf spewers with their IR/source information.
@@ -1019,7 +1019,7 @@ void CodeBlock::sendToProfiler(
     }
     uintptr_t start = uintptr_t(base() + codeRange.begin());
     uintptr_t size = codeRange.end() - codeRange.begin();
-    funcBaselineSpewer.spewer.saveProfile(start, size, std::move(desc));
+    funcBaselineSpewer.spewer.saveWasmProfile(start, size, desc.get());
   }
 
   // Save the rest of the code ranges.
@@ -1050,9 +1050,7 @@ void CodeBlock::sendToProfiler(
     }
 #endif
 
-    if (PerfEnabled()) {
-      CollectPerfSpewerWasmMap(start, size, std::move(desc));
-    }
+    CollectPerfSpewerJitCodeProfile(start, size, desc.get());
   }
 }
 

@@ -530,7 +530,7 @@ class ArenaChunk : public ArenaChunkBase {
   // system call for each arena but is only used during OOM.
   void decommitFreeArenasWithoutUnlocking(const AutoLockGC& lock);
 
-  static void* allocate(GCRuntime* gc, StallAndRetry stallAndRetry);
+  static void* allocate(GCRuntime* gc);
   static ArenaChunk* init(void* ptr, GCRuntime* gc, bool allMemoryCommitted);
 
   /* Unlink and return the freeArenasHead. */

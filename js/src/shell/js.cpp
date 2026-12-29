@@ -26,15 +26,8 @@
 
 #include <algorithm>
 #include <cctype>
-#ifdef XP_WIN
-#  include <direct.h>
-#  include <process.h>
-#endif
 #include <errno.h>
 #include <fcntl.h>
-#if defined(XP_WIN)
-#  include <io.h> /* for isatty() */
-#endif
 #include <locale.h>
 #if defined(MALLOC_H)
 #  include MALLOC_H /* for malloc_usable_size, malloc_size, _msize */
@@ -172,7 +165,6 @@
 #include "util/DifferentialTesting.h"
 #include "util/StringBuilder.h"
 #include "util/Text.h"
-#include "util/WindowsWrapper.h"
 #include "vm/ArgumentsObject.h"
 #include "vm/Compression.h"
 #include "vm/ErrorObject.h"
@@ -397,9 +389,6 @@ static void ToLower(const char* src, char* dest, size_t len) {
 // mozLog() command) again later.
 static void ParseLoggerOptions(mozilla::Range<const char> mixedCaseOpts) {
   // Copy into a new buffer and lower case to do case insensitive matching.
-  //
-  // Done this way rather than just using strcasestr because Windows doesn't
-  // have strcasestr as part of its base C library.
   size_t len = mixedCaseOpts.length();
   mozilla::UniqueFreePtr<char[]> logOpts(
       static_cast<char*>(calloc(len + 1, 1)));
@@ -524,7 +513,6 @@ void counters_reset(int) { /* Do nothing */ }
 #  endif
 
 static void InstallCoverageSignalHandlers() {
-#  ifndef XP_WIN
   fprintf(stderr, "[CodeCoverage] Setting handlers for process %d.\n",
           getpid());
 
@@ -541,7 +529,6 @@ static void InstallCoverageSignalHandlers() {
   sigemptyset(&reset_sa.sa_mask);
   mozilla::DebugOnly<int> r2 = sigaction(SIGUSR2, &reset_sa, nullptr);
   MOZ_ASSERT(r2 == 0, "Failed to install GCOV SIGUSR2 handler");
-#  endif
 }
 #endif
 
@@ -2265,12 +2252,6 @@ enum FileKind {
   return true;
 }
 
-#ifdef XP_WIN
-#  define GET_FD_FROM_FILE(a) int(_get_osfhandle(fileno(a)))
-#else
-#  define GET_FD_FROM_FILE(a) fileno(a)
-#endif
-
 static void freeExternalCallback(void* contents, void* userData) {
   MOZ_ASSERT(!userData);
   js_free(contents);
@@ -2391,7 +2372,7 @@ static bool CreateMappedArrayBuffer(JSContext* cx, unsigned argc, Value* vp) {
   }
 
   void* contents =
-      JS::CreateMappedArrayBufferContents(GET_FD_FROM_FILE(file), offset, size);
+      JS::CreateMappedArrayBufferContents(fileno(file), offset, size);
   if (!contents) {
     JS_ReportErrorASCII(cx,
                         "failed to allocate mapped array buffer contents "
@@ -2409,8 +2390,6 @@ static bool CreateMappedArrayBuffer(JSContext* cx, unsigned argc, Value* vp) {
   args.rval().setObject(*obj);
   return true;
 }
-
-#undef GET_FD_FROM_FILE
 
 class UserBufferObject : public NativeObject {
   static const uint32_t BUFFER_SLOT = 0;
@@ -3386,8 +3365,6 @@ static int js_fgets(char* buf, int size, FILE* file) {
   auto fast_getc =
 #if defined(HAVE_GETC_UNLOCKED)
       getc_unlocked
-#elif defined(HAVE__GETC_NOLOCK)
-      _getc_nolock
 #else
       getc
 #endif
@@ -6990,77 +6967,6 @@ static bool OffThreadDecodeStencil(JSContext* cx, unsigned argc, Value* vp) {
   return true;
 }
 
-class AutoCStringVector {
-  Vector<char*> argv_;
-
- public:
-  explicit AutoCStringVector(JSContext* cx) : argv_(cx) {}
-  ~AutoCStringVector() {
-    for (size_t i = 0; i < argv_.length(); i++) {
-      js_free(argv_[i]);
-    }
-  }
-  bool append(UniqueChars&& arg) {
-    if (!argv_.append(arg.get())) {
-      return false;
-    }
-
-    // Now owned by this vector.
-    (void)arg.release();
-    return true;
-  }
-  char* const* get() const { return argv_.begin(); }
-  size_t length() const { return argv_.length(); }
-  char* operator[](size_t i) const { return argv_[i]; }
-  void replace(size_t i, UniqueChars arg) {
-    js_free(argv_[i]);
-    argv_[i] = arg.release();
-  }
-};
-
-#if defined(XP_WIN)
-static bool EscapeForShell(JSContext* cx, AutoCStringVector& argv) {
-  // Windows will break arguments in argv by various spaces, so we wrap each
-  // argument in quotes and escape quotes within. Even with quotes, \ will be
-  // treated like an escape character, so inflate each \ to \\.
-
-  for (size_t i = 0; i < argv.length(); i++) {
-    if (!argv[i]) {
-      continue;
-    }
-
-    size_t newLen = 3;  // quotes before and after and null-terminator
-    for (char* p = argv[i]; *p; p++) {
-      newLen++;
-      if (*p == '\"' || *p == '\\') {
-        newLen++;
-      }
-    }
-
-    auto escaped = cx->make_pod_array<char>(newLen);
-    if (!escaped) {
-      return false;
-    }
-
-    char* src = argv[i];
-    char* dst = escaped.get();
-    *dst++ = '\"';
-    while (*src) {
-      if (*src == '\"' || *src == '\\') {
-        *dst++ = '\\';
-      }
-      *dst++ = *src++;
-    }
-    *dst++ = '\"';
-    *dst++ = '\0';
-    MOZ_ASSERT(escaped.get() + newLen == dst);
-
-    argv.replace(i, std::move(escaped));
-  }
-  return true;
-}
-#endif
-
 #ifndef __wasi__
 static bool ReadAll(int fd, wasm::Bytes* bytes) {
   size_t lastLength = bytes->length();
@@ -7127,13 +7033,7 @@ class AutoPipe {
     }
   }
 
-  bool init() {
-#  ifdef XP_WIN
-    return !_pipe(fds_, 4096, O_BINARY);
-#  else
-    return !pipe(fds_);
-#  endif
-  }
+  bool init() { return !pipe(fds_); }
 
   int reader() const {
     MOZ_ASSERT(fds_[0] != -1);
@@ -7177,72 +7077,13 @@ static bool CompileAndSerializeInSeparateProcess(JSContext* cx,
     return false;
   }
 
-  AutoCStringVector argv(cx);
-
-  UniqueChars argv0 = DuplicateString(cx, sArgv[0]);
-  if (!argv0 || !argv.append(std::move(argv0))) {
+  // execv borrows the program name and compiler flags without modifying them.
+  Vector<const char*> argv(cx);
+  if (!argv.append(sArgv[0]) || !argv.appendAll(sCompilerProcessFlags) ||
+      !argv.append(sWasmCompileAndSerializeFlag) || !argv.append(nullptr)) {
     return false;
   }
 
-  // Put compiler flags first since they must precede the non-option
-  // file-descriptor args (passed on Windows, below).
-  for (unsigned i = 0; i < sCompilerProcessFlags.length(); i++) {
-    UniqueChars flags = DuplicateString(cx, sCompilerProcessFlags[i]);
-    if (!flags || !argv.append(std::move(flags))) {
-      return false;
-    }
-  }
-
-  UniqueChars arg;
-
-  arg = DuplicateString(sWasmCompileAndSerializeFlag);
-  if (!arg || !argv.append(std::move(arg))) {
-    return false;
-  }
-
-#  ifdef XP_WIN
-  // The spawned process will have all the stdIn/stdOut file handles open, but
-  // without the power of fork, we need some other way to communicate the
-  // integer fd values so we encode them in argv and WasmCompileAndSerialize()
-  // has a matching #ifdef XP_WIN to parse them out. Communicate both ends of
-  // both pipes so the child process can closed the unused ends.
-
-  arg = JS_smprintf("%d", stdIn.reader());
-  if (!arg || !argv.append(std::move(arg))) {
-    return false;
-  }
-
-  arg = JS_smprintf("%d", stdIn.writer());
-  if (!arg || !argv.append(std::move(arg))) {
-    return false;
-  }
-
-  arg = JS_smprintf("%d", stdOut.reader());
-  if (!arg || !argv.append(std::move(arg))) {
-    return false;
-  }
-
-  arg = JS_smprintf("%d", stdOut.writer());
-  if (!arg || !argv.append(std::move(arg))) {
-    return false;
-  }
-#  endif
-
-  // Required by both _spawnv and exec.
-  if (!argv.append(nullptr)) {
-    return false;
-  }
-
-#  ifdef XP_WIN
-  if (!EscapeForShell(cx, argv)) {
-    return false;
-  }
-
-  int childPid = _spawnv(P_NOWAIT, sArgv[0], argv.get());
-  if (childPid == -1) {
-    return false;
-  }
-#  else
   pid_t childPid = fork();
   switch (childPid) {
     case -1:
@@ -7262,10 +7103,9 @@ static bool CompileAndSerializeInSeparateProcess(JSContext* cx,
       close(stdIn.writer());
       close(stdOut.reader());
       close(stdOut.writer());
-      execv(sArgv[0], argv.get());
+      execv(sArgv[0], const_cast<char* const*>(argv.begin()));
       exit(-1);
   }
-#  endif
 
   // In the parent process. Closing stdOut.writer() is necessary for
   // stdOut.reader() below to hit EOF.
@@ -7285,11 +7125,6 @@ static bool CompileAndSerializeInSeparateProcess(JSContext* cx,
   stdOut.closeReader();
 
   int status;
-#  ifdef XP_WIN
-  if (_cwait(&status, childPid, WAIT_CHILD) == -1) {
-    return false;
-  }
-#  else
   while (true) {
     if (waitpid(childPid, &status, 0) >= 0) {
       break;
@@ -7298,7 +7133,6 @@ static bool CompileAndSerializeInSeparateProcess(JSContext* cx,
       return false;
     }
   }
-#  endif
 
   return status == 0;
 }
@@ -7306,37 +7140,8 @@ static bool CompileAndSerializeInSeparateProcess(JSContext* cx,
 static bool WasmCompileAndSerialize(JSContext* cx) {
   MOZ_ASSERT(wasm::CodeCachingAvailable(cx));
 
-#  ifdef XP_WIN
-  // See CompileAndSerializeInSeparateProcess for why we've had to smuggle
-  // these fd values through argv. Closing the writing ends is necessary for
-  // the reading ends to hit EOF.
-  int flagIndex = 0;
-  for (; flagIndex < sArgc; flagIndex++) {
-    if (!strcmp(sArgv[flagIndex], sWasmCompileAndSerializeFlag)) {
-      break;
-    }
-  }
-  MOZ_RELEASE_ASSERT(flagIndex < sArgc);
-
-  int fdsIndex = flagIndex + 1;
-  MOZ_RELEASE_ASSERT(fdsIndex + 4 == sArgc);
-
-  int stdInReader = atoi(sArgv[fdsIndex + 0]);
-  int stdInWriter = atoi(sArgv[fdsIndex + 1]);
-  int stdOutReader = atoi(sArgv[fdsIndex + 2]);
-  int stdOutWriter = atoi(sArgv[fdsIndex + 3]);
-
-  int stdIn = stdInReader;
-  close(stdInWriter);
-  close(stdOutReader);
-  int stdOut = stdOutWriter;
-#  else
-  int stdIn = STDIN_FILENO;
-  int stdOut = STDOUT_FILENO;
-#  endif
-
   wasm::MutableBytes bytecode = js_new<wasm::ShareableBytes>();
-  if (!ReadAll(stdIn, &bytecode->vector)) {
+  if (!ReadAll(STDIN_FILENO, &bytecode->vector)) {
     return false;
   }
 
@@ -7346,7 +7151,7 @@ static bool WasmCompileAndSerialize(JSContext* cx) {
     return false;
   }
 
-  if (!WriteAll(stdOut, serialized.begin(), serialized.length())) {
+  if (!WriteAll(STDOUT_FILENO, serialized.begin(), serialized.length())) {
     return false;
   }
 
@@ -12795,19 +12600,6 @@ static void SetOutputFile(const char* const envVar, RCFile* defaultOut,
   *outFileP = outFile;
 }
 
-static void PreInit() {
-#ifdef XP_WIN
-  const char* crash_option = getenv("XRE_NO_WINDOWS_CRASH_DIALOG");
-  if (crash_option && crash_option[0] == '1') {
-    // Disable the segfault dialog. We want to fail the tests immediately
-    // instead of hanging automation.
-    UINT newMode = SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX;
-    UINT prevMode = SetErrorMode(newMode);
-    SetErrorMode(prevMode | newMode);
-  }
-#endif
-}
-
 #ifndef JS_WITHOUT_NSPR
 class AutoLibraryLoader {
   Vector<PRLibrary*, 4, SystemAllocPolicy> libraries;
@@ -12945,8 +12737,6 @@ static bool SetGCParameterFromArg(JSContext* cx, char* arg) {
 }
 
 int main(int argc, char** argv) {
-  PreInit();
-
   sArgc = argc;
   sArgv = argv;
 
@@ -13501,8 +13291,6 @@ bool InitOptionParser(OptionParser& op) {
       !op.addBoolOption('\0', "no-incremental-gc", "Disable Incremental GC") ||
       !op.addBoolOption('\0', "no-parallel-marking",
                         "Disable GC parallel marking") ||
-      !op.addBoolOption('\0', "enable-parallel-marking",
-                        "Enable GC parallel marking") ||
 #ifdef JS_GC_CONCURRENT_MARKING
       !op.addBoolOption('\0', "no-concurrent-marking",
                         "Disable GC concurrent marking") ||
@@ -14258,9 +14046,9 @@ bool SetContextJITOptions(JSContext* cx, const OptionParser& op) {
 
   if (const char* str = op.getStringOption("write-protect-code")) {
     if (strcmp(str, "on") == 0) {
-      jit::JitOptions.maybeSetWriteProtectCode(true);
+      jit::JitOptions.writeProtectCode = true;
     } else if (strcmp(str, "off") == 0) {
-      jit::JitOptions.maybeSetWriteProtectCode(false);
+      jit::JitOptions.writeProtectCode = false;
     } else {
       return OptionFailure("write-protect-code", str);
     }
@@ -14733,18 +14521,8 @@ bool SetContextGCOptions(JSContext* cx, const OptionParser& op) {
   bool incrementalGC = !op.getBoolOption("no-incremental-gc");
   JS_SetGCParameter(cx, JSGC_INCREMENTAL_GC_ENABLED, incrementalGC);
 
-#ifndef ANDROID
-  bool parallelMarking = true;
-#else
-  bool parallelMarking = false;
-#endif
-  if (op.getBoolOption("enable-parallel-marking")) {
-    parallelMarking = true;
-  }
-  if (op.getBoolOption("no-parallel-marking")) {
-    parallelMarking = false;
-  }
-  JS_SetGCParameter(cx, JSGC_PARALLEL_MARKING_ENABLED, parallelMarking);
+  JS_SetGCParameter(cx, JSGC_PARALLEL_MARKING_ENABLED,
+                    !op.getBoolOption("no-parallel-marking"));
 
 #ifdef JS_GC_CONCURRENT_MARKING
   bool concurrentMarking = false;
@@ -14910,9 +14688,7 @@ bool ApplyBenchmarkMode(JSContext* cx, const OptionParser& op) {
 
   // See the default set for
   // javascript.options.content_process_write_protect_code
-#if !defined(XP_OPENBSD)
-  jit::JitOptions.maybeSetWriteProtectCode(false);
-#endif
+  jit::JitOptions.writeProtectCode = false;
 
   JS::ContextOptionsRef(cx).setAsyncStack(false);
 

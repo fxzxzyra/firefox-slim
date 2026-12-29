@@ -354,8 +354,7 @@ class ArenaLists {
   void initBackgroundSweep(AllocKind thingKind);
 
   void* refillFreeListAndAllocate(AllocKind thingKind,
-                                  ShouldCheckThresholds checkThresholds,
-                                  StallAndRetry stallAndRetry);
+                                  ShouldCheckThresholds checkThresholds);
 
   friend class ArenaIter;
   friend class ArenaIterInGC;

@@ -90,10 +90,8 @@ struct StackMapHeader {
       std::max(sizeof(jit::FloatRegisters::RegisterContent),
                sizeof(jit::Registers::RegisterContent));
 
-  // Add 16 words to account for the size of FrameWithInstances including any
-  // shadow stack (at worst 8 words total), and then a little headroom in case
-  // the argument area had to be aligned.
-  static_assert(sizeof(FrameWithInstances) / sizeof(void*) <= 8);
+  // Allow for the four words of FrameWithInstances and argument alignment.
+  static_assert(sizeof(FrameWithInstances) == 4 * sizeof(void*));
   static_assert(maxFrameOffsetFromTop >=
                     (MaxParams * MaxParamSize / sizeof(void*)) + 16,
                 "limited size of the offset field");

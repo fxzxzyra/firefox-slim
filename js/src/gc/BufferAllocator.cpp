@@ -13,6 +13,7 @@
 #include "gc/BufferAllocatorInternals.h"
 #include "gc/GCInternals.h"
 #include "gc/GCLock.h"
+#include "gc/Memory.h"
 #include "gc/PublicIterators.h"
 #include "gc/Zone.h"
 #include "js/HeapAPI.h"
@@ -2627,10 +2628,6 @@ void BufferAllocator::recommitRegion(FreeRegion* region) {
   region->hasDecommittedPages = false;
 }
 
-static inline StallAndRetry ShouldStallAndRetry(bool inGC) {
-  return inGC ? StallAndRetry::Yes : StallAndRetry::No;
-}
-
 bool BufferAllocator::stealOrAllocNewChunk(size_t sizeClass, bool nurseryOwned,
                                            bool inGC) {
   if (majorState == State::Marking && !tenuredChunksToSweep.ref().isEmpty() &&
@@ -2702,7 +2699,7 @@ bool BufferAllocator::allocNewChunk(bool nurseryOwned, bool inGC) {
   }
 
   AutoLockGCBgAlloc lock(gc);
-  ArenaChunk* baseChunk = gc->getOrAllocChunk(ShouldStallAndRetry(inGC), lock);
+  ArenaChunk* baseChunk = gc->getOrAllocChunk(lock);
   if (!baseChunk) {
     return false;
   }
@@ -3530,7 +3527,7 @@ void* BufferAllocator::allocLarge(size_t requestedBytes, bool nurseryOwned,
   // Large allocations are aligned to the chunk size, even if they are smaller
   // than a chunk. This allows us to tell large buffer allocations apart by
   // looking at the pointer alignment.
-  void* alloc = MapAlignedPages(bytes, ChunkSize, ShouldStallAndRetry(inGC));
+  void* alloc = MapAlignedPages(bytes, ChunkSize);
   if (!alloc) {
     return nullptr;
   }

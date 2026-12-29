@@ -42,15 +42,6 @@
 #include "jit/MacroAssembler-inl.h"
 #include "vm/JSObject-inl.h"
 
-#ifdef XP_WIN
-// We only need the `windows.h` header, but this file can get unified built
-// with WasmSignalHandlers.cpp, which requires `winternal.h` to be included
-// before the `windows.h` header, and so we must include it here for that case.
-#  include <winternl.h>  // must include before util/WindowsWrapper.h's `#undef`s
-
-#  include "util/WindowsWrapper.h"
-#endif
-
 using namespace js;
 using namespace js::jit;
 
@@ -410,31 +401,6 @@ namespace js::wasm {
 // Unwinding across an active continuation stack frees it. Unwinding into a
 // continuation stack causes a stack switch to happen when the unwinder
 // returns (the unwinder always is on the main stack).
-//
-// ## Windows TIB StackLimit and StackBase
-//
-// On Windows we use vectored exception handling to implement wasm traps. On
-// Windows 64 this calls into RtlGuardIsValidStackPointer before our handler
-// can run and fails if SP is not within the stack base and limits of the TIB.
-//
-// StackTarget contains the appropriate stack base and limit to use for those
-// fields and switches to a stack will update the fields on the TIB. For a
-// continuation stack we set it to the whole range of stack memory. For the
-// main stack we set it to the current TIB stack fields at startup.
-//
-// Unfortunately it's not that simple for the main stack. It appears that the
-// TIB StackLimit (and maybe StackBase?) fields can change over time, possibly
-// from lazy commit of new stack memory. This means that our cached value can
-// become incorrect.
-//
-// We handle this by refreshing the cached TIB fields whenever we leave the
-// main stack to go to a continuation stack.
-//   1. When resuming a continuation from the main stack
-//   2. When returning from a dynamic 'switch to main' function call
-//
-// We also must refresh the cached TIB fields when jumping to a wasm catch
-// handler, as the jump to catch handler performs a stack switch which needs
-// to see the latest values.
 
 /* clang-format on */
 
@@ -541,11 +507,6 @@ void ContStack::init(ContStackArena* arena, uintptr_t allocationBase,
 
   stack->target_.stack = stack;
   stack->target_.jitLimit = stack->stackLimitForJit_;
-#  if defined(_WIN32)
-  stack->target_.tibStackBase = reinterpret_cast<void*>(stack->stackBase_);
-  stack->target_.tibStackLimit =
-      reinterpret_cast<void*>(stack->stackLimitForSystem_);
-#  endif
 
   MOZ_ASSERT(
       (reinterpret_cast<uintptr_t>(stack->baseFrame()) + sizeof(wasm::Frame)) %
@@ -801,7 +762,7 @@ int32_t ContStack::offsetOfBaseFrame() {
   // ContStack::prepare!
   size_t bottomGuardPageSize = ContStackBottomGuardPages * gc::SystemPageSize();
   size_t preFrameFields =
-      AlignBytes(wasm::FrameWithInstances::sizeOfInstanceFieldsAndShadowStack(),
+      AlignBytes(wasm::FrameWithInstances::sizeOfInstanceFields(),
                  jit::WasmStackAlignment);
   size_t sizeOfBaseFrame = sizeof(wasm::Frame);
   return -static_cast<int32_t>(bottomGuardPageSize + preFrameFields +
@@ -882,7 +843,7 @@ ContStackArena::~ContStackArena() {
 /* static */
 UniqueContStackArena ContStackArena::create(ContStackAllocator* owner) {
   size_t arenaSize = owner->arenaSize();
-  void* arenaBase = gc::MapAlignedPagesAsStack(arenaSize, ContStackAlignment);
+  void* arenaBase = gc::MapAlignedPages(arenaSize, ContStackAlignment);
   if (!arenaBase) {
     return nullptr;
   }
@@ -1181,20 +1142,13 @@ void ContObject::trace(JSTracer* trc, JSObject* obj) {
 }
 
 // Updates the JSContext to reflect that we are now running on the stack
-// described by `stackTarget`. Sets currentStack, stackLimit, and on Win32
-// refreshes the TIB stack bounds.
+// described by `stackTarget`.
 //
 //   cx.wasm.currentStack = stackTarget.stack
 //   if stackTarget.stack == null:
 //     ;; entering the main stack, clear baseHandlers
 //     cx.wasm.baseHandlers = null
 //   cx.wasm.stackLimit = stackTarget.jitLimit
-//
-//   ;; Win32 only:
-//   tib.StackBase  = stackTarget.tibStackBase
-//   tib.StackLimit = stackTarget.tibStackLimit
-//
-// Clobbers cx on Win32.
 void EmitEnterStackTarget(MacroAssembler& masm, Register cx,
                           Register stackTarget, Register scratch) {
   // Set the Context::currentStack.
@@ -1218,26 +1172,6 @@ void EmitEnterStackTarget(MacroAssembler& masm, Register cx,
                scratch);
   masm.storePtr(scratch, Address(cx, JSContext::offsetOfWasm() +
                                          wasm::Context::offsetOfStackLimit()));
-
-  // Update the Win32 TIB StackBase and StackLimit fields. This code is
-  // really register constrained and would benefit if we could use the Win32
-  // TIB directly through its segment register in masm.
-  //
-  // NOTE: cx will be clobbered here.
-#  ifdef _WIN32
-  // Load the TIB into cx.
-  masm.loadPtr(
-      Address(cx, JSContext::offsetOfWasm() + wasm::Context::offsetOfTib()),
-      cx);
-
-  masm.loadPtr(Address(stackTarget, offsetof(wasm::StackTarget, tibStackBase)),
-               scratch);
-  masm.storePtr(scratch, Address(cx, offsetof(_NT_TIB, StackBase)));
-
-  masm.loadPtr(Address(stackTarget, offsetof(wasm::StackTarget, tibStackLimit)),
-               scratch);
-  masm.storePtr(scratch, Address(cx, offsetof(_NT_TIB, StackLimit)));
-#  endif
 }
 
 // Performs a full stack switch to the destination described by `switchTarget`.
@@ -1679,17 +1613,15 @@ void EmitPrepareResume(MacroAssembler& masm, Register cont,
 
 // Reserves stack space for a Handlers struct and initializes its self pointer.
 //
-// If resuming from the main stack, sets wasm::Context::baseHandlers_ and
-// refreshes the Win32 TIB limits on the main stack target.
+// If resuming from the main stack, sets wasm::Context::baseHandlers_.
 //
 // If resuming from a continuation stack, sets self to the current ContStack.
 //
-// Clobbers scratch2 and scratch3. On exit, scratch1 holds the address of the
+// Clobbers scratch3. On exit, scratch1 holds the address of the
 // current stack's StackTarget.
 static void EmitPushHandlers(MacroAssembler& masm, size_t sizeOfHandlers,
                              Register instance, Register scratch1,
-                             Register scratch2, Register scratch3,
-                             uint32_t* handlersFramePushed) {
+                             Register scratch3, uint32_t* handlersFramePushed) {
   // Load cx into scratch3, and cx->currentStack into scratch1
   masm.loadPtr(Address(instance, wasm::Instance::offsetOfCx()), scratch3);
   masm.loadPtr(Address(scratch3, JSContext::offsetOfWasm() +
@@ -1722,25 +1654,6 @@ static void EmitPushHandlers(MacroAssembler& masm, size_t sizeOfHandlers,
 
   masm.jump(&rejoin);
   masm.bind(&onMainStack);
-
-  // Refresh the Win32 TIB limits on wasm::Context with the latest values.
-#  ifdef _WIN32
-  masm.loadPtr(Address(scratch3, JSContext::offsetOfWasm() +
-                                     wasm::Context::offsetOfTib()),
-               scratch2);
-  masm.loadPtr(Address(scratch2, offsetof(_NT_TIB, StackBase)), scratch1);
-  masm.storePtr(
-      scratch1,
-      Address(scratch3, JSContext::offsetOfWasm() +
-                            wasm::Context::offsetOfMainStackTarget() +
-                            offsetof(wasm::StackTarget, tibStackBase)));
-  masm.loadPtr(Address(scratch2, offsetof(_NT_TIB, StackLimit)), scratch1);
-  masm.storePtr(
-      scratch1,
-      Address(scratch3, JSContext::offsetOfWasm() +
-                            wasm::Context::offsetOfMainStackTarget() +
-                            offsetof(wasm::StackTarget, tibStackLimit)));
-#  endif
 
   // This will be the base handler on the main stack. Assert no one has set it.
   masm.assertPtrZero(Address(
@@ -1988,7 +1901,7 @@ void EmitResume(MacroAssembler& masm, Register instance, Register cont,
 
   // The continuation was already validated as resumable by EmitPrepareResume,
   // which runs before every resume.
-  EmitPushHandlers(masm, sizeOfHandlers, instance, scratch1, scratch2, scratch3,
+  EmitPushHandlers(masm, sizeOfHandlers, instance, scratch1, scratch3,
                    &handlersFramePushed);
   // scratch1 has currentStack's stack target.
 

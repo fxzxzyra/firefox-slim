@@ -5,8 +5,6 @@
 #include "vm/SharedArrayObject.h"
 
 #include "mozilla/Atomics.h"
-#include "mozilla/DebugOnly.h"
-#include "mozilla/TaggedAnonymousMemory.h"
 
 #include "builtin/Number.h"
 #include "gc/GCContext.h"
@@ -18,7 +16,6 @@
 #include "js/PropertySpec.h"
 #include "js/SharedArrayBuffer.h"
 #include "util/Memory.h"
-#include "util/WindowsWrapper.h"
 #include "vm/Interpreter.h"
 #include "vm/SelfHosting.h"
 #include "vm/SharedMem.h"
@@ -30,7 +27,6 @@
 #include "vm/NativeObject-inl.h"
 
 using js::wasm::Pages;
-using mozilla::DebugOnly;
 
 using namespace js;
 using namespace js::jit;
@@ -121,8 +117,7 @@ WasmSharedArrayRawBuffer* WasmSharedArrayRawBuffer::AllocateWasm(
   uint64_t mappedSizeWithHeader = computedMappedSize + gc::SystemPageSize();
   uint64_t accessibleSizeWithHeader = accessibleSize + gc::SystemPageSize();
 
-  void* p = MapBufferMemory(addressType, pageSize, mappedSizeWithHeader,
-                            accessibleSizeWithHeader);
+  void* p = MapBufferMemory(mappedSizeWithHeader, accessibleSizeWithHeader);
   if (!p) {
     return nullptr;
   }
@@ -167,9 +162,7 @@ bool WasmSharedArrayRawBuffer::wasmGrowToPagesInPlace(const Lock&,
     return false;
   }
 
-  // We rely on CommitBufferMemory (and therefore memmap/VirtualAlloc) to only
-  // return once it has committed memory for all threads. We only update with a
-  // new length once this has occurred.
+  // Publish the new length only after all threads can access the pages.
   length_ = newLength;
 
   return true;
@@ -192,49 +185,10 @@ void WasmSharedArrayRawBuffer::discard(size_t byteOffset, size_t byteLen) {
 
   SharedMem<uint8_t*> addr = memBase + uintptr_t(byteOffset);
 
-  // On POSIX-ish platforms, we discard memory by overwriting previously-mapped
-  // pages with freshly-mapped pages (which are all zeroed). The operating
-  // system recognizes this and decreases the process RSS, and eventually
-  // collects the abandoned physical pages.
-  //
-  // On Windows, committing over previously-committed pages has no effect. We
-  // could decommit and recommit, but this doesn't work for shared memories
-  // since other threads could access decommitted memory - causing a trap.
-  // Instead, we simply zero memory (memset 0), and then VirtualUnlock(), which
-  // for Historical Reasons immediately removes the pages from the working set.
-  // And then, because the pages were zeroed, Windows will actually reclaim the
-  // memory entirely instead of paging it out to disk. Naturally this behavior
-  // is not officially documented, but a Raymond Chen blog post is basically as
-  // good as MSDN, right?
-  //
-  // https://devblogs.microsoft.com/oldnewthing/20170113-00/?p=95185
-
-#ifdef XP_WIN
-  // Discarding the entire region at once causes us to page the entire region
-  // into the working set, only to throw it out again. This can be actually
-  // disastrous when discarding already-discarded memory. To mitigate this, we
-  // discard a chunk of memory at a time - this comes at a small performance
-  // cost from syscalls and potentially less-optimal memsets.
-  size_t numPages = byteLen / wasm::StandardPageSizeBytes;
-  for (size_t i = 0; i < numPages; i++) {
-    AtomicOperations::memsetSafeWhenRacy(
-        addr + (i * wasm::StandardPageSizeBytes), 0,
-        wasm::StandardPageSizeBytes);
-    DebugOnly<bool> result =
-        VirtualUnlock(addr.unwrap() + (i * wasm::StandardPageSizeBytes),
-                      wasm::StandardPageSizeBytes);
-    MOZ_ASSERT(!result);  // this always "fails" when unlocking unlocked
-                          // memory...which is the only case we care about
-  }
-#elif defined(__wasi__)
+#ifdef __wasi__
   AtomicOperations::memsetSafeWhenRacy(addr, 0, byteLen);
-#else  // !XP_WIN
-  void* data = MozTaggedAnonymousMmap(
-      addr.unwrap(), byteLen, PROT_READ | PROT_WRITE,
-      MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0, "wasm-reserved");
-  if (data == MAP_FAILED) {
-    MOZ_CRASH("failed to discard wasm memory; memory mappings may be broken");
-  }
+#else
+  DiscardBufferMemory(addr.unwrap(), byteLen);
 #endif
 }
 
@@ -269,14 +223,12 @@ void SharedArrayRawBuffer::dropReference() {
   // This was the final reference, so release the buffer.
   if (isWasm()) {
     WasmSharedArrayRawBuffer* wasmBuf = toWasmBuffer();
-    wasm::AddressType addressType = wasmBuf->wasmAddressType();
     uint8_t* basePointer = wasmBuf->basePointer();
     size_t mappedSizeWithHeader = wasmBuf->mappedSize() + gc::SystemPageSize();
     size_t committedSize = wasmBuf->volatileByteLength() + gc::SystemPageSize();
     // Call the destructor to destroy the growLock_ Mutex.
     wasmBuf->~WasmSharedArrayRawBuffer();
-    UnmapBufferMemory(addressType, basePointer, mappedSizeWithHeader,
-                      committedSize);
+    UnmapBufferMemory(basePointer, mappedSizeWithHeader, committedSize);
   } else {
     js_delete(this);
   }

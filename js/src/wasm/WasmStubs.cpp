@@ -1688,7 +1688,7 @@ static void FillArgumentArrayForInterpExit(MacroAssembler& masm,
                                            unsigned argOffset,
                                            Register scratch) {
   // This is `sizeof(Frame)` because the wasm ABIArgIter handles adding the
-  // offsets of the shadow stack area and the instance slots.
+  // offsets of the instance slots.
   const unsigned offsetFromFPToCallerStackArgs = sizeof(Frame);
 
   GenPrintf(DebugChannel::Import, masm, "wasm-import[%u]; arguments ",
@@ -1784,7 +1784,7 @@ static void FillArgumentArrayForJitExit(MacroAssembler& masm, Register instance,
   MOZ_ASSERT(scratch != scratch2);
 
   // This is `sizeof(Frame)` because the wasm ABIArgIter handles adding the
-  // offsets of the shadow stack area and the instance slots.
+  // offsets of the instance slots.
   const unsigned offsetFromFPToCallerStackArgs = sizeof(Frame);
 
   // This loop does not root the values that are being constructed in
@@ -1954,8 +1954,7 @@ static bool GenerateImportFunction(jit::MacroAssembler& masm,
   // Copy our frame's stack arguments to the callee frame's stack argument.
   //
   // Note offsetFromFPToCallerStackArgs is sizeof(Frame) because the
-  // WasmABIArgIter accounts for both the ShadowStackSpace and the instance
-  // fields of FrameWithInstances.
+  // WasmABIArgIter accounts for the instance fields of FrameWithInstances.
   unsigned offsetFromFPToCallerStackArgs = sizeof(Frame);
   ArgTypeVector args(funcType);
   for (ABIArgIter i(args, ABIKind::Wasm); !i.done(); i++) {
@@ -2030,8 +2029,8 @@ static bool GenerateImportInterpExit(MacroAssembler& masm, const FuncImport& fi,
   //
   // The padding between stack args and argv ensures that argv is aligned on a
   // Value boundary. The padding between argv and retaddr ensures that sp is
-  // aligned.  The caller stack includes a ShadowStackArea and the instance
-  // fields before the args, see WasmFrame.h.
+  // aligned. The caller stack includes the instance fields before the args.
+  // See WasmFrame.h.
   //
   // The 'double' alignment is correct since the argv[] is a Value array.
   unsigned argOffset =
@@ -2797,12 +2796,6 @@ static bool GenerateTrapExit(MacroAssembler& masm, Label* throwLabel,
   masm.reserveStack(ABIStackAlignment);
   masm.storePtr(originalStackPointer, Address(masm.getStackPointer(), 0));
 
-  // Push the shadow stack space for the call if we need to. This won't break
-  // stack alignment.
-  if (ShadowStackSpace) {
-    masm.subFromStackPtr(Imm32(ShadowStackSpace));
-  }
-
   // Call the WasmHandleTrap function.
   masm.assertStackAlignment(ABIStackAlignment);
   masm.call(SymbolicAddress::HandleTrap);
@@ -2811,11 +2804,6 @@ static bool GenerateTrapExit(MacroAssembler& masm, Label* throwLabel,
   // That will unwind the stack, and so we don't need to pop anything from the
   // stack ourselves.
   masm.branchTestPtr(Assembler::Zero, ReturnReg, ReturnReg, throwLabel);
-
-  // Remove the shadow stack space that we added.
-  if (ShadowStackSpace) {
-    masm.addToStackPtr(Imm32(ShadowStackSpace));
-  }
 
   // Get the original stack pointer back for before we dynamically aligned it.
   // This will switch the SP back to the original stack we were on. Be careful
@@ -3241,9 +3229,6 @@ static bool GenerateThrowStub(MacroAssembler& masm, Label* throwLabel,
   // Conservatively, the stack pointer can be unaligned and we must align it
   // dynamically.
   masm.andToStackPtr(Imm32(~(ABIStackAlignment - 1)));
-  if (ShadowStackSpace) {
-    masm.subFromStackPtr(Imm32(ShadowStackSpace));
-  }
 
   // Allocate space for exception or regular resume information.
   masm.reserveStack(sizeof(jit::ResumeFromException));
@@ -3315,17 +3300,10 @@ static bool GenerateDebugStub(MacroAssembler& masm, Label* throwLabel,
 
   uint32_t framePushed = masm.framePushed();
 
-  if (ShadowStackSpace) {
-    masm.subFromStackPtr(Imm32(ShadowStackSpace));
-  }
   masm.assertStackAlignment(ABIStackAlignment);
   masm.call(SymbolicAddress::HandleDebugTrap);
 
   masm.branchIfFalseBool(ReturnReg, throwLabel);
-
-  if (ShadowStackSpace) {
-    masm.addToStackPtr(Imm32(ShadowStackSpace));
-  }
 
   // Memory can moving-grow during debugging, so we need to update the HeapReg.
   // InstanceReg is still live here because it is non-volatile.
@@ -3361,9 +3339,6 @@ static bool GenerateRequestTierUpStub(MacroAssembler& masm,
 
   uint32_t framePushed = masm.framePushed();
 
-  if (ShadowStackSpace > 0) {
-    masm.subFromStackPtr(Imm32(ShadowStackSpace));
-  }
   masm.assertStackAlignment(ABIStackAlignment);
 
   // Pass InstanceReg as the first (and only) arg to the C++ routine.  We
@@ -3376,8 +3351,6 @@ static bool GenerateRequestTierUpStub(MacroAssembler& masm,
   MOZ_RELEASE_ASSERT(arg.kind() == ABIArg::GPR);
   masm.movePtr(InstanceReg, arg.gpr());
 #else
-  // Ensure we don't need to consider ShadowStackSpace.
-  static_assert(ShadowStackSpace == 0);
   // Ensure the ABIArgGenerator is consistent with the code generation
   // assumptions we make here.
   MOZ_RELEASE_ASSERT(arg.kind() == ABIArg::Stack &&
@@ -3394,10 +3367,6 @@ static bool GenerateRequestTierUpStub(MacroAssembler& masm,
   // Remove the arg and padding we just pushed.
   masm.addToStackPtr(Imm32(16));
 #endif
-
-  if (ShadowStackSpace > 0) {
-    masm.addToStackPtr(Imm32(ShadowStackSpace));
-  }
 
   masm.setFramePushed(framePushed);
 

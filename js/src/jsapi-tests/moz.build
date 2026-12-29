@@ -110,6 +110,7 @@ UNIFIED_SOURCES += [
     "testPersistentRooted.cpp",
     "testPreserveJitCode.cpp",
     "testPrinter.cpp",
+    "testPrintError.cpp",
     "testPrintf.cpp",
     "testPrivateGCThingValue.cpp",
     "testProfileStrings.cpp",
@@ -196,12 +197,6 @@ if CONFIG["NIGHTLY_BUILD"]:
     UNIFIED_SOURCES += [
         "testErrorInterceptor.cpp",
         "testErrorInterceptorGC.cpp",
-    ]
-
-if CONFIG["OS_ARCH"] not in ("WINNT", "Darwin") and CONFIG["OS_TARGET"] != "Android":
-    # open_memstream() not available on Windows, macOS, or Android
-    UNIFIED_SOURCES += [
-        "testPrintError.cpp",
     ]
 
 if CONFIG["MOZ_DEBUG"] or CONFIG["NIGHTLY_BUILD"]:

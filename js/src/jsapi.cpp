@@ -4611,7 +4611,7 @@ JS_PUBLIC_API void JS_SetGlobalJitCompilerOption(JSContext* cx,
       jit::JitOptions.spectreJitToCxxCalls = !!value;
       break;
     case JSJITCOMPILER_WRITE_PROTECT_CODE:
-      jit::JitOptions.maybeSetWriteProtectCode(!!value);
+      jit::JitOptions.writeProtectCode = !!value;
       break;
     case JSJITCOMPILER_WASM_FOLD_OFFSETS:
       jit::JitOptions.wasmFoldOffsets = !!value;
@@ -4756,20 +4756,6 @@ JS_PUBLIC_API void JS::DisableSpectreMitigationsAfterInit() {
 }
 
 /************************************************************************/
-
-#if !defined(STATIC_EXPORTABLE_JS_API) && !defined(STATIC_JS_API) && \
-    defined(XP_WIN) && (defined(MOZ_MEMORY) || !defined(JS_STANDALONE))
-
-#  include "util/WindowsWrapper.h"
-
-/*
- * Initialization routine for the JS DLL.
- */
-BOOL WINAPI DllMain(HINSTANCE hDLL, DWORD dwReason, LPVOID lpReserved) {
-  return TRUE;
-}
-
-#endif
 
 JS_PUBLIC_API bool JS_IndexToId(JSContext* cx, uint32_t index,
                                 MutableHandleId id) {

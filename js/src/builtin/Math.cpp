@@ -20,10 +20,6 @@
 #include "jsapi.h"
 #include "jstypes.h"
 
-#if defined(ANDROID) && (defined(__arm__) || defined(__aarch64__))
-#  include <android/api-level.h>
-#endif
-
 #include "jit/InlinableNatives.h"
 #include "js/Class.h"
 #include "js/ForOfIterator.h"
@@ -62,38 +58,6 @@ static inline bool UseFdlibmForSinCosTan(const CallArgs& args) {
   return math_use_fdlibm_for_sin_cos_tan() ||
          args.callee().nonCCWRealm()->creationOptions().alwaysUseFdlibm();
 }
-
-static MOZ_ALWAYS_INLINE double pow_libm_or_fdlibm(double x, double y) {
-#if defined(ANDROID) && (defined(__arm__) || defined(__aarch64__))
-  // ARM Android API <= 28 ships bionic's old FreeBSD e_pow.c on devices
-  // whose OEM didn't backport arm-optimized-routines, returning a 1-ULP
-  // off result for Math.pow(PI, -100) (1.9275814160560204e-50 vs the
-  // modern-libm consensus 1.9275814160560206e-50). Use fdlibm_pow on
-  // those devices to pin the consensus value; let API >= 29 (which
-  // AOSP moved to arm-optimized-routines) keep the fast bionic path.
-  // android_get_device_api_level() result is cached in a function-local
-  // static, so the cost after the first call is one branch.
-  static const int sApiLevel = android_get_device_api_level();
-  if (sApiLevel <= 28) {
-    return fdlibm_pow(x, y);
-  }
-#endif
-  // Every other platform's libm pow already produces the consensus value
-  // for the inputs the math fingerprint samples, so we keep the faster
-  // platform path.
-  return std::pow(x, y);
-}
-
-// Stack alignment on x86 Windows is 4 byte. Align to 16 bytes when calling
-// rounding functions with double parameters.
-//
-// See |ABIStackAlignment| in "js/src/jit/x86/Assembler-x86.h".
-#if defined(JS_CODEGEN_X86) && (!defined(__GNUC__) || defined(__MINGW32__))
-#  define ALIGN_STACK_FOR_ROUNDING_FUNCTION \
-    __attribute__((force_align_arg_pointer))
-#else
-#  define ALIGN_STACK_FOR_ROUNDING_FUNCTION
-#endif
 
 template <UnaryMathFunctionType F>
 static bool math_function(JSContext* cx, CallArgs& args) {
@@ -189,7 +153,6 @@ static bool math_atan2(JSContext* cx, unsigned argc, Value* vp) {
   return true;
 }
 
-ALIGN_STACK_FOR_ROUNDING_FUNCTION
 double js::math_ceil_impl(double x) {
   AutoUnsafeCallWithABI unsafe;
   return std::ceil(x);
@@ -258,7 +221,6 @@ static bool math_exp(JSContext* cx, unsigned argc, Value* vp) {
   return math_function<math_exp_impl>(cx, args);
 }
 
-ALIGN_STACK_FOR_ROUNDING_FUNCTION
 double js::math_floor_impl(double x) {
   AutoUnsafeCallWithABI unsafe;
   return std::floor(x);
@@ -492,12 +454,9 @@ double js::powi(double x, int32_t y) {
     }
 
     // Fall-back to libm pow to reduce floating point precision errors.
-    // |pow_libm_or_fdlibm| dispatches to fdlibm on the ARM Android subset
-    // whose bionic pow diverges; everywhere else it's plain std::pow.
   }
 
-  return pow_libm_or_fdlibm(x,
-                            static_cast<double>(y));  // Avoid pow(double, int).
+  return std::pow(x, static_cast<double>(y));  // Avoid pow(double, int).
 }
 
 double js::ecmaPow(double x, double y) {
@@ -520,7 +479,7 @@ double js::ecmaPow(double x, double y) {
     return GenericNaN();
   }
 
-  /* pow(x, +-0) is always 1, even for x = NaN (MSVC gets this wrong). */
+  /* pow(x, +-0) is always 1, even for x = NaN. */
   if (y == 0) {
     return 1;
   }
@@ -539,7 +498,7 @@ double js::ecmaPow(double x, double y) {
       return 1.0 / std::sqrt(x);
     }
   }
-  return pow_libm_or_fdlibm(x, y);
+  return std::pow(x, y);
 }
 
 static bool math_pow(JSContext* cx, unsigned argc, Value* vp) {
@@ -585,7 +544,6 @@ static bool math_random(JSContext* cx, unsigned argc, Value* vp) {
   return true;
 }
 
-ALIGN_STACK_FOR_ROUNDING_FUNCTION
 double js::math_round_impl(double x) {
   AutoUnsafeCallWithABI unsafe;
 
@@ -866,7 +824,6 @@ bool js::math_hypot_handle(JSContext* cx, HandleValueArray args,
   return true;
 }
 
-ALIGN_STACK_FOR_ROUNDING_FUNCTION
 double js::math_trunc_impl(double x) {
   AutoUnsafeCallWithABI unsafe;
   return std::trunc(x);
@@ -1281,5 +1238,3 @@ const JSClass js::MathClass = {
     JS_NULL_CLASS_OPS,
     &MathClassSpec,
 };
-
-#undef ALIGN_STACK_FOR_ROUNDING_FUNCTION

@@ -6,7 +6,6 @@
 
 #include "mozilla/Assertions.h"
 #include "mozilla/Attributes.h"
-#include "mozilla/DebugOnly.h"
 #include "mozilla/Likely.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/ScopeExit.h"
@@ -17,7 +16,7 @@
 #include <string.h>
 
 #include "vm/ArrayBufferObject-inl.h"
-#if !defined(XP_WIN) && !defined(__wasi__)
+#ifndef __wasi__
 #  include <sys/mman.h>
 #endif
 #include <tuple>  // std::tuple
@@ -41,7 +40,6 @@
 #include "js/PropertySpec.h"
 #include "js/SharedArrayBuffer.h"
 #include "js/Wrapper.h"
-#include "util/WindowsWrapper.h"
 #include "vm/GlobalObject.h"
 #include "vm/Interpreter.h"
 #include "vm/JSContext.h"
@@ -63,7 +61,6 @@
 using js::wasm::AddressType;
 using js::wasm::Pages;
 using mozilla::Atomic;
-using mozilla::DebugOnly;
 using mozilla::Maybe;
 using mozilla::Nothing;
 using mozilla::Some;
@@ -77,11 +74,7 @@ using namespace js;
 //
 // If too many wasm memories remain live, we run up against system resource
 // exhaustion (address space or number of memory map descriptors) - see bug
-// 1068684, bug 1073934, bug 1517412, bug 1502733 for details. The limiting case
-// seems to be Android on ARM64, where the per-process address space is limited
-// to 4TB (39 bits) by the organization of the page tables. An earlier problem
-// was Windows Vista Home 64-bit, where the per-process address space is limited
-// to 8TB (40 bits). And 32-bit platforms only have 4GB of address space anyway.
+// 1068684, bug 1073934, bug 1517412 for details.
 //
 // Thus we track the amount of memory reserved for wasm, and set a limit per
 // process. We trigger GC work when we approach the limit and we throw an OOM
@@ -119,17 +112,7 @@ static const uint64_t WasmMemAsanOverhead = 1;
 // WasmReservedStartSyncFullGC in order to provide enough time for incremental
 // GC to do its job.
 
-#if defined(JS_CODEGEN_ARM64) && defined(ANDROID)
-
-static const uint64_t WasmReservedBytesMax =
-    75 * wasm::HugeMappedSize / WasmMemAsanOverhead;
-static const uint64_t WasmReservedBytesStartTriggering =
-    15 * wasm::HugeMappedSize;
-static const uint64_t WasmReservedBytesStartSyncFullGC =
-    WasmReservedBytesMax - 15 * wasm::HugeMappedSize;
-static const uint64_t WasmReservedBytesPerTrigger = 15 * wasm::HugeMappedSize;
-
-#elif defined(WASM_SUPPORTS_HUGE_MEMORY)
+#ifdef WASM_SUPPORTS_HUGE_MEMORY
 
 static const uint64_t WasmReservedBytesMax =
     1000 * wasm::HugeMappedSize / WasmMemAsanOverhead;
@@ -171,8 +154,7 @@ uint64_t js::WasmReservedBytes() { return wasmReservedBytes; }
   return true;
 }
 
-void* js::MapBufferMemory(wasm::AddressType t, wasm::PageSize pageSize,
-                          size_t mappedSize, size_t initialCommittedSize) {
+void* js::MapBufferMemory(size_t mappedSize, size_t initialCommittedSize) {
   MOZ_ASSERT(mappedSize % gc::SystemPageSize() == 0);
   MOZ_ASSERT(initialCommittedSize % gc::SystemPageSize() == 0);
   MOZ_ASSERT(initialCommittedSize <= mappedSize);
@@ -192,19 +174,7 @@ void* js::MapBufferMemory(wasm::AddressType t, wasm::PageSize pageSize,
     }
   }
 
-#ifdef XP_WIN
-  void* data = VirtualAlloc(nullptr, mappedSize, MEM_RESERVE, PAGE_NOACCESS);
-  if (!data) {
-    return nullptr;
-  }
-
-  if (!VirtualAlloc(data, initialCommittedSize, MEM_COMMIT, PAGE_READWRITE)) {
-    VirtualFree(data, 0, MEM_RELEASE);
-    return nullptr;
-  }
-
-  gc::RecordMemoryAlloc(initialCommittedSize);
-#elif defined(__wasi__)
+#ifdef __wasi__
   void* data = nullptr;
   if (int err = posix_memalign(&data, gc::SystemPageSize(), mappedSize)) {
     MOZ_ASSERT(err == ENOMEM);
@@ -213,7 +183,7 @@ void* js::MapBufferMemory(wasm::AddressType t, wasm::PageSize pageSize,
   }
   MOZ_ASSERT(data);
   memset(data, 0, mappedSize);
-#else   // !XP_WIN && !__wasi__
+#else
   void* data =
       MozTaggedAnonymousMmap(nullptr, mappedSize, PROT_NONE,
                              MAP_PRIVATE | MAP_ANON, -1, 0, "wasm-reserved");
@@ -228,7 +198,7 @@ void* js::MapBufferMemory(wasm::AddressType t, wasm::PageSize pageSize,
   }
 
   gc::RecordMemoryAlloc(initialCommittedSize);
-#endif  // !XP_WIN && !__wasi__
+#endif
 
 #if defined(MOZ_VALGRIND) && \
     defined(VALGRIND_DISABLE_ADDR_ERROR_REPORTING_IN_RANGE)
@@ -245,18 +215,14 @@ bool js::CommitBufferMemory(void* dataEnd, size_t delta) {
   MOZ_ASSERT(delta);
   MOZ_ASSERT(delta % gc::SystemPageSize() == 0);
 
-#ifdef XP_WIN
-  if (!VirtualAlloc(dataEnd, delta, MEM_COMMIT, PAGE_READWRITE)) {
-    return false;
-  }
-#elif defined(__wasi__)
+#ifdef __wasi__
   // posix_memalign'd memory is already committed
   return true;
 #else
   if (mprotect(dataEnd, delta, PROT_READ | PROT_WRITE)) {
     return false;
   }
-#endif  // XP_WIN
+#endif
 
   gc::RecordMemoryAlloc(delta);
 
@@ -268,21 +234,30 @@ bool js::CommitBufferMemory(void* dataEnd, size_t delta) {
   return true;
 }
 
-void js::UnmapBufferMemory(wasm::AddressType t, void* base, size_t mappedSize,
+#ifndef __wasi__
+void js::DiscardBufferMemory(void* addr, size_t byteLen) {
+  // Replace the mapping in place so shared memories remain accessible.
+  void* data = MozTaggedAnonymousMmap(addr, byteLen, PROT_READ | PROT_WRITE,
+                                      MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0,
+                                      "wasm-reserved");
+  if (data == MAP_FAILED) {
+    MOZ_CRASH("failed to discard wasm memory; memory mappings may be broken");
+  }
+}
+#endif
+
+void js::UnmapBufferMemory(void* base, size_t mappedSize,
                            size_t committedSize) {
   MOZ_ASSERT(mappedSize % gc::SystemPageSize() == 0);
   MOZ_ASSERT(committedSize % gc::SystemPageSize() == 0);
 
-#ifdef XP_WIN
-  VirtualFree(base, 0, MEM_RELEASE);
-  gc::RecordMemoryFree(committedSize);
-#elif defined(__wasi__)
+#ifdef __wasi__
   free(base);
   (void)committedSize;
 #else
   munmap(base, mappedSize);
   gc::RecordMemoryFree(committedSize);
-#endif  // XP_WIN
+#endif
 
 #if defined(MOZ_VALGRIND) && \
     defined(VALGRIND_ENABLE_ADDR_ERROR_REPORTING_IN_RANGE)
@@ -1583,31 +1558,10 @@ void WasmArrayRawBuffer::discard(size_t byteOffset, size_t byteLen) {
 
   void* addr = memBase + uintptr_t(byteOffset);
 
-  // On POSIX-ish platforms, we discard memory by overwriting previously-mapped
-  // pages with freshly-mapped pages (which are all zeroed). The operating
-  // system recognizes this and decreases the process RSS, and eventually
-  // collects the abandoned physical pages.
-  //
-  // On Windows, committing over previously-committed pages has no effect, and
-  // the memory must be explicitly decommitted first. This is not the same as an
-  // munmap; the address space is still reserved.
-
-#ifdef XP_WIN
-  if (!VirtualFree(addr, byteLen, MEM_DECOMMIT)) {
-    MOZ_CRASH("wasm discard: failed to decommit memory");
-  }
-  if (!VirtualAlloc(addr, byteLen, MEM_COMMIT, PAGE_READWRITE)) {
-    MOZ_CRASH("wasm discard: decommitted memory but failed to recommit");
-  };
-#elif defined(__wasi__)
+#ifdef __wasi__
   memset(addr, 0, byteLen);
-#else  // !XP_WIN
-  void* data = MozTaggedAnonymousMmap(addr, byteLen, PROT_READ | PROT_WRITE,
-                                      MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0,
-                                      "wasm-reserved");
-  if (data == MAP_FAILED) {
-    MOZ_CRASH("failed to discard wasm memory; memory mappings may be broken");
-  }
+#else
+  DiscardBufferMemory(addr, byteLen);
 #endif
 }
 
@@ -1661,8 +1615,7 @@ WasmArrayRawBuffer* WasmArrayRawBuffer::AllocateWasm(
   MOZ_ASSERT(numBytesWithHeader % gc::SystemPageSize() == 0);
 
   void* data =
-      MapBufferMemory(addressType, pageSize, (size_t)mappedSizeWithHeader,
-                      (size_t)numBytesWithHeader);
+      MapBufferMemory((size_t)mappedSizeWithHeader, (size_t)numBytesWithHeader);
   if (!data) {
     return nullptr;
   }
@@ -1696,8 +1649,7 @@ void WasmArrayRawBuffer::Release(void* mem) {
   static_assert(std::is_trivially_destructible_v<WasmArrayRawBuffer>,
                 "no need to call the destructor");
 
-  UnmapBufferMemory(header->addressType(), header->basePointer(),
-                    mappedSizeWithHeader, committedSize);
+  UnmapBufferMemory(header->basePointer(), mappedSizeWithHeader, committedSize);
 }
 
 WasmArrayRawBuffer* ArrayBufferObject::BufferContents::wasmBuffer() const {

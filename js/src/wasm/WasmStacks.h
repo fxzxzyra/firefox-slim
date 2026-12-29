@@ -76,13 +76,6 @@ struct StackTarget {
   // over the lifetime of the stack.
   JS::NativeStackLimit jitLimit = JS::NativeStackLimitMin;
 
-  // The Win32 TIB stack base and limit fields. With lazy commit these may
-  // change as the stack grows.
-#  if defined(_WIN32)
-  void* tibStackBase = nullptr;
-  void* tibStackLimit = nullptr;
-#  endif
-
   bool isMainStack() const { return !stack; }
 };
 
@@ -596,7 +589,7 @@ class ContObject : public NativeObject {
 };
 
 // Adjust the VM stack limits for entering the stack target.
-// Clobbers scratch. On Win32, also clobbers cx.
+// Clobbers scratch.
 void EmitEnterStackTarget(jit::MacroAssembler& masm, jit::Register cx,
                           jit::Register stackTarget, jit::Register scratch);
 

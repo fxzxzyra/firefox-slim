@@ -16,9 +16,7 @@ namespace jit {
 static const size_t MaxCodeBytesPerProcess = 140 * 1024 * 1024;
 #else
 // This is the largest number which satisfies various alignment static
-// asserts that is <= INT32_MAX. If we ever want to increase this, we need to
-// ensure RtlAddGrowableFunctionTable does the right thing because
-// RUNTIME_FUNCTION::EndAddress is a (32-bit) DWORD.
+// asserts that is <= INT32_MAX.
 static const size_t MaxCodeBytesPerProcess = 2044 * 1024 * 1024;
 #endif
 
@@ -100,36 +98,17 @@ extern size_t LikelyAvailableExecutableMemory();
 // Returns whether |p| is stored in the executable code buffer.
 extern bool AddressIsInExecutableMemory(const void* p);
 
-// RWX page permissions are not supported on Apple Silicon. We have to use this
-// RAII class to temporarily mark JIT memory as writable for the current thread
-// with pthread_jit_write_protect_np. This class is a no-op on other platforms
-// (except for some debug assertions).
+// Track write scopes in debug builds to catch nested writes, including those
+// caused by a GC during executable memory allocation.
 class MOZ_RAII AutoMarkJitCodeWritableForThread {
-#ifdef DEBUG
-  void checkConstructor();
-  void checkDestructor();
-#else
-  void checkConstructor() {}
-  void checkDestructor() {}
-#endif
-
-#if defined(JS_USE_APPLE_FAST_WX)
-  void markExecutable(bool executable);
-#endif
-
  public:
-  MOZ_ALWAYS_INLINE_EVEN_DEBUG AutoMarkJitCodeWritableForThread() {
-#if defined(JS_USE_APPLE_FAST_WX)
-    markExecutable(false);
+#ifdef DEBUG
+  AutoMarkJitCodeWritableForThread();
+  ~AutoMarkJitCodeWritableForThread();
+#else
+  AutoMarkJitCodeWritableForThread() {}
+  ~AutoMarkJitCodeWritableForThread() {}
 #endif
-    checkConstructor();
-  }
-  MOZ_ALWAYS_INLINE_EVEN_DEBUG ~AutoMarkJitCodeWritableForThread() {
-#if defined(JS_USE_APPLE_FAST_WX)
-    markExecutable(true);
-#endif
-    checkDestructor();
-  }
 };
 
 }  // namespace jit

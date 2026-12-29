@@ -451,8 +451,7 @@ bool js::Nursery::reserveContiguousNursery() {
   size_t reservedBytes = MaxNurseryBytesParam;
   if (region_.isEmpty()) {
     auto commit = DecommitEnabled() ? Commit::No : Commit::Yes;
-    void* pages =
-        MapAlignedPages(reservedBytes, ChunkSize, StallAndRetry::Yes, commit);
+    void* pages = MapAlignedPages(reservedBytes, ChunkSize, commit);
     if (!pages) {
       return false;
     }
@@ -2273,14 +2272,13 @@ bool js::Nursery::allocateNextChunk(AutoLockGCBgAlloc& lock) {
     return false;
   }
 
-  ArenaChunk* toSpaceChunk = gc->getOrAllocChunk(StallAndRetry::No, lock);
+  ArenaChunk* toSpaceChunk = gc->getOrAllocChunk(lock);
   if (!toSpaceChunk) {
     return false;
   }
 
   ArenaChunk* fromSpaceChunk = nullptr;
-  if (semispaceEnabled_ &&
-      !(fromSpaceChunk = gc->getOrAllocChunk(StallAndRetry::No, lock))) {
+  if (semispaceEnabled_ && !(fromSpaceChunk = gc->getOrAllocChunk(lock))) {
     gc->recycleChunk(toSpaceChunk, lock);
     return false;
   }

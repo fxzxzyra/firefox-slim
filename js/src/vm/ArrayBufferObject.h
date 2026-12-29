@@ -38,8 +38,7 @@ struct MemoryDesc;
 // of size `initialCommittedSize`.  Both arguments denote bytes and must be
 // multiples of the page size, with `initialCommittedSize` <= `mappedSize`.
 // Returns nullptr on failure.
-void* MapBufferMemory(wasm::AddressType, wasm::PageSize, size_t mappedSize,
-                      size_t initialCommittedSize);
+void* MapBufferMemory(size_t mappedSize, size_t initialCommittedSize);
 
 // Commit additional memory in an existing mapping.  `dataEnd` must be the
 // correct value for the end of the existing committed area, and `delta` must be
@@ -47,9 +46,14 @@ void* MapBufferMemory(wasm::AddressType, wasm::PageSize, size_t mappedSize,
 // size.  Returns false on failure.
 bool CommitBufferMemory(void* dataEnd, size_t delta);
 
+#ifndef __wasi__
+// Replace a page-aligned range in a Wasm mapping with zero-filled pages.
+void DiscardBufferMemory(void* addr, size_t byteLen);
+#endif
+
 // Remove an existing mapping.  `dataStart` must be the pointer to the start of
 // the mapping, and `mappedSize` the size of that mapping.
-void UnmapBufferMemory(wasm::AddressType t, void* dataStart, size_t mappedSize,
+void UnmapBufferMemory(void* dataStart, size_t mappedSize,
                        size_t committedSize);
 
 // Return the number of bytes currently reserved for WebAssembly memory

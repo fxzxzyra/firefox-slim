@@ -69,9 +69,6 @@ ABIArg ABIArgGenerator::next(MIRType type) {
 #endif
 
     default:
-      // Note that in Assembler-x64.cpp there's a special case for Win64 which
-      // does not allow passing SIMD by value.  Since there's Win64 on ARM64 we
-      // may need to duplicate that logic here.
       MOZ_CRASH("Unexpected argument type");
   }
   return current_;

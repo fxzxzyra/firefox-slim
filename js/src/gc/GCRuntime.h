@@ -648,14 +648,10 @@ class GCRuntime {
 #endif
 
   // Get or allocate a free chunk, removing it from the empty chunks pool.
-  ArenaChunk* getOrAllocChunk(JS::Zone* zone, StallAndRetry stallAndRetry,
-                              AutoLockGCBgAlloc& lock);
-  ArenaChunk* getOrAllocChunk(StallAndRetry stallAndRetry,
-                              AutoLockGCBgAlloc& lock);
+  ArenaChunk* getOrAllocChunk(AutoLockGCBgAlloc& lock);
 
   void recycleChunk(ArenaChunk* chunk, const AutoLockGC& lock);
-  ArenaChunk* pickChunk(JS::Zone* zone, StallAndRetry stallAndRetry,
-                        AutoLockGCBgAlloc& lock);
+  ArenaChunk* pickChunk(JS::Zone* zone, AutoLockGCBgAlloc& lock);
 
 #ifdef JS_GC_ZEAL
   void startVerifyPreBarriers();

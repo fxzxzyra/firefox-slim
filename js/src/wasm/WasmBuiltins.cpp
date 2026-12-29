@@ -920,11 +920,6 @@ void wasm::HandleExceptionWasm(JSContext* cx, JitFrameIter& iter,
           rfe->baseHandlers = wasmStack->findBaseHandlers();
           MOZ_ASSERT(rfe->baseHandlers);
         } else {
-#  ifdef _WIN32
-          // wasm::GenerateJumpToCatchHandler will switch the stack limit
-          // fields and needs the WIN32 TIB fields to have the latest values.
-          cx->wasm().updateWin32TibFields();
-#  endif  // _WIN32
           rfe->stackTarget = &cx->wasm().mainStackTarget();
           rfe->baseHandlers = nullptr;
         }
@@ -1400,23 +1395,10 @@ static T NearbyInt(T value) {
   return std::nearbyint(value);
 }
 
-// Stack alignment on x86 Windows is 4 byte. Align to 16 bytes when calling
-// rounding functions with double parameters.
-//
-// See |ABIStackAlignment| in "js/src/jit/x86/Assembler-x86.h".
-#if defined(JS_CODEGEN_X86) && (!defined(__GNUC__) || defined(__MINGW32__))
-#  define ALIGN_STACK_FOR_ROUNDING_FUNCTION \
-    __attribute__((force_align_arg_pointer))
-#else
-#  define ALIGN_STACK_FOR_ROUNDING_FUNCTION
-#endif
-
-template ALIGN_STACK_FOR_ROUNDING_FUNCTION double Ceil(double);
-template ALIGN_STACK_FOR_ROUNDING_FUNCTION double Floor(double);
-template ALIGN_STACK_FOR_ROUNDING_FUNCTION double Trunc(double);
-template ALIGN_STACK_FOR_ROUNDING_FUNCTION double NearbyInt(double);
-
-#undef ALIGN_STACK_FOR_ROUNDING_FUNCTION
+template double Ceil(double);
+template double Floor(double);
+template double Trunc(double);
+template double NearbyInt(double);
 
 static void WasmArrayMemMove(WasmArrayObject* destArrayObject,
                              uint32_t destIndex,

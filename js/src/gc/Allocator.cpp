@@ -10,6 +10,7 @@
 #include "gc/GCInternals.h"
 #include "gc/GCLock.h"
 #include "gc/GCProbes.h"
+#include "gc/Memory.h"
 #include "gc/Nursery.h"
 #include "gc/PublicIterators.h"
 #include "threading/CpuCount.h"
@@ -350,7 +351,7 @@ void* GCRuntime::refillFreeList(JS::Zone* zone, AllocKind thingKind) {
   MOZ_ASSERT(!JS::RuntimeHeapIsCollecting(), "allocating while under GC");
 
   return zone->arenas.refillFreeListAndAllocate(
-      thingKind, ShouldCheckThresholds::CheckThresholds, StallAndRetry::No);
+      thingKind, ShouldCheckThresholds::CheckThresholds);
 }
 
 /* static */
@@ -359,15 +360,12 @@ void* GCRuntime::refillFreeListInGC(Zone* zone, AllocKind thingKind) {
   MOZ_ASSERT_IF(!JS::RuntimeHeapIsMinorCollecting(),
                 !zone->runtimeFromMainThread()->gc.isBackgroundSweeping());
 
-  // Since this needs to succeed we pass StallAndRetry::Yes.
   return zone->arenas.refillFreeListAndAllocate(
-      thingKind, ShouldCheckThresholds::DontCheckThresholds,
-      StallAndRetry::Yes);
+      thingKind, ShouldCheckThresholds::DontCheckThresholds);
 }
 
 void* ArenaLists::refillFreeListAndAllocate(
-    AllocKind thingKind, ShouldCheckThresholds checkThresholds,
-    StallAndRetry stallAndRetry) {
+    AllocKind thingKind, ShouldCheckThresholds checkThresholds) {
   MOZ_ASSERT(freeLists().isEmpty(thingKind));
 
   GCRuntime* gc = &runtimeFromAnyThread()->gc;
@@ -405,7 +403,7 @@ retry_loop:
     // chunk allocation. Take the GC lock to synchronize access.
     AutoLockGCBgAlloc lock(gc);
 
-    chunk = gc->pickChunk(zone_, stallAndRetry, lock);
+    chunk = gc->pickChunk(zone_, lock);
     if (!chunk) {
       return nullptr;
     }
@@ -560,17 +558,7 @@ Arena* ArenaChunk::fetchNextFreeArena(GCRuntime* gc) {
 
 // ///////////  System -> ArenaChunk Allocator  ////////////////////////////////
 
-ArenaChunk* GCRuntime::getOrAllocChunk(Zone* zone, StallAndRetry stallAndRetry,
-                                       AutoLockGCBgAlloc& lock) {
-  ArenaChunk* chunk = getOrAllocChunk(stallAndRetry, lock);
-  if (chunk) {
-    chunk->info.zone = zone;
-  }
-  return chunk;
-}
-
-ArenaChunk* GCRuntime::getOrAllocChunk(StallAndRetry stallAndRetry,
-                                       AutoLockGCBgAlloc& lock) {
+ArenaChunk* GCRuntime::getOrAllocChunk(AutoLockGCBgAlloc& lock) {
   ArenaChunk* chunk;
   if (!emptyChunks(lock).empty()) {
     chunk = emptyChunks(lock).head();
@@ -581,7 +569,7 @@ ArenaChunk* GCRuntime::getOrAllocChunk(StallAndRetry stallAndRetry,
     MOZ_ASSERT(chunk->isEmpty());
     emptyChunks(lock).remove(chunk);
   } else {
-    void* ptr = ArenaChunk::allocate(this, stallAndRetry);
+    void* ptr = ArenaChunk::allocate(this);
     if (!ptr) {
       return nullptr;
     }
@@ -612,18 +600,18 @@ void GCRuntime::recycleChunk(ArenaChunk* chunk, const AutoLockGC& lock) {
   emptyChunks(lock).push(chunk);
 }
 
-ArenaChunk* GCRuntime::pickChunk(Zone* zone, StallAndRetry stallAndRetry,
-                                 AutoLockGCBgAlloc& lock) {
+ArenaChunk* GCRuntime::pickChunk(Zone* zone, AutoLockGCBgAlloc& lock) {
   if (zone->availableChunks(lock).count()) {
     ArenaChunk* chunk = zone->availableChunks(lock).head();
     zone->availableChunks(lock).remove(chunk);
     return chunk;
   }
 
-  ArenaChunk* chunk = getOrAllocChunk(zone, stallAndRetry, lock);
+  ArenaChunk* chunk = getOrAllocChunk(lock);
   if (!chunk) {
     return nullptr;
   }
+  chunk->info.zone = zone;
 
 #ifdef DEBUG
   chunk->verify();
@@ -648,7 +636,7 @@ void BackgroundAllocTask::run(AutoLockHelperThreadState& lock) {
     ArenaChunk* chunk;
     {
       AutoUnlockGC unlock(gcLock);
-      void* ptr = ArenaChunk::allocate(gc, StallAndRetry::No);
+      void* ptr = ArenaChunk::allocate(gc);
       if (!ptr) {
         break;
       }
@@ -659,8 +647,8 @@ void BackgroundAllocTask::run(AutoLockHelperThreadState& lock) {
 }
 
 /* static */
-void* ArenaChunk::allocate(GCRuntime* gc, StallAndRetry stallAndRetry) {
-  void* chunk = MapAlignedPages(ChunkSize, ChunkSize, stallAndRetry);
+void* ArenaChunk::allocate(GCRuntime* gc) {
+  void* chunk = MapAlignedPages(ChunkSize, ChunkSize);
   if (!chunk) {
     return nullptr;
   }

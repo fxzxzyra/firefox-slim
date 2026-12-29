@@ -29,10 +29,6 @@ ABIArg ABIArgGenerator::next(MIRType type) {
       break;
     case MIRType::Simd128:
       MOZ_ASSERT(kind_ == ABIKind::Wasm);
-      // On Win64, >64 bit args need to be passed by reference.  However, wasm
-      // doesn't allow passing SIMD values to JS, so the only way to reach this
-      // is wasm to wasm calls.  Ergo we can break the native ABI here and use
-      // the Wasm ABI instead.
       stackOffset_ = AlignBytes(stackOffset_, SimdMemoryAlignment);
       current_ = ABIArg(stackOffset_);
       stackOffset_ += Simd128DataSize;

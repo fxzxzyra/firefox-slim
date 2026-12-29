@@ -373,11 +373,7 @@ with only_when("--enable-compile-environment"):
 @depends(profiling, target)
 def imply_vtune(value, target):
     ok_cpu = target.cpu in ["x86", "x86_64"]
-    ok_kernel = target.kernel == "WINNT" or (
-        target.kernel == "Linux" and target.os == "GNU"
-    )
-
-    if value and ok_cpu and ok_kernel:
+    if value and ok_cpu and target.kernel == "Linux" and target.os == "GNU":
         return True
 
 
@@ -455,11 +451,7 @@ option(
 set_define("JS_OOM_BREAKPOINT", depends_if("--enable-oom-breakpoint")(lambda _: True))
 
 
-# Enable perf jitdump integration for nightly.
-# The following must be true for jitdump to be enabled:
-#   (a) --disable-jitdump was not provided.
-#   (b) target is Linux or Mac
-#   (c) milestone is a nightly build
+# Enable perf jitdump by default on Linux nightly builds.
 # =======================================================
 option(
     "--enable-jitdump",
@@ -468,12 +460,9 @@ option(
 )
 
 
-@depends("--enable-jitdump", target)
-def ion_perf(enable_jitdump, target):
-    is_linux_or_mac = target.kernel == "Linux" or (
-        target.kernel == "Darwin" and target.os == "OSX"
-    )
-    if enable_jitdump and is_linux_or_mac:
+@depends("--enable-jitdump", target_has_linux_kernel)
+def ion_perf(enable_jitdump, linux):
+    if enable_jitdump and linux:
         return True
 
 
@@ -567,20 +556,6 @@ option(
     help="{Enable|Disable} MacroAssembler verbosity of generated code",
 )
 set_define("JS_MASM_VERBOSE", depends_if("--enable-masm-verbose")(lambda _: True))
-
-# Architecture feature flags
-# =======================================================
-
-
-@depends(target)
-def has_apple_fast_wx(target):
-    return target.kernel == "Darwin" and target.cpu == "aarch64"
-
-
-# On Apple Silicon macOS we use MAP_JIT with pthread_jit_write_protect_np to
-# implement JIT code write protection.
-set_define("JS_USE_APPLE_FAST_WX", True, when=has_apple_fast_wx)
-
 
 # CTypes
 # =======================================================
@@ -1097,9 +1072,9 @@ set_define("ENABLE_WASM_COMPONENTS", wasm_components)
 # =====================================================
 
 
-@depends("--enable-js-shell", target_is_windows, compile_environment, target)
-def editline(js_shell, is_windows, compile_environment, target):
-    return js_shell and not is_windows and compile_environment and (target.os != "WASI")
+@depends("--enable-js-shell", compile_environment, target)
+def editline(js_shell, compile_environment, target):
+    return js_shell and compile_environment and (target.os != "WASI")
 
 
 option(
@@ -1326,26 +1301,11 @@ with only_when(compile_environment):
 
 # Optimization flags
 # ==============================================================
-@depends(
-    target,
-    c_compiler,
-    configured_moz_optimize_flags,
-    when="--enable-compile-environment",
-)
-@imports(_from="mozshellutil", _import="split")
-def moz_js_optimize_flags(target, compiler, configured_moz_optimize_flags):
+@depends(target_has_linux_kernel, configured_moz_optimize_flags, when=compile_environment)
+def moz_js_optimize_flags(linux, configured_moz_optimize_flags):
     if configured_moz_optimize_flags:
         return configured_moz_optimize_flags
-
-    if target.kernel in ("Darwin", "Linux"):
-        flags = ["-O3"]
-        if target.os == "Android" and compiler.type == "gcc":
-            flags += ["-fno-reorder-functions"]
-        return flags
-    elif target.kernel == "WINNT":
-        return ["-O2"]
-    else:
-        return ["-O"]
+    return ["-O3"] if linux else ["-O"]
 
 
 set_config("MOZ_JS_OPTIMIZE_FLAGS", moz_js_optimize_flags, when=~js_build)
@@ -1354,13 +1314,7 @@ set_config("MOZ_OPTIMIZE_FLAGS", moz_js_optimize_flags, when=js_build)
 
 # link executables against mozglue
 # ==============================================================
-@depends(
-    target_is_android | target_is_windows | target_is_darwin,
-    js_standalone & ~depends(when="--enable-jemalloc")(True),
-)
-def moz_glue_in_program(is_excluded_target, is_js_without_jemalloc):
-    return not is_excluded_target and not is_js_without_jemalloc
-
+moz_glue_in_program = ~js_standalone | depends(when="--enable-jemalloc")(True)
 
 set_define("MOZ_GLUE_IN_PROGRAM", True, when=moz_glue_in_program)
 set_config("MOZ_GLUE_IN_PROGRAM", True, when=moz_glue_in_program)
@@ -1401,7 +1355,7 @@ set_config("JS_CONFIG_MOZ_JS_LIBS", js_config_moz_js_libs)
 #
 # Checks for library functions
 # ==============================================================
-with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT")):
+with only_when(compile_environment):
     set_define("HAVE_GETPAGESIZE", check_symbol("getpagesize"))
     set_define("HAVE_GMTIME_R", check_symbol("gmtime_r"))
     set_define("HAVE_LOCALTIME_R", check_symbol("localtime_r"))
@@ -1410,7 +1364,6 @@ with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT"
     set_define("HAVE_SYSCALL", check_symbol("syscall"))
     set_define("HAVE_GETC_UNLOCKED", check_symbol("getc_unlocked"))
     set_define("HAVE_PTHREAD_GETNAME_NP", check_symbol("pthread_getname_np"))
-    set_define("HAVE_PTHREAD_GET_NAME_NP", check_symbol("pthread_get_name_np"))
 
     set_config(
         "HAVE_LANGINFO_CODESET",
@@ -1430,7 +1383,4 @@ with only_when(compile_environment & depends(target.os)(lambda os: os != "WINNT"
     set_define("MOZ_DEMANGLE_SYMBOLS", demangle_symbols)
 
     set_define("HAVE__UNWIND_BACKTRACE", True, when=have_unwind)
-
-with only_when(compile_environment):
-    set_define("HAVE__GETC_NOLOCK", check_symbol("_getc_nolock"))
     set_define("HAVE_LOCALECONV", check_symbol("localeconv"))

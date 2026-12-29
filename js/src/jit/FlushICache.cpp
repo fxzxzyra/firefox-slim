@@ -15,27 +15,15 @@
 
 #if defined(JS_CODEGEN_ARM) || defined(JS_CODEGEN_ARM64)
 
-#  ifdef __linux__
-#    include <linux/version.h>
-#    define LINUX_HAS_MEMBARRIER (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 3, 0))
-#  else
-#    define LINUX_HAS_MEMBARRIER 0
-#  endif
+#  include <linux/version.h>
+#  define LINUX_HAS_MEMBARRIER (LINUX_VERSION_CODE >= KERNEL_VERSION(4, 3, 0))
 
-#  if LINUX_HAS_MEMBARRIER || defined(__android__)
+#  if LINUX_HAS_MEMBARRIER
+#    include <linux/membarrier.h>
 #    include <string.h>
-
-#    if LINUX_HAS_MEMBARRIER
-#      include <linux/membarrier.h>
-#      include <sys/syscall.h>
-#      include <sys/utsname.h>
-#      include <unistd.h>
-#    elif defined(__android__)
-#      include <sys/syscall.h>
-#      include <unistd.h>
-#    else
-#      error "Missing platform-specific declarations for membarrier syscall!"
-#    endif  // __linux__ / ANDROID
+#    include <sys/syscall.h>
+#    include <sys/utsname.h>
+#    include <unistd.h>
 
 static int membarrier(int cmd, int flags) {
   return syscall(__NR_membarrier, cmd, flags);
@@ -50,7 +38,7 @@ static int membarrier(int cmd, int flags) {
 #    ifndef MEMBARRIER_CMD_REGISTER_PRIVATE_EXPEDITED_SYNC_CORE
 #      define MEMBARRIER_CMD_REGISTER_PRIVATE_EXPEDITED_SYNC_CORE (1 << 6)
 #    endif
-#  endif  // LINUX_HAS_MEMBARRIER || defined(__android__)
+#  endif  // LINUX_HAS_MEMBARRIER
 
 using namespace js;
 using namespace js::jit;
@@ -59,7 +47,7 @@ namespace js {
 namespace jit {
 
 bool CanFlushExecutionContextForAllThreads() {
-#  if (LINUX_HAS_MEMBARRIER || defined(__android__))
+#  if LINUX_HAS_MEMBARRIER
   // We only need to decide this once, but we don't know which thread will ask
   // first.  Hence the atomic.
   enum class MemBarrierAvailable : uint32_t { Unset, No, Yes };
@@ -115,7 +103,7 @@ bool CanFlushExecutionContextForAllThreads() {
   return state == MemBarrierAvailable::Yes;
 
 #  else
-  // On other platforms, we assume that the syscall for flushing the icache
+  // With older Linux headers, we assume that the syscall for flushing the icache
   // will flush the execution context for other cores.
   return true;
 #  endif
@@ -131,7 +119,7 @@ void FlushExecutionContextForAllThreads() {
   using js::jit::SimulatorProcess;
   js::jit::AutoLockSimulatorCache alsc;
   SimulatorProcess::membarrier();
-#  elif (LINUX_HAS_MEMBARRIER || defined(__android__))
+#  elif LINUX_HAS_MEMBARRIER
   // The caller has checked this can be performed, which will have registered
   // this process to receive the membarrier. See above.
   //
@@ -142,9 +130,6 @@ void FlushExecutionContextForAllThreads() {
     // Better safe than sorry.
     MOZ_CRASH("membarrier can't be executed");
   }
-#  else
-  // On other platforms, we assume that the syscall for flushing the icache
-  // will flush the execution context for other cores.
 #  endif
 }
 

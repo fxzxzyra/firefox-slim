@@ -14,7 +14,7 @@ BEGIN_TEST(testGCChunkPool) {
 
   // Create.
   for (int i = 0; i < N; ++i) {
-    void* ptr = ArenaChunk::allocate(&cx->runtime()->gc, StallAndRetry::No);
+    void* ptr = ArenaChunk::allocate(&cx->runtime()->gc);
     CHECK(ptr);
     ArenaChunk* chunk = ArenaChunk::init(ptr, &cx->runtime()->gc, true);
     CHECK(chunk);

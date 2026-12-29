@@ -35,7 +35,7 @@ class MOZ_RAII AutoTestArena {
   explicit AutoTestArena(JSContext* cx, AllocKind kind, size_t nfree) {
     // For testing purposes only. Don't do this in real code!
     GCRuntime* gc = &cx->runtime()->gc;
-    void* const arenaChunkPtr = TestArenaChunk::allocate(gc, StallAndRetry::No);
+    void* const arenaChunkPtr = TestArenaChunk::allocate(gc);
     MOZ_RELEASE_ASSERT(arenaChunkPtr);
     arenaChunk = TestArenaChunk::init(cx, arenaChunkPtr);
 

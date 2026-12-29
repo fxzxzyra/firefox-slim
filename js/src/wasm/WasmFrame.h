@@ -91,10 +91,7 @@
  *     |               ...                 |   |
  *     +-----------------------------------+ -+|
  *     |          Caller instance slot     |   \
- *     |          Callee instance slot     |   | \
- *     +-----------------------------------+   |  \
- *     |       Shadowstack area (Win64)    |   |  wasm::FrameWithInstances
- *     |            (32 bytes)             |   |  /
+ *     |          Callee instance slot     |   |  wasm::FrameWithInstances
  *     +-----------------------------------+   | /  <= SP "Before call"
  *     |          Return address           |   //   <= SP "After call"
  *     |             Saved FP          ----|--+/
@@ -105,9 +102,7 @@
  *     +-----------------------------------+    <=  SP
  *
  * The FrameWithInstances is a struct with four fields: the saved FP, the return
- * address, and the two instance slots; the shadow stack area is there only on
- * Win64 and is unused by wasm but is part of the native ABI, with which the
- * wasm ABI is mostly compatible.  The slots for caller and callee instance are
+ * address, and the two instance slots. The caller and callee slots are
  * only populated by the instance switching code in inter-instance calls so that
  * stack unwinding can keep track of the correct instance value for each frame,
  * the instance not being obtainable from anywhere else.  Nothing in the frame
@@ -132,8 +127,7 @@
  * to name the locations where those references exist, and the caller's stack
  * map must not (redundantly) name those locations.  (The callee's ownership of
  * this area will be crucial for making tail calls work, as the types of the
- * locations can change if the callee makes a tail call.)  If pointer values are
- * spilled by anyone into the Shadowstack area they will not be traced.
+ * locations can change if the callee makes a tail call.)
  *
  * References in the multi-return area are covered by the caller's map, as these
  * slots outlive the call.
@@ -268,8 +262,6 @@
 #include <stdint.h>
 #include <type_traits>
 
-#include "jit/Registers.h"  // For js::jit::ShadowStackSpace
-
 namespace js {
 namespace wasm {
 
@@ -349,16 +341,7 @@ static_assert(!std::is_polymorphic_v<Frame>, "Frame doesn't need a vtable.");
 static_assert(sizeof(Frame) == 2 * sizeof(void*),
               "Frame is a two pointer structure");
 
-class FrameWithShadowStackSpace : public Frame {
- protected:
-  // `ShadowStackSpace` bytes will be allocated here on Win64, at higher
-  // addresses than Frame and at lower addresses than the instance fields.
-  uint8_t shadowStackSpace_[js::jit::ShadowStackSpace];
-};
-
-class FrameWithInstances
-    : public std::conditional_t<js::jit::ShadowStackSpace >= 1,
-                                FrameWithShadowStackSpace, Frame> {
+class FrameWithInstances : public Frame {
   // The instance area MUST be two pointers exactly.
   Instance* calleeInstance_;
   Instance* callerInstance_;
@@ -372,11 +355,6 @@ class FrameWithInstances
   }
 
   constexpr static uint32_t sizeOfInstanceFields() {
-    return sizeof(wasm::FrameWithInstances) - sizeof(wasm::Frame) -
-           js::jit::ShadowStackSpace;
-  }
-
-  constexpr static uint32_t sizeOfInstanceFieldsAndShadowStack() {
     return sizeof(wasm::FrameWithInstances) - sizeof(wasm::Frame);
   }
 
@@ -397,11 +375,10 @@ class FrameWithInstances
   }
 };
 
-static_assert(FrameWithInstances::calleeInstanceOffsetWithoutFrame() ==
-                  js::jit::ShadowStackSpace,
+static_assert(FrameWithInstances::calleeInstanceOffsetWithoutFrame() == 0,
               "Callee instance stored right above the return address.");
 static_assert(FrameWithInstances::callerInstanceOffsetWithoutFrame() ==
-                  js::jit::ShadowStackSpace + sizeof(void*),
+                  sizeof(void*),
               "Caller instance stored right above the callee instance.");
 
 static_assert(FrameWithInstances::sizeOfInstanceFields() == 2 * sizeof(void*),

@@ -61,7 +61,6 @@
 #include "js/UniquePtr.h"
 #include "util/Denormals.h"
 #include "util/Memory.h"
-#include "util/WindowsWrapper.h"
 #include "vm/HelperThreads.h"
 #include "vm/Realm.h"
 #ifdef MOZ_VTUNE
@@ -78,10 +77,6 @@
 #include "vm/JSContext-inl.h"
 #include "vm/JSScript-inl.h"
 #include "vm/Realm-inl.h"
-
-#if defined(ANDROID)
-#  include <sys/system_properties.h>
-#endif
 
 using mozilla::CheckedInt;
 using mozilla::DebugOnly;

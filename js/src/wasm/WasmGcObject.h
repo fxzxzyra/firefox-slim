@@ -220,21 +220,9 @@ class WasmGcObject : public JSObject {
 // The OOL block as a whole is 8-aligned, and the header word and padding
 // together are 8 bytes, so the array data is also 8-aligned.
 //
-// Note 1: Don't confuse JSObject::padding (not discussed further),
-//         WasmArrayObject::padding (discussed here) and
-//         OOLDataHeader::padding (see below).  These are unrelated.
-//
-// Note 2: WasmArrayObject::padding is omitted on 32-bit Windows.  On that
-//         platform, it appears that JSObject occupies offsets 0 .. 7 inclusive
-//         (as shown), but WasmGcObject occupies offsets 8 .. 15 inclusive
-//         (*not* as shown), which then causes the array data to start at
-//         offset 28, not 24.  The reason for this is unknown.  It may be to do
-//         with incomplete empty-base-class optimization in MSVC and clang-cl,
-//         given that `TrailingArray` is an empty class.  However, adding
-//         MOZ_EMPTY_BASES does not help.
-//
-//         The manual fix -- removal of the `padding` field -- restores the
-//         positioning of #elems, data* and payload.
+// Don't confuse JSObject::padding (not discussed further),
+// WasmArrayObject::padding (discussed here) and
+// OOLDataHeader::padding (see below).  These are unrelated.
 //
 // -------- OOL Header words --------
 //
@@ -286,11 +274,6 @@ class WasmGcObject : public JSObject {
 // the data, and so can be used as the array base when indexing, without
 // knowing whether it is inline or out-of-line.
 
-#undef WASM_ARRAY_OBJECT_NEEDS_PADDING
-#if !(defined(XP_WIN) && defined(_WIN32) && !defined(__MINGW32__))
-#  define WASM_ARRAY_OBJECT_NEEDS_PADDING 1
-#endif
-
 class WasmArrayObject : public WasmGcObject,
                         public TrailingArray<WasmArrayObject> {
  public:
@@ -329,9 +312,7 @@ class WasmArrayObject : public WasmGcObject,
   //   other IL-storage array.
 
   // See the SMDOC above.
-#ifdef WASM_ARRAY_OBJECT_NEEDS_PADDING
   uint32_t padding_;
-#endif
   uint32_t numElements_;
   uint8_t* data_;
 

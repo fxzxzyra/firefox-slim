@@ -6450,8 +6450,7 @@ static ReturnCallTrampolineData MakeReturnCallTrampoline(MacroAssembler& masm) {
 #endif
 
     masm.setFramePushed(AlignBytes(
-        wasm::FrameWithInstances::sizeOfInstanceFieldsAndShadowStack(),
-        WasmStackAlignment));
+        wasm::FrameWithInstances::sizeOfInstanceFields(), WasmStackAlignment));
 
     masm.wasmMarkCallAsSlow();
   }
@@ -6569,13 +6568,12 @@ static void CollapseWasmFrameFast(MacroAssembler& masm,
         tempForCaller);
   }
 
-  // Copy parameters data, ignoring shadow data and instance slots.
+  // Copy parameters, skipping the instance slots.
   // Make all offsets relative to the FramePointer.
   int32_t newArgSrc = -framePushedAtStart;
   int32_t newArgDest =
       sizeof(wasm::Frame) + oldSlotsAndStackArgBytes - newSlotsAndStackArgBytes;
-  const uint32_t SlotsSize =
-      wasm::FrameWithInstances::sizeOfInstanceFieldsAndShadowStack();
+  const uint32_t SlotsSize = wasm::FrameWithInstances::sizeOfInstanceFields();
   MoveDataBlock(masm, FramePointer, newArgSrc + SlotsSize,
                 newArgDest + SlotsSize,
                 retCallInfo.newSlotsAndStackArgBytes - SlotsSize);
@@ -6632,9 +6630,8 @@ static void CollapseWasmFrameSlow(MacroAssembler& masm,
   // The hidden frame will "break" after wasm::Frame data fields.
   // Calculate sum of wasm stack alignment before and after the break as
   // the size to reserve.
-  const uint32_t HiddenFrameAfterSize =
-      AlignBytes(wasm::FrameWithInstances::sizeOfInstanceFieldsAndShadowStack(),
-                 WasmStackAlignment);
+  const uint32_t HiddenFrameAfterSize = AlignBytes(
+      wasm::FrameWithInstances::sizeOfInstanceFields(), WasmStackAlignment);
   const uint32_t HiddenFrameSize =
       AlignBytes(sizeof(wasm::Frame), WasmStackAlignment) +
       HiddenFrameAfterSize;
@@ -6679,9 +6676,8 @@ static void CollapseWasmFrameSlow(MacroAssembler& masm,
       Address(FramePointer, newArgSrc + WasmCallerInstanceOffsetBeforeCall),
       tempForCaller);
 
-  // Copy parameters data, ignoring shadow data and instance slots.
-  const uint32_t SlotsSize =
-      wasm::FrameWithInstances::sizeOfInstanceFieldsAndShadowStack();
+  // Copy parameters, skipping the instance slots.
+  const uint32_t SlotsSize = wasm::FrameWithInstances::sizeOfInstanceFields();
   MoveDataBlock(masm, FramePointer, newArgSrc + SlotsSize,
                 newArgDest + SlotsSize,
                 retCallInfo.newSlotsAndStackArgBytes - SlotsSize);

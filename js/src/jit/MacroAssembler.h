@@ -277,9 +277,8 @@ struct AllocSiteInput
   explicit AllocSiteInput(Register reg) : Base(reg) {}
 };
 
-// Instance slots (including ShadowStackArea) and arguments size information
-// from two neighboring frames.
-// Used in Wasm tail calls to remove frame.
+// Sizes of the instance slots and stack arguments in two adjacent frames.
+// Wasm tail calls use them to remove the caller frame.
 struct ReturnCallAdjustmentInfo {
   uint32_t newSlotsAndStackArgBytes;
   uint32_t oldSlotsAndStackArgBytes;

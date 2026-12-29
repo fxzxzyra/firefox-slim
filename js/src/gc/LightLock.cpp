@@ -12,7 +12,6 @@
 
 #include "gc/GCRuntime.h"
 #include "threading/LockGuard.h"
-#include "util/WindowsWrapper.h"
 #include "vm/MutexIDs.h"
 #include "vm/Runtime.h"
 

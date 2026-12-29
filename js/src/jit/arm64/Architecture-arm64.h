@@ -536,8 +536,6 @@ static const uint32_t SpillSlotSize =
     std::max(sizeof(Registers::RegisterContent),
              sizeof(FloatRegisters::RegisterContent));
 
-static constexpr uint32_t ShadowStackSpace = 0;
-
 // When our only strategy for far jumps is to encode the offset directly, and
 // not insert any jump islands during assembly for even further jumps, then the
 // architecture restricts us to -2^27 .. 2^27-4, to fit into a signed 28-bit

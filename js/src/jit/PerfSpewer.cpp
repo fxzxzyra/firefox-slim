@@ -4,59 +4,14 @@
 
 #include "mozilla/IntegerPrintfMacros.h"
 #include "mozilla/Printf.h"
+#include "mozilla/TimeStamp.h"
 
 #include "js/Utility.h"
 
-#if defined(JS_ION_PERF) && defined(XP_UNIX)
-#  include <fcntl.h>
+#ifdef JS_ION_PERF
 #  include <sys/mman.h>
-#  include <sys/stat.h>
-#  include <unistd.h>
-#endif
-
-#if defined(JS_ION_PERF) && defined(XP_LINUX) && !defined(ANDROID) && \
-    defined(__GLIBC__)
-#  include <dlfcn.h>
 #  include <sys/syscall.h>
-#  include <sys/types.h>
 #  include <unistd.h>
-#  define gettid() static_cast<pid_t>(syscall(__NR_gettid))
-#endif
-
-#if defined(JS_ION_PERF) && (defined(ANDROID) || defined(XP_DARWIN))
-#  include <limits.h>
-#  include <stdlib.h>
-#  include <unistd.h>
-char* get_current_dir_name() {
-  char* buffer = js_pod_malloc<char>(PATH_MAX);
-  if (buffer == nullptr) {
-    return nullptr;
-  }
-
-  if (getcwd(buffer, PATH_MAX) == nullptr) {
-    js_free(buffer);
-    return nullptr;
-  }
-
-  return buffer;
-}
-#endif
-
-#if defined(JS_ION_PERF) && defined(XP_DARWIN)
-#  include <pthread.h>
-#  include <unistd.h>
-
-pid_t gettid_pthread() {
-  uint64_t tid;
-  if (pthread_threadid_np(nullptr, &tid) != 0) {
-    return 0;
-  }
-  // Truncate the tid to 32 bits. macOS thread IDs are usually small enough.
-  // And even if we do end up truncating, it doesn't matter much for Jitdump
-  // as long as the process ID is correct.
-  return pid_t(tid);
-}
-#  define gettid() gettid_pthread()
 #endif
 
 #include <atomic>
@@ -72,46 +27,10 @@ pid_t gettid_pthread() {
 #include "jit/PerfSpewer.h"
 #include "js/ColumnNumber.h"  // JS::LimitedColumnNumberOneOrigin, JS::ColumnNumberOffset
 #include "js/Exception.h"
-#include "js/HashTable.h"
 #include "js/Printf.h"
+#include "util/Text.h"
 #include "vm/BytecodeUtil.h"
 #include "vm/MutexIDs.h"
-
-#ifdef XP_WIN
-// clang-format off
-#  include "util/WindowsWrapper.h"
-#  include <evntprov.h>
-// clang-format on
-
-#  include <string>
-
-// We report JIT code to ETW through the Microsoft-JScript provider, using the
-// events JScript9 defined for it. V8 emits the same events (on a provider of
-// its own), see src/diagnostics/etw-jit-win.cc in Chromium.
-const GUID PROVIDER_JSCRIPT9 = {
-    0x57277741,
-    0x3638,
-    0x4a4b,
-    {0xbd, 0xba, 0x0a, 0xc6, 0xe4, 0x5d, 0xa5, 0x6c}};
-
-// Consumers decode these events with the Microsoft-JScript manifest, which TDH
-// looks up by provider GUID plus event ID and version, so those are the fields
-// that have to match the manifest; the task and opcode names it reports come
-// from the manifest rather than from the numbers below. The level and the
-// keyword have to agree between the two events, so that a session enabling one
-// of them also gets the other.
-const EVENT_DESCRIPTOR MethodLoad = {0x9, 0x0, 0x0, 0x4, 0xa, 0x1, 0x1};
-const EVENT_DESCRIPTOR SourceLoad = {0x29, 0x0, 0x0, 0x4, 0xc, 0x2, 0x1};
-
-static REGHANDLE sETWRegistrationHandle = NULL;
-
-static std::atomic<bool> etwCollection = false;
-
-// Bumped whenever an ETW session enables our provider. The new session has not
-// seen any of the SourceLoad events we emitted for previous ones, so this is
-// used to re-announce the sources we know about.
-static std::atomic<uint32_t> etwCollectionGeneration = 0;
-#endif
 
 using namespace js;
 using namespace js::jit;
@@ -126,15 +45,6 @@ MOZ_RUNINIT static js::Mutex PerfMutex(mutexid::PerfSpewer);
 
 static PersistentRooted<GCVector<JitCode*, 0, js::SystemAllocPolicy>>
     jitCodeVector;
-
-#ifdef XP_WIN
-// The ScriptSource ids we have already emitted a SourceLoad event for, and the
-// value etwCollectionGeneration had when we started filling it in. Both are
-// guarded by PerfMutex.
-MOZ_RUNINIT static HashSet<uint32_t, DefaultHasher<uint32_t>, SystemAllocPolicy>
-    etwLoadedSources;
-static uint32_t etwLoadedSourcesGeneration = 0;
-#endif
 
 #ifdef JS_ION_PERF
 constinit static UniqueChars spew_dir;
@@ -151,15 +61,7 @@ AutoLockPerfSpewer::~AutoLockPerfSpewer() { PerfMutex.unlock(); }
 #ifdef JS_ION_PERF
 static uint64_t GetMonotonicTimestamp() {
   using mozilla::TimeStamp;
-#  ifdef XP_LINUX
   return TimeStamp::Now().RawClockMonotonicNanosecondsSinceBoot();
-#  elif XP_WIN
-  return TimeStamp::Now().RawQueryPerformanceCounterValue();
-#  elif XP_DARWIN
-  return TimeStamp::Now().RawMachAbsoluteTimeNanoseconds();
-#  else
-  MOZ_CRASH("no timestamp");
-#  endif
 }
 
 // values are from /usr/include/elf.h
@@ -217,45 +119,32 @@ static bool openJitDump() {
   const ssize_t bufferSize = 256;
   char filenameBuffer[bufferSize];
 
-  // We want to write absolute filenames into the debug info or else we get the
-  // filenames in the perf report
-  if (getenv("PERF_SPEW_DIR")) {
-    char* env_dir = getenv("PERF_SPEW_DIR");
-    if (env_dir[0] == '/') {
-      spew_dir = JS_smprintf("%s", env_dir);
-    } else {
-      const char* dir = get_current_dir_name();
-      if (!dir) {
-        fprintf(stderr, "couldn't get current dir name\n");
-        return false;
-      }
-      spew_dir = JS_smprintf("%s/%s", dir, env_dir);
-      js_free((void*)dir);
-    }
-  } else {
+  // perf needs absolute paths to find the generated IR files.
+  const char* env_dir = getenv("PERF_SPEW_DIR");
+  if (!env_dir) {
     fprintf(stderr, "Please define PERF_SPEW_DIR as an output directory.\n");
     return false;
   }
-
-  if (SprintfBuf(filenameBuffer, bufferSize, "%s/jit-%d.dump", spew_dir.get(),
-                 getpid()) >= bufferSize) {
+  if (env_dir[0] == '/') {
+    spew_dir = DuplicateString(env_dir);
+  } else {
+    char dir[bufferSize];
+    if (!getcwd(dir, sizeof(dir))) {
+      return false;
+    }
+    spew_dir = JS_smprintf("%s/%s", dir, env_dir);
+  }
+  if (!spew_dir || SprintfBuf(filenameBuffer, bufferSize, "%s/jit-%d.dump",
+                              spew_dir.get(), getpid()) >= bufferSize) {
     return false;
   }
 
-  MOZ_ASSERT(!JitDumpFilePtr);
-
-  int fd = open(filenameBuffer, O_CREAT | O_TRUNC | O_RDWR, 0666);
-  JitDumpFilePtr = fdopen(fd, "w+");
-
+  JitDumpFilePtr = fopen(filenameBuffer, "w+");
   if (!JitDumpFilePtr) {
     return false;
   }
 
   // Allocate a large buffer to reduce write() syscall overhead.
-  // On Android, setvbuf is not used because Android processes don't always
-  // shut down cleanly, which would leave buffered data unflushed and produce
-  // incomplete jitdump files.
-#  ifndef ANDROID
   constexpr size_t kJitDumpBufferSize = 2 * 1024 * 1024;
   jitDumpBuffer = js_pod_malloc<char>(kJitDumpBufferSize);
   if (!jitDumpBuffer) {
@@ -264,23 +153,18 @@ static bool openJitDump() {
     return false;
   }
   setvbuf(JitDumpFilePtr, jitDumpBuffer, _IOFBF, kJitDumpBufferSize);
-#  endif
 
-#  ifdef XP_LINUX
   // We need to mmap the jitdump file for perf to find it.
   long page_size = sysconf(_SC_PAGESIZE);
-  int prot = PROT_READ | PROT_EXEC;
-  // The mmap call fails on some Android devices if PROT_EXEC is specified, and
-  // it does not appear to be required by simpleperf, so omit it on Android.
-#    ifdef ANDROID
-  prot &= ~PROT_EXEC;
-#    endif
-  mmap_address = mmap(nullptr, page_size, prot, MAP_PRIVATE, fd, 0);
+  mmap_address = mmap(nullptr, page_size, PROT_READ | PROT_EXEC, MAP_PRIVATE,
+                      fileno(JitDumpFilePtr), 0);
   if (mmap_address == MAP_FAILED) {
-    PerfMode = PerfModeType::None;
+    fclose(JitDumpFilePtr);
+    JitDumpFilePtr = nullptr;
+    js_free(jitDumpBuffer);
+    jitDumpBuffer = nullptr;
     return false;
   }
-#  endif
 
   writeJitDumpHeader(lock);
   return true;
@@ -349,54 +233,16 @@ static void CheckPerf() {
 }
 #endif
 
-#ifdef XP_WIN
-void NTAPI ETWEnableCallback(LPCGUID aSourceId, ULONG aIsEnabled, UCHAR aLevel,
-                             ULONGLONG aMatchAnyKeyword,
-                             ULONGLONG aMatchAllKeyword,
-                             PEVENT_FILTER_DESCRIPTOR aFilterData,
-                             PVOID aCallbackContext) {
-  // This is called on a CRT worker thread. This means this might race with
-  // our main thread, but that is okay.
-  if (aIsEnabled) {
-    etwCollectionGeneration++;
-  }
-  etwCollection = aIsEnabled;
-  PerfMode = aIsEnabled ? PerfModeType::Function : PerfModeType::None;
-}
-
-void RegisterETW() {
-  static bool sHasRegisteredETW = false;
-  if (!sHasRegisteredETW) {
-    if (getenv("ETW_ENABLED")) {
-      EventRegister(&PROVIDER_JSCRIPT9,  // GUID that identifies the provider
-                    ETWEnableCallback,   // Callback for enabling collection
-                    NULL,                // Context not used
-                    &sETWRegistrationHandle  // Used when calling EventWrite
-                                             // and EventUnregister
-      );
-    }
-    sHasRegisteredETW = true;
-  }
-}
-#endif
-
 /* static */
 void PerfSpewer::Init() {
 #ifdef JS_ION_PERF
   CheckPerf();
-#endif
-#ifdef XP_WIN
-  RegisterETW();
 #endif
 }
 
 static void DisablePerfSpewer(AutoLockPerfSpewer& lock) {
   fprintf(stderr, "Warning: Disabling PerfSpewer.\n");
 
-#ifdef XP_WIN
-  etwCollection = false;
-  etwLoadedSources.clearAndCompact();
-#endif
   jitCodeVector.clear();
   if (PerfMode == PerfModeType::None) {
     return;
@@ -730,118 +576,9 @@ const char* InlineCachePerfSpewer::CodeName(uint32_t op) {
   return js::jit::CacheIRCodeName(static_cast<CacheOp>(op));
 }
 
-UniqueChars JitCodeDesc::nameWithSourceLocation() const {
-  if (!hasSource()) {
-    return DuplicateString(name.get());
-  }
-  return JS_smprintf("%s (%s:%u:%u)", name.get(), filename, line, column);
-}
-
-#ifdef XP_WIN
-static bool ToETWString(const char* str, std::wstring& out) {
-  int len = int(strlen(str));
-  if (len == 0) {
-    out.clear();
-    return true;
-  }
-  int wideLen = MultiByteToWideChar(CP_UTF8, 0, str, len, nullptr, 0);
-  if (wideLen == 0) {
-    return false;
-  }
-  out.resize(size_t(wideLen));
-  return MultiByteToWideChar(CP_UTF8, 0, str, len, out.data(), wideLen) != 0;
-}
-
-// The size an ETW UNICODESTRING field takes up, including its terminator.
-static ULONG ETWStringSize(const std::wstring& str) {
-  return ULONG(sizeof(wchar_t) * (str.length() + 1));
-}
-
-// Tell ETW about the source |desc| was compiled from. Only the first call for
-// a given source in a given collection actually writes an event.
-static bool EmitETWSourceLoad(const JitCodeDesc& desc) {
-  auto sourceEntry = etwLoadedSources.lookupForAdd(desc.sourceId);
-  if (sourceEntry) {
-    return true;
-  }
-
-  uint64_t sourceId = desc.sourceId;
-  void* scriptContextId = nullptr;
-  uint32_t sourceFlags = 0;
-
-  std::wstring url;
-  if (!ToETWString(desc.filename, url)) {
-    return false;
-  }
-
-  EVENT_DATA_DESCRIPTOR EventData[4];
-  EventDataDescCreate(&EventData[0], &sourceId, sizeof(uint64_t));
-  EventDataDescCreate(&EventData[1], &scriptContextId, sizeof(PVOID));
-  EventDataDescCreate(&EventData[2], &sourceFlags, sizeof(uint32_t));
-  EventDataDescCreate(&EventData[3], url.c_str(), ETWStringSize(url));
-
-  if (EventWrite(sETWRegistrationHandle, &SourceLoad, (ULONG)4, EventData) !=
-      ERROR_SUCCESS) {
-    return false;
-  }
-
-  return etwLoadedSources.add(sourceEntry, desc.sourceId);
-}
-
-static bool EmitETWMethodLoad(const JitCodeDesc& desc, void* code_addr,
-                              uint64_t code_size) {
-  void* scriptContextId = nullptr;
-  uint32_t methodId = 0;
-  uint16_t methodFlags = 0;
-  uint16_t methodAddressRangeId = 0;
-  uint64_t sourceId = desc.sourceId;
-  uint32_t line = desc.line;
-  uint32_t column = desc.column;
-
-  std::wstring name;
-  if (!ToETWString(desc.name.get(), name)) {
-    return false;
-  }
-
-  EVENT_DATA_DESCRIPTOR EventData[10];
-  EventDataDescCreate(&EventData[0], &scriptContextId, sizeof(PVOID));
-  EventDataDescCreate(&EventData[1], &code_addr, sizeof(PVOID));
-  EventDataDescCreate(&EventData[2], &code_size, sizeof(uint64_t));
-  EventDataDescCreate(&EventData[3], &methodId, sizeof(uint32_t));
-  EventDataDescCreate(&EventData[4], &methodFlags, sizeof(uint16_t));
-  EventDataDescCreate(&EventData[5], &methodAddressRangeId, sizeof(uint16_t));
-  EventDataDescCreate(&EventData[6], &sourceId, sizeof(uint64_t));
-  EventDataDescCreate(&EventData[7], &line, sizeof(uint32_t));
-  EventDataDescCreate(&EventData[8], &column, sizeof(uint32_t));
-  EventDataDescCreate(&EventData[9], name.c_str(), ETWStringSize(name));
-
-  return EventWrite(sETWRegistrationHandle, &MethodLoad, (ULONG)10,
-                    EventData) == ERROR_SUCCESS;
-}
-
-// Report a range of JIT code to ETW, as a MethodLoad event preceded, the first
-// time we see a source, by the SourceLoad event describing it. Requires
-// PerfMutex to be held.
-static bool EmitETWEvents(const JitCodeDesc& desc, void* code_addr,
-                          uint64_t code_size) {
-  uint32_t generation = etwCollectionGeneration;
-  if (etwLoadedSourcesGeneration != generation) {
-    // A session started collecting since we last emitted a SourceLoad event.
-    // It hasn't seen any of them, so announce the sources again.
-    etwLoadedSources.clearAndCompact();
-    etwLoadedSourcesGeneration = generation;
-  }
-
-  if (desc.hasSource() && !EmitETWSourceLoad(desc)) {
-    return false;
-  }
-  return EmitETWMethodLoad(desc, code_addr, code_size);
-}
-#endif
-
-void PerfSpewer::CollectJitCodeInfo(JitCodeDesc& desc, JitCode* code,
+void PerfSpewer::CollectJitCodeInfo(const char* desc, JitCode* code,
                                     AutoLockPerfSpewer& lock) {
-  // Hold the JitCode objects here so they are not GC'd while a perf / ETW
+  // Hold the JitCode objects here so they are not GC'd while a perf
   // profiling session is active.
   if (PerfMode != PerfModeType::None) {
     if (!jitCodeVector.append(code)) {
@@ -854,46 +591,29 @@ void PerfSpewer::CollectJitCodeInfo(JitCodeDesc& desc, JitCode* code,
                      code->instructionsSize(), lock);
 }
 
-void PerfSpewer::CollectJitCodeInfo(JitCodeDesc& desc, void* code_addr,
+void PerfSpewer::CollectJitCodeInfo(const char* desc, void* code_addr,
                                     uint64_t code_size,
                                     AutoLockPerfSpewer& lock) {
 #ifdef JS_ION_PERF
   static uint64_t codeIndex = 1;
 
   if (IsPerfProfiling()) {
-    // perf has no way of reporting the source location out of band, so it goes
-    // into the symbol name.
-    UniqueChars function_name = desc.nameWithSourceLocation();
-    if (!function_name) {
-      DisablePerfSpewer(lock);
-      return;
-    }
-
     JitDumpLoadRecord record = {};
 
+    const size_t nameSize = strlen(desc) + 1;
     record.header.id = JIT_CODE_LOAD;
-    record.header.total_size =
-        sizeof(record) + strlen(function_name.get()) + 1 + code_size;
+    record.header.total_size = sizeof(record) + nameSize + code_size;
     record.header.timestamp = GetMonotonicTimestamp();
     record.pid = getpid();
-    record.tid = gettid();
+    record.tid = static_cast<uint32_t>(syscall(SYS_gettid));
     record.vma = uint64_t(code_addr);
     record.code_addr = uint64_t(code_addr);
     record.code_size = code_size;
     record.code_index = codeIndex++;
 
     WriteToJitDumpFile(&record, sizeof(record), lock);
-    WriteToJitDumpFile(function_name.get(), strlen(function_name.get()) + 1,
-                       lock);
+    WriteToJitDumpFile(desc, nameSize, lock);
     WriteToJitDumpFile(code_addr, code_size, lock);
-  }
-#endif
-#ifdef XP_WIN
-  if (etwCollection) {
-    if (!EmitETWEvents(desc, code_addr, code_size)) {
-      DisablePerfSpewer(lock);
-      return;
-    }
   }
 #endif
 }
@@ -965,7 +685,7 @@ void PerfSpewer::saveDebugInfo(const char* filename, uintptr_t base,
 #endif
 }
 
-static JitCodeDesc GetFunctionDesc(const char* tierName, JSContext* cx,
+static UniqueChars GetFunctionDesc(const char* tierName, JSContext* cx,
                                    JSScript* script,
                                    const char* stubName = nullptr) {
   MOZ_ASSERT(script && tierName && cx);
@@ -978,21 +698,15 @@ static JitCodeDesc GetFunctionDesc(const char* tierName, JSContext* cx,
     }
   }
 
-  JitCodeDesc desc;
-  if (stubName) {
-    desc.name = JS_smprintf("%s: %s : %s", tierName, stubName,
-                            funName ? funName.get() : "*");
-  } else {
-    desc.name = JS_smprintf("%s: %s", tierName, funName ? funName.get() : "*");
+  const char* name = funName ? funName.get() : "*";
+  UniqueChars label = stubName
+                          ? JS_smprintf("%s: %s : %s", tierName, stubName, name)
+                          : JS_smprintf("%s: %s", tierName, name);
+  if (!label || !script->filename()) {
+    return label;
   }
-
-  if (script->filename()) {
-    desc.filename = script->filename();
-    desc.sourceId = script->scriptSource()->id();
-    desc.line = script->lineno();
-    desc.column = script->column().oneOriginValue();
-  }
-  return desc;
+  return JS_smprintf("%s (%s:%u:%u)", label.get(), script->filename(),
+                     script->lineno(), script->column().oneOriginValue());
 }
 
 void PerfSpewer::saveJitCodeDebugInfo(JSScript* script, JitCode* code,
@@ -1026,7 +740,7 @@ void PerfSpewer::saveWasmCodeDebugInfo(uintptr_t base,
   saveDebugInfo(irFileName_.get(), base, lock);
 }
 
-void PerfSpewer::saveJSProfile(JitCode* code, JitCodeDesc& desc,
+void PerfSpewer::saveJSProfile(JitCode* code, const char* desc,
                                JSScript* script) {
   MOZ_ASSERT(code && desc);
   AutoLockPerfSpewer lock;
@@ -1039,7 +753,7 @@ void PerfSpewer::saveJSProfile(JitCode* code, JitCodeDesc& desc,
 }
 
 void PerfSpewer::saveWasmProfile(uintptr_t base, size_t size,
-                                 JitCodeDesc& desc) {
+                                 const char* desc) {
   MOZ_ASSERT(desc);
   AutoLockPerfSpewer lock;
   if (!PerfEnabled()) {
@@ -1143,24 +857,24 @@ void IonICPerfSpewer::saveProfile(JSContext* cx, JSScript* script,
   if (!PerfEnabled()) {
     return;
   }
-  JitCodeDesc desc = GetFunctionDesc("IonIC", cx, script, stubName);
+  UniqueChars desc = GetFunctionDesc("IonIC", cx, script, stubName);
   if (!desc) {
     disable();
     return;
   }
-  PerfSpewer::saveJSProfile(code, desc, script);
+  PerfSpewer::saveJSProfile(code, desc.get(), script);
 }
 
 void BaselineICPerfSpewer::saveProfile(JitCode* code, const char* stubName) {
   if (!PerfEnabled()) {
     return;
   }
-  JitCodeDesc desc(JS_smprintf("BaselineIC: %s", stubName));
+  UniqueChars desc(JS_smprintf("BaselineIC: %s", stubName));
   if (!desc) {
     disable();
     return;
   }
-  PerfSpewer::saveJSProfile(code, desc, nullptr);
+  PerfSpewer::saveJSProfile(code, desc.get(), nullptr);
 }
 
 void BaselinePerfSpewer::saveProfile(JSContext* cx, JSScript* script,
@@ -1168,12 +882,12 @@ void BaselinePerfSpewer::saveProfile(JSContext* cx, JSScript* script,
   if (!PerfEnabled()) {
     return;
   }
-  JitCodeDesc desc = GetFunctionDesc("Baseline", cx, script);
+  UniqueChars desc = GetFunctionDesc("Baseline", cx, script);
   if (!desc) {
     disable();
     return;
   }
-  PerfSpewer::saveJSProfile(code, desc, script);
+  PerfSpewer::saveJSProfile(code, desc.get(), script);
 }
 
 JitCodeSourceInfoVector PerfSpewer::extractSourceInfo() const {
@@ -1243,11 +957,7 @@ void BaselineInterpreterPerfSpewer::saveProfile(JitCode* code) {
       recordOpcode(entry.offset, entry.opcode, std::move(entry.str));
     }
     ops_.clear();
-    JitCodeDesc desc(DuplicateString("BaselineInterpreter"));
-    if (!desc) {
-      return;
-    }
-    PerfSpewer::saveJSProfile(code, desc, nullptr);
+    PerfSpewer::saveJSProfile(code, "BaselineInterpreter", nullptr);
     return;
   }
 
@@ -1309,30 +1019,12 @@ void IonPerfSpewer::saveJSProfile(JSContext* cx, JSScript* script,
   if (!PerfEnabled()) {
     return;
   }
-  JitCodeDesc desc = GetFunctionDesc("Ion", cx, script);
+  UniqueChars desc = GetFunctionDesc("Ion", cx, script);
   if (!desc) {
     disable();
     return;
   }
-  PerfSpewer::saveJSProfile(code, desc, script);
-}
-
-void IonPerfSpewer::saveWasmProfile(uintptr_t codeBase, size_t codeSize,
-                                    UniqueChars&& desc) {
-  if (!PerfEnabled()) {
-    return;
-  }
-  JitCodeDesc codeDesc(std::move(desc));
-  PerfSpewer::saveWasmProfile(codeBase, codeSize, codeDesc);
-}
-
-void WasmBaselinePerfSpewer::saveProfile(uintptr_t codeBase, size_t codeSize,
-                                         UniqueChars&& desc) {
-  if (!PerfEnabled()) {
-    return;
-  }
-  JitCodeDesc codeDesc(std::move(desc));
-  PerfSpewer::saveWasmProfile(codeBase, codeSize, codeDesc);
+  PerfSpewer::saveJSProfile(code, desc.get(), script);
 }
 
 void js::jit::CollectPerfSpewerJitCodeProfile(JitCode* code, const char* msg) {
@@ -1343,28 +1035,8 @@ void js::jit::CollectPerfSpewerJitCodeProfile(JitCode* code, const char* msg) {
   size_t size = code->instructionsSize();
   if (size > 0) {
     AutoLockPerfSpewer lock;
-    JitCodeDesc desc(JS_smprintf("%s", msg));
-    if (!desc) {
-      DisablePerfSpewer(lock);
-      return;
-    }
-    PerfSpewer::CollectJitCodeInfo(desc, code, lock);
+    PerfSpewer::CollectJitCodeInfo(msg, code, lock);
   }
-}
-
-static void CollectJitCodeProfile(uintptr_t base, uint64_t size,
-                                  JitCodeDesc& desc) {
-  if (size == 0U || !PerfEnabled()) {
-    return;
-  }
-
-  AutoLockPerfSpewer lock;
-  if (!desc) {
-    DisablePerfSpewer(lock);
-    return;
-  }
-  PerfSpewer::CollectJitCodeInfo(desc, reinterpret_cast<void*>(base), size,
-                                 lock);
 }
 
 void js::jit::CollectPerfSpewerJitCodeProfile(uintptr_t base, uint64_t size,
@@ -1372,25 +1044,13 @@ void js::jit::CollectPerfSpewerJitCodeProfile(uintptr_t base, uint64_t size,
   if (size == 0U || !PerfEnabled()) {
     return;
   }
-
-  JitCodeDesc desc(JS_smprintf("%s", msg));
-  CollectJitCodeProfile(base, size, desc);
-}
-
-void js::jit::CollectPerfSpewerWasmMap(uintptr_t base, uintptr_t size,
-                                       UniqueChars&& desc) {
-  if (size == 0U || !PerfEnabled()) {
-    return;
-  }
   AutoLockPerfSpewer lock;
-
-  JitCodeDesc codeDesc(std::move(desc));
-  PerfSpewer::CollectJitCodeInfo(codeDesc, reinterpret_cast<void*>(base),
-                                 uint64_t(size), lock);
+  PerfSpewer::CollectJitCodeInfo(msg, reinterpret_cast<void*>(base), size,
+                                 lock);
 }
 
-void js::jit::PerfSpewerRangeRecorder::appendEntry(JitCodeDesc& desc) {
-  if (!ranges.emplaceBack(masm.currentOffset(), std::move(desc))) {
+void js::jit::PerfSpewerRangeRecorder::appendEntry(UniqueChars desc) {
+  if (!desc || !ranges.emplaceBack(masm.currentOffset(), std::move(desc))) {
     DisablePerfSpewer();
     ranges.clear();
   }
@@ -1400,12 +1060,7 @@ void js::jit::PerfSpewerRangeRecorder::recordOffset(const char* name) {
   if (!PerfEnabled()) {
     return;
   }
-  JitCodeDesc desc(DuplicateString(name));
-  if (!desc) {
-    DisablePerfSpewer();
-    return;
-  }
-  appendEntry(desc);
+  appendEntry(DuplicateString(name));
 }
 
 void js::jit::PerfSpewerRangeRecorder::recordVMWrapperOffset(const char* name) {
@@ -1413,12 +1068,7 @@ void js::jit::PerfSpewerRangeRecorder::recordVMWrapperOffset(const char* name) {
     return;
   }
 
-  JitCodeDesc desc(JS_smprintf("VMWrapper: %s", name));
-  if (!desc) {
-    DisablePerfSpewer();
-    return;
-  }
-  appendEntry(desc);
+  appendEntry(JS_smprintf("VMWrapper: %s", name));
 }
 
 void js::jit::PerfSpewerRangeRecorder::recordOffset(const char* name,
@@ -1427,12 +1077,7 @@ void js::jit::PerfSpewerRangeRecorder::recordOffset(const char* name,
   if (!PerfEnabled()) {
     return;
   }
-  JitCodeDesc desc = GetFunctionDesc(name, cx, script);
-  if (!desc) {
-    DisablePerfSpewer();
-    return;
-  }
-  appendEntry(desc);
+  appendEntry(GetFunctionDesc(name, cx, script));
 }
 
 void js::jit::PerfSpewerRangeRecorder::collectRangesForJitCode(JitCode* code) {
@@ -1447,7 +1092,8 @@ void js::jit::PerfSpewerRangeRecorder::collectRangesForJitCode(JitCode* code) {
     uint32_t offsetEnd = std::get<0>(pair);
     uintptr_t rangeSize = uintptr_t(offsetEnd - offsetStart);
 
-    CollectJitCodeProfile(basePtr + offsetStart, rangeSize, std::get<1>(pair));
+    CollectPerfSpewerJitCodeProfile(basePtr + offsetStart, rangeSize,
+                                    std::get<1>(pair).get());
     offsetStart = offsetEnd;
   }
 

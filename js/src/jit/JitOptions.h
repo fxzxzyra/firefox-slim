@@ -181,8 +181,6 @@ struct DefaultJitOptions {
   void enableGvn(bool val);
   void setFastWarmUp();
 
-  void maybeSetWriteProtectCode(bool val);
-
   bool eagerIonCompilation() const { return normalIonWarmUpThreshold == 0; }
 };
 

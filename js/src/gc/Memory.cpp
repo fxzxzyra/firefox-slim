@@ -11,53 +11,23 @@
 #include "jit/JitOptions.h"
 #include "js/HeapAPI.h"
 #include "js/Utility.h"
+#include "util/Memory.h"
 #include "vm/JSContext.h"
 
-#ifdef MOZ_MEMORY
-#  include "mozmemory_stall.h"
+#include <algorithm>
+#include <errno.h>
+#include <unistd.h>
+
+#ifdef XP_LINUX
+#  include <sys/syscall.h>
 #endif
 
-#include "util/Memory.h"
-
-#ifdef XP_WIN
-
-// clang-format off
-#  include "util/WindowsWrapper.h"
-#  include <psapi.h>
-// clang-format on
-
-#else
-
-#  include <algorithm>
-#  include <errno.h>
-#  include <unistd.h>
-
-#  ifdef XP_LINUX
-// For SYS_gettid. Older glibc does not provide gettid() wrapper.
-#    include <sys/syscall.h>
-#  endif
-
-#  if !defined(__wasi__)
-#    include <sys/mman.h>
-#    include <sys/resource.h>
-#    include <sys/stat.h>
-#    include <sys/types.h>
-#  endif  // !defined(__wasi__)
-
-#endif  // !XP_WIN
-
-#if defined(XP_WIN) && !defined(MOZ_MEMORY)
-namespace mozilla {
-// On Windows platforms, mozjemalloc provides MozVirtualAlloc, a version of
-// VirtualAlloc that will sleep and retry on failure. This is a shim for when
-// that function is not available.
-MOZ_ALWAYS_INLINE void* MozVirtualAlloc(LPVOID lpAddress, SIZE_T dwSize,
-                                        DWORD flAllocationType,
-                                        DWORD flProtect) {
-  return VirtualAlloc(lpAddress, dwSize, flAllocationType, flProtect);
-}
-}  // namespace mozilla
-#endif  // defined(XP_WIN) && !defined(MOZ_MEMORY)
+#ifndef __wasi__
+#  include <sys/mman.h>
+#  include <sys/resource.h>
+#  include <sys/stat.h>
+#  include <sys/types.h>
+#endif
 
 namespace js::gc {
 
@@ -66,9 +36,6 @@ namespace js::gc {
  * to be an integer multiple of the page size of the running process.
  */
 static size_t pageSize = 0;
-
-/* The OS allocation granularity may not match the page size. */
-static size_t allocGranularity = 0;
 
 /* The number of bits used by addresses on this platform. */
 static size_t numAddressBits = 0;
@@ -88,16 +55,8 @@ static bool disableDecommitRequested = false;
  * reduce the number of system calls. On systems with 48-bit addresses, our
  * workarounds to obtain 47-bit pointers cause addresses to be handed out in
  * increasing order.
- *
- * We do not use the growth direction on Windows, as constraints on VirtualAlloc
- * would make its application failure prone and complex. Tests indicate that
- * VirtualAlloc always hands out regions of memory in increasing order.
  */
-#if defined(XP_DARWIN)
-static mozilla::Atomic<int, mozilla::Relaxed> growthDirection(1);
-#elif defined(XP_UNIX)
 static mozilla::Atomic<int, mozilla::Relaxed> growthDirection(0);
-#endif
 
 /*
  * Data from OOM crashes shows there may be up to 24 chunk-sized but unusable
@@ -128,8 +87,7 @@ static const int MaxLastDitchAttempts = 32;
  * the available address range. In addition we split the address range,
  * reserving the upper half for huge allocations and the lower half for smaller
  * allocations. We use a limit of 43 bits so that at least 42 bits are available
- * for huge allocations - this matches the 8TiB per process address space limit
- * that we're already subject to on Windows.
+ * for huge allocations.
  */
 static const size_t MinAddressBitsForRandomAlloc = 43;
 
@@ -162,46 +120,29 @@ bool UsingScattershotAllocator() {
 #endif
 }
 
-#ifdef XP_WIN
-enum class PageAccess : DWORD {
-  None = PAGE_NOACCESS,
-  Read = PAGE_READONLY,
-  ReadWrite = PAGE_READWRITE,
-  Execute = PAGE_EXECUTE,
-  ReadExecute = PAGE_EXECUTE_READ,
-  ReadWriteExecute = PAGE_EXECUTE_READWRITE,
-};
-#elif defined(__wasi__)
+#ifdef __wasi__
 enum class PageAccess : int {
   None = 0,
   Read = 0,
   ReadWrite = 0,
-  Execute = 0,
-  ReadExecute = 0,
-  ReadWriteExecute = 0,
 };
 #else
 enum class PageAccess : int {
   None = PROT_NONE,
   Read = PROT_READ,
   ReadWrite = PROT_READ | PROT_WRITE,
-  Execute = PROT_EXEC,
-  ReadExecute = PROT_READ | PROT_EXEC,
-  ReadWriteExecute = PROT_READ | PROT_WRITE | PROT_EXEC,
 };
 #endif
 
 template <bool AlwaysGetNew = true>
 static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
-                            size_t length, size_t alignment, Commit commit);
+                            size_t length, size_t alignment);
 
 #ifndef __wasi__
 static void* MapAlignedPagesSlow(size_t length, size_t alignment,
                                  Commit commit);
 #endif  // wasi
-static void* MapAlignedPagesLastDitch(size_t length, size_t alignment,
-                                      StallAndRetry stallAndRetry,
-                                      Commit commit);
+static void* MapAlignedPagesLastDitch(size_t length, size_t alignment);
 
 #ifdef JS_64BIT
 static void* MapAlignedPagesRandom(size_t length, size_t alignment,
@@ -209,8 +150,7 @@ static void* MapAlignedPagesRandom(size_t length, size_t alignment,
 #endif
 
 void* TestMapAlignedPagesLastDitch(size_t length, size_t alignment) {
-  void* region = MapAlignedPagesLastDitch(length, alignment, StallAndRetry::No,
-                                          Commit::Yes);
+  void* region = MapAlignedPagesLastDitch(length, alignment);
   if (region) {
     RecordMemoryAlloc(length);
   }
@@ -231,19 +171,9 @@ static inline size_t OffsetFromAligned(void* region, size_t alignment) {
   return uintptr_t(region) % alignment;
 }
 
-template <StallAndRetry retry = StallAndRetry::No>
-static inline void* MapInternal(void* desired, size_t length, Commit commit) {
+static inline void* MapInternal(void* desired, size_t length) {
   void* region = nullptr;
-#ifdef XP_WIN
-  DWORD flags =
-      (commit == Commit::Yes ? MEM_RESERVE | MEM_COMMIT : MEM_RESERVE);
-  if constexpr (retry == StallAndRetry::Yes) {
-    region = mozilla::MozVirtualAlloc(desired, length, flags,
-                                      DWORD(PageAccess::ReadWrite));
-  } else {
-    region = VirtualAlloc(desired, length, flags, DWORD(PageAccess::ReadWrite));
-  }
-#elif defined(__wasi__)
+#ifdef __wasi__
   if (int err = posix_memalign(&region, gc::SystemPageSize(), length)) {
     MOZ_RELEASE_ASSERT(err == ENOMEM);
     return nullptr;
@@ -263,12 +193,10 @@ static inline void* MapInternal(void* desired, size_t length, Commit commit) {
 }
 
 static inline void UnmapInternal(void* region, size_t length) {
-  MOZ_ASSERT(region && OffsetFromAligned(region, allocGranularity) == 0);
+  MOZ_ASSERT(region && OffsetFromAligned(region, pageSize) == 0);
   MOZ_ASSERT(length > 0 && length % pageSize == 0);
 
-#ifdef XP_WIN
-  MOZ_RELEASE_ASSERT(VirtualFree(region, 0, MEM_RELEASE) != 0);
-#elif defined(__wasi__)
+#ifdef __wasi__
   free(region);
 #else
   if (munmap(region, length)) {
@@ -277,11 +205,10 @@ static inline void UnmapInternal(void* region, size_t length) {
 #endif
 }
 
-template <StallAndRetry retry = StallAndRetry::No>
-static inline void* MapMemory(size_t length, Commit commit) {
+static inline void* MapMemory(size_t length) {
   MOZ_ASSERT(length > 0);
 
-  return MapInternal<retry>(nullptr, length, commit);
+  return MapInternal(nullptr, length);
 }
 
 #ifdef JS_64BIT
@@ -289,14 +216,11 @@ static inline void* MapMemory(size_t length, Commit commit) {
  * Attempts to map memory at the given address, but allows the system
  * to return a different address that may still be suitable.
  */
-static inline void* MapMemoryAtFuzzy(void* desired, size_t length,
-                                     Commit commit) {
-  MOZ_ASSERT(desired && OffsetFromAligned(desired, allocGranularity) == 0);
+static inline void* MapMemoryAtFuzzy(void* desired, size_t length) {
+  MOZ_ASSERT(desired && OffsetFromAligned(desired, pageSize) == 0);
   MOZ_ASSERT(length > 0);
 
-  // Note that some platforms treat the requested address as a hint, so the
-  // returned address might not match the requested address.
-  return MapInternal(desired, length, commit);
+  return MapInternal(desired, length);
 }
 #endif
 
@@ -304,17 +228,16 @@ static inline void* MapMemoryAtFuzzy(void* desired, size_t length,
  * Attempts to map memory at the given address, returning nullptr if
  * the system returns any address other than the requested one.
  */
-static inline void* MapMemoryAt(void* desired, size_t length, Commit commit) {
-  MOZ_ASSERT(desired && OffsetFromAligned(desired, allocGranularity) == 0);
+static inline void* MapMemoryAt(void* desired, size_t length) {
+  MOZ_ASSERT(desired && OffsetFromAligned(desired, pageSize) == 0);
   MOZ_ASSERT(length > 0);
 
-  void* region = MapInternal(desired, length, commit);
+  void* region = MapInternal(desired, length);
   if (!region) {
     return nullptr;
   }
 
-  // On some platforms mmap treats the desired address as a hint, so
-  // check that the address we got is the address we requested.
+  // mmap treats the requested address as a hint.
   if (region != desired) {
     UnmapInternal(region, length);
     return nullptr;
@@ -348,7 +271,6 @@ static inline uint64_t GetNumberInRange(uint64_t minNum, uint64_t maxNum) {
   return minNum + rndNum;
 }
 
-#  ifndef XP_WIN
 static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries);
 
 /*
@@ -356,8 +278,7 @@ static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries);
  * kernel configuration. For example, AArch64 on Linux uses addresses with
  * 39 significant bits by default, but can be configured to use addresses with
  * 48 significant bits by enabling a 4th translation table. Unfortunately,
- * there appears to be no standard way to query the limit at runtime
- * (Windows exposes this via GetSystemInfo()).
+ * there appears to be no standard way to query the limit at runtime.
  *
  * This function tries to find the address limit by performing a binary search
  * on the index of the most significant set bit in the addresses it attempts to
@@ -368,7 +289,7 @@ static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries);
 static size_t FindAddressLimit() {
   // Use 32 bits as a lower bound in case we keep getting nullptr.
   uint64_t low = 31;
-  uint64_t highestSeen = (UINT64_C(1) << 32) - allocGranularity - 1;
+  uint64_t highestSeen = (UINT64_C(1) << 32) - pageSize - 1;
 
   // Exclude 48-bit and 47-bit addresses first.
   uint64_t high = 47;
@@ -397,7 +318,7 @@ static size_t FindAddressLimit() {
 }
 
 static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries) {
-  const size_t length = allocGranularity;  // Used as both length and alignment.
+  const size_t length = pageSize;  // Used as both length and alignment.
 
   uint64_t highestSeen = 0;
   uint64_t startRaw = UINT64_C(1) << highBit;
@@ -406,8 +327,7 @@ static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries) {
   uint64_t end = (endRaw - (length - 1)) / length;
   for (size_t i = 0; i < tries; ++i) {
     uint64_t desired = length * GetNumberInRange(start, end);
-    void* address =
-        MapMemoryAtFuzzy(reinterpret_cast<void*>(desired), length, Commit::No);
+    void* address = MapMemoryAtFuzzy(reinterpret_cast<void*>(desired), length);
     uint64_t actual = uint64_t(address);
     if (address) {
       UnmapInternal(address, length);
@@ -421,44 +341,29 @@ static inline uint64_t FindAddressLimitInner(size_t highBit, size_t tries) {
   }
   return highestSeen;
 }
-#  endif  // !defined(XP_WIN)
 
 #endif  // defined(JS_64BIT)
 
 void InitMemorySubsystem() {
   if (pageSize == 0) {
-#ifdef XP_WIN
-    SYSTEM_INFO sysinfo;
-    GetSystemInfo(&sysinfo);
-    pageSize = sysinfo.dwPageSize;
-    allocGranularity = sysinfo.dwAllocationGranularity;
-#else
     pageSize = size_t(sysconf(_SC_PAGESIZE));
-    allocGranularity = pageSize;
-#endif
 
     // Decommit is supported if the system page size is the size as the
     // compile time constant and has not been disabled.
     decommitEnabled = pageSize == PageSize && !disableDecommitRequested;
 
 #ifdef JS_64BIT
-#  ifdef XP_WIN
-    minValidAddress = size_t(sysinfo.lpMinimumApplicationAddress);
-    maxValidAddress = size_t(sysinfo.lpMaximumApplicationAddress);
-    numAddressBits = mozilla::FloorLog2(maxValidAddress) + 1;
-#  else
     // No standard way to determine these, so fall back to FindAddressLimit().
     numAddressBits = FindAddressLimit();
-    minValidAddress = allocGranularity;
-    maxValidAddress = (UINT64_C(1) << numAddressBits) - 1 - allocGranularity;
-#  endif
+    minValidAddress = pageSize;
+    maxValidAddress = (UINT64_C(1) << numAddressBits) - 1 - pageSize;
     // Sanity check the address to ensure we don't use more than 47 bits.
-    uint64_t maxJSAddress = UINT64_C(0x00007fffffffffff) - allocGranularity;
+    uint64_t maxJSAddress = UINT64_C(0x00007fffffffffff) - pageSize;
     if (maxValidAddress > maxJSAddress) {
       maxValidAddress = maxJSAddress;
-      hugeSplit = UINT64_C(0x00003fffffffffff) - allocGranularity;
+      hugeSplit = UINT64_C(0x00003fffffffffff) - pageSize;
     } else {
-      hugeSplit = (UINT64_C(1) << (numAddressBits - 1)) - 1 - allocGranularity;
+      hugeSplit = (UINT64_C(1) << (numAddressBits - 1)) - 1 - pageSize;
     }
 #else  // !defined(JS_64BIT)
     numAddressBits = 32;
@@ -533,30 +438,6 @@ void MapStack(size_t stackSize) {
 #endif
 }
 
-void* MapAlignedPagesAsStack(size_t length, size_t alignment,
-                             StallAndRetry stallAndRetry) {
-  void* region = MapAlignedPages(length, alignment, stallAndRetry);
-  if (!region) {
-    return nullptr;
-  }
-
-#ifdef __OpenBSD__
-  // OpenBSD kills the process if the stack pointer points into memory not
-  // mapped with MAP_STACK. That flag can only be set at mmap() time, so remap
-  // the region in place. The pages are freshly mapped and untouched, so
-  // discarding their contents here is fine.
-  void* result = MozTaggedAnonymousMmap(
-      region, length, int(PageAccess::ReadWrite),
-      MAP_PRIVATE | MAP_ANON | MAP_FIXED | MAP_STACK, -1, 0, "js-gc-stack");
-  if (result != region) {
-    UnmapPages(region, length);
-    return nullptr;
-  }
-#endif
-
-  return region;
-}
-
 void CheckMemorySubsystemOnShutDown() {
   MOZ_ASSERT(gMappedMemorySizeBytes == 0);
 }
@@ -569,17 +450,15 @@ static inline bool IsInvalidRegion(void* region, size_t length) {
 }
 #endif
 
-void* MapAlignedPages(size_t length, size_t alignment,
-                      StallAndRetry stallAndRetry, Commit commit) {
+void* MapAlignedPages(size_t length, size_t alignment, Commit commit) {
   MOZ_RELEASE_ASSERT(length > 0 && alignment > 0);
   MOZ_RELEASE_ASSERT(length % pageSize == 0);
-  MOZ_RELEASE_ASSERT(std::max(alignment, allocGranularity) %
-                         std::min(alignment, allocGranularity) ==
-                     0);
+  MOZ_RELEASE_ASSERT(
+      std::max(alignment, pageSize) % std::min(alignment, pageSize) == 0);
 
   // Smaller alignments aren't supported by the allocation functions.
-  if (alignment < allocGranularity) {
-    alignment = allocGranularity;
+  if (alignment < pageSize) {
+    alignment = pageSize;
   }
 
 #ifdef __wasi__
@@ -608,7 +487,7 @@ void* MapAlignedPages(size_t length, size_t alignment,
 #  endif
 
   // Try to allocate the region.
-  void* region = MapMemory(length, commit);
+  void* region = MapMemory(length);
   if (!region) {
     return nullptr;
   }
@@ -622,7 +501,7 @@ void* MapAlignedPages(size_t length, size_t alignment,
   // Try to align the region. On success, TryToAlignChunk() returns
   // true and we can return the aligned region immediately.
   void* retainedRegion;
-  if (TryToAlignChunk(&region, &retainedRegion, length, alignment, commit)) {
+  if (TryToAlignChunk(&region, &retainedRegion, length, alignment)) {
     MOZ_ASSERT(region && OffsetFromAligned(region, alignment) == 0);
     MOZ_ASSERT(!retainedRegion);
     RecordMemoryAlloc(length);
@@ -648,7 +527,7 @@ void* MapAlignedPages(size_t length, size_t alignment,
   if (!region) {
     // If there wasn't enough contiguous address space left for that,
     // try to find an alignable region using the last ditch allocator.
-    region = MapAlignedPagesLastDitch(length, alignment, stallAndRetry, commit);
+    region = MapAlignedPagesLastDitch(length, alignment);
     if (!region) {
       return nullptr;
     }
@@ -711,22 +590,13 @@ static void* MapAlignedPagesRandom(size_t length, size_t alignment,
   for (size_t i = 1; i <= 1024; ++i) {
     if (i & 0xf) {
       uint64_t desired = alignment * GetNumberInRange(minNum, maxNum);
-#  if defined(__FreeBSD__)
-      int flags = MAP_PRIVATE | MAP_ANON |
-                  MAP_ALIGNED(mozilla::CeilingLog2Size(alignment));
-      region = MozTaggedAnonymousMmap((void*)(uintptr_t)desired, length,
-                                      int(PageAccess::ReadWrite), flags, -1, 0,
-                                      "js-gc-heap");
-#  else
-      region =
-          MapMemoryAtFuzzy(reinterpret_cast<void*>(desired), length, commit);
-#  endif
+      region = MapMemoryAtFuzzy(reinterpret_cast<void*>(desired), length);
       if (!region) {
         continue;
       }
     } else {
       // Check for OOM.
-      region = MapMemory(length, commit);
+      region = MapMemory(length);
       if (!region) {
         return nullptr;
       }
@@ -739,8 +609,7 @@ static void* MapAlignedPagesRandom(size_t length, size_t alignment,
       return region;
     }
     void* retainedRegion = nullptr;
-    if (TryToAlignChunk<false>(&region, &retainedRegion, length, alignment,
-                               commit)) {
+    if (TryToAlignChunk<false>(&region, &retainedRegion, length, alignment)) {
       MOZ_ASSERT(region && OffsetFromAligned(region, alignment) == 0);
       MOZ_ASSERT(!retainedRegion);
       return region;
@@ -769,38 +638,23 @@ static void* MapAlignedPagesRandom(size_t length, size_t alignment,
 #ifndef __wasi__
 static void* MapAlignedPagesSlow(size_t length, size_t alignment,
                                  Commit commit) {
-  void* alignedRegion = nullptr;
-  do {
-    size_t reserveLength = length + alignment - pageSize;
-    void* region = MapMemory(reserveLength, Commit::No);
-    if (!region) {
-      return nullptr;
-    }
-    alignedRegion =
-        reinterpret_cast<void*>(AlignBytes(uintptr_t(region), alignment));
-#  ifdef XP_WIN
-    // Windows requires that map and unmap calls be matched, so deallocate
-    // and immediately reallocate at the desired (aligned) address.
-    UnmapInternal(region, reserveLength);
-    alignedRegion = MapMemoryAt(alignedRegion, length, commit);
-#  else
-    // munmap allows us to simply unmap the pages that don't interest us.
-    if (alignedRegion != region) {
-      UnmapInternal(region, uintptr_t(alignedRegion) - uintptr_t(region));
-    }
-    void* regionEnd =
-        reinterpret_cast<void*>(uintptr_t(region) + reserveLength);
-    void* alignedEnd =
-        reinterpret_cast<void*>(uintptr_t(alignedRegion) + length);
-    if (alignedEnd != regionEnd) {
-      UnmapInternal(alignedEnd, uintptr_t(regionEnd) - uintptr_t(alignedEnd));
-    }
-#  endif
-    // On Windows we may have raced with another thread; if so, try again.
-  } while (!alignedRegion);
-
+  size_t reserveLength = length + alignment - pageSize;
+  void* region = MapMemory(reserveLength);
+  if (!region) {
+    return nullptr;
+  }
+  void* alignedRegion =
+      reinterpret_cast<void*>(AlignBytes(uintptr_t(region), alignment));
+  // munmap allows us to simply unmap the pages that don't interest us.
+  if (alignedRegion != region) {
+    UnmapInternal(region, uintptr_t(alignedRegion) - uintptr_t(region));
+  }
+  void* regionEnd = reinterpret_cast<void*>(uintptr_t(region) + reserveLength);
+  void* alignedEnd = reinterpret_cast<void*>(uintptr_t(alignedRegion) + length);
+  if (alignedEnd != regionEnd) {
+    UnmapInternal(alignedEnd, uintptr_t(regionEnd) - uintptr_t(alignedEnd));
+  }
   if (commit == Commit::Yes && !MarkPagesInUseHard(alignedRegion, length)) {
-    // Found enough virtual address space, but didn't actually have the memory.
     UnmapInternal(alignedRegion, length);
     return nullptr;
   }
@@ -817,25 +671,16 @@ static void* MapAlignedPagesSlow(size_t length, size_t alignment,
  * by temporarily holding onto the unaligned parts of each chunk until the
  * allocator gives us a chunk that either is, or can be aligned.
  */
-static void* MapAlignedPagesLastDitch(size_t length, size_t alignment,
-                                      StallAndRetry stallAndRetry,
-                                      Commit commit) {
+static void* MapAlignedPagesLastDitch(size_t length, size_t alignment) {
   void* tempMaps[MaxLastDitchAttempts];
   int attempt = 0;
-  void* region;
-
-  if (stallAndRetry == StallAndRetry::Yes) {
-    region = MapMemory<StallAndRetry::Yes>(length, commit);
-  } else {
-    region = MapMemory<StallAndRetry::No>(length, commit);
-  }
+  void* region = MapMemory(length);
 
   if (OffsetFromAligned(region, alignment) == 0) {
     return region;
   }
   for (; attempt < MaxLastDitchAttempts; ++attempt) {
-    if (TryToAlignChunk(&region, tempMaps + attempt, length, alignment,
-                        commit)) {
+    if (TryToAlignChunk(&region, tempMaps + attempt, length, alignment)) {
       MOZ_ASSERT(region && OffsetFromAligned(region, alignment) == 0);
       MOZ_ASSERT(!tempMaps[attempt]);
       break;  // Success!
@@ -854,48 +699,6 @@ static void* MapAlignedPagesLastDitch(size_t length, size_t alignment,
   return region;
 }
 
-#ifdef XP_WIN
-
-/*
- * On Windows, map and unmap calls must be matched, so we deallocate the
- * unaligned chunk, then reallocate the unaligned part to block off the
- * old address and force the allocator to give us a new one.
- */
-template <bool>
-static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
-                            size_t length, size_t alignment, Commit commit) {
-  void* region = *aRegion;
-  MOZ_ASSERT(region && OffsetFromAligned(region, alignment) != 0);
-
-  size_t retainedLength = 0;
-  void* retainedRegion = nullptr;
-  do {
-    size_t offset = OffsetFromAligned(region, alignment);
-    if (offset == 0) {
-      // If the address is aligned, either we hit OOM or we're done.
-      break;
-    }
-    UnmapInternal(region, length);
-    retainedLength = alignment - offset;
-    retainedRegion = MapMemoryAt(region, retainedLength, Commit::No);
-    region = MapMemory(length, commit);
-
-    // If retainedRegion is null here, we raced with another thread.
-  } while (!retainedRegion);
-
-  bool result = OffsetFromAligned(region, alignment) == 0;
-  if (result && retainedRegion) {
-    UnmapInternal(retainedRegion, retainedLength);
-    retainedRegion = nullptr;
-  }
-
-  *aRegion = region;
-  *aRetainedRegion = retainedRegion;
-  return region && result;
-}
-
-#else  // !defined(XP_WIN)
-
 /*
  * mmap calls don't have to be matched with calls to munmap, so we can unmap
  * just the pages we don't need. However, as we don't know a priori if addresses
@@ -904,7 +707,7 @@ static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
  */
 template <bool AlwaysGetNew>
 static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
-                            size_t length, size_t alignment, Commit commit) {
+                            size_t length, size_t alignment) {
   void* regionStart = *aRegion;
   MOZ_ASSERT(regionStart && OffsetFromAligned(regionStart, alignment) != 0);
 
@@ -918,7 +721,7 @@ static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
           reinterpret_cast<void*>(uintptr_t(regionStart) + offsetUpper);
       void* regionEnd =
           reinterpret_cast<void*>(uintptr_t(regionStart) + length);
-      if (MapMemoryAt(regionEnd, offsetUpper, commit)) {
+      if (MapMemoryAt(regionEnd, offsetUpper)) {
         UnmapInternal(regionStart, offsetUpper);
         if (directionUncertain) {
           ++growthDirection;
@@ -930,7 +733,7 @@ static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
       auto* lowerStart =
           reinterpret_cast<void*>(uintptr_t(regionStart) - offsetLower);
       auto* lowerEnd = reinterpret_cast<void*>(uintptr_t(lowerStart) + length);
-      if (lowerStart && MapMemoryAt(lowerStart, offsetLower, commit)) {
+      if (lowerStart && MapMemoryAt(lowerStart, offsetLower)) {
         UnmapInternal(lowerEnd, offsetLower);
         if (directionUncertain) {
           --growthDirection;
@@ -951,7 +754,7 @@ static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
   if (AlwaysGetNew && !result) {
     // If our current chunk cannot be aligned, just get a new one.
     retainedRegion = regionStart;
-    regionStart = MapMemory(length, commit);
+    regionStart = MapMemory(length);
     // Our new region might happen to already be aligned.
     result = OffsetFromAligned(regionStart, alignment) == 0;
     if (result) {
@@ -965,11 +768,8 @@ static bool TryToAlignChunk(void** aRegion, void** aRetainedRegion,
   return regionStart && result;
 }
 
-#endif
-
 void UnmapPages(void* region, size_t length) {
-  MOZ_RELEASE_ASSERT(region &&
-                     OffsetFromAligned(region, allocGranularity) == 0);
+  MOZ_RELEASE_ASSERT(region && OffsetFromAligned(region, pageSize) == 0);
   MOZ_RELEASE_ASSERT(length > 0 && length % pageSize == 0);
 
   // ASan does not automatically unpoison memory, so we have to do this here.
@@ -1002,24 +802,12 @@ bool MarkPagesUnusedSoft(void* region, size_t length) {
 
   MOZ_MAKE_MEM_NOACCESS(region, length);
 
-#if defined(XP_WIN)
-  return VirtualAlloc(region, length, MEM_RESET,
-                      DWORD(PageAccess::ReadWrite)) == region;
-#elif defined(__wasi__)
+#ifdef __wasi__
   return 0;
 #else
   int status;
   do {
-#  if defined(XP_DARWIN)
-    // Note: we use MADV_FREE instead of MADV_FREE_REUSABLE + MADV_FREE_REUSE to
-    // work around a kernel bug on macOS Tahoe. We should change this back once
-    // that bug is fixed. See bug 2015359.
-    status = madvise(region, length, MADV_FREE);
-#  elif defined(XP_SOLARIS)
-    status = posix_madvise(region, length, POSIX_MADV_DONTNEED);
-#  else
     status = madvise(region, length, MADV_DONTNEED);
-#  endif
   } while (status == -1 && errno == EAGAIN);
   return status == 0;
 #endif
@@ -1034,11 +822,7 @@ bool MarkPagesUnusedHard(void* region, size_t length) {
     return true;
   }
 
-#if defined(XP_WIN)
-  return VirtualFree(region, length, MEM_DECOMMIT);
-#else
   return MarkPagesUnusedSoft(region, length);
-#endif
 }
 
 void MarkPagesInUseSoft(void* region, size_t length) {
@@ -1057,26 +841,11 @@ bool MarkPagesInUseHard(void* region, size_t length) {
 
   MOZ_MAKE_MEM_UNDEFINED(region, length);
 
-  if (!DecommitEnabled()) {
-    return true;
-  }
-
-#if defined(XP_WIN)
-  return VirtualAlloc(region, length, MEM_COMMIT,
-                      DWORD(PageAccess::ReadWrite)) == region;
-#else
   return true;
-#endif
 }
 
 size_t GetPageFaultCount() {
-#ifdef XP_WIN
-  PROCESS_MEMORY_COUNTERS pmc;
-  if (GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc)) == 0) {
-    return 0;
-  }
-  return pmc.PageFaultCount;
-#elif defined(__wasi__)
+#ifdef __wasi__
   return 0;
 #else
   struct rusage usage;
@@ -1094,14 +863,12 @@ void* AllocateMappedContent(int fd, size_t offset, size_t length,
   MOZ_CRASH("Not yet supported for WASI");
 #else
   if (length == 0 || alignment == 0 || offset % alignment != 0 ||
-      std::max(alignment, allocGranularity) %
-              std::min(alignment, allocGranularity) !=
-          0) {
+      std::max(alignment, pageSize) % std::min(alignment, pageSize) != 0) {
     return nullptr;
   }
 
-  size_t alignedOffset = offset - (offset % allocGranularity);
-  size_t alignedLength = length + (offset % allocGranularity);
+  size_t alignedOffset = offset - (offset % pageSize);
+  size_t alignedLength = length + (offset % pageSize);
 
   // We preallocate the mapping using MapAlignedPages, which expects
   // the length parameter to be an integer multiple of the page size.
@@ -1110,52 +877,6 @@ void* AllocateMappedContent(int fd, size_t offset, size_t length,
     mappedLength += pageSize - alignedLength % pageSize;
   }
 
-#  ifdef XP_WIN
-  HANDLE hFile = reinterpret_cast<HANDLE>(intptr_t(fd));
-
-  // This call will fail if the file does not exist.
-  HANDLE hMap =
-      CreateFileMappingW(hFile, nullptr, PAGE_READONLY, 0, 0, nullptr);
-  if (!hMap) {
-    return nullptr;
-  }
-
-  DWORD offsetH = uint32_t(uint64_t(alignedOffset) >> 32);
-  DWORD offsetL = uint32_t(alignedOffset);
-
-  uint8_t* map = nullptr;
-  for (;;) {
-    // The value of a pointer is technically only defined while the region
-    // it points to is allocated, so explicitly treat this one as a number.
-    uintptr_t region = uintptr_t(MapAlignedPages(mappedLength, alignment));
-    if (region == 0) {
-      break;
-    }
-    UnmapInternal(reinterpret_cast<void*>(region), mappedLength);
-    // If the offset or length are out of bounds, this call will fail.
-    map = static_cast<uint8_t*>(
-        MapViewOfFileEx(hMap, FILE_MAP_COPY, offsetH, offsetL, alignedLength,
-                        reinterpret_cast<void*>(region)));
-    if (map) {
-      break;
-    }
-
-    RecordMemoryFree(mappedLength);
-
-    // Retry if another thread mapped the address we were trying to use.
-    if (GetLastError() != ERROR_INVALID_ADDRESS) {
-      break;
-    }
-  }
-
-  // This just decreases the file mapping object's internal reference count;
-  // it won't actually be destroyed until we unmap the associated view.
-  CloseHandle(hMap);
-
-  if (!map) {
-    return nullptr;
-  }
-#  else  // !defined(XP_WIN)
   // Sanity check the offset and length, as mmap does not do this for us.
   struct stat st;
   if (fstat(fd, &st) || offset >= uint64_t(st.st_size) ||
@@ -1178,7 +899,6 @@ void* AllocateMappedContent(int fd, size_t offset, size_t length,
     RecordMemoryFree(mappedLength);
     return nullptr;
   }
-#  endif
 
 #  ifdef DEBUG
   // Zero out data before and after the desired mapping to catch errors early.
@@ -1209,22 +929,18 @@ void DeallocateMappedContent(void* region, size_t length) {
   // This is needed because AllocateMappedContent returns a pointer
   // that might be offset from the mapping, as the beginning of a
   // mapping must be aligned with the allocation granularity.
-  uintptr_t map = uintptr_t(region) - (uintptr_t(region) % allocGranularity);
+  uintptr_t map = uintptr_t(region) - (uintptr_t(region) % pageSize);
 
-  size_t alignedLength = length + (uintptr_t(region) % allocGranularity);
+  size_t alignedLength = length + (uintptr_t(region) % pageSize);
 
   size_t mappedLength = alignedLength;
   if (alignedLength % pageSize != 0) {
     mappedLength += pageSize - alignedLength % pageSize;
   }
 
-#  ifdef XP_WIN
-  MOZ_RELEASE_ASSERT(UnmapViewOfFile(reinterpret_cast<void*>(map)) != 0);
-#  else
   if (munmap(reinterpret_cast<void*>(map), alignedLength)) {
     MOZ_RELEASE_ASSERT(errno == ENOMEM);
   }
-#  endif
 
   RecordMemoryFree(mappedLength);
 
@@ -1234,11 +950,7 @@ void DeallocateMappedContent(void* region, size_t length) {
 static inline void ProtectMemory(void* region, size_t length, PageAccess prot) {
   MOZ_RELEASE_ASSERT(region && OffsetFromAligned(region, pageSize) == 0);
   MOZ_RELEASE_ASSERT(length > 0 && length % pageSize == 0);
-#ifdef XP_WIN
-  DWORD oldProtect;
-  MOZ_RELEASE_ASSERT(VirtualProtect(region, length, DWORD(prot), &oldProtect) !=
-                     0);
-#elif defined(__wasi__)
+#ifdef __wasi__
   /* nothing */
 #else
   MOZ_RELEASE_ASSERT(mprotect(region, length, int(prot)) == 0);

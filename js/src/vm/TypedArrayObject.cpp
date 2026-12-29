@@ -24,9 +24,6 @@
 #include <string_view>
 
 #include "vm/TypedArrayObject-inl.h"
-#if !defined(XP_WIN) && !defined(__wasi__)
-#  include <sys/mman.h>
-#endif
 #include <type_traits>
 
 #include "jstypes.h"
@@ -48,7 +45,6 @@
 #include "util/DifferentialTesting.h"
 #include "util/StringBuilder.h"
 #include "util/Text.h"
-#include "util/WindowsWrapper.h"
 #include "vm/ArrayBufferObject.h"
 #include "vm/EqualityOperations.h"
 #include "vm/Float16.h"
