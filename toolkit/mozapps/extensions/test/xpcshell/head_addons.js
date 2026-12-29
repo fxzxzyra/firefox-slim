@@ -447,12 +447,7 @@ function do_check_not_in_crash_annotation(aId, aVersion) {
     return;
   }
 
-  if (!("Add-ons" in gAppInfo.annotations)) {
-    Assert.ok(true);
-    return;
-  }
-
-  let addons = gAppInfo.annotations["Add-ons"].split(",");
+  const addons = gAppInfo.annotations["Add-ons"]?.split(",") ?? [];
   Assert.ok(
     !addons.includes(
       `${encodeURIComponent(aId)}:${encodeURIComponent(aVersion)}`

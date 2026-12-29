@@ -122,7 +122,7 @@ add_task(async function checkAllTheJS() {
 
   // We create an array of promises so we can parallelize all our parsing
   // and file loading activity:
-  await PerfTestHelpers.throttledMapPromises(uris, uri => {
+  const parsed = await PerfTestHelpers.throttledMapPromises(uris, uri => {
     if (uriIsAllowed(uri)) {
       info("Not checking allowlisted " + uri.spec);
       return undefined;
@@ -133,5 +133,5 @@ add_task(async function checkAllTheJS() {
     }
     return parsePromise(uri.spec, target);
   });
-  ok(true, "All files parsed");
+  ok(parsed.some(Boolean), "Parsed at least one non-allowlisted script");
 });

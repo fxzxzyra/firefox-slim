@@ -69,7 +69,7 @@ export function hasThemeIdBundledLocalization(addonId) {
  *   "description".
  * @returns {string} Fluent id.
  */
-export function getL10nIdForThemeProp(addonId, prop) {
+function getL10nIdForThemeProp(addonId, prop) {
   // Keep the pre-Nova name/description for the default theme unchanged when
   // Nova is disabled.
   if (addonId === DEFAULT_THEME_ID && !lazy.novaEnabled) {

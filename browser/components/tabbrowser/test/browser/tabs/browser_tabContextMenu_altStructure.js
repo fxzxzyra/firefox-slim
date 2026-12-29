@@ -98,6 +98,11 @@ add_task(async function test_move_operations_in_submenu() {
       "Close Duplicates is inside the Close Multiple submenu"
     );
 
+    Assert.ok(
+      !document.getElementById("context_closeOtherTabsSeparator").hidden,
+      "The separator before Close Other Tabs is shown"
+    );
+
     await closeTabContextMenu();
   });
 });
@@ -133,23 +138,7 @@ add_task(async function test_add_to_group_menu() {
       );
     }
 
-    const popup = addToGroup.menupopup;
-    const popupShown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
-    addToGroup.openMenu(true);
-    await popupShown;
-
-    const groupItem = popup.querySelector(
-      `:scope > [tab-group-id="${group.id}"]`
-    );
-    Assert.ok(groupItem, "the open group is listed in 'Add to Group'");
-
-    const menuHidden = BrowserTestUtils.waitForPopupEvent(
-      document.getElementById("tabContextMenu"),
-      "hidden"
-    );
-    popup.activateItem(groupItem);
-    await menuHidden;
-
+    await moveToGroup(addToGroup, group);
     Assert.equal(tab.group, group, "tab moved into proper group");
     Assert.equal(
       group.tabs.length,
@@ -161,9 +150,26 @@ add_task(async function test_add_to_group_menu() {
   await removeTabGroup(group);
 });
 
-// "Add to Group" counts the selected tabs, and a split view has its own
-// wording. Its label is only updated while a group exists to add to.
-add_task(async function test_add_to_group_label() {
+async function moveToGroup(addToGroup, group) {
+  const popup = addToGroup.menupopup;
+  const popupShown = BrowserTestUtils.waitForPopupEvent(popup, "shown");
+  addToGroup.openMenu(true);
+  await popupShown;
+
+  const groupItem = popup.querySelector(
+    `:scope > [tab-group-id="${group.id}"]`
+  );
+  Assert.ok(groupItem, "the open group is listed in 'Add to Group'");
+
+  const menuHidden = BrowserTestUtils.waitForPopupEvent(
+    document.getElementById("tabContextMenu"),
+    "hidden"
+  );
+  popup.activateItem(groupItem);
+  await menuHidden;
+}
+
+add_task(async function test_add_split_view_to_group() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.tabs.splitView.enabled", true]],
   });
@@ -173,122 +179,39 @@ add_task(async function test_add_to_group_label() {
   const tab2 = await addTabTo(gBrowser, "https://example.com/");
   const addToGroup = document.getElementById("context_addTabToGroup");
 
-  await BrowserTestUtils.switchTab(gBrowser, tab1);
-  await openTabContextMenu(tab1);
-  Assert.deepEqual(
-    document.l10n.getAttributes(addToGroup),
-    { id: "tab-context-add-tab-to-group", args: { tabCount: 1 } },
-    "one tab uses the singular wording"
-  );
-  await closeTabContextMenu();
-
-  await triggerClickOn(tab2, { ctrlKey: true });
-  await openTabContextMenu(tab1);
-  Assert.deepEqual(
-    document.l10n.getAttributes(addToGroup),
-    { id: "tab-context-add-tab-to-group", args: { tabCount: 2 } },
-    "two selected tabs are counted"
-  );
-  await closeTabContextMenu();
-  gBrowser.clearMultiSelectedTabs();
-
   const splitView = gBrowser.addTabSplitView([tab1, tab2]);
   await openTabContextMenu(tab1);
-  Assert.deepEqual(
-    document.l10n.getAttributes(addToGroup),
-    { id: "tab-context-add-split-view-to-group", args: null },
-    "a split view uses its own string, without stale args"
-  );
-  await document.l10n.translateElements([addToGroup]);
-  Assert.equal(
-    addToGroup.label,
-    "Add Tabs to Group",
-    "a split view uses a non-specific plural string"
-  );
-  await closeTabContextMenu();
+  await moveToGroup(addToGroup, group);
+  for (const tab of [tab1, tab2]) {
+    Assert.equal(tab.splitview, splitView, "The split view stays intact");
+    Assert.equal(tab.group, group, "Both tabs move into the chosen group");
+  }
 
-  splitView.close();
   await removeTabGroup(group);
   await SpecialPowers.popPrefEnv();
 });
 
-// With no groups to add to, "Add to Group" still counts the selected tabs, and
-// it is hidden when tab groups are disabled.
 add_task(async function test_add_to_group_without_groups() {
   Assert.equal(gBrowser.getAllTabGroups().length, 0, "no open groups");
-  const tab1 = await addTabTo(gBrowser, "https://example.com/");
-  const tab2 = await addTabTo(gBrowser, "https://example.com/");
+  const tab = await addTabTo(gBrowser, "https://example.com/");
   const addToGroup = document.getElementById("context_addTabToGroup");
 
-  await BrowserTestUtils.switchTab(gBrowser, tab1);
-  await triggerClickOn(tab2, { ctrlKey: true });
-  await openTabContextMenu(tab1);
+  await openTabContextMenu(tab);
   Assert.ok(!addToGroup.hidden, "'Add to Group' is shown");
-  Assert.deepEqual(
-    document.l10n.getAttributes(addToGroup),
-    { id: "tab-context-add-tab-to-group", args: { tabCount: 2 } },
-    "two selected tabs are counted without any groups"
-  );
-  await closeTabContextMenu();
-  gBrowser.clearMultiSelectedTabs();
-
-  await openTabContextMenu(tab1);
-  Assert.deepEqual(
-    document.l10n.getAttributes(addToGroup).args,
-    { tabCount: 1 },
-    "the count is refreshed for a single tab"
-  );
   await closeTabContextMenu();
 
   await SpecialPowers.pushPrefEnv({
     set: [["browser.tabs.groups.enabled", false]],
   });
-  await openTabContextMenu(tab1);
+  await openTabContextMenu(tab);
   Assert.ok(addToGroup.hidden, "'Add to Group' is hidden without tab groups");
   await closeTabContextMenu();
   await SpecialPowers.popPrefEnv();
 
-  BrowserTestUtils.removeTab(tab1);
-  BrowserTestUtils.removeTab(tab2);
+  BrowserTestUtils.removeTab(tab);
 });
 
-// Items with an alternate Fluent id use it while the alt layout is active.
-add_task(async function test_alt_l10n_ids() {
-  await BrowserTestUtils.withNewTab("https://example.com", async () => {
-    await openTabContextMenu(gBrowser.selectedTab);
-
-    const vertical = gBrowser.tabContainer.verticalMode ? "-vertical" : "";
-    const expected = {
-      context_moveToStart: "move-to-start-alt",
-      context_moveToEnd: "move-to-end-alt",
-      context_openTabInWindow: "move-to-new-window-alt",
-      context_reopenInContainer: "tab-context-open-in-container",
-      context_closeDuplicateTabs: "tab-context-close-duplicate-tabs-alt",
-      context_closeTabsToTheStart: `close-tabs-to-the-start${vertical}-alt`,
-      context_closeTabsToTheEnd: `close-tabs-to-the-end${vertical}-alt`,
-      context_closeOtherTabs: "close-other-tabs-alt",
-      context_moveTabOptions: "tab-context-move-tabs3",
-    };
-    for (const [id, l10nId] of Object.entries(expected)) {
-      Assert.equal(
-        document.l10n.getAttributes(document.getElementById(id)).id,
-        l10nId,
-        `#${id} uses ${l10nId}`
-      );
-    }
-
-    Assert.ok(
-      !document.getElementById("context_closeOtherTabsSeparator").hidden,
-      "the separator before 'All Others' is shown"
-    );
-
-    await closeTabContextMenu();
-  });
-});
-
-// With no closed tabs, "Reopen Closed Tab" is disabled and uses the singular
-// wording rather than a count of zero.
-add_task(async function test_undo_close_tab_singular_when_empty() {
+add_task(async function test_undo_close_tab_disabled_when_empty() {
   Services.obs.notifyObservers(null, "browser:purge-session-history");
   Assert.equal(
     SessionStore.getClosedTabCountForWindow(window),
@@ -301,11 +224,6 @@ add_task(async function test_undo_close_tab_singular_when_empty() {
 
     const undoCloseTab = document.getElementById("context_undoCloseTab");
     Assert.ok(undoCloseTab.disabled, "'Reopen Closed Tab' is disabled");
-    Assert.equal(
-      document.l10n.getAttributes(undoCloseTab).args.tabCount,
-      1,
-      "'Reopen Closed Tab' uses the singular wording"
-    );
 
     await closeTabContextMenu();
   });

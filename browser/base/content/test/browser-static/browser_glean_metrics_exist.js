@@ -198,7 +198,7 @@ function parsePromise(uri, parseTarget) {
       if (this.readyState == this.DONE) {
         let scriptText = this.responseText;
         if (!scriptText.includes("Glean.")) {
-          resolve();
+          resolve(true);
           return;
         }
 
@@ -211,11 +211,12 @@ function parsePromise(uri, parseTarget) {
           recursivelyCheckForGleanCalls(
             Reflect.parse(scriptText, parseOpts).body
           );
+          resolve(true);
         } catch (ex) {
           let errorMsg = "Script error reading " + uri + ": " + ex;
           ok(false, errorMsg);
+          resolve(false);
         }
-        resolve();
       }
     };
     xhr.onerror = error => {
@@ -278,12 +279,12 @@ add_task(async function checkAllTheJS() {
 
   // We create an array of promises so we can parallelize all our parsing
   // and file loading activity:
-  await PerfTestHelpers.throttledMapPromises(uris, uri => {
+  const parsed = await PerfTestHelpers.throttledMapPromises(uris, uri => {
     if (uriIsAllowed(uri)) {
       info("Not checking allowlisted " + uri.spec);
       return undefined;
     }
     return parsePromise(uri.spec, uriIsESModule(uri) ? "module" : "script");
   });
-  ok(true, "All files parsed");
+  ok(parsed.some(Boolean), "Read at least one non-allowlisted script");
 });

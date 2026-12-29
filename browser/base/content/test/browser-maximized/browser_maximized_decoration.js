@@ -407,12 +407,6 @@ add_task(async function test_split_view() {
       ],
     },
     async win => {
-      if (typeof win.gBrowser.addTabSplitView != "function") {
-        info("addTabSplitView unavailable; skipping split-view assertions.");
-        ok(true, "split view API unavailable - skipped");
-        return;
-      }
-
       let tab1 = await BrowserTestUtils.openNewForegroundTab(
         win.gBrowser,
         "about:blank"

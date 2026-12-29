@@ -147,8 +147,7 @@ add_task(async function testAddedKey() {
   info(`Pressing ${consts.unusedDisplay}`);
   const command = BrowserTestUtils.waitForEvent(keyEl, "command");
   EventUtils.synthesizeKey(consts.unusedKey, consts.unusedOptions, window);
-  await command;
-  ok(true, "The added key ran with its customized shortcut");
+  is((await command).target, keyEl, "The shortcut dispatches to the added key");
   keyEl.remove();
   CustomKeys.resetKey(id);
 });
@@ -167,7 +166,7 @@ add_task(async function testClearKey() {
   let focused = BrowserTestUtils.waitForEvent(gBrowser.selectedTab, "focus");
   gBrowser.selectedTab.focus();
   await focused;
-  ok(true, "Selected tab got focus");
+  is(document.activeElement, gBrowser.selectedTab, "Selected tab has focus");
 
   is(
     CustomKeys.getDefaultKey("focusURLBar"),
@@ -181,7 +180,7 @@ add_task(async function testClearKey() {
   focused = BrowserTestUtils.waitForEvent(gBrowser.selectedTab, "focus");
   gBrowser.selectedTab.focus();
   await focused;
-  ok(true, "Selected tab got focus");
+  is(document.activeElement, gBrowser.selectedTab, "Selected tab has focus");
 
   info("Clearing focusURLBar");
   CustomKeys.clearKey("focusURLBar");
@@ -204,7 +203,6 @@ add_task(async function testClearKey() {
   focused = BrowserTestUtils.waitForEvent(gBrowser.selectedBrowser, "focus");
   gBrowser.selectedBrowser.focus();
   await focused;
-  ok(true, "Tab document browser got focus");
   info("Resetting all keys");
   CustomKeys.resetAll();
 });
@@ -241,12 +239,11 @@ add_task(async function testResetKey() {
   let focused = BrowserTestUtils.waitForEvent(gURLBar.inputField, "focus");
   EventUtils.synthesizeKey("L", { accelKey: true }, window);
   await focused;
-  ok(true, "URL bar got focus");
+  is(document.activeElement, gURLBar.inputField, "URL bar has focus");
   info("Focusing tab document browser");
   focused = BrowserTestUtils.waitForEvent(gBrowser.selectedBrowser, "focus");
   gBrowser.selectedBrowser.focus();
   await focused;
-  ok(true, "Tab document browser got focus");
 
   info("Resetting all keys");
   CustomKeys.resetAll();
@@ -306,12 +303,11 @@ add_task(async function testResetAll() {
   focused = BrowserTestUtils.waitForEvent(gURLBar.inputField, "focus");
   EventUtils.synthesizeKey("L", { accelKey: true }, window);
   await focused;
-  ok(true, "URL bar got focus");
+  is(document.activeElement, gURLBar.inputField, "URL bar has focus");
   info("Focusing tab document browser");
   focused = BrowserTestUtils.waitForEvent(gBrowser.selectedBrowser, "focus");
   gBrowser.selectedBrowser.focus();
   await focused;
-  ok(true, "Tab document browser got focus");
 });
 
 // Test that clearing all keys clears shortcuts that haven't been customized.

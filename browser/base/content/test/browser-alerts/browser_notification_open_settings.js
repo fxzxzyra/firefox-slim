@@ -53,7 +53,7 @@ add_task(async function test_settingsOpen_button() {
 
       let alertWindow = Services.wm.getMostRecentWindow("alert:alert");
       if (!alertWindow) {
-        ok(true, "Notifications don't use XUL windows on all platforms.");
+        info("Notifications don't use XUL windows on all platforms.");
         await closeNotification(aBrowser);
         return;
       }

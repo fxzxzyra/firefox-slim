@@ -18,16 +18,16 @@ add_task(async function test_tab_telemetry_while_window_opening() {
     const windows = [...Services.wm.getEnumerator("navigator:browser")];
     Assert.ok(windows.includes(win), "The opening window is already listed");
     Assert.ok(!win.gBrowser, "The opening window has no gBrowser yet");
-    try {
-      BrowserUsageTelemetry.recordPinnedTabsCount();
-      BrowserUsageTelemetry._onTabsOpened();
-      BrowserUsageTelemetry._doOnTabGroupChange();
-      BrowserUsageTelemetry._doOnTabGroupExpandOrCollapse();
-      BrowserTelemetryUtils.computeSiteOriginCount(windows);
-      Assert.ok(true, "Tab telemetry was collected");
-    } catch (e) {
-      Assert.ok(false, `Collecting tab telemetry threw: ${e}`);
-    }
+    BrowserUsageTelemetry.recordPinnedTabsCount();
+    BrowserUsageTelemetry._onTabsOpened();
+    BrowserUsageTelemetry._doOnTabGroupChange();
+    BrowserUsageTelemetry._doOnTabGroupExpandOrCollapse();
+    const initialized = windows.filter(w => w != win);
+    Assert.equal(
+      BrowserTelemetryUtils.computeSiteOriginCount(windows),
+      BrowserTelemetryUtils.computeSiteOriginCount(initialized),
+      "A window without tabs contributes no origins"
+    );
     checked = true;
   };
   Services.obs.addObserver(observer, "document-element-inserted");

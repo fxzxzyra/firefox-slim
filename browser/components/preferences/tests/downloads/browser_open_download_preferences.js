@@ -302,10 +302,7 @@ add_task(async function useSystemDefaultPreferenceWorks() {
   let oldLaunchFile = DownloadIntegration.launchFile;
 
   let waitForLaunchFileCalled = new Promise(resolve => {
-    DownloadIntegration.launchFile = () => {
-      ok(true, "The file should be launched with an external application");
-      resolve();
-    };
+    DownloadIntegration.launchFile = resolve;
   });
 
   let publicList = await Downloads.getList(Downloads.PUBLIC);
@@ -326,9 +323,10 @@ add_task(async function useSystemDefaultPreferenceWorks() {
   let download = await downloadFinishedPromise;
 
   info("Waiting until DownloadIntegration.launchFile is called");
-  await waitForLaunchFileCalled;
+  const launchedFile = await waitForLaunchFileCalled;
 
   DownloadIntegration.launchFile = oldLaunchFile;
+  is(launchedFile.path, download.target.path, "Launched the downloaded file");
 
   await removeTheFile(download);
 

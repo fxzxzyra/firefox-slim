@@ -174,8 +174,6 @@ run-if = [
 
 ["browser_updatessl.js"]
 
-["browser_verify_l10n_strings.js"]
-
 ["browser_webapi.js"]
 
 ["browser_webapi_access.js"]

@@ -86,10 +86,6 @@ add_task(async function test_remove_shortcut() {
   EventUtils.synthesizeKey("KEY_Delete", { shiftKey: true });
   let errorElem = doc.querySelector(".error-message");
   is(errorElem.style.visibility, "visible", "Expected error message");
-  let errorId = doc.l10n.getAttributes(
-    errorElem.querySelector(".error-message-label")
-  ).id;
-  is(errorId, "shortcuts-modifier-other", "Shift-Del isn't a valid shortcut");
   checkHasRemoveButton(input, true);
 
   // Now, verify that the original shortcut still works.
@@ -98,14 +94,22 @@ add_task(async function test_remove_shortcut() {
   is(errorElem.style.visibility, "hidden", "The error is hidden");
 
   EventUtils.synthesizeKey("1", { altKey: true, shiftKey: true });
-  await extension.awaitMessage("oncommand");
+  is(
+    await extension.awaitMessage("oncommand"),
+    "commandOne",
+    "Shortcut invoked commandOne"
+  );
 
   // Alt-Shift-Del is a valid shortcut.
   input.focus();
   EventUtils.synthesizeKey("KEY_Delete", { altKey: true, shiftKey: true });
   await waitForShortcutSet(input, "Alt+Shift+Delete");
   EventUtils.synthesizeKey("KEY_Delete", { altKey: true, shiftKey: true });
-  await extension.awaitMessage("oncommand");
+  is(
+    await extension.awaitMessage("oncommand"),
+    "commandOne",
+    "Shortcut invoked commandOne"
+  );
 
   // Del without modifiers should clear the shortcut.
   input.focus();
@@ -125,12 +129,16 @@ add_task(async function test_remove_shortcut() {
   // Set a shortcut where the default was not set.
   let inputEmpty = getShortcutByName(doc, extension, "commandEmpty");
   is(inputEmpty.getAttribute("shortcut"), "", "Empty shortcut by default");
-  checkHasRemoveButton(input, false);
+  checkHasRemoveButton(inputEmpty, false);
   inputEmpty.focus();
   EventUtils.synthesizeKey("3", { altKey: true, shiftKey: true });
   await waitForShortcutSet(inputEmpty, "Alt+Shift+3");
   EventUtils.synthesizeKey("3", { altKey: true, shiftKey: true });
-  await extension.awaitMessage("oncommand");
+  is(
+    await extension.awaitMessage("oncommand"),
+    "commandEmpty",
+    "Shortcut invoked commandEmpty"
+  );
   // Clear shortcut.
   inputEmpty.focus();
   EventUtils.synthesizeKey("KEY_Delete");
@@ -149,7 +157,7 @@ add_task(async function test_remove_shortcut() {
   await waitForShortcutSet(inputEmpty, "Alt+Shift+3");
   inputEmpty.focus();
   EventUtils.synthesizeKey("KEY_Backspace");
-  await waitForShortcutSet(input, "");
+  await waitForShortcutSet(inputEmpty, "");
   EventUtils.synthesizeKey("3", { altKey: true, shiftKey: true });
   EventUtils.synthesizeKey("2", { altKey: true, shiftKey: true });
   is(

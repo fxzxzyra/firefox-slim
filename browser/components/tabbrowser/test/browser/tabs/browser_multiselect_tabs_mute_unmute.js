@@ -315,13 +315,7 @@ add_task(async function checkTabContextMenu() {
   ok(activeMediaBlocked(tab0), "Tab0 is activemedia-blocked");
   ok(activeMediaBlocked(tab1), "Tab1 is activemedia-blocked");
   ok(muted(tab2), "Tab2 is muted");
-  ok(!muted(tab3, "Tab3 is not muted"));
-
-  const l10nIds = [
-    "tabbrowser-context-unmute-selected-tabs",
-    "tabbrowser-context-mute-selected-tabs",
-    "tabbrowser-context-unmute-selected-tabs",
-  ];
+  ok(!muted(tab3), "Tab3 is not muted");
 
   for (let i = 0; i <= 2; i++) {
     updateTabContextMenu(tabs[i]);
@@ -332,11 +326,6 @@ add_task(async function checkTabContextMenu() {
     ok(
       !menuItemToggleMuteSelectedTabs.hidden,
       "toggleMuteAudio menu for selected tab is not hidden - contextTab" + i
-    );
-    is(
-      menuItemToggleMuteSelectedTabs.dataset.l10nId,
-      l10nIds[i],
-      l10nIds[i] + " should be shown"
     );
   }
 

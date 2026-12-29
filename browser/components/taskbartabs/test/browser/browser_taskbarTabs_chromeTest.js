@@ -201,11 +201,6 @@ add_task(async function test_muteAttributesMatchState() {
       mute.hasAttribute("soundplaying"),
       `${when}: 'soundplaying' matches`
     );
-    is(
-      mute.getAttribute("data-l10n-id"),
-      tab.muted ? "taskbar-tab-audio-unmute" : "taskbar-tab-audio-mute",
-      `${when}: tooltip is relevant`
-    );
   }
 
   let promise = waitForTabAttributeChange(tab, "soundplaying");

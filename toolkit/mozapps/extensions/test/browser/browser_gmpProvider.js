@@ -85,7 +85,6 @@ add_task(async function initializeState() {
     gPrefs.setBoolPref(getKey(GMPPrefs.KEY_PLUGIN_AUTOUPDATE, addon.id), false);
     gPrefs.setCharPref(getKey(GMPPrefs.KEY_PLUGIN_VERSION, addon.id), "");
     gPrefs.setBoolPref(getKey(GMPPrefs.KEY_PLUGIN_VISIBLE, addon.id), true);
-
   }
 });
 
@@ -102,11 +101,7 @@ add_task(async function testNotInstalledDisabled() {
     let addonCard = getAddonCard(win, addon.id);
     Assert.ok(addonCard, "Got add-on element:" + addon.id);
 
-    is(
-      addonCard.ownerDocument.l10n.getAttributes(addonCard.addonNameEl).id,
-      "addon-name-disabled",
-      "The addon name should include a disabled postfix"
-    );
+    is(addonCard.card.getAttribute("active"), "false", "Plugin is inactive");
 
     let cardMessage = addonCard.querySelector(
       "moz-message-bar.addon-card-message"
@@ -125,11 +120,7 @@ add_task(async function testNotInstalledDisabledDetails() {
     let addonCard = getAddonCard(win, addon.id);
     ok(addonCard, "Got add-on element: " + addon.id);
 
-    is(
-      win.document.l10n.getAttributes(addonCard.addonNameEl).id,
-      "addon-name-disabled",
-      "The addon name should include a disabled postfix"
-    );
+    is(addonCard.card.getAttribute("active"), "false", "Plugin is inactive");
 
     let updatesBtn = addonCard.querySelector("[action=update-check]");
     is_element_visible(updatesBtn, "Check for Updates action is visible");
@@ -362,6 +353,5 @@ add_task(async function testEmeSupport() {
 
   for (let addon of gMockAddons) {
     gPrefs.setBoolPref(getKey(GMPPrefs.KEY_PLUGIN_VISIBLE, addon.id), true);
-
   }
 });

@@ -265,7 +265,7 @@ add_task(async function testShortcuts() {
   }
 
   async function renderSidebarMenu(win = window) {
-    const popup = win.document.querySelector("#viewSidebarMenu > menupopup");
+    const popup = win.document.getElementById("viewSidebarMenu");
     const shown = promisePopupShown(popup);
     popup.openPopup(win.document.documentElement);
     await shown;

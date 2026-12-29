@@ -1,46 +1,19 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
-/**
- * This test verifies behavior from bug 1732375:
- * https://bugzilla.mozilla.org/show_bug.cgi?id=1732375
- *
- * If there are multiple tabs selected, the 'Close' entry
- * under the File menu should correctly reflect the number of
- * selected tabs
- */
-add_task(async function test_menu_close_tab_count() {
-  // Window should have one tab open already, so we
-  // just need to add one more to have a total of two
-  info("Adding new tabs");
-  // eslint-disable-next-line sdl/no-insecure-url
-  await BrowserTestUtils.openNewForegroundTab(gBrowser, "http://example.com");
 
-  info("Selecting all tabs");
-  await gBrowser.selectAllTabs();
-  is(gBrowser.multiSelectedTabsCount, 2, "Two (2) tabs are selected");
+add_task(async function test_menu_close_selected_tabs() {
+  const remaining = gBrowser.selectedTab;
+  const first = await BrowserTestUtils.openNewForegroundTab(gBrowser);
+  const second = await BrowserTestUtils.openNewForegroundTab(gBrowser);
+  gBrowser.addToMultiSelectedTabs(first);
+  gBrowser.addToMultiSelectedTabs(second);
+  is(gBrowser.multiSelectedTabsCount, 2, "Two tabs are selected");
 
-  let fileMenu = document.getElementById("menu_FilePopup");
-  await simulateMenuOpen(fileMenu);
-
-  let closeMenuEntry = document.getElementById("menu_close");
-  let closeMenuL10nArgsObject = document.l10n.getAttributes(closeMenuEntry);
-
-  is(
-    closeMenuL10nArgsObject.args.tabCount,
-    2,
-    "Menu bar reflects multi-tab selection number (Close 2 Tabs)"
-  );
-
-  let onClose = BrowserTestUtils.waitForEvent(
-    gBrowser.tabContainer,
-    "TabClose"
-  );
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-
-  await onClose;
-
-  info("Tabs closed");
+  const { closeTab } = await openFileMenu(window);
+  closeTab.doCommand();
+  await simulateMenuClosed(document.getElementById("menu_FilePopup"));
+  await TestUtils.waitForCondition(() => gBrowser.tabs.length == 1);
+  is(gBrowser.selectedTab, remaining, "Only the unselected tab remains");
 });
 
 add_task(async function test_menu_close_items_with_vertical_tabs() {
@@ -55,7 +28,7 @@ add_task(async function test_menu_close_items_with_vertical_tabs() {
 
   let { closeTab, closeWindow } = await openFileMenu(window);
   ok(!closeWindow.hidden, "Close Window is shown with vertical tabs");
-  is(closeTab.getAttribute("label"), "Close Tab", "Close Tab names the tab");
+  ok(!closeTab.hidden, "Close Tab is available with vertical tabs");
   await simulateMenuClosed(document.getElementById("menu_FilePopup"));
 
   await SpecialPowers.popPrefEnv();
@@ -73,8 +46,7 @@ add_task(async function test_menu_close_items_in_popup() {
 
   let { closeTab, closeWindow } = await openFileMenu(win);
   ok(closeWindow.hidden, "Close Window is hidden in a popup");
-  is(closeTab.getAttribute("label"), "Close", "Close doesn't mention the tab");
-  is(closeTab.getAttribute("accesskey"), "C", "Close has an access key");
+  ok(!closeTab.hidden, "The close command is available in a popup");
   await simulateMenuClosed(win.document.getElementById("menu_FilePopup"));
 
   await BrowserTestUtils.closeWindow(win);
@@ -84,9 +56,6 @@ add_task(async function test_menu_close_items_in_popup() {
 async function openFileMenu(win) {
   let doc = win.document;
   await simulateMenuOpen(doc.getElementById("menu_FilePopup"));
-  if (doc.hasPendingL10nMutations) {
-    await BrowserTestUtils.waitForEvent(doc, "L10nMutationsFinished");
-  }
   return {
     closeTab: doc.getElementById("menu_close"),
     closeWindow: doc.getElementById("menu_closeWindow"),

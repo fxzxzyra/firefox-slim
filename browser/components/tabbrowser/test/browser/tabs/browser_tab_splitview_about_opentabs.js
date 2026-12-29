@@ -744,14 +744,6 @@ add_task(async function test_opentabs_search() {
   openTabsComponent.searchQuery = "example";
   await openTabsComponent.updateComplete;
 
-  await TestUtils.waitForCondition(
-    () =>
-      openTabsComponent.shadowRoot?.querySelector(
-        "moz-card[data-l10n-id=opentabs-search-results-header]"
-      ),
-    "Search results header appears"
-  );
-
   await TestUtils.waitForCondition(() => {
     const tabList = openTabsComponent.tabList;
     return (
@@ -777,16 +769,14 @@ add_task(async function test_opentabs_search() {
   await openTabsComponent.updateComplete;
 
   await TestUtils.waitForCondition(() => {
-    const searchResultsHeader = openTabsComponent.shadowRoot?.querySelector(
-      "moz-card[data-l10n-id=opentabs-search-results-header]"
+    const urls = Array.from(
+      openTabsComponent.tabList?.rowEls ?? [],
+      row => row.url
     );
-    return !searchResultsHeader;
-  }, "Search results header is removed after clearing search");
-
-  await TestUtils.waitForCondition(() => {
-    const tabList = openTabsComponent.tabList;
-    return tabList && tabList.rowEls.length >= 2;
-  }, "All tabs are shown again after clearing search");
+    return [tab2, tab3].every(tab =>
+      urls.includes(tab.linkedBrowser.currentURI.spec)
+    );
+  }, "Clearing search restores both the matching and non-matching tabs");
 
   splitview.unsplitTabs();
   while (gBrowser.tabs.length > 1) {

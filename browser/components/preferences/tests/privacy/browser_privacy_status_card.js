@@ -55,16 +55,10 @@ const RESET_PROBLEMATIC_TEST_DEFAULTS = [
   ["browser.preferences.config_warning.warningProcessSandbox.dismissed", true],
 ];
 
-function getCardAndCheckHeader(document, expectedHeaderL10n) {
+function getPrivacyStatusCard(document) {
   let elements = document.getElementsByTagName(CARD_NAME);
   Assert.equal(elements.length, 1, "Card present in preferences");
-  let card = elements[0];
-  let header = card.shadowRoot.getElementById("heading");
-  Assert.equal(
-    header.attributes.getNamedItem("data-l10n-id").value,
-    expectedHeaderL10n
-  );
-  return card;
+  return elements[0];
 }
 
 function assertHappyBullets(card) {
@@ -119,10 +113,7 @@ add_task(async function test_scroll_issue_link_brings_warning_card_into_view() {
     async function (browser) {
       let doc = browser.contentDocument;
       let win = browser.contentWindow;
-      let card = getCardAndCheckHeader(
-        doc,
-        "security-privacy-status-problem-header"
-      );
+      let card = getPrivacyStatusCard(doc);
 
       let warningCard = doc.getElementById("warningCard");
       Assert.notEqual(warningCard, null, "warningCard exists in the document");
@@ -145,7 +136,6 @@ add_task(async function test_scroll_issue_link_brings_warning_card_into_view() {
         "Hash remains on #privacy when clicking from #privacy"
       );
       Assert.ok(warningCard.expanded, "Warning card accordion is expanded");
-      ok(true, "warningCard intersected the viewport after the click");
     }
   );
 
@@ -166,10 +156,7 @@ add_task(
       async function (browser) {
         let doc = browser.contentDocument;
         let win = browser.contentWindow;
-        let card = getCardAndCheckHeader(
-          doc,
-          "security-privacy-status-ok-header"
-        );
+        let card = getPrivacyStatusCard(doc);
 
         let strictLabel = card.shadowRoot.getElementById("strictEnabled");
         Assert.notEqual(strictLabel, null, "Strict label is present");
@@ -201,10 +188,6 @@ add_task(
           "contentBlockingCategoryRadioGroup exists"
         );
         await waitForInViewport(radioGroup, win);
-        ok(
-          true,
-          "contentBlockingCategoryRadioGroup intersected the viewport after clicking strict label"
-        );
       }
     );
 
@@ -226,10 +209,7 @@ add_task(
       async function (browser) {
         let doc = browser.contentDocument;
         let win = browser.contentWindow;
-        let card = getCardAndCheckHeader(
-          doc,
-          "security-privacy-status-ok-header"
-        );
+        let card = getPrivacyStatusCard(doc);
 
         let customLabel = card.shadowRoot.getElementById("customEnabled");
         Assert.notEqual(customLabel, null, "Custom label is present");
@@ -261,10 +241,6 @@ add_task(
           "contentBlockingCategoryRadioGroup exists"
         );
         await waitForInViewport(radioGroup, win);
-        ok(
-          true,
-          "contentBlockingCategoryRadioGroup intersected the viewport after clicking custom label"
-        );
       }
     );
 
@@ -280,10 +256,7 @@ add_task(async function test_section_default_state() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:preferences#privacy" },
     async function (browser) {
-      let card = getCardAndCheckHeader(
-        browser.contentDocument,
-        "security-privacy-status-ok-header"
-      );
+      let card = getPrivacyStatusCard(browser.contentDocument);
       assertHappyBullets(card);
       let strictLabel = card.shadowRoot.getElementById("strictEnabled");
       Assert.equal(strictLabel, null, "Strict mustn't be enabled");
@@ -303,10 +276,7 @@ add_task(async function test_section_strict_indicator() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:preferences#privacy" },
     async function (browser) {
-      let card = getCardAndCheckHeader(
-        browser.contentDocument,
-        "security-privacy-status-ok-header"
-      );
+      let card = getPrivacyStatusCard(browser.contentDocument);
       assertHappyBullets(card);
       let strictLabel = card.shadowRoot.getElementById("strictEnabled");
       Assert.notEqual(strictLabel, null, "Strict must be indicated");
@@ -327,10 +297,7 @@ add_task(async function test_issue_present() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:preferences#privacy" },
     async function (browser) {
-      let card = getCardAndCheckHeader(
-        browser.contentDocument,
-        "security-privacy-status-problem-header"
-      );
+      let card = getPrivacyStatusCard(browser.contentDocument);
       let bulletIcons = card.shadowRoot.querySelectorAll("li");
       Assert.equal(bulletIcons.length, 2);
       let problemsBulletIcon = bulletIcons[0];
@@ -369,9 +336,7 @@ add_task(async function test_issue_fix() {
       let issues = configCard.listItems;
       Assert.equal(issues.length, 1, "One issue present");
       let issue = issues[0];
-      let fixButton = issue.querySelector(
-        'moz-button[data-l10n-id="issue-card-reset-button"]'
-      );
+      let fixButton = issue.querySelector("#reset");
       let prefChange = TestUtils.waitForPrefChange(
         "privacy.ui.status_card.testing.show_issue"
       );
@@ -435,9 +400,7 @@ add_task(async function test_issue_dismiss() {
       let issues = configCard.listItems;
       Assert.equal(issues.length, 1, "One issue present");
       let issue = issues[0];
-      let dismissButton = issue.querySelector(
-        'moz-button[data-l10n-id="issue-card-dismiss-button"]'
-      );
+      let dismissButton = issue.querySelector("#dismiss");
       let prefChange = TestUtils.waitForPrefChange(
         "browser.preferences.config_warning.warningTest.dismissed"
       );
@@ -501,10 +464,7 @@ add_task(async function test_dismiss_all_hides_issues() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:preferences#privacy" },
     async function (browser) {
-      let card = getCardAndCheckHeader(
-        browser.contentDocument,
-        "security-privacy-status-ok-header"
-      );
+      let card = getPrivacyStatusCard(browser.contentDocument);
       assertHappyBullets(card);
 
       let configCard = browser.contentDocument.getElementById(ISSUE_CONTROL_ID);

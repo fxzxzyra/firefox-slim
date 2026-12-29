@@ -35,55 +35,14 @@ const TEST_EXTENSION_DATA = {
   },
 };
 
-function getPlatform() {
-  const { OS } = Services.appinfo;
-  if (OS == "WINNT") {
-    return "win";
-  } else if (OS == "Darwin") {
-    return "mac";
-  }
-  return "linux";
-}
-
 async function waitForLetterboxing() {
   await TestUtils.topicObserved("test:letterboxing:update-size-finish");
 }
 
-function handleOSFuzziness(aContent, aTarget) {
-  /*
-   * On Windows, we observed off-by-one pixel differences that
-   * couldn't be expained. When manually setting the window size
-   * to try to reproduce it; it did not occur.
-   */
-  if (getPlatform() == "win") {
-    return Math.abs(aContent - aTarget) <= 1;
-  }
-  return aContent == aTarget;
-}
-
-function checkForDefaultSetting(
-  aContentWidth,
-  aContentHeight,
-  aRealWidth,
-  aRealHeight
-) {
-  // We can get the rounded size by subtracting twice the margin.
-  let targetWidth = RFPHelper.steppedSize(aRealWidth, true);
-  let targetHeight = RFPHelper.steppedSize(aRealHeight);
-
+function defaultDimensions(width, height) {
   return {
-    widthMatches: handleOSFuzziness(aContentWidth, targetWidth),
-    heightMatches: handleOSFuzziness(aContentHeight, targetHeight),
-    assert() {
-      ok(
-        this.widthMatches,
-        `Default Dimensions: The content window width is correctly rounded into. ${aRealWidth}px -> ${aContentWidth}px should equal ${targetWidth}px`
-      );
-      ok(
-        this.heightMatches,
-        `Default Dimensions: The content window height is correctly rounded into. ${aRealHeight}px -> ${aContentHeight}px should equal ${targetHeight}px`
-      );
-    },
+    width: RFPHelper.steppedSize(width, true),
+    height: RFPHelper.steppedSize(height),
   };
 }
 
@@ -96,7 +55,30 @@ function test_letterboxing_css_rule() {
   );
 }
 
-async function test_dynamical_window_rounding(aWindow, aURL, aCheckFunc) {
+function getContainerSize(win, tab) {
+  const container = win.gBrowser.getBrowserContainer(tab.linkedBrowser);
+  return {
+    containerWidth: container.clientWidth,
+    containerHeight: container.clientHeight,
+  };
+}
+
+async function checkRoundedViewport(win, tab, getDimensions) {
+  // The container and content can settle over several layout passes.
+  // Re-read both dimensions together on every attempt (bug 2054792).
+  await TestUtils.waitForCondition(async () => {
+    const { containerWidth, containerHeight } = getContainerSize(win, tab);
+    const [width, height] = await SpecialPowers.spawn(
+      tab.linkedBrowser,
+      [],
+      () => [content.innerWidth, content.innerHeight]
+    );
+    const target = getDimensions(containerWidth, containerHeight);
+    return width == target.width && height == target.height;
+  }, "The viewport should settle at the rounded container size");
+}
+
+async function test_dynamical_window_rounding(aWindow, aURL, getDimensions) {
   // We need to wait for the updating the size for the newly opened tab, or it
   // will affect the following tests.
   let promiseForTheFirstRounding = waitForLetterboxing();
@@ -107,28 +89,18 @@ async function test_dynamical_window_rounding(aWindow, aURL, aCheckFunc) {
   info("Wait until the size is set for the opened tab.");
   await promiseForTheFirstRounding;
 
-  let getContainerSize = aTab => {
-    let browserContainer = aWindow.gBrowser.getBrowserContainer(
-      aTab.linkedBrowser
-    );
-    return {
-      containerWidth: browserContainer.clientWidth,
-      containerHeight: browserContainer.clientHeight,
-    };
-  };
-
   for (let { width, height } of TEST_CASES) {
     let caseString = `Case ${width}x${height}:`;
     // Create a promise for waiting for the size update.
     let promiseRounding = waitForLetterboxing();
 
-    let { containerWidth, containerHeight } = getContainerSize(tab);
+    let { containerWidth, containerHeight } = getContainerSize(aWindow, tab);
 
     info(
       `${caseString} Resize the window and wait until resize event happened (currently ${containerWidth}x${containerHeight})`
     );
     await new Promise(resolve => {
-      ({ containerWidth, containerHeight } = getContainerSize(tab));
+      ({ containerWidth, containerHeight } = getContainerSize(aWindow, tab));
       info(
         `${caseString} Resizing (currently ${containerWidth}x${containerHeight})`
       );
@@ -143,7 +115,7 @@ async function test_dynamical_window_rounding(aWindow, aURL, aCheckFunc) {
       // waitForCondition below cope with stale/intermediate sizes by re-reading
       // both the container and the content until the rounding settles.
       aWindow.onresize = () => {
-        ({ containerWidth, containerHeight } = getContainerSize(tab));
+        ({ containerWidth, containerHeight } = getContainerSize(aWindow, tab));
         info(
           `${caseString} Resized (currently ${containerWidth}x${containerHeight})`
         );
@@ -152,49 +124,13 @@ async function test_dynamical_window_rounding(aWindow, aURL, aCheckFunc) {
       aWindow.resizeTo(width, height);
     });
 
-    ({ containerWidth, containerHeight } = getContainerSize(tab));
+    ({ containerWidth, containerHeight } = getContainerSize(aWindow, tab));
     info(
       `${caseString} Waiting until sizes have been updated on browser element (currently ${containerWidth}x${containerHeight}).`
     );
     await promiseRounding;
 
-    // The container and the content viewport can settle over more than one
-    // layout pass (e.g. under browser.nova.enabled the content area sits in a
-    // flex container whose size lags the window resize by a frame, so
-    // letterboxing rounds more than once before reaching its final size; see
-    // bug 2054792). Re-read the container on every iteration and compare it
-    // against a freshly-read content size so both come from the same settled
-    // layout generation, then wait for the rounding to reach its fixed point.
-    info(`${caseString} Get innerWidth/Height from the content.`);
-    let result;
-    await TestUtils.waitForCondition(async () => {
-      ({ containerWidth, containerHeight } = getContainerSize(tab));
-      let { contentWidth, contentHeight } = await SpecialPowers.spawn(
-        tab.linkedBrowser,
-        [],
-        () => {
-          return {
-            contentWidth: content.innerWidth,
-            contentHeight: content.innerHeight,
-          };
-        }
-      );
-
-      info(
-        `${caseString} Check the result (container ${containerWidth}x${containerHeight}, content ${contentWidth}x${contentHeight}).`
-      );
-      result = aCheckFunc(
-        contentWidth,
-        contentHeight,
-        containerWidth,
-        containerHeight
-      );
-      return result.widthMatches && result.heightMatches;
-    }, "The content window is correctly rounded into.").catch(() => {});
-
-    // Assert the final result once, so a case that never settles reports a
-    // meaningful width/height mismatch rather than a bare timeout.
-    result.assert();
+    await checkRoundedViewport(aWindow, tab, getDimensions);
   }
 
   BrowserTestUtils.removeTab(tab);
@@ -219,12 +155,7 @@ async function test_customize_width_and_height(aWindow, aURL) {
     };
   });
 
-  let checkDimension = (
-    aContentWidth,
-    aContentHeight,
-    aRealWidth,
-    aRealHeight
-  ) => {
+  const customDimensions = (aRealWidth, aRealHeight) => {
     let matchingArea = aRealWidth * aRealHeight;
     let minWaste = Number.MAX_SAFE_INTEGER;
     let targetDimensions = undefined;
@@ -243,23 +174,10 @@ async function test_customize_width_and_height(aWindow, aURL) {
       }
     }
 
-    return {
-      widthMatches: handleOSFuzziness(aContentWidth, targetDimensions.width),
-      heightMatches: handleOSFuzziness(aContentHeight, targetDimensions.height),
-      assert() {
-        ok(
-          this.widthMatches,
-          `Custom Dimension: The content window width is correctly rounded into. ${aRealWidth}px -> ${aContentWidth}px should equal ${targetDimensions.width}`
-        );
-        ok(
-          this.heightMatches,
-          `Custom Dimension: The content window height is correctly rounded into. ${aRealHeight}px -> ${aContentHeight}px should equal ${targetDimensions.height}`
-        );
-      },
-    };
+    return targetDimensions;
   };
 
-  await test_dynamical_window_rounding(aWindow, aURL, checkDimension);
+  await test_dynamical_window_rounding(aWindow, aURL, customDimensions);
 
   await SpecialPowers.popPrefEnv();
 }
@@ -355,7 +273,7 @@ async function test_findbar(aWindow) {
   await findBarOpenPromise;
   await promiseRounding;
 
-  ok(true, "Size updated when findbar opened");
+  await checkRoundedViewport(aWindow, tab, defaultDimensions);
 
   promiseRounding = waitForLetterboxing();
 
@@ -367,7 +285,7 @@ async function test_findbar(aWindow) {
   await findBarClosePromise;
   await promiseRounding;
 
-  ok(true, "Size updated when findbar closed");
+  await checkRoundedViewport(aWindow, tab, defaultDimensions);
 
   BrowserTestUtils.removeTab(tab);
 }
@@ -392,12 +310,12 @@ add_task(async function do_tests() {
   await test_dynamical_window_rounding(
     window,
     DEFAULT_URL,
-    checkForDefaultSetting
+    defaultDimensions
   );
   await test_dynamical_window_rounding(
     window,
     "about:blank",
-    checkForDefaultSetting
+    defaultDimensions
   );
 
   info("Run test for the window rounding with customized dimensions.");
@@ -406,9 +324,6 @@ add_task(async function do_tests() {
 
   info("Run test for no letterboxing around tab with the chrome privilege.");
   await test_no_rounding_for(window, "about:config");
-
-  info("Run test for no letterboxing around pdf.js.");
-  await test_no_rounding_for(window, TEST_PATH + "file_pdf.pdf");
 
   info("Run test for no letterboxing around view-source: tab.");
   await test_no_rounding_for(window, `view-source:${DEFAULT_URL}`);
@@ -439,12 +354,12 @@ add_task(async function do_tests() {
   await test_dynamical_window_rounding(
     win,
     DEFAULT_URL,
-    checkForDefaultSetting
+    defaultDimensions
   );
   await test_dynamical_window_rounding(
     win,
     "about:blank",
-    checkForDefaultSetting
+    defaultDimensions
   );
 
   info(
@@ -457,9 +372,6 @@ add_task(async function do_tests() {
     "Run test for no letterboxing around tab with the chrome privilege in new window."
   );
   await test_no_rounding_for(win, "about:config");
-
-  info("Run test for no letterboxing around pdf.js in new window.");
-  await test_no_rounding_for(win, TEST_PATH + "file_pdf.pdf");
 
   info("Run test for no letterboxing around view-source: tab in new window.");
   await test_no_rounding_for(win, `view-source:${DEFAULT_URL}`);

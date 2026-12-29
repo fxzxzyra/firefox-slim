@@ -430,16 +430,6 @@ function promiseAttributeMutation(aNode, aAttribute, aFilterFn) {
         let attr = mut.attributeName;
         let newValue = mut.target.getAttribute(attr);
         if (aFilterFn(newValue)) {
-          ok(
-            true,
-            "mutation occurred: attribute '" +
-              attr +
-              "' changed to '" +
-              newValue +
-              "' from '" +
-              mut.oldValue +
-              "'."
-          );
           obs.disconnect();
           resolve();
         } else {

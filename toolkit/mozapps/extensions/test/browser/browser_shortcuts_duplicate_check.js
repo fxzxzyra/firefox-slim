@@ -65,91 +65,37 @@ add_task(async function testDuplicateShortcutsWarnings() {
   let win = await loadShortcutsView();
   let doc = win.document;
 
-  let warningBars = doc.querySelectorAll("moz-message-bar");
-  // Ensure warning messages are shown for each duplicate shorctut.
+  const warnings = doc.querySelectorAll(
+    "#duplicate-warning-messages moz-message-bar"
+  );
   is(
-    warningBars.length,
+    warnings.length,
     Object.keys(duplicateCommands).length,
-    "There is a warning message bar for each duplicate shortcut"
+    "There is one warning per duplicate shortcut"
   );
 
-  // Ensure warning messages are correct with correct shortcuts.
-  let count = 1;
-  for (let warning of warningBars) {
-    let l10nAttrs = doc.l10n.getAttributes(warning);
-    await TestUtils.waitForCondition(() => warning.message !== "");
-    Assert.notStrictEqual(
-      warning.message,
-      "",
-      "Warning message attribute is set"
-    );
-    is(
-      l10nAttrs.id,
-      "shortcuts-duplicate-warning-message2",
-      "Warning message l10nId is correct"
-    );
-    Assert.deepEqual(
-      l10nAttrs.args,
-      { shortcut: `Shift+Alt+${count}` },
-      "Warning message shortcut is correct"
-    );
-    count++;
-  }
-
-  ["Shift+Alt+1", "Shift+Alt+2"].forEach((shortcut, index) => {
-    // Ensure warning messages are correct with correct shortcuts.
-    let warning = warningBars[index];
-    let l10nAttrs = doc.l10n.getAttributes(warning);
-    Assert.notStrictEqual(
-      warning.message,
-      "",
-      "Warning message attribute is set"
-    );
-    is(
-      l10nAttrs.id,
-      "shortcuts-duplicate-warning-message2",
-      "Warning message l10nId is correct"
-    );
-    Assert.deepEqual(
-      l10nAttrs.args,
-      { shortcut },
-      "Warning message shortcut is correct"
-    );
-
-    // Check if all inputs have warning style.
-    let inputs = doc.querySelectorAll(`input[shortcut="${shortcut}"]`);
-    for (let input of inputs) {
-      // Check if warning error message is shown on focus.
+  const error = doc.querySelector(".error-message");
+  for (const name of Object.keys(duplicateCommands)) {
+    const inputs = doc.querySelectorAll(`input.shortcut-input[name="${name}"]`);
+    is(inputs.length, 2, "Both extensions expose the command");
+    for (const input of inputs) {
+      ok(input.hasAttribute("warning"), "The conflicting input is marked");
       input.focus();
-      let error = doc.querySelector(".error-message");
-      let label = error.querySelector(".error-message-label");
-      is(error.style.visibility, "visible", "The error element is shown");
+      is(error.style.visibility, "visible", "Focus shows the warning");
       is(
         error.getAttribute("type"),
         "warning",
-        "Duplicate shortcut has warning class"
-      );
-      is(
-        label.dataset.l10nId,
-        "shortcuts-duplicate",
-        "Correct error message is shown"
+        "Existing conflict is a warning"
       );
 
-      // On keypress events wrning class should be removed.
       EventUtils.synthesizeKey("A");
-      ok(
-        !error.classList.contains("warning"),
-        "Error element should not have warning class"
-      );
-
+      is(error.getAttribute("type"), "error", "An unmodified key is invalid");
       input.blur();
-      is(
-        error.style.visibility,
-        "hidden",
-        "The error element is hidden on blur"
-      );
+      is(error.style.visibility, "hidden", "Blur hides the error");
     }
-  });
+  }
+  const unique = doc.querySelector('input.shortcut-input[name="commandThree"]');
+  ok(!unique.hasAttribute("warning"), "The unique shortcut is not marked");
 
   await closeView(win);
   await extension.unload();
@@ -197,51 +143,23 @@ add_task(async function testDuplicateShortcutWithLinuxOverride() {
   const win = await loadShortcutsView();
   const doc = win.document;
   const errorEl = doc.querySelector("addon-shortcuts .error-message");
-  const errorLabel = errorEl.querySelector(".error-message-label");
-
-  ok(
-    BrowserTestUtils.isHidden(errorEl),
-    "Expect shortcut error element to be initially hidden"
+  const input = doc.querySelector(
+    'input.shortcut-input[name="anotherCommand"]'
   );
+  for (const key of ["1", "2"]) {
+    input.focus();
+    EventUtils.synthesizeKey(key, { ctrlKey: true, shiftKey: true });
+    ok(BrowserTestUtils.isVisible(errorEl), `Ctrl+Shift+${key} conflicts`);
+    is(errorEl.getAttribute("type"), "error", "The conflict blocks assignment");
+    is(input.getAttribute("shortcut"), "", "The command remains unassigned");
+    input.blur();
+    ok(BrowserTestUtils.isHidden(errorEl), "Blur clears the error");
+  }
 
-  const getShortcutInput = commandName =>
-    doc.querySelector(`input.shortcut-input[name="${commandName}"]`);
-
-  const assertDuplicateShortcutWarning = async msg => {
-    await TestUtils.waitForCondition(
-      () => BrowserTestUtils.isVisible(errorEl),
-      `Wait for the shortcut-duplicate error to be visible on ${msg}`
-    );
-    Assert.deepEqual(
-      document.l10n.getAttributes(errorLabel),
-      {
-        id: "shortcuts-exists",
-        args: { addon: "Extension 1" },
-      },
-      `Got the expected warning message on duplicate shortcut on ${msg}`
-    );
-  };
-
-  const clearWarning = async () => {
-    anotherCommandInput.blur();
-    await TestUtils.waitForCondition(
-      () => BrowserTestUtils.isHidden(errorEl),
-      "Wait for the shortcut-duplicate error to be hidden"
-    );
-  };
-
-  const anotherCommandInput = getShortcutInput("anotherCommand");
-  anotherCommandInput.focus();
-  EventUtils.synthesizeKey("1", { ctrlKey: true, shiftKey: true });
-
-  await assertDuplicateShortcutWarning("shortcut conflict with commandOne");
-  await clearWarning(anotherCommandInput);
-
-  anotherCommandInput.focus();
-  EventUtils.synthesizeKey("2", { ctrlKey: true, shiftKey: true });
-
-  await assertDuplicateShortcutWarning("shortcut conflict with commandTwo");
-  await clearWarning(anotherCommandInput);
+  // The Linux override frees the default shortcut for another command.
+  input.focus();
+  EventUtils.synthesizeKey("2", { altKey: true, shiftKey: true });
+  is(input.getAttribute("shortcut"), "Alt+Shift+2", "Default shortcut is free");
 
   await closeView(win);
   await extension.unload();

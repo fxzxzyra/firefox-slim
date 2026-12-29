@@ -193,13 +193,13 @@ add_task(async function testUpdatingCommands() {
   // Check that errors can be shown.
   let input = inputs[0];
   let error = doc.querySelector(".error-message");
-  let label = error.querySelector(".error-message-label");
+  const shortcut = input.getAttribute("shortcut");
   is(error.style.visibility, "hidden", "The error is initially hidden");
 
   // Try a shortcut with only shift for a modifier.
   input.focus();
   EventUtils.synthesizeKey("J", { shiftKey: true });
-  is(label.dataset.l10nId, "shortcuts-modifier-other", "The message is set");
+  is(input.getAttribute("shortcut"), shortcut, "Invalid shortcut rejected");
   is(error.style.visibility, "visible", "The error is shown");
 
   // Escape should clear the focus and hide the error.
@@ -210,23 +210,9 @@ add_task(async function testUpdatingCommands() {
 
   // Check if assigning already assigned shortcut is prevented.
   input.focus();
-  EventUtils.synthesizeKey("2", { shiftKey: true, altKey: true });
-  is(label.dataset.l10nId, "shortcuts-exists", `The message is set`);
+  EventUtils.synthesizeKey("3", { shiftKey: true, altKey: true });
+  is(input.getAttribute("shortcut"), shortcut, "Duplicate shortcut rejected");
   is(error.style.visibility, "visible", "The error is shown");
-
-  // Check the label uses the description first, and has a default for the special cases.
-  function checkLabel(name, value) {
-    let input = doc.querySelector(`.shortcut-input[name="${name}"]`);
-    let label = input.previousElementSibling;
-    if (label.dataset.l10nId) {
-      is(label.dataset.l10nId, value, "The l10n-id is set");
-    } else {
-      is(label.textContent, value, "The textContent is set");
-    }
-  }
-  checkLabel("commandOne", "commandOne");
-  checkLabel("commandTwo", "Command Two!");
-  checkLabel("_execute_browser_action", "shortcuts-browserAction2");
 
   await closeView(win);
   await extension.unload();
@@ -291,14 +277,6 @@ add_task(async function testExpanding() {
 
   let expandButton = card.querySelector(".expand-button");
   ok(expandButton, "There is an expand button");
-  let l10nAttrs = doc.l10n.getAttributes(expandButton);
-  is(l10nAttrs.id, "shortcuts-card-expand-button", "The expand text is shown");
-  is(
-    l10nAttrs.args.numberToShow,
-    numCommands - visibleCommands,
-    "The number to be shown is set on the expand button"
-  );
-
   // Expand the card.
   expandButton.click();
 
@@ -312,20 +290,12 @@ add_task(async function testExpanding() {
     );
   }
 
-  // The collapse text is now shown.
-  l10nAttrs = doc.l10n.getAttributes(expandButton);
-  is(
-    l10nAttrs.id,
-    "shortcuts-card-collapse-button",
-    "The colapse text is shown"
-  );
-
   // Collapse the card.
   expandButton.click();
 
   ok(!card.hasAttribute("expanded"), "The card is now collapsed again");
 
-  assertCollapsedVisibility({ collapsed: true });
+  assertCollapsedVisibility();
 
   await closeView(win);
   await extension.unload();

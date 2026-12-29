@@ -31,7 +31,6 @@ add_task(async function testBookmarksToolbarShortcut() {
   EventUtils.synthesizeKey("b", { shiftKey: true, accelKey: true });
   toolbar = document.getElementById("PersonalToolbar");
   await BrowserTestUtils.waitForAttributeRemoval("collapsed", toolbar);
-  ok(true, "bookmarks toolbar is visible");
 
   await testIsBookmarksMenuItemStateChecked("always");
 
@@ -39,7 +38,6 @@ add_task(async function testBookmarksToolbarShortcut() {
   EventUtils.synthesizeKey("b", { shiftKey: true, accelKey: true });
   toolbar = document.getElementById("PersonalToolbar");
   await BrowserTestUtils.waitForAttribute("collapsed", toolbar, "");
-  ok(true, "bookmarks toolbar is not visible");
 
   await testIsBookmarksMenuItemStateChecked("never");
 

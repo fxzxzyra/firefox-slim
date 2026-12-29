@@ -166,7 +166,6 @@ add_task(async function test_setup_html() {
   });
 });
 
-let plainTextItems;
 add_task(async function test_plaintext() {
   await test_contextmenu("#test-text", [
     ...NAVIGATION_ITEMS,
@@ -1130,133 +1129,6 @@ add_task(async function test_image_in_iframe() {
   ]);
 });
 
-add_task(async function test_textarea() {
-  // Disabled since this is seeing spell-check-enabled
-  // instead of spell-add-dictionaries-main
-  todo(false, "spell checker tests are failing, bug 1246296");
-
-  /*
-  yield test_contextmenu("#test-textarea",
-    ["context-undo",                false,
-     "context-redo",                false,
-     "---",                         null,
-     "context-cut",                 true,
-     "context-copy",                true,
-     "context-paste",               null,
-     "context-delete",              false,
-     "---",                         null,
-     "context-selectall",           true,
-     "---",                         null,
-     "spell-add-dictionaries-main", true,
-    ],
-    {
-      skipFocusChange: true,
-    }
-  );
-  */
-});
-
-add_task(async function test_textarea_spellcheck() {
-  todo(false, "spell checker tests are failing, bug 1246296");
-
-  /*
-  yield test_contextmenu("#test-textarea",
-    ["*chubbiness",         true, // spelling suggestion
-     "spell-add-to-dictionary", true,
-     "---",                 null,
-     "context-undo",        false,
-     "context-redo",        false,
-     "---",                 null,
-     "context-cut",         true,
-     "context-copy",        true,
-     "context-paste",       null, // ignore clipboard state
-     "context-delete",      false,
-     "---",                 null,
-     "context-selectall",   true,
-     "---",                 null,
-     "spell-check-enabled", true,
-     "spell-dictionaries",  true,
-         ["spell-check-dictionary-en-US", true,
-          "---",                          null,
-          "spell-add-dictionaries",       true], null
-    ],
-    {
-      waitForSpellCheck: true,
-      offsetX: 6,
-      offsetY: 6,
-      postCheckContextMenuFn() {
-        document.getElementById("spell-add-to-dictionary").doCommand();
-      }
-    }
-  );
-  */
-});
-
-add_task(async function test_plaintext2() {
-  await test_contextmenu("#test-text", plainTextItems);
-});
-
-add_task(async function test_undo_add_to_dictionary() {
-  todo(false, "spell checker tests are failing, bug 1246296");
-
-  /*
-  yield test_contextmenu("#test-textarea",
-    ["spell-undo-add-to-dictionary", true,
-     "---",                 null,
-     "context-undo",        false,
-     "context-redo",        false,
-     "---",                 null,
-     "context-cut",         true,
-     "context-copy",        true,
-     "context-paste",       null, // ignore clipboard state
-     "context-delete",      false,
-     "context-selectall",   true,
-     "---",                 null,
-     "spell-check-enabled", true,
-     "spell-dictionaries",  true,
-         ["spell-check-dictionary-en-US", true,
-          "---",                          null,
-          "spell-add-dictionaries",       true], null
-    ],
-    {
-      waitForSpellCheck: true,
-      postCheckContextMenuFn() {
-        document.getElementById("spell-undo-add-to-dictionary")
-                .doCommand();
-      }
-    }
-  );
-  */
-});
-
-add_task(async function test_contenteditable() {
-  todo(false, "spell checker tests are failing, bug 1246296");
-
-  /*
-  yield test_contextmenu("#test-contenteditable",
-    ["spell-no-suggestions", false,
-     "spell-add-to-dictionary", true,
-     "---",                 null,
-     "context-undo",        false,
-     "context-redo",        false,
-     "---",                 null,
-     "context-cut",         true,
-     "context-copy",        true,
-     "context-paste",       null, // ignore clipboard state
-     "context-delete",      false,
-     "context-selectall",   true,
-     "---",                 null,
-     "spell-check-enabled", true,
-     "spell-dictionaries",  true,
-         ["spell-check-dictionary-en-US", true,
-          "---",                          null,
-          "spell-add-dictionaries",       true], null
-    ],
-    {waitForSpellCheck: true}
-  );
-  */
-});
-
 add_task(async function test_copylinkcommand() {
   await test_contextmenu("#test-link", null, {
     async postCheckContextMenuFn() {
@@ -1630,88 +1502,6 @@ add_task(async function test_imagelink() {
   ]);
 });
 
-add_task(async function test_select_input_text() {
-  todo(false, "spell checker tests are failing, bug 1246296");
-
-  /*
-  yield test_contextmenu("#test-select-input-text",
-    ["context-undo",                 false,
-     "context-redo",                 false,
-     "---",                          null,
-     "context-cut",                  true,
-     "context-copy",                 true,
-     "context-paste",                null, // ignore clipboard state
-     "context-delete",               true,
-     "context-selectall",            true,
-     "---",                          null,
-     "context-searchselect",         true,
-     "context-searchselect-private", true,
-     "---",                          null,
-     "spell-check-enabled",          true
-    ],
-    {
-      *preCheckContextMenuFn() {
-        yield SpecialPowers.spawn(
-          gBrowser.selectedBrowser,
-          [], function*() {
-          let doc = content.document;
-          let win = doc.defaultView;
-          win.getSelection().removeAllRanges();
-          let element = doc.querySelector("#test-select-input-text");
-          element.select();
-        });
-      }
-    }
-  );
-  */
-});
-
-add_task(async function test_select_input_text_password() {
-  todo(false, "spell checker tests are failing, bug 1246296");
-
-  /*
-  yield test_contextmenu("#test-select-input-text-type-password",
-    ["context-undo",        false,
-     "context-redo",        false,
-     "---",                 null,
-     "context-cut",         true,
-     "context-copy",        true,
-     "context-paste",       null, // ignore clipboard state
-     "context-delete",      true,
-     "context-selectall",   true,
-     "---",                 null,
-     "spell-check-enabled", true,
-     // spell checker is shown on input[type="password"] on this testcase
-     "spell-dictionaries",  true,
-         ["spell-check-dictionary-en-US", true,
-          "---",                          null,
-          "spell-add-dictionaries",       true], null
-    ],
-    {
-      *preCheckContextMenuFn() {
-        yield SpecialPowers.spawn(
-          gBrowser.selectedBrowser,
-          [], function*() {
-          let doc = content.document;
-          let win = doc.defaultView;
-          win.getSelection().removeAllRanges();
-          let element = doc.querySelector("#test-select-input-text-type-password");
-          element.select();
-        });
-      },
-      *postCheckContextMenuFn() {
-        yield SpecialPowers.spawn(
-          gBrowser.selectedBrowser,
-          [], function*() {
-          let win = content.document.defaultView;
-          win.getSelection().removeAllRanges();
-        });
-      }
-    }
-  );
-  */
-});
-
 add_task(async function test_longdesc() {
   await test_contextmenu("#test-longdesc", [
     "context-viewimage",
@@ -1785,24 +1575,6 @@ add_task(async function test_srcdoc() {
     "context-viewsource",
     true,
   ]);
-});
-
-add_task(async function test_input_spell_false() {
-  todo(false, "spell checker tests are failing, bug 1246296");
-
-  /*
-  yield test_contextmenu("#test-contenteditable-spellcheck-false",
-    ["context-undo",        false,
-     "context-redo",        false,
-     "---",                 null,
-     "context-cut",         true,
-     "context-copy",        true,
-     "context-paste",       null, // ignore clipboard state
-     "context-delete",      false,
-     "context-selectall",   true,
-    ]
-  );
-  */
 });
 
 add_task(async function test_svg_link() {

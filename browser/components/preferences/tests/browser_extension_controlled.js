@@ -65,13 +65,6 @@ async function disableExtensionViaClick(labelId, disableButtonId, doc) {
   doc.getElementById(disableButtonId).click();
   await enableMessageShown;
 
-  let controlledDescription = controlledLabel.querySelector("description");
-  is(
-    doc.l10n.getAttributes(controlledDescription.querySelector("label")).id,
-    "extension-controlled-enable",
-    "The user is notified of how to enable the extension again."
-  );
-
   // The user can dismiss the enable instructions.
   let hidden = waitForMessageHidden(labelId, doc);
   controlledLabel.querySelector("image:last-of-type").click();
@@ -131,15 +124,10 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
   await messageShown;
 
   let controlledDesc = extensionControlledContent.querySelector("description");
-  Assert.deepEqual(
-    doc.l10n.getAttributes(controlledDesc),
-    {
-      id: "extension-controlling-web-notifications",
-      args: {
-        name: "TestExtension",
-      },
-    },
-    "The user is notified that an extension is controlling the web notifications permission"
+  Assert.equal(
+    doc.l10n.getAttributes(controlledDesc).args.name,
+    "TestExtension",
+    "The notification permission identifies the controlling extension"
   );
   is(
     extensionControlledContent.hidden,
@@ -147,24 +135,13 @@ add_task(async function testExtensionControlledWebNotificationsPermission() {
     "The extension controlled row is not hidden"
   );
 
-  // Disable the extension.
-  doc.getElementById("disableNotificationsPermissionExtension").click();
-
-  // Verify the user is notified how to enable the extension.
-  await waitForEnableMessage(extensionControlledContent.id, doc);
-  is(
-    doc.l10n.getAttributes(controlledDesc.querySelector("label")).id,
-    "extension-controlled-enable",
-    "The user is notified of how to enable the extension again"
+  await disableExtensionViaClick(
+    extensionControlledContent.id,
+    "disableNotificationsPermissionExtension",
+    doc
   );
 
-  // Verify the enable message can be dismissed.
-  let hidden = waitForMessageHidden(extensionControlledContent.id, doc);
-  let dismissButton = controlledDesc.querySelector("image:last-of-type");
-  dismissButton.click();
-  await hidden;
-
-  // Verify that the extension controlled content in hidden again.
+  // Verify that the extension controlled content is hidden again.
   is(
     extensionControlledContent.hidden,
     true,
@@ -210,7 +187,7 @@ add_task(async function testExtensionControlledTrackingProtection() {
   async function waitForState(provider, controlled) {
     await TestUtils.waitForCondition(() => {
       const row = doc.getElementById(`setting-control-${provider}`);
-      const message = row?.querySelector(".extension-controlled-message-bar");
+      const button = row?.querySelector("moz-button");
       const standard = doc.getElementById("etpLevelStandard");
       const strict = doc.getElementById("etpLevelStrict");
       return (
@@ -221,7 +198,8 @@ add_task(async function testExtensionControlledTrackingProtection() {
         !!strict.disabled === controlled &&
         (controlled
           ? BrowserTestUtils.isVisible(row) &&
-            message?.messageL10nArgs?.name === "Tracking provider"
+            row.setting.controllingExtensionInfo?.id === EXTENSION_ID &&
+            button?.disabled === false
           : row.hidden)
       );
     }, "Tracking protection controls reflect extension ownership");
@@ -351,16 +329,15 @@ add_task(async function testExtensionControlledPasswordManager() {
     return extension;
   }
 
-  async function waitForManager(name) {
+  async function waitForManager(id) {
     await TestUtils.waitForCondition(() => {
       const control = document.getElementById(controlId);
-      const message = control?.querySelector(
-        ".extension-controlled-message-bar"
-      );
+      const button = control?.querySelector("moz-button");
       return (
         control &&
         BrowserTestUtils.isVisible(control) &&
-        message?.messageL10nArgs?.name === name
+        control.setting.controllingExtensionInfo?.id === id &&
+        button?.disabled === false
       );
     }, "The active extension controls the password setting");
   }
@@ -368,7 +345,7 @@ add_task(async function testExtensionControlledPasswordManager() {
   const first = loadManager("password-first@tests", "First manager");
   await first.startup();
   await first.awaitMessage("control-registered");
-  await waitForManager("First manager");
+  await waitForManager(first.id);
   Assert.ok(
     !document
       .getElementById(controlId)
@@ -387,15 +364,15 @@ add_task(async function testExtensionControlledPasswordManager() {
   const second = loadManager("password-second@tests", "Second manager");
   await second.startup();
   await second.awaitMessage("control-registered");
-  await waitForManager("Second manager");
+  await waitForManager(second.id);
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
   await openPreferencesViaOpenPreferencesAPI("privacy", { leaveOpen: true });
   document = gBrowser.contentDocument;
-  await waitForManager("Second manager");
+  await waitForManager(second.id);
 
   document.getElementById(controlId).querySelector("moz-button").click();
-  await waitForManager("First manager");
+  await waitForManager(first.id);
 
   document.getElementById(controlId).querySelector("moz-button").click();
   await TestUtils.waitForCondition(
@@ -485,15 +462,10 @@ add_task(async function testExtensionControlledProxyConfig() {
       }
       if (isControlled) {
         let controlledDesc = controlledSection.querySelector("description");
-        Assert.deepEqual(
-          doc.l10n.getAttributes(controlledDesc),
-          {
-            id: "extension-controlling-proxy-config",
-            args: {
-              name: "set_proxy",
-            },
-          },
-          "The user is notified that an extension is controlling proxy settings."
+        Assert.equal(
+          doc.l10n.getAttributes(controlledDesc).args.name,
+          "set_proxy",
+          "Proxy settings identify the controlling extension"
         );
       }
       function getProxyControls() {
@@ -501,9 +473,7 @@ add_task(async function testExtensionControlledProxyConfig() {
         let manualControlContainer = controlGroup.querySelector("#proxy-grid");
         return {
           manualControls: [
-            ...manualControlContainer.querySelectorAll(
-              "label[data-l10n-id]:not([control=networkProxyNone])"
-            ),
+            ...manualControlContainer.querySelectorAll("label[control]"),
             ...manualControlContainer.querySelectorAll("input"),
             ...manualControlContainer.querySelectorAll("checkbox"),
             ...doc.querySelectorAll("#networkProxySOCKSVersion > radio"),

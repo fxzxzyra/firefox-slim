@@ -82,7 +82,6 @@ async function performLargePopupTests(win) {
     win
   );
   await scrolledPromise;
-  ok(true, "scroll position at drag up");
 
   // Dragging below the popup scrolls it down.
   scrollPos = getScrollPos();
@@ -102,7 +101,6 @@ async function performLargePopupTests(win) {
     win
   );
   await scrolledPromise;
-  ok(true, "scroll position at drag down");
 
   // Releasing the mouse button and moving the mouse does not change the scroll position.
   scrollPos = getScrollPos();
@@ -152,7 +150,6 @@ async function performLargePopupTests(win) {
     win
   );
   await scrolledPromise;
-  ok(true, "scroll position at drag down from option");
 
   // Dragging above the popup scrolls it up.
   scrolledPromise = BrowserTestUtils.waitForEvent(
@@ -171,7 +168,6 @@ async function performLargePopupTests(win) {
     win
   );
   await scrolledPromise;
-  ok(true, "scroll position at drag up from option");
 
   scrollPos = getScrollPos();
   // We intentionally turn off this a11y check, because the following click

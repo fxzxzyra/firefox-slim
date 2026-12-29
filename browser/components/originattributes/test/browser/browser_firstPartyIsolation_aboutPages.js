@@ -22,7 +22,6 @@ add_task(async function test_remote_window_open_aboutBlank() {
   Assert.ok(browser.isRemoteBrowser, "should be a remote browser");
 
   await SpecialPowers.spawn(browser, [], async function () {
-    Assert.ok(true, "origin " + content.document.nodePrincipal.origin);
 
     Assert.ok(
       content.document.nodePrincipal.isNullPrincipal,
@@ -48,7 +47,7 @@ add_task(async function test_remote_window_open_aboutBlank() {
  */
 add_task(async function test_nonremote_window_open_aboutBlank() {
   if (SpecialPowers.useRemoteSubframes) {
-    ok(true, "We cannot test non-e10s mode in Fission. So, we skip this.");
+    info("Non-remote windows are unavailable with Fission");
     return;
   }
 
@@ -96,7 +95,6 @@ add_task(async function test_remote_window_open_data_uri2() {
   await BrowserTestUtils.browserLoaded(browser, true, TEST_PAGE);
 
   await SpecialPowers.spawn(browser, [], async function () {
-    Assert.ok(true, "origin " + content.document.nodePrincipal.origin);
 
     Assert.ok(
       content.document.nodePrincipal.isNullPrincipal,
@@ -114,11 +112,6 @@ add_task(async function test_remote_window_open_data_uri2() {
       iframe,
       [content.document.nodePrincipal.originAttributes.firstPartyDomain],
       function (firstPartyDomain) {
-        Assert.ok(
-          true,
-          "iframe principal: " + content.document.nodePrincipal.origin
-        );
-
         Assert.equal(
           content.document.nodePrincipal.originAttributes.firstPartyDomain,
           firstPartyDomain,
@@ -196,19 +189,11 @@ add_task(async function test_aboutURL() {
     };
     await SpecialPowers.spawn(
       tab.linkedBrowser,
-      [{ attrs, url }],
-      async function (args) {
-        Assert.ok(
-          true,
-          "loading page about:" +
-            args.url +
-            ", origin is " +
-            content.document.nodePrincipal.origin
-        );
-        Assert.ok(true, "principal " + content.document.nodePrincipal);
+      [attrs],
+      function (expected) {
         Assert.equal(
           content.document.nodePrincipal.originAttributes.firstPartyDomain,
-          args.attrs.firstPartyDomain,
+          expected.firstPartyDomain,
           "The about page should have firstPartyDomain set"
         );
         Assert.ok(

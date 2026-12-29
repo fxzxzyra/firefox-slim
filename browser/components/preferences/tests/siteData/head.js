@@ -265,12 +265,7 @@ async function loadServiceWorkerTestPage(url) {
 
 function promiseServiceWorkersCleared() {
   return TestUtils.waitForCondition(() => {
-    let serviceWorkers = serviceWorkerManager.getAllRegistrations();
-    if (!serviceWorkers.length) {
-      ok(true, "Cleared all service workers");
-      return true;
-    }
-    return false;
+    return !serviceWorkerManager.getAllRegistrations().length;
   }, "Should clear all service workers");
 }
 
@@ -283,10 +278,7 @@ function promiseServiceWorkerRegisteredFor(url) {
         principal,
         principal.spec
       );
-      if (sw) {
-        ok(true, `Found the service worker registered for ${url}`);
-        return true;
-      }
+      return !!sw;
     } catch (e) {}
     return false;
   }, `Should register service worker for ${url}`);

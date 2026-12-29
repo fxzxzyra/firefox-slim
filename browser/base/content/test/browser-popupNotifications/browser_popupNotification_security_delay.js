@@ -312,7 +312,7 @@ add_task(async function test_notificationWindowMove() {
   // the "popuppositioned" this test waits on never fires. See
   // browser_popup_linux_move.js for the same limitation.
   if (Services.appinfo.isWayland) {
-    ok(true, "Skipping test on Wayland because windows can't be moved.");
+    info("Skipping test on Wayland because windows can't be moved.");
     return;
   }
 
@@ -460,7 +460,6 @@ add_task(async function test_notificationDuringFullScreenTransition() {
     info("Wait for the exit transition to start. It's the second transition.");
     await promiseFullScreenTransitionStart;
     info("Full screen transition start");
-    ok(true, "Full screen transition started");
     ok(
       window.isInFullScreenTransition,
       "Full screen transition is still running."

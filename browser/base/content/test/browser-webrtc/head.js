@@ -1099,12 +1099,6 @@ async function checkSharingUI(
         "icon should have the in-use class, unless paused"
       );
     } else if (!icon.length && !item.length && !stateLabel) {
-      ok(true, "should not show " + id + " item in the permission panel");
-      ok(true, "should not show " + id + " icon in the permission panel");
-      ok(
-        true,
-        "should not show " + id + " state label in the permission panel"
-      );
       if (state != SitePermissions.PROMPT || SHOW_ALWAYS_ASK) {
         isnot(
           scope,

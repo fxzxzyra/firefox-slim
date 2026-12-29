@@ -129,8 +129,9 @@ addAboutKbTask(async function testSearch(tab) {
       for (const card of categories) {
         const heading = card.wrappedJSObject.heading;
         if (card.hidden) {
-          ok(true, `Category "${heading}" is not visible`);
-        } else if (init && card != categories[0]) {
+          continue;
+        }
+        if (init && card != categories[0]) {
           // In initial state, only the first category is open.
           ok(
             !card.wrappedJSObject.expanded,
@@ -266,6 +267,21 @@ addAboutKbTask(async function testSearch(tab) {
   });
 });
 
+async function checkRejectedShortcut(tab) {
+  await SpecialPowers.spawn(tab, [], async () => {
+    await content.selected;
+    ok(
+      content.downloadsRow.classList.contains("editing"),
+      "A rejected shortcut leaves the editor open"
+    );
+  });
+  is(
+    CustomKeys.getDefaultKey("key_openDownloads"),
+    null,
+    "The rejected shortcut did not override the Downloads binding"
+  );
+}
+
 // Test a simple change.
 addAboutKbTask(async function testChange(tab) {
   ok(
@@ -303,7 +319,6 @@ addAboutKbTask(async function testChange(tab) {
     content.change = content.downloadsRow.querySelector(".change");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     is(
       content.getComputedStyle(
         content.downloadsRow.querySelector(".currentShortcut")
@@ -324,15 +339,10 @@ addAboutKbTask(async function testChange(tab) {
   );
   info(`Pressing ${consts.unusedKey}`);
   EventUtils.synthesizeKey(consts.unusedKey, {}, window);
-  await SpecialPowers.spawn(tab, [consts], async _consts => {
-    await content.selected;
-    is(content.input.value, "Invalid", "Input shows invalid");
-  });
-  // We can't test two invalid keys consecutively because the "invalid" text
-  // won't change, so we can't detect whether the key was correctly treated as
-  // invalid. So, this presses the unused modifiers first to clear the invalid
-  // state and confirm the modifiers are shown, then presses the key being
-  // tested and confirms it's treated as invalid.
+  await checkRejectedShortcut(tab);
+
+  // Select the modifiers first so consecutive rejected keys produce distinct
+  // selection events in the editor.
   async function checkInvalid(label, keyArgs) {
     await SpecialPowers.spawn(tab, [], async () => {
       content.selected = ContentTaskUtils.waitForEvent(
@@ -356,10 +366,7 @@ addAboutKbTask(async function testChange(tab) {
     });
     info(`Pressing ${label}`);
     EventUtils.synthesizeKey(...keyArgs, window);
-    await SpecialPowers.spawn(tab, [consts], async _consts => {
-      await content.selected;
-      is(content.input.value, "Invalid", "Input shows invalid");
-    });
+    await checkRejectedShortcut(tab);
   }
   await checkInvalid(`Shift+${consts.unusedKey}`, [
     consts.unusedKey,
@@ -375,7 +382,6 @@ addAboutKbTask(async function testChange(tab) {
   EventUtils.synthesizeKey(consts.unusedKey, consts.unusedOptions, window);
   await SpecialPowers.spawn(tab, [consts], async _consts => {
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       content.downloadsRow.classList.contains("customized"),
       "key_openDownloads is customized"
@@ -619,7 +625,6 @@ addAboutKbTask(async function testConflictingChange(tab) {
     content.change = content.downloadsRow.querySelector(".change");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(content.change, "focus");
   });
   await Services.fog.testFlushAllChildren();
@@ -639,7 +644,6 @@ addAboutKbTask(async function testConflictingChange(tab) {
   await SpecialPowers.spawn(tab, [consts], async _consts => {
     // Change button got focus and content is updated:
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       !content.downloadsRow.classList.contains("customized"),
       "key_openDownloads is not customized"
@@ -653,7 +657,6 @@ addAboutKbTask(async function testConflictingChange(tab) {
     let focused = ContentTaskUtils.waitForEvent(content.input, "focus");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(content.change, "focus");
   });
   await Services.fog.testFlushAllChildren();
@@ -673,7 +676,6 @@ addAboutKbTask(async function testConflictingChange(tab) {
   await SpecialPowers.spawn(tab, [consts], async _consts => {
     // Change button got focus and content is updated:
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       content.downloadsRow.classList.contains("customized"),
       "key_openDownloads is customized"
@@ -831,7 +833,6 @@ addAboutKbTask(async function testReservedKey(tab) {
     content.change = content.downloadsRow.querySelector(".change");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(content.change, "focus");
   });
   await Services.fog.testFlushAllChildren();
@@ -851,7 +852,6 @@ addAboutKbTask(async function testReservedKey(tab) {
   await SpecialPowers.spawn(tab, [], async () => {
     // Change button got focus and content is updated:
     await content.focused;
-    ok(true, "Change button got focus");
   });
 });
 
@@ -876,7 +876,6 @@ addAboutKbTask(async function testFunctionKey(tab) {
     content.change = content.downloadsRow.querySelector(".change");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(content.change, "focus");
   });
   await Services.fog.testFlushAllChildren();
@@ -890,7 +889,6 @@ addAboutKbTask(async function testFunctionKey(tab) {
   await SpecialPowers.spawn(tab, [consts], async _consts => {
     // Change button got focus and content is updated:
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       content.downloadsRow.classList.contains("customized"),
       "key_openDownloads is customized"
@@ -923,7 +921,6 @@ addAboutKbTask(async function testFunctionKey(tab) {
     content.change = content.backRow.querySelector(".change");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(content.change, "focus");
   });
   await Services.fog.testFlushAllChildren();
@@ -937,7 +934,6 @@ addAboutKbTask(async function testFunctionKey(tab) {
   await SpecialPowers.spawn(tab, [consts], async _consts => {
     // Change button got focus and content is updated:
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       !content.backRow.classList.contains("customized"),
       "goBackKb is not customized"
@@ -970,7 +966,6 @@ addAboutKbTask(async function testMetaKeyLinux(tab) {
     content.change = content.downloadsRow.querySelector(".change");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.selected = ContentTaskUtils.waitForEvent(
       content.input.inputEl,
       "select"
@@ -980,7 +975,10 @@ addAboutKbTask(async function testMetaKeyLinux(tab) {
   EventUtils.synthesizeKey("KEY_Meta", {}, window);
   await SpecialPowers.spawn(tab, [], async () => {
     await content.selected;
-    is(content.input.value, "Win+", "Input shows Meta modifier");
+    ok(
+      content.downloadsRow.classList.contains("editing"),
+      "Meta alone waits for a key"
+    );
     content.focused = ContentTaskUtils.waitForEvent(content.change, "focus");
   });
   info("Pressing Meta+Y");
@@ -988,18 +986,14 @@ addAboutKbTask(async function testMetaKeyLinux(tab) {
   await SpecialPowers.spawn(tab, [], async () => {
     // Change button got focus and content is updated:
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       content.downloadsRow.classList.contains("customized"),
       "key_openDownloads is customized"
     );
-    is(
-      content.downloadsRow.querySelector(".currentShortcut").wrappedJSObject
-        .value,
-      "Win+Y",
-      "Key is the customized key"
-    );
   });
+  const binding = document.getElementById("key_openDownloads");
+  is(binding.getAttribute("modifiers"), "meta", "Meta is the only modifier");
+  is(binding.getAttribute("key"), "Y", "The shortcut uses the pressed key");
   CustomKeys.resetAll();
 });
 // Test accordion components expanding/collapsing with keyboard alone, and
@@ -1121,6 +1115,8 @@ addAboutKbTask(async function testKeyboardAccess(tab) {
 
     info("Testing visibility of controls within a row");
     const currentInput = downloadsRow.querySelector(".currentShortcut");
+    const originalShortcut = currentInput.wrappedJSObject.value;
+    ok(originalShortcut, "Downloads starts with a shortcut");
     const changeBtn = downloadsRow.querySelector(".change");
     const clearBtn = downloadsRow.querySelector(".clear");
     const resetBtn = downloadsRow.querySelector(".reset");
@@ -1179,11 +1175,7 @@ addAboutKbTask(async function testKeyboardAccess(tab) {
     );
     EventUtils.synthesizeKey("KEY_Enter", {}, content);
     await updated;
-    is(
-      currentInput.getAttribute("data-l10n-id"),
-      "customkeys-shortcut-unassigned",
-      "Current Shortcut text input receives an unassigned localization ID"
-    );
+    is(currentInput.wrappedJSObject.value, "", "The shortcut was cleared");
     ok(downloadsRow.classList.contains("customized"), "Row is customized");
     ok(
       !downloadsRow.classList.contains("assigned"),
@@ -1211,10 +1203,10 @@ addAboutKbTask(async function testKeyboardAccess(tab) {
     );
     EventUtils.synthesizeKey("KEY_Enter", {}, content);
     await updated;
-    isnot(
-      currentInput.getAttribute("data-l10n-id"),
-      "customkeys-shortcut-unassigned",
-      "Current Shortcut text input no longer has an unassigned localization ID"
+    is(
+      currentInput.wrappedJSObject.value,
+      originalShortcut,
+      "Reset restores the original shortcut"
     );
     ok(!downloadsRow.classList.contains("customized"), "Row is not customized");
     ok(downloadsRow.classList.contains("assigned"), "Shortcut is assigned");
@@ -1280,7 +1272,6 @@ addAboutKbTask(async function testInternalConflictingChange(tab) {
     const change = content.downloadsRow.querySelector(".change");
     change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(change, "focus");
   });
   info(`Pressing ${consts.pasteDisplay}, then clicking OK`);
@@ -1293,7 +1284,6 @@ addAboutKbTask(async function testInternalConflictingChange(tab) {
   await handled;
   await SpecialPowers.spawn(tab, [consts], async _consts => {
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       !content.downloadsRow.classList.contains("customized"),
       "key_openDownloads is not customized"
@@ -1328,14 +1318,12 @@ addAboutKbTask(async function testChangeAndResetUnassigned(tab) {
     content.change = content.dupTabRow.querySelector(".change");
     content.change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(content.change, "focus");
   });
   info(`Pressing ${consts.unusedDisplay}`);
   EventUtils.synthesizeKey(consts.unusedKey, consts.unusedOptions, window);
   await SpecialPowers.spawn(tab, [consts], async _consts => {
     await content.focused;
-    ok(true, "Change button got focus");
     ok(
       content.dupTabRow.classList.contains("customized"),
       "key_duplicateTab is customized"
@@ -1398,7 +1386,6 @@ async function checkRecordedKey(tab, keyArgs, display, message) {
     const change = content.downloadsRow.querySelector(".change");
     change.click();
     await focused;
-    ok(true, "New key input got focus");
     content.focused = ContentTaskUtils.waitForEvent(change, "focus");
   });
   info(`Pressing ${display}`);
@@ -1408,7 +1395,6 @@ async function checkRecordedKey(tab, keyArgs, display, message) {
     [display, message],
     async (_display, _message) => {
       await content.focused;
-      ok(true, "Change button got focus");
       ok(
         content.downloadsRow.classList.contains("customized"),
         "key_openDownloads is customized"
@@ -1473,7 +1459,6 @@ addAboutKbTask(async function testAltGraphAloneInvalid(tab) {
     const focused = ContentTaskUtils.waitForEvent(content.input, "focus");
     content.downloadsRow.querySelector(".change").click();
     await focused;
-    ok(true, "New key input got focus");
     content.selected = ContentTaskUtils.waitForEvent(
       content.input.inputEl,
       "select"
@@ -1485,9 +1470,8 @@ addAboutKbTask(async function testAltGraphAloneInvalid(tab) {
     { altGraphKey: true, keyCode: KeyEvent.DOM_VK_M },
     window
   );
+  await checkRejectedShortcut(tab);
   await SpecialPowers.spawn(tab, [], async () => {
-    await content.selected;
-    is(content.input.value, "Invalid", "Input shows invalid");
     // Editing ends when the input loses focus.
     content.input.inputEl.blur();
     await ContentTaskUtils.waitForCondition(

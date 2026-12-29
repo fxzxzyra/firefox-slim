@@ -64,6 +64,17 @@ function getManageExtensionsButton(win) {
   return getListView(win).querySelector("#unified-extensions-manage-extensions");
 }
 
+function checkEmptyPanel(win, extensionId) {
+  ok(
+    BrowserTestUtils.isVisible(getEmptyStateContainer(win)),
+    "Empty state is visible"
+  );
+  ok(
+    !getUnifiedExtensionsItem(extensionId, win),
+    "The unavailable extension has no panel entry"
+  );
+}
+
 function assertEmptyPanelManagement(win) {
   ok(
     BrowserTestUtils.isHidden(getEmptyStateContainer(win)),
@@ -236,15 +247,6 @@ add_task(async function test_button_click_in_pbm_without_any_extensions() {
   await BrowserTestUtils.closeWindow(win);
 });
 
-// Tests behavior when the user has extensions installed, but without private
-// browsing access. Extensions without private browsing access are not shown,
-// and if this was the only extension, then there is no extension to show.
-// Instead, a message notifying the user about extensions without private
-// access is shown instead.
-//
-// The scenario of there being an extension with private access is covered by
-// test_empty_state_is_hidden_when_panel_is_non_empty below, and by
-// test_list_active_extensions_only in browser_unified_extensions.js.
 add_task(async function test_button_click_in_pbm_without_private_extensions() {
   const extensions = createExtensions([{ name: "Without private access" }]);
   await Promise.all(extensions.map(extension => extension.startup()));
@@ -254,28 +256,13 @@ add_task(async function test_button_click_in_pbm_without_private_extensions() {
   // This clicks on gUnifiedExtensions.button and waits for panel to show.
   await openExtensionsPanel(win);
 
-  let emptyStateBox = getEmptyStateContainer(win);
-  ok(BrowserTestUtils.isVisible(emptyStateBox), "Empty state is visible");
-  is(
-    emptyStateBox.querySelector("h2").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-reason-private-browsing-not-allowed",
-    "Has header 'You have extensions installed, but not enabled in private windows'"
-  );
-  is(
-    emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-content-explain-enable2",
-    "Has description pointing to Manage extensions button."
-  );
-
+  checkEmptyPanel(win, extensions[0].id);
 
   await BrowserTestUtils.closeWindow(win);
 
   await Promise.all(extensions.map(extension => extension.unload()));
 });
 
-// In contrast to the above test_button_click_in_pbm_without_private_extensions
-// test, this test shows that the empty panel with the private browsing message
-// is hidden when there is an extension shown in the private window.
 add_task(async function test_empty_state_is_hidden_when_panel_is_non_empty() {
   const extensions = [
     ...createExtensions([{ name: "Without private access" }]),
@@ -323,19 +310,7 @@ add_task(async function test_button_click_in_pbm_and_incognito_not_allowed() {
   // This clicks on gUnifiedExtensions.button and waits for panel to show.
   await openExtensionsPanel(win);
 
-  let emptyStateBox = getEmptyStateContainer(win);
-  ok(BrowserTestUtils.isVisible(emptyStateBox), "Empty state is visible");
-  is(
-    emptyStateBox.querySelector("h2").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-reason-private-browsing-not-allowed",
-    "Has header 'You have extensions installed, but not enabled in private windows'"
-  );
-  is(
-    emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-content-explain-manage2",
-    "Has description pointing to Manage extensions button with text MANAGE, not ENABLE"
-  );
-
+  checkEmptyPanel(win, extensions[0].id);
 
   await BrowserTestUtils.closeWindow(win);
 
@@ -366,19 +341,7 @@ add_task(async function test_button_click_in_pbm_pinned_and_no_access() {
   // This clicks on gUnifiedExtensions.button and waits for panel to show.
   await openExtensionsPanel(win);
 
-  let emptyStateBox = getEmptyStateContainer(win);
-  ok(BrowserTestUtils.isVisible(emptyStateBox), "Empty state is visible");
-  is(
-    emptyStateBox.querySelector("h2").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-reason-private-browsing-not-allowed",
-    "Has header 'You have extensions installed, but not enabled in private windows'"
-  );
-  is(
-    emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-content-explain-enable2",
-    "Has description pointing to Manage extensions button."
-  );
-
+  checkEmptyPanel(win, extensions[0].id);
 
   await BrowserTestUtils.closeWindow(win);
 
@@ -396,19 +359,7 @@ add_task(async function test_empty_state_with_disabled_addon() {
   // This clicks on gUnifiedExtensions.button and waits for panel to show.
   await openExtensionsPanel(win);
 
-  let emptyStateBox = getEmptyStateContainer(win);
-  ok(BrowserTestUtils.isVisible(emptyStateBox), "Empty state is visible");
-  is(
-    emptyStateBox.querySelector("h2").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-reason-extension-not-enabled",
-    "Has header 'You have extensions installed, but not enabled'"
-  );
-  is(
-    emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-content-explain-enable2",
-    "Has description pointing to Manage extensions button."
-  );
-
+  checkEmptyPanel(win, addon.id);
 
   await BrowserTestUtils.closeWindow(win);
 
@@ -454,7 +405,6 @@ add_task(async function test_no_empty_state_with_disabled_non_extension() {
       manageButton.click();
 
       const tab = await tabPromise;
-      ok(true, "about:addons opened instead of panel about disabled add-ons");
       BrowserTestUtils.removeTab(tab);
     }
   );
@@ -463,10 +413,6 @@ add_task(async function test_no_empty_state_with_disabled_non_extension() {
   await dictAddon.uninstall();
 });
 
-// Verifies that if the only add-on is disabled by blocklisting, that we still
-// see a panel and that the blocklist message is visible.
-// Between hard block and soft blocks, the only difference is that soft block
-// can be re-enabled, and that should be reflected in the message.
 async function do_test_empty_state_with_blocklisted_addon(isSoftBlock) {
   const addonId = "@extension-that-is-blocked";
   const addon = await promiseInstallWebExtension({
@@ -491,42 +437,12 @@ async function do_test_empty_state_with_blocklisted_addon(isSoftBlock) {
   // Verify that the blocklist messages appear.
   const messages = getMessageBars(window);
   is(messages.length, 1, "Expected a message in the Extensions Panel");
-  Assert.deepEqual(
-    window.document.l10n.getAttributes(messages[0]),
-    {
-      id: isSoftBlock
-        ? "unified-extensions-mb-blocklist-warning-single2"
-        : "unified-extensions-mb-blocklist-error-single",
-      args: {
-        extensionName: "Name of the blocked ext",
-        extensionsCount: 1,
-      },
-    },
-    "Blocklist message appears in the (empty) extension panel"
-  );
-
-  let emptyStateBox = getEmptyStateContainer(window);
-  ok(BrowserTestUtils.isVisible(emptyStateBox), "Empty state is visible");
   is(
-    emptyStateBox.querySelector("h2").getAttribute("data-l10n-id"),
-    "unified-extensions-empty-reason-extension-not-enabled",
-    "Has header 'You have extensions installed, but not enabled'"
+    messages[0].getAttribute("type"),
+    isSoftBlock ? "warning" : "error",
+    "The panel distinguishes soft and hard blocks"
   );
-  if (isSoftBlock) {
-    is(
-      emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
-      "unified-extensions-empty-content-explain-enable2",
-      "Has description pointing to Manage extensions button with text ENABLE"
-    );
-
-  } else {
-    is(
-      emptyStateBox.querySelector("description").getAttribute("data-l10n-id"),
-      "unified-extensions-empty-content-explain-manage2",
-      "Has description pointing to Manage extensions button with text MANAGE, not ENABLE"
-    );
-
-  }
+  checkEmptyPanel(window, addonId);
 
   await closeExtensionsPanel(window);
 

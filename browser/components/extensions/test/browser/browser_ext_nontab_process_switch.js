@@ -260,7 +260,8 @@ add_task(async function test_navigate_browser_action_popup() {
       },
 
       "popup-2.js": function () {
-        window.onload = () => browser.test.sendMessage("popup-page-2");
+        window.onload = () =>
+          browser.test.sendMessage("popup-page-2", location.pathname);
       },
     },
   });
@@ -273,11 +274,10 @@ add_task(async function test_navigate_browser_action_popup() {
 
   extension.sendMessage("navigate-popup");
 
-  await extension.awaitMessage("popup-page-2");
-  // The second page sends this message only after its load event.
-  ok(
-    true,
-    "Extension browserAction popup successfully navigated to popup-page-2.html"
+  is(
+    await extension.awaitMessage("popup-page-2"),
+    "/popup-2.html",
+    "The extension popup navigated to the second page"
   );
 
   await closeBrowserAction(extension);

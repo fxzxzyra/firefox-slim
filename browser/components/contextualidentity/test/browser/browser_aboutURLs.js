@@ -69,7 +69,11 @@ add_task(async function () {
     });
     await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
 
-    ok(true, "Done loading about:" + url);
+    is(
+      tab.linkedBrowser.browsingContext.originAttributes.userContextId,
+      1,
+      "Loading about:" + url + " preserves the container"
+    );
 
     BrowserTestUtils.removeTab(tab);
   }

@@ -42,14 +42,11 @@ async function _doTest({ threshold, expected }) {
   } else {
     is(result, false, "The returned value should be false");
 
-    try {
-      const data = SpecialPowers.createBlankObject();
-      transferable.getTransferData("text/plain", data);
-
-      ok(false, "getTransferData() should be failed");
-    } catch (e) {
-      ok(true, "getTransferData() should be failed");
-    }
+    const data = SpecialPowers.createBlankObject();
+    SimpleTest.doesThrow(
+      () => transferable.getTransferData("text/plain", data),
+      "No clipboard data is transferred above the threshold"
+    );
   }
 }
 

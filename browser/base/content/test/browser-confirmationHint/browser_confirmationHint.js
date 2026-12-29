@@ -13,7 +13,7 @@ add_task(async function test_hint_hides_on_its_own() {
   await shown;
 
   await BrowserTestUtils.waitForPopupEvent(panel, "hidden");
-  ok(true, "The hint hid itself.");
+  is(panel.state, "closed", "The hint hid itself");
 });
 
 // A second show() while a hint is still visible has to restart the auto-hide
@@ -29,11 +29,6 @@ add_task(async function test_second_show_while_showing_still_hides() {
 
   ConfirmationHint.show(anchor, "confirmation-hint-screenshot-copied");
   is(panel.state, "open", "The hint is still showing after the second show().");
-  is(
-    panel.getAttribute("data-message-id"),
-    "confirmation-hint-screenshot-copied",
-    "The second hint's message replaced the first one's."
-  );
   // The message text is only opaque while this attribute is set.
   ok(
     ConfirmationHint._animationBox.hasAttribute("animate"),

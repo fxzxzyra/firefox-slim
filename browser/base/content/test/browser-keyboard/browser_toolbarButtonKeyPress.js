@@ -9,19 +9,6 @@ const kDevPanelID = "PanelUI-developer-tools";
  * Test the behavior of key presses on various toolbar buttons.
  */
 
-function waitForLocationChange() {
-  let promise = new Promise(resolve => {
-    let wpl = {
-      onLocationChange() {
-        gBrowser.removeProgressListener(wpl);
-        resolve();
-      },
-    };
-    gBrowser.addProgressListener(wpl);
-  });
-  return promise;
-}
-
 add_task(async function setPref() {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -42,7 +29,10 @@ add_task(async function testAppMenuButtonPress() {
   );
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   await focused;
-  ok(true, "Focus inside app menu after toolbar button pressed");
+  ok(
+    window.PanelUI.mainView.contains(document.activeElement),
+    "Focus enters the app menu"
+  );
   let hidden = BrowserTestUtils.waitForEvent(
     window.PanelUI.panel,
     "popuphidden"
@@ -67,11 +57,11 @@ add_task(async function testAppMenuButtonWrongKey() {
 add_task(async function testHistoryButtonPress() {
   CustomizableUI.addWidgetToArea("history-panelmenu", "nav-bar");
   let button = document.getElementById("history-panelmenu");
-  await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   let view = PanelMultiView.getViewNode(document, "PanelUI-history");
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
+  await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   await focused;
-  ok(true, "Focus inside History menu after toolbar button pressed");
+  ok(view.contains(document.activeElement), "Focus enters the History menu");
   let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);
   view.closest("panel").hidePopup();
   await hidden;
@@ -87,15 +77,15 @@ add_task(async function testDeveloperButtonPress() {
     CustomizableUI.AREA_NAVBAR
   );
   let button = document.getElementById("developer-button");
-  await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
-  let view = document.getElementById(kDevPanelID);
+  let view = PanelMultiView.getViewNode(document, kDevPanelID);
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
+  await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   await focused;
-  ok(true, "Focus inside Developer menu after toolbar button pressed");
+  ok(view.contains(document.activeElement), "Focus enters the Developer menu");
   let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);
   view.closest("panel").hidePopup();
   await hidden;
-  CustomizableUI.reset();
+  await CustomizableUI.reset();
 });
 
 // Test that the Developer menu doesn't open when a key other than space or
@@ -112,7 +102,7 @@ add_task(async function testDeveloperButtonWrongKey() {
   await TestUtils.waitForTick();
   let panel = document.getElementById(kDevPanelID).closest("panel");
   ok(!panel || panel.state == "closed", "Developer menu not open after tab");
-  CustomizableUI.reset();
+  await CustomizableUI.reset();
 });
 
 // Test activation of the Page actions button from the keyboard.
@@ -126,11 +116,14 @@ add_task(async function testPageActionsButtonPress() {
   });
   await BrowserTestUtils.withNewTab("https://example.com", async function () {
     let button = document.getElementById("pageActionButton");
-    await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
     let view = document.getElementById("pageActionPanelMainView");
     let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
+    await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
     await focused;
-    ok(true, "Focus inside Page Actions menu after toolbar button pressed");
+    ok(
+      view.contains(document.activeElement),
+      "Focus enters the Page Actions menu"
+    );
     let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);
     view.closest("panel").hidePopup();
     await hidden;
@@ -142,24 +135,24 @@ add_task(async function testBackForwardButtonPress() {
   await BrowserTestUtils.withNewTab(
     "https://example.com/1",
     async function (aBrowser) {
+      const loaded = BrowserTestUtils.browserLoaded(aBrowser);
       BrowserTestUtils.startLoadingURIString(aBrowser, "https://example.com/2");
-
-      await BrowserTestUtils.browserLoaded(aBrowser);
+      await loaded;
       let backButton = document.getElementById("back-button");
-      let onLocationChange = waitForLocationChange();
+      let onLocationChange = BrowserTestUtils.waitForLocationChange(gBrowser);
       await focusAndActivateElement(backButton, () =>
         EventUtils.synthesizeKey(" ")
       );
       await onLocationChange;
-      ok(true, "Location changed after back button pressed");
+      is(aBrowser.currentURI.spec, "https://example.com/1", "Went back");
 
       let forwardButton = document.getElementById("forward-button");
-      onLocationChange = waitForLocationChange();
+      onLocationChange = BrowserTestUtils.waitForLocationChange(gBrowser);
       await focusAndActivateElement(forwardButton, () =>
         EventUtils.synthesizeKey(" ")
       );
       await onLocationChange;
-      ok(true, "Location changed after forward button pressed");
+      is(aBrowser.currentURI.spec, "https://example.com/2", "Went forward");
     }
   );
 });
@@ -181,8 +174,7 @@ add_task(async function testReloadButtonPress() {
         EventUtils.synthesizeKey(" ");
       });
       info("Waiting for load.");
-      await loaded;
-      ok(true, "Page loaded after Reload button pressed");
+      is(await loaded, "https://example.com/1", "Reload keeps the current URL");
     }
   );
 });
@@ -247,7 +239,10 @@ add_task(async function testBookmarkButtonPress() {
     );
     await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
     await focused;
-    ok(true, "Focus inside edit bookmark panel after Bookmark button pressed");
+    ok(
+      panel.contains(document.activeElement),
+      "Focus enters the bookmark panel"
+    );
     let hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
     EventUtils.synthesizeKey("KEY_Escape");
     await hidden;
@@ -267,11 +262,11 @@ add_task(async function testBookmarksmenuButtonPress() {
   let shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   await shown;
-  ok(true, "Bookmarks Menu shown after toolbar button pressed");
+  is(menu.state, "open", "The bookmarks menu opened");
   let hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
   menu.hidePopup();
   await hidden;
-  CustomizableUI.reset();
+  await CustomizableUI.reset();
 });
 
 // Test activation of the overflow button from the keyboard.
@@ -287,12 +282,12 @@ add_task(async function testOverflowButtonPress() {
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   await focused;
-  ok(true, "Focus inside overflow menu after toolbar button pressed");
+  ok(view.contains(document.activeElement), "Focus enters the overflow menu");
   let panel = document.getElementById("widget-overflow");
   let hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
   panel.hidePopup();
   await hidden;
-  CustomizableUI.reset();
+  await CustomizableUI.reset();
 });
 
 // Test activation of the Downloads button from the keyboard.
@@ -304,7 +299,10 @@ add_task(async function testDownloadsButtonPress() {
   let focused = BrowserTestUtils.waitForEvent(panel, "focus", true);
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   await focused;
-  ok(true, "Focus inside Downloads panel after toolbar button pressed");
+  ok(
+    panel.contains(document.activeElement),
+    "Focus enters the Downloads panel"
+  );
   let hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
   panel.hidePopup();
   await hidden;

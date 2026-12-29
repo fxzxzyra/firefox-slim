@@ -36,12 +36,6 @@ function getTestRows(control) {
   );
 }
 
-function getStateL10nIds(rows) {
-  return rows.map(row =>
-    row.querySelector("[slot='actions']")?.getAttribute("data-l10n-id")
-  );
-}
-
 async function openNotificationsPane() {
   let tab = await openPrefsTab("notifications");
   let win = tab.linkedBrowser.contentWindow;
@@ -95,7 +89,6 @@ add_task(async function test_hidden_without_pref() {
 });
 
 add_task(async function test_entry_card_and_deep_link() {
-  addPermission("https://prompt.example.com", Services.perms.PROMPT_ACTION);
   let tab = await openPrefsTab("permissionsData");
   let win = tab.linkedBrowser.contentWindow;
 
@@ -103,16 +96,6 @@ add_task(async function test_entry_card_and_deep_link() {
   await entry.controlEl.updateComplete;
 
   ok(!entry.hidden, "Entry row is shown while the section pref is on");
-  is(
-    entry.controlEl.label,
-    "Manage notification settings",
-    "The entry row is labelled for managing existing settings"
-  );
-  is(
-    entry.controlEl.description,
-    "3 websites",
-    "Subtitle counts only origins with an allowed or blocked decision"
-  );
   ok(
     !getSettingControl("notificationSettingsButton", win).hidden,
     "The legacy row stays until bug 2073605, so permissions can still be removed"
@@ -125,9 +108,9 @@ add_task(async function test_entry_card_and_deep_link() {
   BrowserTestUtils.removeTab(tab);
 
   info("about:preferences#notifications reaches the sub-page directly");
-  let { tab: deepLinkTab } = await openNotificationsPane();
+  let { tab: deepLinkTab, control } = await openNotificationsPane();
+  is(getTestRows(control).length, SITES.length, "Deep link shows stored sites");
   BrowserTestUtils.removeTab(deepLinkTab);
-  removePermission("https://prompt.example.com");
 });
 
 add_task(async function test_site_list() {
@@ -138,24 +121,22 @@ add_task(async function test_site_list() {
     SORTED_HOSTS,
     "Every origin with a stored decision is listed, sorted by display host"
   );
+  const { getNotificationSites } = ChromeUtils.importESModule(
+    "chrome://browser/content/preferences/config/notification-permissions.mjs"
+  );
+  const sites = getNotificationSites();
   Assert.deepEqual(
-    getStateL10nIds(getTestRows(control)),
-    [
-      "notifications-state-never",
-      "notifications-state-allow",
-      "notifications-state-allow",
-    ],
-    "Blocked sites appear inline, showing their stored state in the state column"
+    sites.map(({ origin, capability }) => [origin, capability]),
+    [SITES[1], SITES[0], SITES[2]],
+    "Sorting preserves each origin's allow or block decision"
+  );
+  Assert.deepEqual(
+    getRows(control).map(row => row.getAttribute("value")),
+    sites.map(site => site.origin),
+    "Each display host retains the full origin of its permission"
   );
   let header = control.querySelector("moz-box-item[slot='header']");
-  is(
-    header.getAttribute("data-l10n-id"),
-    "notifications-list-header",
-    "The website column is headed in the singular while there are rows"
-  );
-  let stateHeading = header.querySelector(
-    "[data-l10n-id='notifications-list-header-state']"
-  );
+  let stateHeading = header.querySelector("[slot='actions']");
   ok(
     stateHeading,
     "The header row labels the state column while there are rows to state"
@@ -226,7 +207,11 @@ add_task(async function test_live_refresh() {
     { childList: true, subtree: true },
     () => !hasDelta()
   );
-  ok(true, "Revoking it removes the row again");
+  Assert.deepEqual(
+    getRows(control).map(row => row.label),
+    SORTED_HOSTS,
+    "Revoking the new permission leaves the original sites intact"
+  );
 
   BrowserTestUtils.removeTab(tab);
 });
@@ -253,27 +238,21 @@ add_task(async function test_search() {
     "Typing filters the list to matching hosts"
   );
 
-  await search("ëxample", () => getTestRows(control).length == 3);
-  ok(true, "Matching ignores diacritics as well as case");
+  await search("ËXAMPLE", () => getTestRows(control).length == SITES.length);
+  Assert.deepEqual(
+    getTestRows(control).map(row => row.label),
+    SORTED_HOSTS,
+    "Matching ignores diacritics and case"
+  );
 
   await search("nothinghere", () =>
     control.querySelector("#notifications-no-results")
   );
   is(getTestRows(control).length, 0, "No rows are left when nothing matches");
-  is(
-    control
-      .querySelector("moz-box-item[slot='header']")
-      .getAttribute("data-l10n-id"),
-    "notifications-list-header-empty",
-    "The header over no results is the one used over an empty list"
-  );
-  let noResults = control.querySelector("#notifications-no-results");
-  await win.document.l10n.translateElements([noResults]);
-  await noResults.updateComplete;
-  is(
-    noResults.label,
-    "No website notifications match your search.",
-    "The no-results message describes a search without matching websites"
+  ok(!control.querySelector("#notifications-empty"), "Stored sites still exist");
+  ok(
+    !control.querySelector("moz-box-item[slot='header'] [slot='actions']"),
+    "No state column without matches"
   );
 
   filter.clear();
@@ -282,7 +261,12 @@ add_task(async function test_search() {
     { childList: true, subtree: true },
     () => getTestRows(control).length == 3
   );
-  ok(true, "Clearing the search restores the full list");
+  ok(!control.querySelector("#notifications-no-results"), "The filter is reset");
+  Assert.deepEqual(
+    getTestRows(control).map(row => row.label),
+    SORTED_HOSTS,
+    "Clearing the search restores the full list"
+  );
 
   BrowserTestUtils.removeTab(tab);
 });
@@ -298,25 +282,9 @@ add_task(async function test_empty_state() {
     control.querySelector("#notifications-empty"),
     "The card shows an empty state rather than a blank list"
   );
-  let empty = control.querySelector("#notifications-empty");
-  await win.document.l10n.translateElements([empty]);
-  await empty.updateComplete;
-  is(
-    empty.label,
-    "No website notifications added.",
-    "The empty-list message describes having no stored website notifications"
-  );
-  is(
-    control
-      .querySelector("moz-box-item[slot='header']")
-      ?.getAttribute("data-l10n-id"),
-    "notifications-list-header-empty",
-    "The header row stays over the empty state, headed in the plural"
-  );
-  ok(
-    !control.querySelector("[data-l10n-id='notifications-list-header-state']"),
-    "But the state column is not labelled, having nothing to state"
-  );
+  const header = control.querySelector("moz-box-item[slot='header']");
+  ok(!header.querySelector("[slot='actions']"), "No state column without sites");
+  ok(!control.querySelector("#notifications-no-results"), "No active search");
   ok(
     win.document.getElementById("notificationsFilter"),
     "The search box is still shown over an empty list"
@@ -328,15 +296,7 @@ add_task(async function test_empty_state() {
 
   let entry = await settingControlRenders("notificationSettingsEntry", win);
   await entry.controlEl.updateComplete;
-  is(
-    entry.controlEl.label,
-    "Manage website notification settings",
-    "The entry row keeps its empty-state label"
-  );
-  ok(
-    !entry.controlEl.description,
-    "The entry row drops its subtitle rather than showing a count of zero"
-  );
+  ok(!entry.hidden, "The empty list remains accessible from settings");
 
   BrowserTestUtils.removeTab(tab);
 

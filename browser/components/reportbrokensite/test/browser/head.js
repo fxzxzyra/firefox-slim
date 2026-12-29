@@ -1050,7 +1050,6 @@ class HelpMenuHelper extends MenuHelper {
       `opening Report Broken Site on ${this.menuDescription} and waiting for it to show`
     );
 
-    // This event-faking method was copied from browser_title_case_menus.js.
     // We can't actually open the Help menu in testing, but this lets us
     // force its DOM to be properly built.
     helpMenu.dispatchEvent(new MouseEvent("popupshowing", { bubbles: true }));
@@ -1063,7 +1062,6 @@ class HelpMenuHelper extends MenuHelper {
     const { helpMenu } = this;
     const promise = BrowserTestUtils.waitForPopupEvent(helpMenu, "hidden");
 
-    // (Also copied from browser_title_case_menus.js)
     // Just for good measure, we'll fire the popuphiding/popuphidden events
     // after we close the menupopups.
     helpMenu.dispatchEvent(new MouseEvent("popuphiding", { bubbles: true }));

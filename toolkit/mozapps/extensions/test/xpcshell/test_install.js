@@ -837,10 +837,11 @@ add_task(async function test_restart() {
     },
   });
 
-  try {
-    await install.install();
-    ok(false, "Install should not have succeeded");
-  } catch (err) {}
+  await Assert.rejects(
+    install.install(),
+    () => install.state == AddonManager.STATE_CANCELLED,
+    "The first install was cancelled"
+  );
 
   let promise = expectEvents(
     {
@@ -886,10 +887,11 @@ add_task(async function test_restart_hash() {
     },
   });
 
-  try {
-    await install.install();
-    ok(false, "Install should not have succeeded");
-  } catch (err) {}
+  await Assert.rejects(
+    install.install(),
+    () => install.state == AddonManager.STATE_CANCELLED,
+    "The first install was cancelled"
+  );
 
   let promise = expectEvents(
     {
@@ -926,23 +928,13 @@ add_task(async function test_restart_badhash() {
   let install = await AddonManager.getInstallForURL(url, { hash: "sha1:foo" });
   equal(install.state, AddonManager.STATE_AVAILABLE);
 
-  install.addListener({
-    onDownloadEnded() {
-      install.removeListener(this);
-      install.cancel();
-    },
-  });
-
-  try {
-    await install.install();
-    ok(false, "Install should not have succeeded");
-  } catch (err) {}
-
-  try {
-    await install.install();
-    ok(false, "Install should not have succeeded");
-  } catch (err) {
-    ok(true, "Resumed install should have failed");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await Assert.rejects(
+      install.install(),
+      () => install.state == AddonManager.STATE_DOWNLOAD_FAILED,
+      "The download should fail on each attempt"
+    );
+    equal(install.error, AddonManager.ERROR_INCORRECT_HASH);
   }
 });
 

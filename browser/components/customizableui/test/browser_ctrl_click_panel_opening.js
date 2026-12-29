@@ -11,7 +11,7 @@ add_task(async function test_appMenu_mainView() {
   // Should still open the panel when Ctrl key is pressed.
   EventUtils.synthesizeMouseAtCenter(PanelUI.menuButton, { ctrlKey: true });
   await shownPromise;
-  ok(true, "Main menu shown after button pressed");
+  ok(BrowserTestUtils.isVisible(mainView), "Ctrl-click opens the main menu");
 
   // Close the main panel.
   let hiddenPromise = BrowserTestUtils.waitForEvent(document, "popuphidden");
@@ -22,14 +22,16 @@ add_task(async function test_appMenu_mainView() {
 add_task(async function test_appMenu_historyView() {
   CustomizableUI.addWidgetToArea("history-panelmenu", "nav-bar");
   const button = document.getElementById("history-panelmenu");
+  registerCleanupFunction(() => {
+    CustomizableUI.removeWidgetFromArea("history-panelmenu");
+  });
   await waitForElementShown(button);
 
-  // Should still open the panel when Ctrl key is pressed.
+  const historyView = PanelMultiView.getViewNode(document, "PanelUI-history");
+  const shown = BrowserTestUtils.waitForEvent(historyView, "ViewShown");
   EventUtils.synthesizeMouseAtCenter(button, { ctrlKey: true });
-  const historyView = document.getElementById("PanelUI-history");
-  let shownPromise = BrowserTestUtils.waitForEvent(historyView, "ViewShown");
-  await shownPromise;
-  ok(true, "History menu shown after button pressed");
+  await shown;
+  ok(BrowserTestUtils.isVisible(historyView), "Ctrl-click opens History");
 
   // Close the History panel.
   let hiddenPromise = BrowserTestUtils.waitForEvent(document, "popuphidden");

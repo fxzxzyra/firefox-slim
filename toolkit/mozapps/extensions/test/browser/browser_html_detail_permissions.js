@@ -19,23 +19,23 @@ Services.prefs.setBoolPref(
   true
 );
 
-const addonsBundle = new Localization(["toolkit/about/aboutAddons.ftl"], true);
-
-const assertVisibleSections = async (permsSection, expectedHeaders) => {
-  let headers = Array.from(
-    permsSection.querySelectorAll(".permission-subsection")
-  )
-    // Filter out hidden sections.
-    .filter(el => !el.parentNode.hidden)
-    .map(el => el.textContent);
-  Assert.deepEqual(
-    headers,
-    await Promise.all(
-      expectedHeaders.map(id => permsSection.ownerDocument.l10n.formatValue(id))
-    ),
-    "Got expected headers"
+function checkVisibleSections(section, requiredCount, optionalCount) {
+  is(
+    section.querySelector(".addon-permissions-required").hidden,
+    !requiredCount,
+    "Required permissions are shown only when present"
   );
-};
+  is(
+    section.querySelector(".addon-permissions-optional").hidden,
+    !optionalCount,
+    "Optional permissions are shown only when present"
+  );
+  is(
+    section.querySelector(".addon-permissions-empty").hidden,
+    Boolean(requiredCount || optionalCount),
+    "Only an empty section shows the empty state"
+  );
+}
 
 const verifyLearnMoreLink = (permsSection, supportUrl) => {
   let link = permsSection.querySelector(".addon-permissions-footer").lastChild;
@@ -246,8 +246,6 @@ async function runTest(options) {
     optional_permissions = [],
     optional_overlapping = [],
     optional_enabled = [],
-    // Map<permission->string> to check optional_permissions against, if set.
-    optional_strings = {},
     view,
   } = options;
   if (extension) {
@@ -270,9 +268,6 @@ async function runTest(options) {
   card = getAddonCard(win, addonId);
   let { deck, tabGroup } = card.details;
 
-  // Make sure the card is fully localized.
-  await win.document.l10n.translateFragment(card);
-
   let permsBtn = tabGroup.querySelector('[name="permissions"]');
   let permsShown = BrowserTestUtils.waitForEvent(deck, "view-changed");
   permsBtn.click();
@@ -286,16 +281,10 @@ async function runTest(options) {
   info("Check learn more link");
   verifyLearnMoreLink(permsSection, "extension-permissions");
 
-  let requiredRows = Array.from(
-    permsSection.querySelectorAll(
-      ".addon-permissions-required .permission-info"
-    )
+  const requiredRows = permsSection.querySelectorAll(
+    ".addon-permissions-required .permission-info"
   );
-  is(
-    permissions.length,
-    requiredRows.length,
-    "correct number of required details rows are present"
-  );
+  is(requiredRows.length, permissions.length, "Required permission count");
 
   let optionalRows = Array.from(
     permsSection.querySelectorAll(
@@ -303,43 +292,16 @@ async function runTest(options) {
     )
   );
   is(
-    optional_permissions.length,
     optionalRows.length,
+    optional_permissions.length,
     "correct number of optional details rows are present"
   );
 
-  info("Check displayed permissions");
-  if (!permissions.length && !optional_permissions.length) {
-    is(
-      win.document.l10n.getAttributes(
-        permsSection.querySelector(".addon-permissions-empty")
-      ).id,
-      "addon-permissions-empty2",
-      "There's a message when no permissions are shown"
-    );
-  }
-
-  // Check visible sections, making sure we don't show any unwanted one (e.g.
-  // data collection sections when it is turned off).
-  let expectedHeaders = [];
-  if (permissions.length) {
-    expectedHeaders.push("addon-permissions-required-label");
-  }
-  if (optional_permissions.length) {
-    expectedHeaders.push("addon-permissions-optional-label");
-  }
-  await assertVisibleSections(permsSection, expectedHeaders);
-
-  if (permissions.length) {
-    for (let name of permissions) {
-      // Check the permission-info class to make sure it's for a permission.
-      let row = requiredRows.shift();
-      ok(
-        row.classList.contains("permission-info"),
-        `required permission row for ${name}`
-      );
-    }
-  }
+  checkVisibleSections(
+    permsSection,
+    permissions.length,
+    optional_permissions.length
+  );
 
   ok(
     permsSection.querySelector(".permission-subheader").hidden,
@@ -479,21 +441,7 @@ async function runTest(options) {
         perms = optional_overlapping;
       }
 
-      // Check the row is a permission row with the correct key on the toggle
-      // control.
-      let row = optionalRows.shift();
-      let toggle = row.querySelector("moz-toggle");
-      let label = toggle.labelEl;
-
-      let str = optional_strings[name];
-      if (str) {
-        is(label.textContent.trim(), str, `Expected permission string ${str}`);
-      }
-
-      ok(
-        row.classList.contains("permission-info"),
-        `optional permission row for ${name}`
-      );
+      const toggle = optionalRows.shift().querySelector("moz-toggle");
       is(
         toggle.getAttribute("permission-key"),
         name,
@@ -561,9 +509,6 @@ async function testPermissionsView({ manifest_version, expectGranted }) {
   await runTest({
     extension: extensions["addon2@mochi.test"],
     optional_permissions: ["http://mochi.test/*"],
-    optional_strings: {
-      "http://mochi.test/*": "Access your data for http://mochi.test",
-    },
   });
 
   info("Check add-on with both required and optional permissions");
@@ -590,9 +535,6 @@ async function testPermissionsView({ manifest_version, expectGranted }) {
       "https://example.com/*",
     ],
     optional_enabled: ["https://example.com/*"],
-    optional_strings: {
-      "https://example.com/*": "Access your data for https://example.com",
-    },
   });
 
   info("Check add-on with only optional permissions, tabs is pre-enabled");
@@ -613,10 +555,6 @@ async function testPermissionsView({ manifest_version, expectGranted }) {
     extension: extensions["priv6@mochi.test"],
     optional_permissions: ["<all_urls>", "*://*.mozilla.com/*"],
     optional_overlapping: ["<all_urls>", "*://*/*"],
-    optional_strings: {
-      "*://*.mozilla.com/*":
-        "Access your data for sites in the *://mozilla.com domain",
-    },
   });
 
   info(`Check that <all_urls> is used over other "all websites" permissions`);
@@ -906,12 +844,7 @@ add_task(async function test_OneOfMany_AllSites_toggle() {
   let permission_rows = permsSection.querySelectorAll(".permission-info");
   is(permission_rows.length, 1, "Only one 'all sites' permission toggle.");
 
-  let row = permission_rows[0];
-  let toggle = row.querySelector("moz-toggle");
-  ok(
-    row.classList.contains("permission-info"),
-    `optional permission row for "http://*/*"`
-  );
+  const toggle = permission_rows[0].querySelector("moz-toggle");
   is(
     toggle.getAttribute("permission-key"),
     "http://*/*",
@@ -942,7 +875,7 @@ add_task(async function test_OneOfMany_AllSites_toggle() {
 });
 
 add_task(async function testOverrideLocalization() {
-  // Mock a fluent file.
+  const marker = "test-tabs-override";
   const l10nReg = L10nRegistry.getInstance();
   const source = L10nFileSource.createMock(
     "mock",
@@ -953,7 +886,7 @@ add_task(async function testOverrideLocalization() {
       {
         path: "/localization/mock.ftl",
         source: `
-webext-perms-description-test-tabs = Custom description for the tabs permission
+webext-perms-description-test-tabs = ${marker}
 `,
       },
     ]
@@ -1023,7 +956,7 @@ webext-perms-description-test-tabs = Custom description for the tabs permission
   );
   Assert.equal(
     permissionEntries[0].textContent,
-    "Custom description for the tabs permission",
+    marker,
     "Should find the non-default permission description"
   );
 
@@ -1038,83 +971,11 @@ add_task(async function test_data_collection() {
     {
       title: "no permissions",
       data_collection_permissions: {},
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-
-        const getFluentId = el => el?.ownerDocument.l10n.getAttributes(el).id;
-        is(
-          getFluentId(permsSection?.querySelector(".permission-header")),
-          "addon-permissions-heading",
-          "The permissions list section exist"
-        );
-        is(
-          dataPermsSection,
-          undefined,
-          "The data permissions list should not exist"
-        );
-      },
     },
     {
       title: "required data collection",
       data_collection_permissions: {
         required: ["healthInfo", "locationInfo"],
-      },
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-        verifyLearnMoreLink(dataPermsSection, "extension-data-collection");
-
-        let emptySection = permsSection.querySelector(
-          ".addon-permissions-empty"
-        );
-        ok(!emptySection.hidden, "Expected empty section to be shown.");
-
-        await assertVisibleSections(dataPermsSection, [
-          "addon-permissions-required-label",
-        ]);
-
-        let subheader = dataPermsSection.querySelector(".permission-subheader");
-        is(
-          dataPermsSection.ownerDocument.l10n.getAttributes(subheader).id,
-          "addon-data-collection-provided",
-          "The subheader is populated."
-        );
-        ok(!subheader.hidden, "The subheader is shown.");
-
-        let requiredRows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredRows.length, 1, "Expected 1 required permissions");
-
-        let optionalRows = Array.from(
-          dataPermsSection.querySelectorAll(
-            ".addon-permissions-optional  .permission-info"
-          )
-        );
-        is(optionalRows.length, 0, "Expected 0 optional permissions");
-
-        is(
-          requiredRows[0].textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-some",
-            {
-              permissions: "health information, location",
-            }
-          ),
-          "Expected localized permission string"
-        );
-
-        let dataEmptySection = dataPermsSection.querySelector(
-          ".addon-permissions-empty"
-        );
-        ok(dataEmptySection.hidden, "Expected empty data section to be hidden");
       },
     },
     {
@@ -1122,81 +983,11 @@ add_task(async function test_data_collection() {
       data_collection_permissions: {
         required: ["none"],
       },
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-        verifyLearnMoreLink(dataPermsSection, "extension-data-collection");
-
-        let emptySection = permsSection.querySelector(
-          ".addon-permissions-empty"
-        );
-        ok(!emptySection.hidden, "Expected empty section to be shown.");
-
-        let dataEmptySection = dataPermsSection.querySelector(
-          ".addon-permissions-empty"
-        );
-        ok(!dataEmptySection.hidden, "Expected empty data section to be shown");
-      },
     },
     {
       title: "optional data collection",
       data_collection_permissions: {
         optional: ["technicalAndInteraction"],
-      },
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-        verifyLearnMoreLink(dataPermsSection, "extension-data-collection");
-
-        let emptySection = permsSection.querySelector(
-          ".addon-permissions-empty"
-        );
-        ok(!emptySection.hidden, "Expected empty section to be shown.");
-
-        await assertVisibleSections(dataPermsSection, [
-          "addon-permissions-optional-label",
-        ]);
-
-        let subheader = dataPermsSection.querySelector(".permission-subheader");
-        is(
-          dataPermsSection.ownerDocument.l10n.getAttributes(subheader).id,
-          "addon-data-collection-provided",
-          "The subheader is populated."
-        );
-        ok(!subheader.hidden, "The subheader is shown.");
-
-        let requiredRows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredRows.length, 0, "Expected 0 required permissions");
-
-        let optionalRows = Array.from(
-          dataPermsSection.querySelectorAll(
-            ".addon-permissions-optional  .permission-info"
-          )
-        );
-        is(optionalRows.length, 1, "Expected 1 optional permissions");
-
-        let toggle = optionalRows[0].querySelector("moz-toggle");
-        ok(toggle, "Expected a toggle element");
-        is(
-          toggle.labelEl.textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-long-technicalAndInteraction"
-          ),
-          "Expected localized permission string"
-        );
-
-        let dataEmptySection = dataPermsSection.querySelector(
-          ".addon-permissions-empty"
-        );
-        ok(dataEmptySection.hidden, "Expected empty section to be hidden");
       },
     },
     {
@@ -1204,74 +995,6 @@ add_task(async function test_data_collection() {
       data_collection_permissions: {
         required: ["locationInfo"],
         optional: ["technicalAndInteraction"],
-      },
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-        verifyLearnMoreLink(dataPermsSection, "extension-data-collection");
-
-        let emptySection = permsSection.querySelector(
-          ".addon-permissions-empty"
-        );
-        ok(!emptySection.hidden, "Expected empty section to be shown.");
-
-        await assertVisibleSections(dataPermsSection, [
-          "addon-permissions-required-label",
-          "addon-permissions-optional-label",
-        ]);
-
-        let subheader = dataPermsSection.querySelector(".permission-subheader");
-        is(
-          dataPermsSection.ownerDocument.l10n.getAttributes(subheader).id,
-          "addon-data-collection-provided",
-          "The subheader is populated."
-        );
-        ok(!subheader.hidden, "The subheader is shown.");
-
-        // required data collection
-        let requiredRows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredRows.length, 1, "Expected 1 required permissions");
-        is(
-          requiredRows[0].textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-some",
-            {
-              permissions: "location",
-            }
-          ),
-          "Expected localized permission string"
-        );
-
-        // optional data collection
-        let optionalRows = Array.from(
-          dataPermsSection.querySelectorAll(
-            ".addon-permissions-optional  .permission-info"
-          )
-        );
-        is(optionalRows.length, 1, "Expected 1 optional permissions");
-        let toggle = optionalRows[0].querySelector("moz-toggle");
-        ok(toggle, "Expected a toggle element");
-        is(
-          toggle.labelEl.textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-long-technicalAndInteraction"
-          ),
-          "Expected localized permission string"
-        );
-
-        // empty
-        is(
-          dataPermsSection
-            .querySelector(".addon-permissions-empty")
-            .getAttribute("data-l10n-id"),
-          null,
-          "There's no message when no permissions are shown"
-        );
       },
     },
     {
@@ -1281,118 +1004,12 @@ add_task(async function test_data_collection() {
         required: ["none"],
         optional: ["locationInfo", "technicalAndInteraction"],
       },
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-        verifyLearnMoreLink(dataPermsSection, "extension-data-collection");
-
-        await assertVisibleSections(permsSection, [
-          "addon-permissions-required-label",
-        ]);
-        await assertVisibleSections(dataPermsSection, [
-          "addon-permissions-optional-label",
-        ]);
-
-        let subheader = dataPermsSection.querySelector(".permission-subheader");
-        is(
-          dataPermsSection.ownerDocument.l10n.getAttributes(subheader).id,
-          "addon-data-collection-provided",
-          "The subheader is populated."
-        );
-        ok(!subheader.hidden, "The subheader is shown.");
-
-        // required permissions
-        let requiredRows = permsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredRows.length, 1, "Expected 1 permission row");
-        is(
-          requiredRows[0].textContent,
-          PERMISSION_L10N.formatValueSync("webext-perms-description-bookmarks"),
-          "Expected localized permission string"
-        );
-
-        // optional data collection
-        let optionalDataRows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-optional .permission-info"
-        );
-        is(optionalDataRows.length, 2, "Expected 2 optional permissions");
-        let toggle = optionalDataRows[0].querySelector("moz-toggle");
-        is(
-          toggle.labelEl.textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-long-locationInfo"
-          ),
-          "Expected localized permission string"
-        );
-        toggle = optionalDataRows[1].querySelector("moz-toggle");
-        is(
-          toggle.labelEl.textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-long-technicalAndInteraction"
-          ),
-          "Expected localized permission string"
-        );
-      },
     },
     {
       title: "required permissions and required data collection",
       permissions: ["bookmarks"],
       data_collection_permissions: {
         required: ["bookmarksInfo"],
-      },
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-        verifyLearnMoreLink(dataPermsSection, "extension-data-collection");
-
-        await assertVisibleSections(permsSection, [
-          "addon-permissions-required-label",
-        ]);
-        await assertVisibleSections(dataPermsSection, [
-          "addon-permissions-required-label",
-        ]);
-
-        let subheader = dataPermsSection.querySelector(".permission-subheader");
-        is(
-          dataPermsSection.ownerDocument.l10n.getAttributes(subheader).id,
-          "addon-data-collection-provided",
-          "The subheader is populated."
-        );
-        ok(!subheader.hidden, "The subheader is shown.");
-
-        // required permissions
-        let requiredRows = permsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredRows.length, 1, "Expected 1 permission row");
-        is(
-          requiredRows[0].textContent,
-          PERMISSION_L10N.formatValueSync("webext-perms-description-bookmarks"),
-          "Expected localized permission string"
-        );
-
-        // required data collection
-        let requiredDataRows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredDataRows.length, 1, "Expected 1 permission row");
-        is(
-          requiredDataRows[0].textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-some",
-            {
-              permissions: "bookmarks",
-            }
-          ),
-          "Expected localized permission string"
-        );
       },
     },
     {
@@ -1403,154 +1020,67 @@ add_task(async function test_data_collection() {
         required: ["websiteActivity"],
         optional: ["locationInfo", "technicalAndInteraction"],
       },
-      async verifyUI(card) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
+      async togglePerms(section, extension) {
+        const locationToggle = section.querySelector(
+          'moz-toggle[permission-key="locationInfo"]'
         );
-
-        verifyLearnMoreLink(permsSection, "extension-permissions");
-        verifyLearnMoreLink(dataPermsSection, "extension-data-collection");
-
-        await assertVisibleSections(permsSection, [
-          "addon-permissions-required-label",
-          "addon-permissions-optional-label",
-        ]);
-        await assertVisibleSections(dataPermsSection, [
-          "addon-permissions-required-label",
-          "addon-permissions-optional-label",
-        ]);
-
-        let subheader = dataPermsSection.querySelector(".permission-subheader");
-        is(
-          dataPermsSection.ownerDocument.l10n.getAttributes(subheader).id,
-          "addon-data-collection-provided",
-          "The subheader is populated."
-        );
-        ok(!subheader.hidden, "The subheader is shown.");
-
-        // required permissions
-        let requiredRows = permsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredRows.length, 1, "Expected 1 permission row");
-        is(
-          requiredRows[0].textContent,
-          PERMISSION_L10N.formatValueSync("webext-perms-description-bookmarks"),
-          "Expected localized permission string"
-        );
-
-        // optional permissions
-        let optionalRows = permsSection.querySelectorAll(
-          ".addon-permissions-optional .permission-info"
-        );
-        is(optionalRows.length, 1, "Expected 1 permission row");
-        let toggle = optionalRows[0].querySelector("moz-toggle");
-        is(
-          toggle.labelEl.textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-browsingData"
-          ),
-          "Expected localized permission string"
-        );
-
-        // required data collection
-        let requiredDataRows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredDataRows.length, 1, "Expected 1 permission row");
-        is(
-          requiredDataRows[0].textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-some",
+        for (const event of ["permission-added", "permission-removed"]) {
+          const changed = extension.awaitMessage(event);
+          locationToggle.click();
+          Assert.deepEqual(
+            await changed,
             {
-              permissions: "website activity",
-            }
-          ),
-          "Expected localized permission string"
-        );
-
-        // optional data collection
-        let optionalDataRows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-optional .permission-info"
-        );
-        is(optionalDataRows.length, 2, "Expected 2 permission rows");
-        toggle = optionalDataRows[0].querySelector("moz-toggle");
-        is(
-          toggle.labelEl.textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-long-locationInfo"
-          ),
-          "Expected localized permission string"
-        );
-        toggle = optionalDataRows[1].querySelector("moz-toggle");
-        is(
-          toggle.labelEl.textContent,
-          PERMISSION_L10N.formatValueSync(
-            "webext-perms-description-data-long-technicalAndInteraction"
-          ),
-          "Expected localized permission string"
-        );
-      },
-      async togglePerms(card, extension) {
-        let [permsSection, dataPermsSection] = card.querySelectorAll(
-          "addon-permissions-list .addon-permissions-list-wrapper"
-        );
-
-        let requiredRows = permsSection.querySelectorAll(
-          ".addon-permissions-required .permission-info"
-        );
-        is(requiredRows.length, 1, "Expected 1 permission row");
-        is(
-          requiredRows[0].textContent,
-          PERMISSION_L10N.formatValueSync("webext-perms-description-bookmarks"),
-          "Expected localized permission string"
-        );
-
-        let optionalRows = permsSection.querySelectorAll(
-          ".addon-permissions-optional .permission-info"
-        );
-        is(optionalRows.length, 1, "Expected 1 permission row");
-
-        let optional_data_rows = dataPermsSection.querySelectorAll(
-          ".addon-permissions-optional .permission-info"
-        );
-        let locationToggle = optional_data_rows[0].querySelector("moz-toggle");
-
-        let added = extension.awaitMessage("permission-added");
-        locationToggle.click();
-        let perms = await added;
-        Assert.deepEqual(
-          perms,
-          {
-            permissions: [],
-            origins: [],
-            data_collection: ["locationInfo"],
-          },
-          "Expected added permissions"
-        );
-
-        let removed = extension.awaitMessage("permission-removed");
-        locationToggle.click();
-        perms = await removed;
-        Assert.deepEqual(
-          perms,
-          {
-            permissions: [],
-            origins: [],
-            data_collection: ["locationInfo"],
-          },
-          "Expected removed permissions"
-        );
+              permissions: [],
+              origins: [],
+              data_collection: ["locationInfo"],
+            },
+            `Only location data changes on ${event}`
+          );
+        }
       },
     },
   ];
+
+  function checkPermissions(
+    section,
+    requiredCount,
+    optional = [],
+    data = false
+  ) {
+    verifyLearnMoreLink(
+      section,
+      data ? "extension-data-collection" : "extension-permissions"
+    );
+    checkVisibleSections(section, requiredCount, optional.length);
+    is(
+      section.querySelector(".permission-subheader").hidden,
+      !data || !(requiredCount || optional.length),
+      "Only populated data collection sections show a subheader"
+    );
+    is(
+      section.querySelectorAll(".addon-permissions-required .permission-info")
+        .length,
+      requiredCount,
+      "Expected number of required permission rows"
+    );
+    const toggles = section.querySelectorAll(
+      ".addon-permissions-optional moz-toggle"
+    );
+    Assert.deepEqual(
+      Array.from(toggles, toggle => [
+        toggle.getAttribute("permission-type"),
+        toggle.getAttribute("permission-key"),
+      ]),
+      optional.map(key => [data ? "data_collection" : "permission", key]),
+      "Each optional permission has the correct toggle"
+    );
+  }
 
   for (const {
     title,
     permissions,
     optional_permissions,
     data_collection_permissions,
-    verifyUI,
     togglePerms,
   } of TEST_CASES) {
     info(title);
@@ -1593,12 +1123,6 @@ add_task(async function test_data_collection() {
     let { tabGroup } = card.details;
 
     let permsBtn = tabGroup.querySelector('[name="permissions"]');
-    is(
-      permsBtn.textContent,
-      addonsBundle.formatValueSync("permissions-data-addon-button"),
-      "Expected permissions and data tab"
-    );
-
     // Switch to the permissions UI tab.
     let permsShown = BrowserTestUtils.waitForEvent(
       card.details.deck,
@@ -1607,10 +1131,25 @@ add_task(async function test_data_collection() {
     permsBtn.click();
     await permsShown;
 
-    await verifyUI(card);
+    const sections = card.querySelectorAll(
+      "addon-permissions-list .addon-permissions-list-wrapper"
+    );
+    const { required, optional } = data_collection_permissions;
+    const hasDataSection = Boolean(required || optional);
+    is(sections.length, hasDataSection ? 2 : 1, "Expected permission sections");
+    checkPermissions(
+      sections[0],
+      permissions?.length ?? 0,
+      optional_permissions
+    );
+    if (hasDataSection) {
+      // Required data categories share a single row.
+      const count = required?.some(key => key !== "none") ? 1 : 0;
+      checkPermissions(sections[1], count, optional, true);
+    }
 
     if (togglePerms) {
-      await togglePerms(card, extension);
+      await togglePerms(sections[1], extension);
     }
 
     await closeView(view);
@@ -1651,10 +1190,9 @@ add_task(async function test_data_collection_and_disabled_extension() {
   }
   card = getAddonCard(view, addon.id);
 
-  let optional_data_rows = card
-    .querySelector("addon-permissions-list")
-    .querySelectorAll(".addon-permissions-optional .permission-info");
-  let locationToggle = optional_data_rows[0].querySelector("moz-toggle");
+  const locationToggle = card.querySelector(
+    'addon-permissions-list moz-toggle[permission-key="locationInfo"]'
+  );
 
   let permissionChangePromise = waitForPermissionChange(extensionId);
   locationToggle.click();

@@ -406,7 +406,7 @@ add_task(async function updateSidebarCommand() {
   await extension.startup();
   await extension.awaitMessage("sidebar");
 
-  const popup = document.querySelector("#viewSidebarMenu > menupopup");
+  const popup = document.getElementById("viewSidebarMenu");
   const renderSidebarMenu = async () => {
     const shown = promisePopupShown(popup);
     popup.openPopup(document.documentElement);

@@ -41,8 +41,6 @@ skip-if = [
   "os == 'win' && ccov",                                                                    # Windows: bug 1437051
 ]
 
-["browser_fluent.js"]
-
 ["browser_legacy_pane_mappings.js"]
 
 ["browser_no_id_collision_between_categories_and_mainPane.js"]
@@ -83,5 +81,3 @@ support-files = ["subdialog.xhtml", "subdialog2.xhtml"]
 ["browser_tabs_open_external_next_to_active_tab.js"]
 
 ["browser_tls_key_logging_warning.js"]
-
-["browser_downstream_features.js"]

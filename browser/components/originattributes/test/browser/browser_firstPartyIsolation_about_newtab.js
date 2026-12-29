@@ -34,7 +34,6 @@ add_task(async function test_aboutNewTab() {
     tab.linkedBrowser,
     [{ attrs }],
     async function (args) {
-      Assert.ok(true, "principal " + content.document.nodePrincipal.origin);
       Assert.equal(
         content.document.nodePrincipal.originAttributes.firstPartyDomain,
         args.attrs.firstPartyDomain,

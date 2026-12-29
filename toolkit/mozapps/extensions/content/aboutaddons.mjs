@@ -186,7 +186,6 @@ gViewController.defineView("shortcuts", async extensionId => {
 window.loadView = loadView;
 window.gViewController = gViewController;
 window.openAbuseReport = openAbuseReport;
-window.getL10nIdMapping = getL10nIdMapping;
 window.checkForUpdates = checkForUpdates;
 
 /**

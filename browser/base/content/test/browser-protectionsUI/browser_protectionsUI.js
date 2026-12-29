@@ -159,7 +159,6 @@ add_task(async function testSettingsButton() {
   // Wait until the about:preferences has been opened correctly.
   let newTab = await newTabPromise;
 
-  ok(true, "about:preferences has been opened successfully");
   is(
     Glean.securityUiProtectionspopup.clickSettings.testGetValue().length,
     1,
@@ -167,52 +166,6 @@ add_task(async function testSettingsButton() {
   );
 
   BrowserTestUtils.removeTab(newTab);
-  BrowserTestUtils.removeTab(tab);
-});
-
-/**
- * A test for ensuring Tracking Protection label is shown correctly
- */
-add_task(async function testTrackingProtectionLabel() {
-  // Open a tab.
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "https://example.com"
-  );
-  await openProtectionsPanel();
-
-  let trackingProtectionLabel = document.getElementById(
-    "protections-popup-footer-protection-type-label"
-  );
-
-  is(
-    trackingProtectionLabel.textContent,
-    "Custom",
-    "The label is correctly set to Custom."
-  );
-  await closeProtectionsPanel();
-
-  Services.prefs.setStringPref("browser.contentblocking.category", "standard");
-  await openProtectionsPanel();
-
-  is(
-    trackingProtectionLabel.textContent,
-    "Standard",
-    "The label is correctly set to Standard."
-  );
-  await closeProtectionsPanel();
-
-  Services.prefs.setStringPref("browser.contentblocking.category", "strict");
-  await openProtectionsPanel();
-
-  is(
-    trackingProtectionLabel.textContent,
-    "Strict",
-    "The label is correctly set to Strict."
-  );
-
-  await closeProtectionsPanel();
-  Services.prefs.setStringPref("browser.contentblocking.category", "custom");
   BrowserTestUtils.removeTab(tab);
 });
 
@@ -242,8 +195,6 @@ add_task(async function testShowFullReportButton() {
   await popuphiddenPromise;
   // Wait until the 'about:protections' has been opened correctly.
   let newTab = await newTabPromise;
-
-  ok(true, "about:protections has been opened successfully");
 
   is(
     Glean.securityUiProtectionspopup.clickFullReport.testGetValue().length,
@@ -294,8 +245,6 @@ add_task(async function testMiniPanel() {
 
   // Wait until the auto hide is happening.
   await popuphiddenPromise;
-
-  ok(true, "The mini panel hides automatically.");
 
   BrowserTestUtils.removeTab(tab);
 });

@@ -98,7 +98,6 @@ function getVisibleMenuItems(aMenu) {
       }
       items.push(!item.disabled);
     } else if (item.nodeName == "menuseparator") {
-      ok(true, "--- seperator id is " + item.id);
       items.push("---");
       items.push(null);
     } else if (item.nodeName == "menu") {
@@ -247,7 +246,6 @@ function checkMenu(menu, expectedItems, data) {
     var expectedItem = expectedItems[i];
     var expectedEnabled = expectedItems[i + 1];
     if (expectedItem instanceof Array) {
-      ok(true, "Checking submenu/menugroup...");
       var previousId = expectedItems[i - 2]; // The last item was the menu ID.
       var previousItem = menu.getElementsByAttribute("id", previousId)[0];
       ok(

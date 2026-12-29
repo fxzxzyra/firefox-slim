@@ -212,11 +212,12 @@ add_task(async function () {
         for (let file of denylist[scriptType]) {
           let loaded = loadedList[scriptType].includes(file);
           let message = `${file} is not allowed ${phase}`;
-          if (!loaded) {
-            ok(true, message);
-          } else {
-            record(false, message, undefined, getStack(scriptType, file));
-          }
+          record(
+            !loaded,
+            message,
+            undefined,
+            loaded ? getStack(scriptType, file) : undefined
+          );
         }
       }
 

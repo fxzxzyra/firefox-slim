@@ -112,8 +112,6 @@ function assertBytesEqual(aActual, aExpected) {
       return;
     }
   }
-
-  Assert.ok(true, "Byte arrays were equal");
 }
 
 add_task(async function test_noFavicon() {

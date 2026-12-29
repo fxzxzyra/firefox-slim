@@ -505,11 +505,10 @@ add_task(async function testArrowsOverflowButton() {
 add_task(async function testArrowsInPanelMultiView() {
   addMenuSideButtons();
   let button = document.getElementById("history-panelmenu");
-  await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   let view = PanelMultiView.getViewNode(document, "PanelUI-history");
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
+  await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   let focusEvt = await focused;
-  ok(true, "Focus inside History menu after toolbar button pressed");
   EventUtils.synthesizeKey("KEY_ArrowLeft");
   is(
     document.activeElement,
@@ -651,7 +650,6 @@ add_task(async function testCharacterInPanelMultiView() {
   let focused = BrowserTestUtils.waitForEvent(view, "focus", true);
   await focusAndActivateElement(button, () => EventUtils.synthesizeKey(" "));
   let focusEvt = await focused;
-  ok(true, "Focus inside History menu after toolbar button pressed");
   EventUtils.synthesizeKey("s");
   is(document.activeElement, focusEvt.target, "s inside panel does nothing");
   let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);

@@ -120,8 +120,6 @@ add_task(async function test_select_popup_closing_enables_pointer_events() {
         50
       );
 
-      ok(true, "Popup closed without throwing exception");
-
       // Verify that pointer events are restored on the browser after popup closes
       is(
         browser.style.pointerEvents,

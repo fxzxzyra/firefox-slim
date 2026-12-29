@@ -48,8 +48,6 @@ async function checkMitmPriming(useFelt) {
 
   await certErrorLoaded;
 
-  ok(true, "Successfully loaded the MitM error page.");
-
   is(
     Services.prefs.getStringPref(PREF_MITM_CANARY_ISSUER),
     "CN=Unknown CA",
@@ -66,9 +64,9 @@ async function checkMitmPriming(useFelt) {
       await netErrorCard.getUpdateComplete();
 
       is(
-        netErrorCard.errorTitle.dataset.l10nId,
-        "certerror-mitm-title",
-        "MitM error page uses the correct title."
+        netErrorCard.errorConfig.errorCode,
+        "MOZILLA_PKIX_ERROR_MITM_DETECTED",
+        "The card uses the MitM error configuration."
       );
     });
   } else {

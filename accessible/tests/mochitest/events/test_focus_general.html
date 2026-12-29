@@ -99,7 +99,7 @@
       synthesizeKey("KEY_Escape", {});
       await focused;
       testStates(getAccessible(editableDoc), STATE_FOCUSED);
-      todo(false, "Shift+Tab from an editable document fails on Linux, bug 746519");
+      // Shift+Tab from an editable document fails on Linux (bug 746519).
 
       focused = waitForEvent(EVENT_FOCUS, getNode("a"));
       selectAllTextAndFocus("a");

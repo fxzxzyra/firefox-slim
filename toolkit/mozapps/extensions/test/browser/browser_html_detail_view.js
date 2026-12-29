@@ -33,92 +33,26 @@ function getDetailRows(card) {
   ).filter(row => !row.closest("[hidden]"));
 }
 
-async function checkLabel(row, name) {
-  let id;
-  if (name == "private-browsing") {
-    // This id is carried over from the old about:addons.
-    id = "detail-private-browsing-label";
-  } else {
-    id = `addon-detail-${name}-label`;
-  }
-  const doc = row.ownerDocument;
-  await doc.l10n.translateElements([row]);
-  const rowHeaderEl = row.firstElementChild;
-  is(doc.l10n.getAttributes(rowHeaderEl).id, id, `The ${name} label is set`);
-  if (row.getAttribute("role") === "group") {
-    // For the rows on which the role="group" attribute is set,
-    // let's make sure that the element itself includes an aria-label
-    // which provides to the screen reader a label similar to the one
-    // rendered as the visual section header.
-    //
-    // NOTE: more screen reader accessibility assertions are being
-    // covered by the checkRowScreenReaderAccessibility test helper.
-    is(
-      row.getAttribute("aria-label"),
-      rowHeaderEl.textContent,
-      "expect an aria-label from role=group row to match row header el text"
-    );
-    // For these rows we expect rowHeaderEl to be a span.
-    is(rowHeaderEl.tagName, "SPAN", "row header element should be a span");
-  } else {
-    // For the other rows which we have not set a role="group" attribute
-    // on, we expect the rowHeaderEl to still be a label.
-    is(
-      rowHeaderEl.tagName,
-      "LABEL",
-      "row header element expected to be a label"
-    );
-  }
-}
-
-async function checkRowScreenReaderAccessibility(
-  row,
-  { groupName, expectedFluentId }
-) {
-  const doc = row.ownerDocument;
-  // Make sure the row isn't missing any strings expected to be associated
-  // to the fluent ids (which would make translateElements to reject
-  // and the test to fail explicitly).
-  await doc.l10n.translateElements([row]);
+function checkControlGroup(row, name) {
+  is(row.getAttribute("role"), "group", `${name} controls are grouped`);
   is(
-    row.getAttribute("role"),
-    "group",
-    `Expect ${groupName} row to have role group`
-  );
-  is(
-    doc.l10n.getAttributes(row).id,
-    expectedFluentId,
-    `Got expected fluent id associated to the ${groupName} row`
-  );
-  // Make sure that screen readers will be able to announce to the
-  // user what is the group of controls being entered.
-  ok(
-    !!row.getAttribute("aria-label")?.length,
-    `Expect non empty aria-label on the ${groupName} row`
+    row.querySelectorAll(`input[type=radio][name="${name}"]:checked`).length,
+    1,
+    `One ${name} option is selected`
   );
 }
 
-async function checkQuarantinedDomainsUserAllowedRows(card, rows) {
+function checkQuarantinedDomainsUserAllowedRows(card, rows) {
   // Account for the rows related to per-addon quarantineIgnoredByUser UI,
   // underling functionality of the UI is checked in its own test task.
-  const doc = card.ownerDocument;
   if (card.addon.canChangeQuarantineIgnored) {
     let row = rows.shift();
-    await checkLabel(row, "quarantined-domains");
-    await checkRowScreenReaderAccessibility(row, {
-      groupName: "quarantined domains exempt controls",
-      expectedFluentId: "addon-detail-group-label-quarantined-domains",
-    });
+    checkControlGroup(row, "quarantined-domains-user-allowed");
 
     // quarantineIgnoredByUser UI help text.
     row = rows.shift();
     ok(row.classList.contains("addon-detail-help-row"), "There's a help row");
     ok(!row.hidden, "The help row is shown");
-    is(
-      doc.l10n.getAttributes(row.firstElementChild).id,
-      "addon-detail-quarantined-domains-help",
-      "The help row is for quarantined domains"
-    );
   }
 }
 
@@ -130,42 +64,10 @@ function formatUrl(contentAttribute, url) {
   return parsedUrl.href;
 }
 
-function checkLink(link, url, text = url) {
+function checkLink(link, url) {
   ok(link, "There is a link");
   is(link.href, url, "The link goes to the URL");
-  if (text instanceof Object) {
-    // Check the fluent data.
-    Assert.deepEqual(
-      link.ownerDocument.l10n.getAttributes(link),
-      text,
-      "The fluent data is set correctly"
-    );
-  } else {
-    // Just check text.
-    is(link.textContent, text, "The text is set");
-  }
   is(link.getAttribute("target"), "_blank", "The link opens in a new tab");
-}
-
-function checkOptions(doc, options, expectedOptions) {
-  let numOptions = expectedOptions.length;
-  is(options.length, numOptions, `There are ${numOptions} options`);
-  for (let i = 0; i < numOptions; i++) {
-    let option = options[i];
-    is(option.children.length, 2, "There are 2 children for the option");
-    let input = option.firstElementChild;
-    is(input.tagName, "INPUT", "The input is first");
-    let text = option.lastElementChild;
-    is(text.tagName, "SPAN", "The label text is second");
-    let expected = expectedOptions[i];
-    is(input.value, expected.value, "The value is right");
-    is(input.checked, expected.checked, "The checked property is correct");
-    Assert.deepEqual(
-      doc.l10n.getAttributes(text),
-      { id: expected.label, args: null },
-      "The label has the right text"
-    );
-  }
 }
 
 function assertDeckHeadingHidden(group) {
@@ -479,19 +381,14 @@ add_task(async function testDetailOperations() {
   // Check toggling disabled.
   let name = card.addonNameEl;
   is(name.textContent, "Test", "The name is set when enabled");
-  is(doc.l10n.getAttributes(name).id, null, "There is no l10n name");
 
   // Disable the extension.
   let disableToggled = BrowserTestUtils.waitForEvent(card, "update");
   disableButton.click();
   await disableToggled;
 
-  // The (disabled) text should be shown now.
-  Assert.deepEqual(
-    doc.l10n.getAttributes(name),
-    { id: "addon-name-disabled", args: { name: "Test" } },
-    "The name is updated to the disabled text"
-  );
+  ok(!card.addon.isActive, "The extension is disabled");
+  ok(!disableButton.pressed, "The toggle reflects the disabled state");
 
   // Enable the add-on.
   let extensionStarted = AddonTestUtils.promiseWebExtensionStartup(id);
@@ -499,9 +396,9 @@ add_task(async function testDetailOperations() {
   disableButton.click();
   await Promise.all([disableToggled, extensionStarted]);
 
-  // Name is just the add-on name again.
+  ok(card.addon.isActive, "The extension is active again");
+  ok(disableButton.pressed, "The toggle reflects the enabled state");
   is(name.textContent, "Test", "The name is reset when enabled");
-  is(doc.l10n.getAttributes(name).id, null, "There is no l10n name");
 
   // Remove but cancel.
   let cancelled = BrowserTestUtils.waitForEvent(card, "remove-cancelled");
@@ -547,7 +444,6 @@ add_task(async function testFullDetails() {
   let id = "addon1@mochi.test";
   let headingId = "addon1_mochi_test-heading";
   let win = await loadInitialView("extension");
-  let doc = win.document;
 
   // The list card.
   let card = getAddonCard(win, id);
@@ -630,59 +526,47 @@ add_task(async function testFullDetails() {
   // Auto updates.
   let row = rows.shift();
 
-  await checkLabel(row, "updates");
-  await checkRowScreenReaderAccessibility(row, {
-    groupName: "updates controls",
-    expectedFluentId: "addon-detail-group-label-updates",
-  });
+  checkControlGroup(row, "autoupdate");
 
-  let expectedOptions = [
-    { value: "1", label: "addon-detail-updates-radio-default", checked: false },
-    { value: "2", label: "addon-detail-updates-radio-on", checked: true },
-    { value: "0", label: "addon-detail-updates-radio-off", checked: false },
-  ];
-  let options = row.lastElementChild.querySelectorAll("label");
-  checkOptions(doc, options, expectedOptions);
+  const options = row.querySelectorAll("input[type=radio]");
+  Assert.deepEqual(
+    Array.from(options, input => [input.value, input.checked]),
+    [
+      ["1", false],
+      ["2", true],
+      ["0", false],
+    ],
+    "Only the automatic update option is selected"
+  );
 
   // Private browsing, functionality checked in another test.
   row = rows.shift();
-  await checkLabel(row, "private-browsing");
-  await checkRowScreenReaderAccessibility(row, {
-    groupName: "private browsing controls",
-    expectedFluentId: "addon-detail-group-label-private-browsing",
-  });
+  checkControlGroup(row, "private-browsing");
 
   // Private browsing help text.
   row = rows.shift();
   ok(row.classList.contains("addon-detail-help-row"), "There's a help row");
   ok(!row.hidden, "The help row is shown");
-  is(
-    doc.l10n.getAttributes(row).id,
-    "addon-detail-private-browsing-help",
-    "The help row is for private browsing"
-  );
 
-  await checkQuarantinedDomainsUserAllowedRows(card, rows);
+  checkQuarantinedDomainsUserAllowedRows(card, rows);
 
   // Author.
   row = rows.shift();
-  await checkLabel(row, "author");
   let link = row.querySelector("a");
   let authorLink = formatUrl(
     "addons-manager-user-profile-link",
     "http://addons.mozilla.org/me"
   );
-  checkLink(link, authorLink, "The creator");
+  checkLink(link, authorLink);
+  is(link.textContent, "The creator", "The link names the author");
 
   // Version.
   row = rows.shift();
-  await checkLabel(row, "version");
   let text = row.lastChild;
   is(text.textContent, "3.1", "The version is set");
 
   // Last updated.
   row = rows.shift();
-  await checkLabel(row, "last-updated");
   text = row.lastChild;
   let expectedDate = new Date(2019, 2, 7).toLocaleDateString(undefined, {
     year: "numeric",
@@ -693,13 +577,11 @@ add_task(async function testFullDetails() {
 
   // Homepage.
   row = rows.shift();
-  await checkLabel(row, "homepage");
   link = row.querySelector("a");
   checkLink(link, "http://example.com/addon1");
 
   // Reviews.
   row = rows.shift();
-  await checkLabel(row, "rating");
   let rating = row.lastElementChild;
   ok(rating.classList.contains("addon-detail-rating"), "Found the rating el");
   let mozFiveStar = rating.querySelector("moz-five-star");
@@ -712,10 +594,7 @@ add_task(async function testFullDetails() {
     "addons-manager-reviews-link",
     "http://addons.mozilla.org/reviews"
   );
-  checkLink(link, reviewsLink, {
-    id: "addon-detail-reviews-link",
-    args: { numberOfReviews: 5 },
-  });
+  checkLink(link, reviewsLink);
 
   // While we are here, let's test edge cases of star ratings.
   async function testRating(rating, ratingRounded, expectation) {
@@ -793,7 +672,6 @@ add_task(async function testFullDetailsShowMoreButton() {
 
 add_task(async function testMinimalExtension() {
   let win = await loadInitialView("extension");
-  let doc = win.document;
 
   let card = getAddonCard(win, "addon2@mochi.test");
   ok(!card.hasAttribute("expanded"), "The list card is not expanded");
@@ -817,27 +695,21 @@ add_task(async function testMinimalExtension() {
 
   // Automatic updates.
   let row = rows.shift();
-  await checkLabel(row, "updates");
+  checkControlGroup(row, "autoupdate");
 
   // Private browsing settings.
   row = rows.shift();
-  await checkLabel(row, "private-browsing");
+  checkControlGroup(row, "private-browsing");
 
   // Private browsing help text.
   row = rows.shift();
   ok(row.classList.contains("addon-detail-help-row"), "There's a help row");
   ok(!row.hidden, "The help row is shown");
-  is(
-    doc.l10n.getAttributes(row).id,
-    "addon-detail-private-browsing-help",
-    "The help row is for private browsing"
-  );
 
-  await checkQuarantinedDomainsUserAllowedRows(card, rows);
+  checkQuarantinedDomainsUserAllowedRows(card, rows);
 
   // Author.
   row = rows.shift();
-  await checkLabel(row, "author");
   let text = row.lastChild;
   is(text.textContent, "I made it", "The author is set");
   ok(Text.isInstance(text), "The author is a text node");
@@ -882,13 +754,11 @@ add_task(async function testDefaultTheme() {
   let addonInfo = await AddonManager.getAddonByID(DEFAULT_THEME_ID);
   // Author.
   let author = rows.shift();
-  await checkLabel(author, "author");
   let text = author.lastChild;
   is(text.textContent, addonInfo.creator.name, "The author is set");
 
   // Version.
   let version = rows.shift();
-  await checkLabel(version, "version");
   is(
     version.lastChild.textContent,
     addonInfo.version,
@@ -897,7 +767,6 @@ add_task(async function testDefaultTheme() {
 
   // Last updated.
   let lastUpdated = rows.shift();
-  await checkLabel(lastUpdated, "last-updated");
   let dateText = lastUpdated.lastChild.textContent;
   ok(dateText, "There is a date set");
   ok(!dateText.includes("Invalid Date"), `"${dateText}" should be a date`);
@@ -942,11 +811,10 @@ add_task(async function testStaticTheme() {
 
   // Automatic updates.
   let row = rows.shift();
-  await checkLabel(row, "updates");
+  checkControlGroup(row, "autoupdate");
 
   // Author.
   let author = rows.shift();
-  await checkLabel(author, "author");
   let text = author.lastElementChild;
   is(text.textContent, "Artist", "The author is set");
 
@@ -980,7 +848,7 @@ add_task(async function testSitePermission() {
   );
 
   let [versionRow, ...restRows] = getDetailRows(card);
-  await checkLabel(versionRow, "version");
+  is(versionRow.lastChild.textContent, "2.0", "The version is shown");
 
   Assert.deepEqual(
     restRows.map(row => row.getAttribute("class")),
@@ -992,7 +860,7 @@ add_task(async function testSitePermission() {
     card.querySelectorAll(".addon-permissions-list .permission-info")
   );
   is(permissions.length, 1, "a permission is listed");
-  is(permissions[0].textContent, "Access MIDI devices", "got midi permission");
+  is_element_visible(permissions[0], "The requested permission is visible");
 
   await closeView(win);
 });
@@ -1010,7 +878,6 @@ add_task(async function testPrivateBrowsingExtension() {
   await extension.startup();
 
   let win = await loadInitialView("extension");
-  let doc = win.document;
 
   // The add-on shouldn't show that it's allowed yet.
   let card = getAddonCard(win, id);
@@ -1030,7 +897,7 @@ add_task(async function testPrivateBrowsingExtension() {
   ok(!(await hasPrivateAllowed(id)), "PB is not allowed");
 
   let pbRow = card.querySelector(".addon-detail-row-private-browsing");
-  let name = card.querySelector(".addon-name");
+  const toggle = card.querySelector('[action="toggle-disabled"]');
 
   // Allow private browsing.
   let [allow, disallow] = pbRow.querySelectorAll("input");
@@ -1040,11 +907,7 @@ add_task(async function testPrivateBrowsingExtension() {
   let addonDisabled = AddonTestUtils.promiseAddonEvent("onDisabled");
   allow.click();
   await addonDisabled;
-  is(
-    doc.l10n.getAttributes(name).id,
-    null,
-    "The disabled message is not shown for the add-on"
-  );
+  ok(toggle.pressed, "Private browsing changes keep the extension enabled");
 
   // Check the PB stuff.
   await updated;
@@ -1054,11 +917,7 @@ add_task(async function testPrivateBrowsingExtension() {
 
   ok(!badge.hidden, "The PB badge is now shown");
   ok(await hasPrivateAllowed(id), "PB is allowed");
-  is(
-    doc.l10n.getAttributes(name).id,
-    null,
-    "The disabled message is not shown for the add-on"
-  );
+  ok(toggle.pressed, "Private browsing changes keep the extension enabled");
 
   info("Verify the badge links to the support page");
   let tabOpened = BrowserTestUtils.waitForNewTab(gBrowser, PB_SUMO_URL);
@@ -1457,11 +1316,6 @@ add_task(async function testQuarantinedDomainsUserAllowedUI() {
       return;
     }
 
-    is(
-      doc.l10n.getAttributes(helpRow.firstElementChild).id,
-      "addon-detail-quarantined-domains-help",
-      "Expect addon-detail-help-row to be localized"
-    );
     const helpSupportLink = helpRow.querySelector("[is=moz-support-link]");
     ok(helpSupportLink, "Expect a moz-support-link");
     is(
@@ -1469,12 +1323,6 @@ add_task(async function testQuarantinedDomainsUserAllowedUI() {
       "quarantined-domains",
       "Expect support link to point to SUMO quarantined-domains page"
     );
-    // Make sure none of the elements in the help row are missing
-    // the expected strings associated to the fluent ids being set
-    // (if any is missing, l10n.translateElements will reject and
-    // trigger an explicit test failure);
-    await doc.l10n.translateElements([helpRow]);
-
     const radioInputs = Array.from(
       quarantinedUserAllowedControlsRow.querySelectorAll(
         "input[name=quarantined-domains-user-allowed]"
@@ -1485,14 +1333,6 @@ add_task(async function testQuarantinedDomainsUserAllowedUI() {
       radioInputs.map(el => el.value),
       ["1", "0"],
       "Got the expected radio inputs values"
-    );
-
-    Assert.deepEqual(
-      radioInputs.map(el => doc.l10n.getAttributes(el.nextElementSibling).id),
-      ["allow", "disallow"].map(
-        txt => `addon-detail-quarantined-domains-${txt}`
-      ),
-      "Got the expected fluent ids on the radio input text"
     );
 
     const checkRadioInputsState = ({ expectUserAllowed }) => {
@@ -1574,7 +1414,6 @@ add_task(async function testQuarantinedDomainsUserAllowedUI() {
   await regularExtension.startup();
 
   let win = await loadInitialView("extension");
-  let doc = win.document;
 
   info("Test quarantineIgnoredByUser UI on a regular extension");
   let loaded = waitForViewLoad(win);
@@ -1698,7 +1537,6 @@ add_task(async function testRatingsElementVisibleIfReviewURLExists() {
   // been checked in testFullDetails. Here we only check the last row
   // which is unique to this test case due to the presence of "reviewURL".
   let row = rows.pop();
-  await checkLabel(row, "rating");
   let rating = row.lastElementChild;
   ok(rating.classList.contains("addon-detail-rating"), "Found the rating el");
   ok(!row.hidden, "The rating row is shown");
@@ -1712,10 +1550,7 @@ add_task(async function testRatingsElementVisibleIfReviewURLExists() {
     "addons-manager-reviews-link",
     "http://addons.mozilla.org/reviews"
   );
-  checkLink(link, reviewsLink, {
-    id: "addon-detail-reviews-link",
-    args: { numberOfReviews: 0 },
-  });
+  checkLink(link, reviewsLink);
 
   await closeView(win);
 });

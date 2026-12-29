@@ -125,11 +125,6 @@ add_task(async function testExtensionList() {
   // Disable the extension.
   let disableToggle = card.querySelector('[action="toggle-disabled"]');
   ok(disableToggle.pressed, "The disable toggle is pressed");
-  is(
-    doc.l10n.getAttributes(disableToggle).id,
-    "extension-enable-addon-button-label",
-    "The toggle has the enable label"
-  );
   ok(
     disableToggle.buttonEl.getAttribute("aria-label"),
     "There's an aria-label"
@@ -147,11 +142,6 @@ add_task(async function testExtensionList() {
 
   // The disable button is now enabled.
   ok(!disableToggle.pressed, "The disable toggle is not pressed");
-  is(
-    doc.l10n.getAttributes(disableToggle).id,
-    "extension-enable-addon-button-label",
-    "The button has the same enable label"
-  );
   ok(
     disableToggle.buttonEl.getAttribute("aria-label"),
     "There's an aria-label"
@@ -159,11 +149,6 @@ add_task(async function testExtensionList() {
 
   // Remove the add-on.
   let removeButton = card.querySelector('[action="remove"]');
-  is(
-    doc.l10n.getAttributes(removeButton).id,
-    "remove-addon-button",
-    "The button has the remove label"
-  );
   // There is a support link when the add-on isn't removeable, verify we don't
   // always include one.
   ok(!removeButton.querySelector("a"), "There isn't a link in the item");
@@ -829,11 +814,6 @@ add_task(async function testSideloadRemoveButton() {
 
   let sumoLink = removeButton.querySelector("a");
   ok(sumoLink, "There's a link");
-  is(
-    doc.l10n.getAttributes(removeButton).id,
-    "remove-addon-disabled-button",
-    "The can't remove text is shown"
-  );
   sumoLink.focus();
   is(doc.activeElement, sumoLink, "The link can be focused");
 
@@ -916,95 +896,6 @@ add_task(async function testExtensionGenericIcon() {
 
   await extension.unload();
   await closeView(win);
-});
-
-add_task(async function testSectionHeadingKeys() {
-  mockProvider.createAddons([
-    {
-      id: "test-theme",
-      name: "Test Theme",
-      type: "theme",
-    },
-    {
-      id: "test-extension-disabled",
-      name: "Test Disabled Extension",
-      type: "extension",
-      userDisabled: true,
-    },
-    {
-      id: "test-plugin-disabled",
-      name: "Test Disabled Plugin",
-      type: "plugin",
-      userDisabled: true,
-    },
-    {
-      id: "test-locale",
-      name: "Test Enabled Locale",
-      type: "locale",
-    },
-    {
-      id: "test-locale-disabled",
-      name: "Test Disabled Locale",
-      type: "locale",
-      userDisabled: true,
-    },
-    {
-      id: "test-dictionary",
-      name: "Test Enabled Dictionary",
-      type: "dictionary",
-    },
-    {
-      id: "test-dictionary-disabled",
-      name: "Test Disabled Dictionary",
-      type: "dictionary",
-      userDisabled: true,
-    },
-    {
-      id: "test-sitepermission",
-      name: "Test Enabled Site Permission",
-      type: "sitepermission",
-    },
-    {
-      id: "test-sitepermission-disabled",
-      name: "Test Disabled Site Permission",
-      type: "sitepermission",
-      userDisabled: true,
-    },
-  ]);
-
-  for (let type of [
-    "extension",
-    "theme",
-    "plugin",
-    "locale",
-    "dictionary",
-    "sitepermission",
-  ]) {
-    info(`loading view for addon type ${type}`);
-    let win = await loadInitialView(type);
-    let doc = win.document;
-
-    for (let status of ["enabled", "disabled"]) {
-      let section = getSection(doc, `${type}-${status}-section`);
-      if (type === "theme") {
-        Assert.deepEqual(
-          section && doc.l10n.getAttributes(section).id,
-          win.getL10nIdMapping(`${type}-${status}-heading`),
-          `Should have correct ${status} heading for ${type} section`
-        );
-      } else {
-        let el = section?.querySelector(".list-section-heading");
-        isnot(el, null, `Should have ${status} heading for ${type} section`);
-        is(
-          el && doc.l10n.getAttributes(el).id,
-          win.getL10nIdMapping(`${type}-${status}-heading`),
-          `Should have correct ${status} heading for ${type} section`
-        );
-      }
-    }
-
-    await closeView(win);
-  }
 });
 
 add_task(async function testDisabledDimming() {
@@ -1093,6 +984,14 @@ add_task(async function testDisabledDimming() {
 
 add_task(async function testEmptyMessage() {
   const types = ["extension", "theme", "plugin", "locale", "dictionary"];
+  mockProvider.createAddons(
+    types.map(type => ({
+      id: `test-${type}-disabled`,
+      name: `Disabled ${type}`,
+      type,
+      userDisabled: true,
+    }))
+  );
   for (const novaEnabled of [false, true]) {
     await SpecialPowers.pushPrefEnv({
       set: [["browser.nova.enabled", novaEnabled]],

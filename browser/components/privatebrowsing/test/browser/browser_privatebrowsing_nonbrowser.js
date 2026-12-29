@@ -16,6 +16,6 @@ add_task(async function () {
   let obsPromise = TestUtils.topicObserved("last-pb-context-exited");
   await BrowserTestUtils.closeWindow(win);
   await obsPromise;
-  Assert.ok(true, "Got the last-pb-context-exited notification");
+  Assert.ok(!chromeWin.closed, "The chrome window outlives the private session");
   chromeWin.close();
 });

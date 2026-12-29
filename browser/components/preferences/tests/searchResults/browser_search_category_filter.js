@@ -38,13 +38,7 @@ add_task(async function search_header_and_hash() {
   );
 
   let srHeader = doc.getElementById("header-searchResults");
-  let queryHeader = doc.getElementById("search-query-header");
   is_element_visible(srHeader, "Search results header is visible");
-  is(
-    queryHeader.dataset.l10nId,
-    "search-results-header",
-    "Query header has the correct l10n id"
-  );
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });

@@ -15,8 +15,6 @@ const ZipReader = new Components.Constructor(
   "open"
 );
 
-const IS_ALPHA = /^[a-z]+$/i;
-
 var { PerfTestHelpers } = ChromeUtils.importESModule(
   "resource://testing-common/PerfTestHelpers.sys.mjs"
 );
@@ -177,22 +175,4 @@ function fetchFile(uri) {
     };
     xhr.send(null);
   });
-}
-
-/**
- * Returns whether or not a word (presumably in en-US) is capitalized per
- * expectations.
- *
- * @param {string} word The single word to check.
- * @param {boolean} expectCapitalized True if the word should be capitalized.
- * @returns {boolean} True if the word matches the expected capitalization.
- */
-function hasExpectedCapitalization(word, expectCapitalized) {
-  let firstChar = word[0];
-  if (!IS_ALPHA.test(firstChar)) {
-    return true;
-  }
-
-  let isCapitalized = firstChar == firstChar.toLocaleUpperCase("en-US");
-  return isCapitalized == expectCapitalized;
 }

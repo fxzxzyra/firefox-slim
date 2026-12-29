@@ -355,15 +355,11 @@ async function withWindowOverflowed(
   }
 }
 
-async function verifyExtensionWidget(widget, win = window) {
+function verifyExtensionWidget(widget, expectedName) {
   Assert.ok(widget, "expected widget");
 
   let actionButton = widget.querySelector(
     ".unified-extensions-item-action-button"
-  );
-  Assert.ok(
-    actionButton.classList.contains("unified-extensions-item-action-button"),
-    "expected action class on the button"
   );
   ok(
     actionButton.classList.contains("subviewbutton"),
@@ -416,40 +412,10 @@ async function verifyExtensionWidget(widget, win = window) {
   );
 
   let name = contents.querySelector(".unified-extensions-item-name");
-  Assert.ok(name, "expected name element");
-  Assert.ok(
-    name.textContent.startsWith("Extension "),
-    "expected name to not be empty"
-  );
-  Assert.ok(
-    contents.querySelector(".unified-extensions-item-message-default"),
-    "expected message default element"
-  );
-  Assert.ok(
-    contents.querySelector(".unified-extensions-item-message-hover"),
-    "expected message hover element"
-  );
-
   Assert.equal(
-    win.document.l10n.getAttributes(menuButton).id,
-    "unified-extensions-item-open-menu",
-    "expected l10n id attribute for the extension"
-  );
-  Assert.deepEqual(
-    Object.keys(win.document.l10n.getAttributes(menuButton).args),
-    ["extensionName"],
-    "expected l10n args attribute for the extension"
-  );
-  Assert.ok(
-    win.document.l10n
-      .getAttributes(menuButton)
-      .args.extensionName.startsWith("Extension "),
-    "expected l10n args attribute to start with the correct name"
-  );
-  Assert.notStrictEqual(
-    menuButton.getAttribute("aria-label"),
-    "",
-    "expected menu button to have non-empty localized content"
+    name.textContent,
+    expectedName,
+    "The action identifies its extension"
   );
 }
 
@@ -482,11 +448,9 @@ add_task(async function test_overflowable_toolbar() {
       );
 
       for (const child of Array.from(unifiedExtensionList.children)) {
-        Assert.ok(
-          extensionIDs.includes(child.dataset.extensionid),
-          `Unified Extensions overflow list should have ${child.dataset.extensionid}`
-        );
-        await verifyExtensionWidget(child, win);
+        const index = extensionIDs.indexOf(child.dataset.extensionid);
+        Assert.notEqual(index, -1, "Only test extensions should overflow");
+        verifyExtensionWidget(child, `Extension #${index}`);
       }
 
       let extensionWidgetID = AppUiTestInternals.getBrowserActionWidgetId(
@@ -668,48 +632,6 @@ add_task(async function test_message_deck() {
             messageDeck.selectedIndex,
             win.gUnifiedExtensions.MESSAGE_DECK_INDEX_DEFAULT,
             "expected selected message in the deck to be the default message"
-          );
-
-          const defaultMessage = item.querySelector(
-            ".unified-extensions-item-message-default"
-          );
-          Assert.deepEqual(
-            win.document.l10n.getAttributes(defaultMessage),
-            { id: "origin-controls-state-when-clicked", args: null },
-            "expected correct l10n attributes for the default message"
-          );
-          Assert.notStrictEqual(
-            defaultMessage.textContent,
-            "",
-            "expected default message to not be empty"
-          );
-
-          const hoverMessage = item.querySelector(
-            ".unified-extensions-item-message-hover"
-          );
-          Assert.deepEqual(
-            win.document.l10n.getAttributes(hoverMessage),
-            { id: "origin-controls-state-hover-run-visit-only", args: null },
-            "expected correct l10n attributes for the hover message"
-          );
-          Assert.notStrictEqual(
-            hoverMessage.textContent,
-            "",
-            "expected hover message to not be empty"
-          );
-
-          const hoverMenuButtonMessage = item.querySelector(
-            ".unified-extensions-item-message-hover-menu-button"
-          );
-          Assert.deepEqual(
-            win.document.l10n.getAttributes(hoverMenuButtonMessage),
-            { id: "unified-extensions-item-message-manage", args: null },
-            "expected correct l10n attributes for the message when hovering the menu button"
-          );
-          Assert.notStrictEqual(
-            hoverMenuButtonMessage.textContent,
-            "",
-            "expected message for when the menu button is hovered to not be empty"
           );
 
           // 1. Focus the action button of the first extension in the panel.

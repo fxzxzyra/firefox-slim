@@ -98,7 +98,6 @@ add_task(async function test_browser_settings() {
   info(`testing cacheEnabled`);
   setExt.sendMessage("set", "browserSettings.cacheEnabled", false);
   await extension.awaitMessage("cacheEnabled");
-  ok(true, "cacheEnabled.onChange fired");
 
   await extension.terminateBackground({ disableResetIdleForTest: true });
   assertPersistentListeners(extension, "browserSettings", "homepageOverride", {
@@ -111,7 +110,6 @@ add_task(async function test_browser_settings() {
     "http://homepage.example.com"
   );
   await extension.awaitMessage("homepageOverride");
-  ok(true, "homepageOverride.onChange fired");
 
   if (
     AppConstants.platform !== "android" &&
@@ -130,7 +128,6 @@ add_task(async function test_browser_settings() {
     info(`testing newTabPageOverride`);
     AboutNewTab.newTabURL = "http://homepage.example.com";
     await extension.awaitMessage("newTabPageOverride");
-    ok(true, "newTabPageOverride.onChange fired");
   }
 
   await extension.terminateBackground({ disableResetIdleForTest: true });
@@ -146,7 +143,6 @@ add_task(async function test_browser_settings() {
   info(`testing peerConnectionEnabled`);
   setExt.sendMessage("set", "privacy.network.peerConnectionEnabled", false);
   await extension.awaitMessage("peerConnectionEnabled");
-  ok(true, "peerConnectionEnabled.onChange fired");
 
   await extension.terminateBackground({ disableResetIdleForTest: true });
   assertPersistentListeners(
@@ -175,7 +171,6 @@ add_task(async function test_browser_settings() {
     "http://test.example.com"
   );
   await extension.awaitMessage("homepageOverride");
-  ok(true, "homepageOverride.onChange fired");
 
   await extension.unload();
   await setExt.unload();
