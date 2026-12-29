@@ -38,7 +38,6 @@ enum class DecoderType : uint8_t {
   JPEG,
   JPEG_PDF,
   BMP,
-  BMP_CLIPBOARD,
   ICO,
   ICON,
   WEBP,

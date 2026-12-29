@@ -193,15 +193,13 @@ class nsBMPDecoder : public Decoder {
     RLE_ABSOLUTE
   };
 
-  // This is the constructor used for normal and clipboard BMP images.
-  explicit nsBMPDecoder(RasterImage* aImage, bool aForClipboard = false);
+  explicit nsBMPDecoder(RasterImage* aImage);
 
   // This is the constructor used for BMP resources in ICO images.
   nsBMPDecoder(RasterImage* aImage, uint32_t aDataOffset);
 
   // Helper constructor called by the other two.
-  nsBMPDecoder(RasterImage* aImage, State aState, size_t aLength,
-               bool aForClipboard);
+  nsBMPDecoder(RasterImage* aImage, State aState, size_t aLength);
 
   uint32_t AbsoluteHeight() const { return abs(mH.mHeight); }
 
@@ -241,9 +239,6 @@ class nsBMPDecoder : public Decoder {
 
   // If the BMP is within an ICO file our treatment of it differs slightly.
   bool mIsWithinICO;
-
-  // If the BMP decoded from the clipboard, we don't start with a data offset.
-  bool mIsForClipboard;
 
   bmp::BitFields mBitFields;
 
