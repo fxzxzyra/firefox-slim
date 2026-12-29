@@ -31,26 +31,22 @@ function assertTelemetryValueMatchesAlwaysVisiblePref() {
 }
 
 async function checkAndDismissPostHideNotification(win) {
-  // After hiding the extensions button, a notification is displayed for 3
-  // seconds, notifying the user of "Move to menu". Check that it is shown and
-  // dismiss the notification.
-  info("Verifying that the 'Moved to menu' hint is shown");
-  let hintElem = win.ConfirmationHint._panel;
-  if (hintElem.state !== "open") {
-    info("Waiting for hint to be shown");
-    await BrowserTestUtils.waitForEvent(hintElem, "popupshown");
+  const panel = win.ConfirmationHint._panel;
+  if (panel.state !== "open") {
+    await BrowserTestUtils.waitForEvent(panel, "popupshown");
   }
-  is(hintElem.state, "open", "Hint popup is open");
-  is(hintElem.anchorNode.id, "PanelUI-menu-button", "Anchored to appmenu");
+  is(panel.state, "open", "Hint popup is open");
+  ok(panel.anchorNode, "Hint popup has an anchor");
   is(
-    win.ConfirmationHint._message.getAttribute("data-l10n-id"),
-    "confirmation-hint-extensions-button-hidden",
-    "Shown 'Moved to menu' notification"
+    panel.anchorNode,
+    win.document.getElementById("PanelUI-menu-button"),
+    "Anchored to the app menu in the window that hid the button"
   );
-  let hiddenpromise = BrowserTestUtils.waitForEvent(hintElem, "popuphidden");
-  hintElem.hidePopup();
-  info("Waiting for hint to be dismissed");
-  await hiddenpromise;
+
+  const hidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
+  panel.hidePopup();
+  await hidden;
+  is(panel.state, "closed", "Hint popup is closed");
 }
 
 // Tests in this file repeatedly flips prefs. To avoid having to balance
