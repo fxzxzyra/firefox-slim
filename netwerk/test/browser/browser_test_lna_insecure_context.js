@@ -20,6 +20,7 @@ async function restorePermissions() {
 }
 
 add_setup(async function () {
+  bypassProxyForHosts("localhost", "127.0.0.1", PUBLIC_SERVER_HOST);
   await SpecialPowers.pushPrefEnv({
     set: [
       ["network.lna.block_insecure_contexts", true],
@@ -189,14 +190,9 @@ const testCases = [
 add_task(async function test_lna_insecure_context_blocking() {
   info("Testing that LNA requests from HTTP are blocked without prompt");
 
-  // Configure proxy bypass for our test servers and set up LNA address space override
+  // Set up LNA address space override
   await SpecialPowers.pushPrefEnv({
     set: [
-      // Bypass proxy for our test servers
-      [
-        "network.proxy.no_proxies_on",
-        `localhost, 127.0.0.1, ${PUBLIC_SERVER_HOST}`,
-      ],
       // Configure the public server's address as public address space
       // so that requests from it to localhost (local address space) trigger LNA checks
       [
@@ -245,10 +241,6 @@ add_task(async function test_lna_insecure_context_prompts_when_pref_disabled() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["network.lna.block_insecure_contexts", false],
-      [
-        "network.proxy.no_proxies_on",
-        `localhost, 127.0.0.1, ${PUBLIC_SERVER_HOST}`,
-      ],
       [
         "network.lna.address_space.public.override",
         `127.0.0.1:${gPublicServerPort}`,

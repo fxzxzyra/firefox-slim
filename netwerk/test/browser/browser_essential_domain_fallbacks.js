@@ -30,11 +30,9 @@ const override = Cc["@mozilla.org/network/native-dns-override;1"].getService(
 const EXPECTED_RESPONSE = "<html><body>\n</body></html>\n";
 
 add_setup(async function () {
+  bypassProxyForHosts("aus5.mozilla.org");
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["network.essential_domains_fallback", true],
-      ["network.proxy.no_proxies_on", "aus5.mozilla.org"],
-    ],
+    set: [["network.essential_domains_fallback", true]],
   });
 
   // Pretend this domain blocked at the DNS layer.

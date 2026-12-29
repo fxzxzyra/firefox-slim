@@ -38,7 +38,6 @@
 #include "nsSOCKSIOLayer.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
-#include "prnetdb.h"
 
 //----------------------------------------------------------------------------
 
@@ -68,7 +67,6 @@ extern const char kProxyType_MASQUE[];
 struct nsProtocolInfo {
   nsAutoCString scheme;
   uint32_t flags = 0;
-  int32_t defaultPort = 0;
 };
 
 //----------------------------------------------------------------------------
@@ -117,25 +115,16 @@ nsProtocolProxyService::FilterLink::~FilterLink() {
 // for loopback URLs or URLs that should not use a proxy.
 // static
 void nsProtocolProxyService::CallOnProxyAvailableCallback(
-    nsProtocolProxyService* aService, nsIProtocolProxyCallback* aCallback,
-    nsICancelable* aRequest, nsIChannel* aChannel, nsIProxyInfo* aProxyInfo,
-    nsresult aStatus) {
-  nsresult rv;
+    nsIProtocolProxyCallback* aCallback, nsICancelable* aRequest,
+    nsIChannel* aChannel, nsIProxyInfo* aProxyInfo, nsresult aStatus) {
   nsCOMPtr<nsIURI> channelURI;
   if (aChannel) {
     aChannel->GetURI(getter_AddRefs(channelURI));
   }
 
-  // This check makes sure that we don't accidentally proxy loopback URLs if
-  // one of the proxy filters allows it.
-  if (aProxyInfo && channelURI) {
-    nsProtocolInfo info;
-    rv = aService->GetProtocolInfo(channelURI, &info);
-
-    if (NS_SUCCEEDED(rv) &&
-        !aService->CanUseProxy(channelURI, info.defaultPort)) {
-      aProxyInfo = nullptr;
-    }
+  // A filter may have selected a proxy for a loopback URI.
+  if (aProxyInfo && channelURI && !CanUseProxy(channelURI)) {
+    aProxyInfo = nullptr;
   }
 
   aCallback->OnProxyAvailable(aRequest, aChannel, aProxyInfo, aStatus);
@@ -395,7 +384,7 @@ class nsAsyncResolveRequest final : public nsIRunnable,
 
         self->EnsureResolveFlagsMatch();
         nsProtocolProxyService::CallOnProxyAvailableCallback(
-            self->mPPS, self->mCallback, self, self->mChannel, self->mProxyInfo,
+            self->mCallback, self, self->mChannel, self->mProxyInfo,
             self->mStatus);
 
         return NS_OK;
@@ -427,7 +416,7 @@ class nsAsyncResolveRequest final : public nsIRunnable,
 
       if (NS_FAILED(rv)) {
         nsProtocolProxyService::CallOnProxyAvailableCallback(
-            mPPS, mCallback, this, mChannel, nullptr, rv);
+            mCallback, this, mChannel, nullptr, rv);
       }
 
       // do not call onproxyavailable() in SUCCESS case - the newRequest will
@@ -438,7 +427,7 @@ class nsAsyncResolveRequest final : public nsIRunnable,
       if (NS_SUCCEEDED(mStatus)) mPPS->MaybeDisableDNSPrefetch(mProxyInfo);
       EnsureResolveFlagsMatch();
       nsProtocolProxyService::CallOnProxyAvailableCallback(
-          mPPS, mCallback, this, mChannel, mProxyInfo, mStatus);
+          mCallback, this, mChannel, mProxyInfo, mStatus);
     }
 
     // We are on the main thread now and don't need these any more so
@@ -704,35 +693,6 @@ NS_IMPL_ISUPPORTS(AsyncGetPACURIRequest, nsIRunnable)
 
 //----------------------------------------------------------------------------
 
-//
-// apply mask to address (zeros out excluded bits).
-//
-// NOTE: we do the byte swapping here to minimize overall swapping.
-//
-static void proxy_MaskIPv6Addr(PRIPv6Addr& addr, uint16_t mask_len) {
-  if (mask_len == 128) return;
-
-  if (mask_len > 96) {
-    addr.pr_s6_addr32[3] =
-        PR_htonl(PR_ntohl(addr.pr_s6_addr32[3]) & (~0uL << (128 - mask_len)));
-  } else if (mask_len > 64) {
-    addr.pr_s6_addr32[3] = 0;
-    addr.pr_s6_addr32[2] =
-        PR_htonl(PR_ntohl(addr.pr_s6_addr32[2]) & (~0uL << (96 - mask_len)));
-  } else if (mask_len > 32) {
-    addr.pr_s6_addr32[3] = 0;
-    addr.pr_s6_addr32[2] = 0;
-    addr.pr_s6_addr32[1] =
-        PR_htonl(PR_ntohl(addr.pr_s6_addr32[1]) & (~0uL << (64 - mask_len)));
-  } else {
-    addr.pr_s6_addr32[3] = 0;
-    addr.pr_s6_addr32[2] = 0;
-    addr.pr_s6_addr32[1] = 0;
-    addr.pr_s6_addr32[0] =
-        PR_htonl(PR_ntohl(addr.pr_s6_addr32[0]) & (~0uL << (32 - mask_len)));
-  }
-}
-
 static void proxy_GetStringPref(nsIPrefBranch* aPrefBranch, const char* aPref,
                                 nsCString& aResult) {
   nsAutoCString temp;
@@ -798,8 +758,7 @@ nsProtocolProxyService::nsProtocolProxyService() : mSessionStart(PR_Now()) {}
 
 nsProtocolProxyService::~nsProtocolProxyService() {
   // These should have been cleaned up in our Observe method.
-  NS_ASSERTION(mHostFiltersArray.Length() == 0 && mFilters.Length() == 0 &&
-                   mPACMan == nullptr,
+  NS_ASSERTION(mFilters.Length() == 0 && mPACMan == nullptr,
                "what happened to xpcom-shutdown?");
 }
 
@@ -919,7 +878,6 @@ nsProtocolProxyService::Observe(nsISupports* aSubject, const char* aTopic,
   if (strcmp(aTopic, NS_XPCOM_SHUTDOWN_OBSERVER_ID) == 0) {
     mIsShutdown = true;
     // cleanup
-    mHostFiltersArray.Clear();
     mFilters.Clear();
 
     if (mPACMan) {
@@ -1079,11 +1037,6 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
                      mFailedProxyTimeout);
   }
 
-  if (!pref || !strcmp(pref, PROXY_PREF("no_proxies_on"))) {
-    rv = prefBranch->GetCharPref(PROXY_PREF("no_proxies_on"), tempString);
-    if (NS_SUCCEEDED(rv)) LoadHostFilters(tempString);
-  }
-
   // We're done if not using something that could give us a PAC URL
   // (PAC, WPAD or System)
   if (mProxyConfig != PROXYCONFIG_PAC && mProxyConfig != PROXYCONFIG_WPAD &&
@@ -1118,106 +1071,13 @@ void nsProtocolProxyService::PrefsChanged(nsIPrefBranch* prefBranch,
   }
 }
 
-bool nsProtocolProxyService::CanUseProxy(nsIURI* aURI, int32_t defaultPort) {
-  int32_t port;
+bool nsProtocolProxyService::CanUseProxy(nsIURI* aURI) {
   nsAutoCString host;
-
-  nsresult rv = aURI->GetAsciiHost(host);
-  if (NS_FAILED(rv) || host.IsEmpty()) return false;
-
-  rv = aURI->GetPort(&port);
-  if (NS_FAILED(rv)) return false;
-  if (port == -1) port = defaultPort;
-
-  PRNetAddr addr;
-  bool is_ipaddr = (PR_StringToNetAddr(host.get(), &addr) == PR_SUCCESS);
-
-  PRIPv6Addr ipv6;
-  if (is_ipaddr) {
-    // convert parsed address to IPv6
-    if (addr.raw.family == PR_AF_INET) {
-      // convert to IPv4-mapped address
-      PR_ConvertIPv4AddrToIPv6(addr.inet.ip, &ipv6);
-    } else if (addr.raw.family == PR_AF_INET6) {
-      // copy the address
-      memcpy(&ipv6, &addr.ipv6.ip, sizeof(PRIPv6Addr));
-    } else {
-      NS_WARNING("unknown address family");
-      return true;  // allow proxying
-    }
+  if (NS_FAILED(aURI->GetAsciiHost(host)) || host.IsEmpty()) {
+    return false;
   }
-
-  // Don't use proxy for local hosts (plain hostname, no dots)
-  if ((!is_ipaddr && mFilterLocalHosts && !host.Contains('.')) ||
-      // This method detects if we have network.proxy.allow_hijacking_localhost
-      // pref enabled. If it's true then this method will always return false
-      // otherwise it returns true if the host matches an address that's
-      // hardcoded to the loopback address.
-      (!StaticPrefs::network_proxy_allow_hijacking_localhost() &&
-       nsMixedContentBlocker::IsPotentiallyTrustworthyLoopbackHost(host))) {
-    LOG(("Not using proxy for this local host [%s]!\n", host.get()));
-    return false;  // don't allow proxying
-  }
-
-  int32_t index = -1;
-  while (++index < int32_t(mHostFiltersArray.Length())) {
-    const auto& hinfo = mHostFiltersArray[index];
-
-    if (is_ipaddr != hinfo->is_ipaddr) continue;
-    if (hinfo->port && hinfo->port != port) continue;
-
-    if (is_ipaddr) {
-      // generate masked version of target IPv6 address
-      PRIPv6Addr masked;
-      memcpy(&masked, &ipv6, sizeof(PRIPv6Addr));
-      proxy_MaskIPv6Addr(masked, hinfo->ip.mask_len);
-
-      // check for a match
-      if (memcmp(&masked, &hinfo->ip.addr, sizeof(PRIPv6Addr)) == 0) {
-        return false;  // proxy disallowed
-      }
-    } else {
-      uint32_t host_len = host.Length();
-      uint32_t filter_host_len = hinfo->name.host_len;
-
-      if (host_len >= filter_host_len) {
-        //
-        // compare last |filter_host_len| bytes of target hostname.
-        //
-        const char* host_tail = host.get() + host_len - filter_host_len;
-        if (!nsCRT::strncasecmp(host_tail, hinfo->name.host, filter_host_len)) {
-          // If the tail of the host string matches the filter
-
-          if (filter_host_len > 0 && hinfo->name.host[0] == '.') {
-            // If the filter was of the form .foo.bar.tld, all such
-            // matches are correct
-            return false;  // proxy disallowed
-          }
-
-          // abc-def.example.org should not match def.example.org
-          // however, *.def.example.org should match .def.example.org
-          // We check that the filter doesn't start with a `.`. If it does,
-          // then the strncasecmp above should suffice. If it doesn't,
-          // then we should only consider it a match if the strncasecmp happened
-          // at a subdomain boundary
-          if (host_len > filter_host_len && *(host_tail - 1) == '.') {
-            // If the host was something.foo.bar.tld and the filter
-            // was foo.bar.tld, it's still a match.
-            // the character right before the tail must be a
-            // `.` for this to work
-            return false;  // proxy disallowed
-          }
-
-          if (host_len == filter_host_len) {
-            // If the host and filter are of the same length,
-            // they should match
-            return false;  // proxy disallowed
-          }
-        }
-      }
-    }
-  }
-  return true;
+  return StaticPrefs::network_proxy_allow_hijacking_localhost() ||
+         !nsMixedContentBlocker::IsPotentiallyTrustworthyLoopbackHost(host);
 }
 
 // kProxyType\* may be referred to externally in
@@ -1826,210 +1686,6 @@ nsProtocolProxyService::GetProxyConfigType(uint32_t* aProxyConfigType) {
   return NS_OK;
 }
 
-void nsProtocolProxyService::LoadHostFilters(const nsACString& aFilters) {
-  if (mIsShutdown) {
-    return;
-  }
-
-  // check to see the owners flag? /!?/ TODO
-  if (mHostFiltersArray.Length() > 0) {
-    mHostFiltersArray.Clear();
-  }
-
-  // Reset mFilterLocalHosts - will be set to true if "<local>" is in pref
-  // string
-  mFilterLocalHosts = false;
-
-  if (aFilters.IsEmpty()) {
-    return;
-  }
-
-  //
-  // filter  = ( host | domain | ipaddr ["/" mask] ) [":" port]
-  // filters = filter *( "," LWS filter)
-  //
-  mozilla::Tokenizer t(aFilters);
-  mozilla::Tokenizer::Token token;
-  bool eof = false;
-  // while (*filters) {
-  while (!eof) {
-    // skip over spaces and ,
-    t.SkipWhites();
-    while (t.CheckChar(',')) {
-      t.SkipWhites();
-    }
-
-    nsAutoCString portStr;
-    nsAutoCString hostStr;
-    nsAutoCString maskStr;
-    t.Record();
-
-    bool parsingIPv6 = false;
-    bool parsingPort = false;
-    bool parsingMask = false;
-    while (t.Next(token)) {
-      if (token.Equals(mozilla::Tokenizer::Token::EndOfFile())) {
-        eof = true;
-        break;
-      }
-      if (token.Equals(mozilla::Tokenizer::Token::Char(',')) ||
-          token.Type() == mozilla::Tokenizer::TOKEN_WS) {
-        break;
-      }
-
-      if (token.Equals(mozilla::Tokenizer::Token::Char('['))) {
-        parsingIPv6 = true;
-        continue;
-      }
-
-      if (!parsingIPv6 && token.Equals(mozilla::Tokenizer::Token::Char(':'))) {
-        // Port is starting. Claim the previous as host.
-        if (parsingMask) {
-          t.Claim(maskStr);
-        } else {
-          t.Claim(hostStr);
-        }
-        t.Record();
-        parsingPort = true;
-        continue;
-      }
-
-      if (token.Equals(mozilla::Tokenizer::Token::Char('/'))) {
-        t.Claim(hostStr);
-        t.Record();
-        parsingMask = true;
-        continue;
-      }
-
-      if (token.Equals(mozilla::Tokenizer::Token::Char(']'))) {
-        parsingIPv6 = false;
-        continue;
-      }
-    }
-    if (!parsingPort && !parsingMask) {
-      t.Claim(hostStr);
-    } else if (parsingPort) {
-      t.Claim(portStr);
-    } else if (parsingMask) {
-      t.Claim(maskStr);
-    } else {
-      NS_WARNING("Could not parse this rule");
-      continue;
-    }
-
-    if (hostStr.IsEmpty()) {
-      continue;
-    }
-
-    // If the current host filter is "<local>", then all local (i.e.
-    // no dots in the hostname) hosts should bypass the proxy
-    if (hostStr.EqualsIgnoreCase("<local>")) {
-      mFilterLocalHosts = true;
-      LOG(
-          ("loaded filter for local hosts "
-           "(plain host names, no dots)\n"));
-      // Continue to next host filter;
-      continue;
-    }
-
-    // For all other host filters, create HostInfo object and add to list
-    HostInfo* hinfo = new HostInfo();
-    nsresult rv = NS_OK;
-
-    int32_t port = portStr.ToInteger(&rv);
-    if (NS_FAILED(rv)) {
-      port = 0;
-    }
-    hinfo->port = port;
-
-    int32_t maskLen = maskStr.ToInteger(&rv);
-    if (NS_FAILED(rv)) {
-      maskLen = 128;
-    }
-
-    // PR_StringToNetAddr can't parse brackets enclosed IPv6
-    nsAutoCString addrString = hostStr;
-    if (hostStr.First() == '[' && hostStr.Last() == ']') {
-      addrString = Substring(hostStr, 1, hostStr.Length() - 2);
-    }
-
-    PRNetAddr addr;
-    if (PR_StringToNetAddr(addrString.get(), &addr) == PR_SUCCESS) {
-      hinfo->is_ipaddr = true;
-      hinfo->ip.family = PR_AF_INET6;  // we always store address as IPv6
-      hinfo->ip.mask_len = maskLen;
-
-      if (hinfo->ip.mask_len == 0) {
-        NS_WARNING("invalid mask");
-        goto loser;
-      }
-
-      if (addr.raw.family == PR_AF_INET) {
-        // convert to IPv4-mapped address
-        PR_ConvertIPv4AddrToIPv6(addr.inet.ip, &hinfo->ip.addr);
-        // adjust mask_len accordingly
-        if (hinfo->ip.mask_len <= 32) hinfo->ip.mask_len += 96;
-      } else if (addr.raw.family == PR_AF_INET6) {
-        // copy the address
-        memcpy(&hinfo->ip.addr, &addr.ipv6.ip, sizeof(PRIPv6Addr));
-      } else {
-        NS_WARNING("unknown address family");
-        goto loser;
-      }
-
-      // apply mask to IPv6 address
-      proxy_MaskIPv6Addr(hinfo->ip.addr, hinfo->ip.mask_len);
-    } else {
-      nsAutoCString host;
-      if (hostStr.First() == '*') {
-        host = Substring(hostStr, 1);
-      } else {
-        host = hostStr;
-      }
-
-      if (host.IsEmpty()) {
-        hinfo->name.host = nullptr;
-        goto loser;
-      }
-
-      hinfo->name.host_len = host.Length();
-
-      hinfo->is_ipaddr = false;
-      hinfo->name.host = ToNewCString(host, mozilla::fallible);
-
-      if (!hinfo->name.host) goto loser;
-    }
-
-// #define DEBUG_DUMP_FILTERS
-#ifdef DEBUG_DUMP_FILTERS
-    printf("loaded filter[%zu]:\n", mHostFiltersArray.Length());
-    printf("  is_ipaddr = %u\n", hinfo->is_ipaddr);
-    printf("  port = %u\n", hinfo->port);
-    printf("  host = %s\n", hostStr.get());
-    if (hinfo->is_ipaddr) {
-      printf("  ip.family = %x\n", hinfo->ip.family);
-      printf("  ip.mask_len = %u\n", hinfo->ip.mask_len);
-
-      PRNetAddr netAddr;
-      PR_SetNetAddr(PR_IpAddrNull, PR_AF_INET6, 0, &netAddr);
-      memcpy(&netAddr.ipv6.ip, &hinfo->ip.addr, sizeof(hinfo->ip.addr));
-
-      char buf[256];
-      PR_NetAddrToString(&netAddr, buf, sizeof(buf));
-
-      printf("  ip.addr = %s\n", buf);
-    } else {
-      printf("  name.host = %s\n", hinfo->name.host);
-    }
-#endif
-
-    mHostFiltersArray.AppendElement(hinfo);
-    hinfo = nullptr;
-  loser:
-    delete hinfo;
-  }
-}
-
 nsresult nsProtocolProxyService::GetProtocolInfo(nsIURI* uri,
                                                  nsProtocolInfo* info) {
   AssertIsOnMainThread();
@@ -2044,11 +1700,7 @@ nsresult nsProtocolProxyService::GetProtocolInfo(nsIURI* uri,
   nsCOMPtr<nsIIOService> ios = do_GetIOService(&rv);
   if (NS_FAILED(rv)) return rv;
 
-  rv = ios->GetDynamicProtocolFlags(uri, &info->flags);
-  if (NS_FAILED(rv)) return rv;
-
-  rv = ios->GetDefaultPort(info->scheme.get(), &info->defaultPort);
-  return rv;
+  return ios->GetDynamicProtocolFlags(uri, &info->flags);
 }
 
 nsresult nsProtocolProxyService::NewProxyInfo_Internal(
@@ -2129,8 +1781,7 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
 
   // if proxies are enabled and this host:port combo is supposed to use a
   // proxy, check for a proxy.
-  if ((mProxyConfig == PROXYCONFIG_DIRECT) ||
-      !CanUseProxy(uri, info.defaultPort)) {
+  if ((mProxyConfig == PROXYCONFIG_DIRECT) || !CanUseProxy(uri)) {
     return NS_OK;
   }
 
@@ -2210,14 +1861,6 @@ nsresult nsProtocolProxyService::Resolve_Internal(nsIChannel* channel,
       pi.forget(result);
       return NS_OK;
     }
-  }
-
-  // if proxies are enabled and this host:port combo is supposed to use a
-  // proxy, check for a proxy.
-  if (mProxyConfig == PROXYCONFIG_DIRECT ||
-      (mProxyConfig == PROXYCONFIG_MANUAL &&
-       !CanUseProxy(uri, info.defaultPort))) {
-    return NS_OK;
   }
 
   // Proxy auto config magic...

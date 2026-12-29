@@ -146,23 +146,6 @@ add_task(async function test_webRequest_auth_proxy() {
   equal(gServerReqCount, serverCount, "No extra direct requests");
   await contentPage.close();
 
-  // Now check that the pref is respected by addon requests too.
-  Services.prefs.setCharPref("network.proxy.no_proxies_on", "example.com");
-
-  proxyCount = gProxyReqCount;
-  serverCount = gServerReqCount;
-  contentPage = await ExtensionTestUtils.loadContentPage(
-    `http://example.com:${server.identity.primaryPort}/`
-  );
-  equal(await extension.awaitMessage("requestCompleted"), "not_proxied");
-  equal(gProxyReqCount, proxyCount, "Shouldn't see any proxy requests");
-  equal(
-    gServerReqCount,
-    serverCount + 1,
-    "Should have one extra server request"
-  );
-  await contentPage.close();
-
   gOverride.clearOverrides();
 
   await extension.unload();

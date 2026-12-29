@@ -15,7 +15,7 @@
 #include "nsString.h"
 #include "nsTArray.h"
 #include "nsTHashMap.h"
-#include "prio.h"
+#include "prtime.h"
 
 class nsIPrefBranch;
 class nsISystemProxySettings;
@@ -72,7 +72,7 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
 
  protected:
   friend class nsAsyncResolveRequest;
-  friend class TestProtocolProxyService_LoadHostFilters_Test;  // for gtest
+  friend class TestProtocolProxyService_Loopback_Test;  // for gtest
   friend class AsyncApplyFilters;
 
   ~nsProtocolProxyService();
@@ -284,25 +284,7 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
     proxyInfo.swap(pi);
   }
 
-  /**
-   * This method populates mHostFiltersArray from the given string.
-   *
-   * @param hostFilters
-   *        A "no-proxy-for" exclusion list.
-   */
-  void LoadHostFilters(const nsACString& aFilters);
-
-  /**
-   * This method checks the given URI against mHostFiltersArray.
-   *
-   * @param uri
-   *        The URI to test.
-   * @param defaultPort
-   *        The default port for the given URI.
-   *
-   * @return True if the URI can use the specified proxy.
-   */
-  bool CanUseProxy(nsIURI* uri, int32_t defaultPort);
+  static bool CanUseProxy(nsIURI* aURI);
 
   /**
    * Disable Prefetch in the DNS service if a proxy is in use.
@@ -322,60 +304,17 @@ class nsProtocolProxyService final : public nsIProtocolProxyService2,
   nsresult OnAsyncGetSystemPACURI(bool aForceReload, bool aResetPACThread,
                                   nsresult aResult, const nsACString& aUri);
 
-  static void CallOnProxyAvailableCallback(nsProtocolProxyService* aService,
-                                           nsIProtocolProxyCallback* aCallback,
+  static void CallOnProxyAvailableCallback(nsIProtocolProxyCallback* aCallback,
                                            nsICancelable* aRequest,
                                            nsIChannel* aChannel,
                                            nsIProxyInfo* aProxyInfo,
                                            nsresult aStatus);
 
- public:
-  // The Sun Forte compiler and others implement older versions of the
-  // C++ standard's rules on access and nested classes.  These structs
-  // need to be public in order to deal with those compilers.
-
-  struct HostInfoIP {
-    uint16_t family;
-    uint16_t mask_len;
-    PRIPv6Addr addr;  // possibly IPv4-mapped address
-  };
-
-  struct HostInfoName {
-    char* host;
-    uint32_t host_len;
-  };
-
- protected:
-  // simplified array of filters defined by this struct
-  struct HostInfo {
-    bool is_ipaddr{false};
-    int32_t port{0};
-    // other members intentionally uninitialized
-    union {
-      HostInfoIP ip;
-      HostInfoName name;
-    };
-
-    HostInfo() = default;
-    ~HostInfo() {
-      if (!is_ipaddr && name.host) {
-        free(name.host);
-      }
-    }
-  };
-
- private:
   // Private methods to insert and remove FilterLinks from the FilterLink chain.
   nsresult InsertFilterLink(RefPtr<FilterLink>&& link);
   nsresult RemoveFilterLink(nsISupports* givenObject);
 
  protected:
-  // Indicates if local hosts (plain hostnames, no dots) should use the proxy
-  bool mFilterLocalHosts{false};
-
-  // Holds an array of HostInfo objects
-  nsTArray<UniquePtr<HostInfo>> mHostFiltersArray;
-
   // Filters, always sorted by the position.
   nsTArray<RefPtr<FilterLink>> mFilters;
 

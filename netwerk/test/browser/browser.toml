@@ -1,5 +1,6 @@
 [DEFAULT]
 support-files = [
+  "head.js",
   "dummy.html",
   "redirect.sjs",
   "auth_post.sjs",
@@ -202,8 +203,6 @@ skip-if = [
   "http2",
   "http3",
 ]
-
-["browser_necko_l10n.js"]
 
 ["browser_nsIFormPOSTActionChannel.js"]
 skip-if = [

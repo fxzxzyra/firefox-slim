@@ -11,7 +11,6 @@
 // run_pref_test();
 // run_pac_test();
 // run_pac_cancel_test();
-// run_proxy_host_filters_test();
 // run_myipaddress_test();
 // run_failed_script_test();
 // run_isresolvable_test();
@@ -666,7 +665,7 @@ TestResolveCancelationCallback.prototype = {
     prefs.setCharPref("network.proxy.autoconfig_url", "");
     prefs.setIntPref("network.proxy.type", 0);
 
-    run_proxy_host_filters_test();
+    run_myipaddress_test();
   },
 };
 
@@ -686,132 +685,6 @@ function run_pac_cancel_test() {
 
   var req = pps.asyncResolve(channel, 0, new TestResolveCancelationCallback());
   req.cancel(Cr.NS_ERROR_ABORT);
-}
-
-var hostList;
-var hostIDX;
-var bShouldBeFiltered;
-var hostNextFX;
-
-function check_host_filters(hl, shouldBe, nextFX) {
-  hostList = hl;
-  hostIDX = 0;
-  bShouldBeFiltered = shouldBe;
-  hostNextFX = nextFX;
-
-  if (hostList.length > hostIDX) {
-    check_host_filter(hostIDX);
-  }
-}
-
-function check_host_filters_cb() {
-  hostIDX++;
-  if (hostList.length > hostIDX) {
-    check_host_filter(hostIDX);
-  } else {
-    hostNextFX();
-  }
-}
-
-function check_host_filter(i) {
-  dump(
-    "*** uri=" + hostList[i] + " bShouldBeFiltered=" + bShouldBeFiltered + "\n"
-  );
-  var channel = NetUtil.newChannel({
-    uri: hostList[i],
-    loadUsingSystemPrincipal: true,
-  });
-  var cb = new resolveCallback();
-  cb.nextFunction = host_filter_cb;
-  pps.asyncResolve(channel, 0, cb);
-}
-
-function host_filter_cb(proxy) {
-  if (bShouldBeFiltered) {
-    Assert.equal(proxy, null);
-  } else {
-    Assert.notEqual(proxy, null);
-    // Just to be sure, let's check that the proxy is correct
-    // - this should match the proxy setup in the calling function
-    check_proxy(proxy, "http", "foopy", 8080, 0, -1, false);
-  }
-  check_host_filters_cb();
-}
-
-// Verify that hists in the host filter list are not proxied
-// refers to "network.proxy.no_proxies_on"
-
-var uriStrUseProxyList;
-var hostFilterList;
-var uriStrFilterList;
-
-function run_proxy_host_filters_test() {
-  // Get prefs object from DOM
-  // Setup a basic HTTP proxy configuration
-  // - pps.resolve() needs this to return proxy info for non-filtered hosts
-  prefs.setIntPref("network.proxy.type", 1);
-  prefs.setCharPref("network.proxy.http", "foopy");
-  prefs.setIntPref("network.proxy.http_port", 8080);
-
-  // Setup host filter list string for "no_proxies_on"
-  hostFilterList =
-    "www.mozilla.org, www.google.com, www.apple.com, " +
-    ".domain, .domain2.org";
-  prefs.setCharPref("network.proxy.no_proxies_on", hostFilterList);
-  Assert.equal(
-    prefs.getCharPref("network.proxy.no_proxies_on"),
-    hostFilterList
-  );
-
-  // Check the hosts that should be filtered out
-  uriStrFilterList = [
-    "http://www.mozilla.org/",
-    "http://www.google.com/",
-    "http://www.apple.com/",
-    "http://somehost.domain/",
-    "http://someotherhost.domain/",
-    "http://somehost.domain2.org/",
-    "http://somehost.subdomain.domain2.org/",
-  ];
-  check_host_filters(uriStrFilterList, true, host_filters_1);
-}
-
-function host_filters_1() {
-  // Check the hosts that should be proxied
-  uriStrUseProxyList = [
-    "http://www.mozilla.com/",
-    "http://mail.google.com/",
-    "http://somehost.domain.co.uk/",
-    "http://somelocalhost/",
-  ];
-  check_host_filters(uriStrUseProxyList, false, host_filters_2);
-}
-
-function host_filters_2() {
-  // Set no_proxies_on to include local hosts
-  prefs.setCharPref(
-    "network.proxy.no_proxies_on",
-    hostFilterList + ", <local>"
-  );
-  Assert.equal(
-    prefs.getCharPref("network.proxy.no_proxies_on"),
-    hostFilterList + ", <local>"
-  );
-  // Amend lists - move local domain to filtered list
-  uriStrFilterList.push(uriStrUseProxyList.pop());
-  check_host_filters(uriStrFilterList, true, host_filters_3);
-}
-
-function host_filters_3() {
-  check_host_filters(uriStrUseProxyList, false, host_filters_4);
-}
-
-function host_filters_4() {
-  // Cleanup
-  prefs.setCharPref("network.proxy.no_proxies_on", "");
-  Assert.equal(prefs.getCharPref("network.proxy.no_proxies_on"), "");
-
-  run_myipaddress_test();
 }
 
 function run_myipaddress_test() {
@@ -1015,8 +888,6 @@ function run_localhost_pac() {
     ' return "PROXY totallycrazy:1234";' +
     "}";
 
-  // Use default filter list string for "no_proxies_on" ("localhost, 127.0.0.1")
-  prefs.clearUserPref("network.proxy.no_proxies_on");
   var channel = NetUtil.newChannel({
     uri: "http://localhost/",
     loadUsingSystemPrincipal: true,
@@ -1046,7 +917,6 @@ function cleanUp() {
   prefs.clearUserPref("network.proxy.socks_port");
   prefs.clearUserPref("network.proxy.autoconfig_url");
   prefs.clearUserPref("network.proxy.proxy_over_tls");
-  prefs.clearUserPref("network.proxy.no_proxies_on");
 }
 
 function run_test() {

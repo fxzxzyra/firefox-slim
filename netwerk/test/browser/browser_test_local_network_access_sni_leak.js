@@ -154,15 +154,17 @@ let gServer;
 const kExpectedConnsBeforePromptResponse = 1;
 
 add_setup(async function () {
+  bypassProxyForHosts(
+    "localhost",
+    "127.0.0.1",
+    "foo.example.com",
+    "cert-mismatch.test"
+  );
   await SpecialPowers.pushPrefEnv({
     set: [
       ["network.lna.blocking", true],
       ["network.proxy.allow_hijacking_localhost", false],
       ["network.lna.address_space.public.override", "127.0.0.1:4443"],
-      [
-        "network.proxy.no_proxies_on",
-        "localhost, 127.0.0.1, foo.example.com, cert-mismatch.test",
-      ],
     ],
   });
 
