@@ -21,5 +21,5 @@ export function switchToOpenTab(url) {
     allowFromInactiveWorkspace: true,
     private: false,
   });
-  win?.switchToTabHavingURI(url);
+  return win?.switchToTabHavingURI(url, false) ?? false;
 }

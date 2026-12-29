@@ -7,7 +7,6 @@
 
 #include "nsIGNOMEShellService.h"
 #include "nsISupportsImpl.h"
-#include "nsIToolkitShellService.h"
 #include "nsString.h"
 #ifdef MOZ_ENABLE_DBUS
 #  include "nsGNOMEShellSearchProvider.h"
@@ -15,14 +14,12 @@
 
 class nsIGIOService;
 
-class nsGNOMEShellService final : public nsIToolkitShellService,
-                                  public nsIGNOMEShellService {
+class nsGNOMEShellService final : public nsIGNOMEShellService {
  public:
   nsGNOMEShellService() = default;
 
   NS_DECL_ISUPPORTS
   NS_DECL_NSITOOLKITSHELLSERVICE
-  NS_DECL_NSISHELLSERVICE
   NS_DECL_NSIGNOMESHELLSERVICE
 
   nsresult Init();
@@ -30,7 +27,6 @@ class nsGNOMEShellService final : public nsIToolkitShellService,
  private:
   ~nsGNOMEShellService() = default;
 
-  nsresult CheckDefaultBrowser(bool* aIsDefaultBrowser);
   bool KeyMatchesAppName(const char* aKeyValue) const;
   bool CheckHandlerMatchesAppName(const nsACString& handler) const;
   bool IsDefaultForSchemeHelper(const nsACString& aScheme,

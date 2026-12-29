@@ -3,24 +3,14 @@
 
 "use strict";
 
-add_task(async function test_shared_shell_service() {
-  const shell = Cc["@mozilla.org/browser/shell-service;1"].getService(
-    Ci.nsIShellService
-  );
-  const desktop = shell.QueryInterface(Ci.nsIGNOMEShellService);
-  const toolkit = shell.QueryInterface(Ci.nsIToolkitShellService);
-  const registered = Cc["@mozilla.org/toolkit/shell-service;1"].getService(
-    Ci.nsIToolkitShellService
-  );
-
+add_task(function test_shared_shell_service() {
+  const service = Cc["@mozilla.org/toolkit/shell-service;1"];
+  const toolkit = service.getService(Ci.nsIToolkitShellService);
+  const desktop = service.getService(Ci.nsIGNOMEShellService);
   Assert.equal(
     desktop.QueryInterface(Ci.nsISupports),
     toolkit.QueryInterface(Ci.nsISupports)
   );
-  Assert.equal(
-    registered.QueryInterface(Ci.nsISupports),
-    toolkit.QueryInterface(Ci.nsISupports)
-  );
   Assert.equal(typeof toolkit.isDefaultApplication(), "boolean");
-  Assert.equal(typeof (await shell.isDefaultBrowserAsync()), "boolean");
+  Assert.equal(typeof desktop.isDefaultForScheme("https"), "boolean");
 });

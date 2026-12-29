@@ -189,16 +189,6 @@ export var TelemetryEnvironment = {
     gActiveExperimentStartupBuffer = new Map();
     return getGlobal();
   },
-
-  /**
-   * Intended for use in tests only.
-   *
-   * Returns the Promise for the most recent default-browser check.
-   *
-   */
-  testIsDefaultBrowser() {
-    return getGlobal()._isDefaultBrowserPromise;
-  },
 };
 
 const RECORD_PREF_STATE = TelemetryEnvironment.RECORD_PREF_STATE;
@@ -511,10 +501,6 @@ function EnvironmentCache() {
   // To guard against slowing down startup, defer gathering heavy environment
   // entries until the session is restored.
   this._sessionWasRestored = false;
-
-  // Set when a default-browser check starts after session restore, allowing
-  // tests to await its completion.
-  this._isDefaultBrowserPromise = null;
 
   // A map of listeners that will be called on environment changes.
   this._changeListeners = new Map();
@@ -1057,15 +1043,14 @@ EnvironmentCache.prototype = {
   /**
    * Determine if we're the default browser.
    *
-   * @async
    * @returns null on error, true if we are the default browser, or false otherwise.
    */
-  async _isDefaultBrowser() {
+  _isDefaultBrowser() {
     try {
       const shellService = Cc[
-        "@mozilla.org/browser/shell-service;1"
-      ].getService(Ci.nsIShellService);
-      return await shellService.isDefaultBrowserAsync();
+        "@mozilla.org/toolkit/shell-service;1"
+      ].getService(Ci.nsIToolkitShellService);
+      return shellService.isDefaultApplication();
     } catch (ex) {
       this._log.error(
         "_isDefaultBrowser - Could not determine if default browser",
@@ -1075,7 +1060,7 @@ EnvironmentCache.prototype = {
     }
   },
 
-  async _updateDefaultBrowser() {
+  _updateDefaultBrowser() {
     if (!this._sessionWasRestored) {
       this._log.trace("_updateDefaultBrowser - ignoring early call");
       return;
@@ -1084,8 +1069,7 @@ EnvironmentCache.prototype = {
     // Make sure to have a settings section.
     this._currentEnvironment.settings = this._currentEnvironment.settings || {};
 
-    this._isDefaultBrowserPromise = this._isDefaultBrowser();
-    const isDefaultBrowser = await this._isDefaultBrowserPromise;
+    const isDefaultBrowser = this._isDefaultBrowser();
     this._currentEnvironment.settings.isDefaultBrowser = isDefaultBrowser;
 
     if (isDefaultBrowser !== null) {
@@ -1115,7 +1099,7 @@ EnvironmentCache.prototype = {
     };
     this._recordSandboxMetrics();
 
-    await this._updateDefaultBrowser();
+    this._updateDefaultBrowser();
     this._updateSearchEngine();
 
     Glean.addonsManager.compatibilityCheckEnabled.set(

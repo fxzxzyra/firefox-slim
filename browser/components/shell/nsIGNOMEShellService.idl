@@ -2,13 +2,13 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "nsIShellService.idl"
+#include "nsIToolkitShellService.idl"
 
 interface nsIINIParserWriter;
 interface mozIDOMWindowProxy;
 
-[scriptable, uuid(4ebbac00-74f3-48e2-917c-e4bde7b795f2)]
-interface nsIGNOMEShellService : nsIShellService
+[scriptable, uuid(2fd8be53-b855-4f0f-a779-0d5099d11708)]
+interface nsIGNOMEShellService : nsIToolkitShellService
 {
   /**
    * Returns true if Firefox is set as the default handler for the scheme.

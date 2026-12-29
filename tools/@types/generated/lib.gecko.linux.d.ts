@@ -45,7 +45,7 @@ interface mozISandboxReporter extends nsISupports {
 // https://searchfox.org/firefox-main/source/browser/components/shell/nsIGNOMEShellService.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIGNOMEShellService) --> */
-interface nsIGNOMEShellService extends nsIShellService {
+interface nsIGNOMEShellService extends nsIToolkitShellService {
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_isDefaultForScheme) --> */
   isDefaultForScheme(aScheme: string): boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIGNOMEShellService_getGlibPrgname) --> */
@@ -63,7 +63,7 @@ interface nsIOpenTabsProvider extends nsISupports {
   /** <!-- binding_to(idl, method, XPIDL_nsIOpenTabsProvider_getOpenTabs) --> */
   getOpenTabs(): string[];
   /** <!-- binding_to(idl, method, XPIDL_nsIOpenTabsProvider_switchToOpenTab) --> */
-  switchToOpenTab(url: string): void;
+  switchToOpenTab(url: string): boolean;
 }
 
 // https://searchfox.org/firefox-main/source/widget/nsIApplicationChooser.idl

@@ -16,7 +16,7 @@ ChromeUtils.defineESModuleGetters(this, {
 XPCOMUtils.defineLazyServiceGetter(
   this,
   "ShellService",
-  "@mozilla.org/browser/shell-service;1",
+  "@mozilla.org/toolkit/shell-service;1",
   Ci.nsIGNOMEShellService
 );
 

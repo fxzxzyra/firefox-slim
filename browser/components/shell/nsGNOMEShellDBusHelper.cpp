@@ -296,19 +296,14 @@ static void ActivateResultID(
       return;
     }
 
-    // If the state of the URI is 'o'pen, we send it along to JS and let
-    // it switch the tab accordingly
+    // A tab may have closed since the search. Fall back to opening its URL.
     if (state == 'o') {
-      // If we can't successfully switch to an open tab, use the existing
-      // 'open in a new tab'-mechanism as a fallback.
-      nsresult rv;
       nsCOMPtr<nsIOpenTabsProvider> provider = do_ImportESModule(
           "moz-src:///browser/components/shell/OpenTabsProvider.sys.mjs", &rv);
-      if (NS_SUCCEEDED(rv)) {
-        rv = provider->SwitchToOpenTab(uri);
-        if (NS_SUCCEEDED(rv)) {
-          return;
-        }
+      bool switched = false;
+      if (NS_SUCCEEDED(rv) && provider &&
+          NS_SUCCEEDED(provider->SwitchToOpenTab(uri, &switched)) && switched) {
+        return;
       }
     }
 

@@ -61,8 +61,8 @@ nsresult nsGNOMEShellService::Init() {
   return appPath->GetNativePath(mAppPath);
 }
 
-NS_IMPL_ISUPPORTS(nsGNOMEShellService, nsIToolkitShellService,
-                  nsIGNOMEShellService, nsIShellService)
+NS_IMPL_ISUPPORTS(nsGNOMEShellService, nsIGNOMEShellService,
+                  nsIToolkitShellService)
 
 bool nsGNOMEShellService::KeyMatchesAppName(const char* aKeyValue) const {
   gchar* commandPath;
@@ -109,10 +109,6 @@ bool nsGNOMEShellService::CheckHandlerMatchesAppName(
 
 NS_IMETHODIMP nsGNOMEShellService::IsDefaultApplication(
     bool* aIsDefaultBrowser) {
-  return CheckDefaultBrowser(aIsDefaultBrowser);
-}
-
-nsresult nsGNOMEShellService::CheckDefaultBrowser(bool* aIsDefaultBrowser) {
   *aIsDefaultBrowser = false;
 
   if (widget::IsRunningUnderSnap()) {
@@ -151,24 +147,6 @@ nsresult nsGNOMEShellService::CheckDefaultBrowser(bool* aIsDefaultBrowser) {
 
   *aIsDefaultBrowser = true;
 
-  return NS_OK;
-}
-
-NS_IMETHODIMP nsGNOMEShellService::IsDefaultBrowserAsync(
-    JSContext* aContext, mozilla::dom::Promise** _retval) {
-  mozilla::ErrorResult rv;
-  RefPtr<mozilla::dom::Promise> promise =
-      mozilla::dom::Promise::Create(xpc::CurrentNativeGlobal(aContext), rv);
-  if (rv.Failed()) [[unlikely]] {
-    return rv.StealNSResult();
-  }
-
-  bool isDefaultBrowser;
-  MOZ_TRY(CheckDefaultBrowser(&isDefaultBrowser));
-
-  promise->MaybeResolve(isDefaultBrowser);
-
-  promise.forget(_retval);
   return NS_OK;
 }
 

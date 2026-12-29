@@ -4,7 +4,7 @@
 
 #include "nsISupports.idl"
 
-[scriptable, uuid(46e3e300-a45a-45b0-ac68-016e9496bf98)]
+[scriptable, uuid(5eca13b8-314f-4a23-9b3f-171a033118d1)]
 interface nsIOpenTabsProvider : nsISupports
 {
   /**
@@ -13,7 +13,7 @@ interface nsIOpenTabsProvider : nsISupports
   Array<AUTF8String> getOpenTabs();
 
   /**
-   * Function to switch current tab to a given already open URL
+   * Return true if a public tab with this URL was selected.
    */
-  void switchToOpenTab(in AUTF8String url);
+  boolean switchToOpenTab(in AUTF8String url);
 };

@@ -4938,7 +4938,6 @@ files_changed:
   - browser/components/aiwindow/ui/components/ai-chat-message/ai-chat-message.css
   - browser/components/aiwindow/ui/components/ai-website-chip/ai-website-chip.css
   - browser/components/build/components.conf
-  - browser/components/build/nsBrowserCompsCID.h
   - browser/components/ipprotection/IPProtectionPanel.sys.mjs
   - browser/components/ipprotection/content/ipprotection-content.css
   - browser/components/ipprotection/content/ipprotection-content.mjs

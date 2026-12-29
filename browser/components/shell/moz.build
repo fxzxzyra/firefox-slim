@@ -8,7 +8,6 @@ XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
 XPIDL_SOURCES += [
     "nsIGNOMEShellService.idl",
     "nsIOpenTabsProvider.idl",
-    "nsIShellService.idl",
 ]
 
 XPIDL_MODULE = "shellservice"

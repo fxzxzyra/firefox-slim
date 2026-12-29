@@ -11,14 +11,3 @@ XPCOM_MANIFESTS += [
 
 Library("browsercomps")
 FINAL_LIBRARY = "xul"
-
-LOCAL_INCLUDES += [
-    "../about",
-    "../migration",
-    "../sessionstore",
-    "../shell",
-]
-
-SOURCE_HEADERS += [
-    "nsBrowserCompsCID.h",
-]

@@ -274,10 +274,6 @@ add_task(
     // Await the search service init to make this deterministic (bug 1885310).
     await SearchService.promiseInitialized;
 
-    // Session restore also triggers an asynchronous default-browser check.
-    // Await it so the environment is updated before checking its contents.
-    await TelemetryEnvironment.testIsDefaultBrowser();
-
     environmentData = TelemetryEnvironment.currentEnvironment;
     TelemetryEnvironmentTesting.checkEnvironmentData(environmentData);
     Assert.ok(
@@ -323,21 +319,15 @@ add_task(
   }
 );
 
-add_task(async function test_defaultBrowser_provider() {
+add_task(function test_defaultBrowser_provider() {
   let result;
-  let failure;
-  const cid = MockRegistrar.register("@mozilla.org/browser/shell-service;1", {
-    QueryInterface: ChromeUtils.generateQI(["nsIShellService"]),
-    isDefaultBrowserAsync() {
-      if (failure == "throw") {
+  const cid = MockRegistrar.register("@mozilla.org/toolkit/shell-service;1", {
+    QueryInterface: ChromeUtils.generateQI(["nsIToolkitShellService"]),
+    isDefaultApplication() {
+      if (result === null) {
         throw Components.Exception("Shell query failed", Cr.NS_ERROR_FAILURE);
       }
-      if (failure == "reject") {
-        return Promise.reject(
-          Components.Exception("Shell query failed", Cr.NS_ERROR_FAILURE)
-        );
-      }
-      return Promise.resolve(result);
+      return result;
     },
   });
 
@@ -345,7 +335,6 @@ add_task(async function test_defaultBrowser_provider() {
     for (const expected of [false, true]) {
       result = expected;
       Services.obs.notifyObservers(null, "sessionstore-windows-restored");
-      await TelemetryEnvironment.testIsDefaultBrowser();
       Assert.equal(
         TelemetryEnvironment.currentEnvironment.settings.isDefaultBrowser,
         expected
@@ -353,19 +342,16 @@ add_task(async function test_defaultBrowser_provider() {
       Assert.equal(Glean.browser.defaultAtLaunch.testGetValue(), expected);
     }
 
-    for (failure of ["throw", "reject"]) {
-      Services.obs.notifyObservers(null, "sessionstore-windows-restored");
-      await TelemetryEnvironment.testIsDefaultBrowser();
-      Assert.equal(
-        TelemetryEnvironment.currentEnvironment.settings.isDefaultBrowser,
-        null
-      );
-      Assert.equal(Glean.browser.defaultAtLaunch.testGetValue(), true);
-    }
+    result = null;
+    Services.obs.notifyObservers(null, "sessionstore-windows-restored");
+    Assert.equal(
+      TelemetryEnvironment.currentEnvironment.settings.isDefaultBrowser,
+      null
+    );
+    Assert.equal(Glean.browser.defaultAtLaunch.testGetValue(), true);
   } finally {
     MockRegistrar.unregister(cid);
     Services.obs.notifyObservers(null, "sessionstore-windows-restored");
-    await TelemetryEnvironment.testIsDefaultBrowser();
   }
 });
 

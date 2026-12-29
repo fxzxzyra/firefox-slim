@@ -39,9 +39,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
  */
 export const ShellService = {
   async isDefaultBrowserAsync() {
-    return this.nativeService
-      ? await this.nativeService.isDefaultBrowserAsync()
-      : false;
+    return this.nativeService?.isDefaultApplication() ?? false;
   },
 
   get shortcutIconType() {
@@ -216,6 +214,6 @@ export const ShellService = {
 XPCOMUtils.defineLazyServiceGetter(
   ShellService,
   "nativeService",
-  "@mozilla.org/browser/shell-service;1",
+  "@mozilla.org/toolkit/shell-service;1",
   Ci.nsIGNOMEShellService
 );

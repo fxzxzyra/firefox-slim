@@ -17131,14 +17131,6 @@ interface nsISessionStoreRestoreData extends nsISupports {
   addChild(aChild: nsISessionStoreRestoreData, aIndex: u32): void;
 }
 
-// https://searchfox.org/firefox-main/source/browser/components/shell/nsIShellService.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIShellService) --> */
-interface nsIShellService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIShellService_isDefaultBrowserAsync) --> */
-  isDefaultBrowserAsync(): Promise<any>;
-}
-
 // https://searchfox.org/firefox-main/source/docshell/shistory/nsIBFCacheEntry.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIBFCacheEntry) --> */
@@ -25219,7 +25211,6 @@ interface nsIXPCComponents_Interfaces {
   nsIFormFillCompleteObserver: nsJSIID<nsIFormFillCompleteObserver>;
   nsISessionStoreFunctions: nsJSIID<nsISessionStoreFunctions>;
   nsISessionStoreRestoreData: nsJSIID<nsISessionStoreRestoreData>;
-  nsIShellService: nsJSIID<nsIShellService>;
   nsIBFCacheEntry: nsJSIID<nsIBFCacheEntry>;
   nsISHEntry: nsJSIID<nsISHEntry>;
   nsISHistory: nsJSIID<nsISHistory>;
