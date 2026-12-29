@@ -38,7 +38,6 @@ EXPORTS.mozilla.ipc += [
     "IPCForwards.h",
     "IPCModule.h",
     "IPCStreamUtils.h",
-    "IPCTypes.h",
     "IPDLStructMember.h",
     "LaunchError.h",
     "MessageChannel.h",

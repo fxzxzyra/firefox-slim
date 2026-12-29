@@ -180,11 +180,7 @@ union ChromeRegistryItem
 namespace mozilla {
 namespace dom {
 
-// SetXPCOMProcessAttributes passes an array of font data to the child,
-// but each platform needs different details so we have platform-specific
-// versions of the SystemFontListEntry type:
-// Used on Linux to pass list of font patterns from chrome to content.
-// (Unused on Windows, but there needs to be a definition of the type.)
+// Font patterns sent to content by SetXPCOMProcessAttributes.
 struct SystemFontListEntry {
     nsCString pattern;
     bool      appFontFamily;
@@ -225,16 +221,6 @@ struct DomainPolicyClone
     nullable nsIURI[] allowlist;
     nullable nsIURI[] superBlocklist;
     nullable nsIURI[] superAllowlist;
-};
-
-struct AndroidSystemInfo
-{
-    nsString device;
-    nsString manufacturer;
-    nsString release_version;
-    nsString hardware;
-    uint32_t sdk_version;
-    bool     isTablet;
 };
 
 struct GetFilesResponseSuccess
@@ -777,7 +763,6 @@ child:
     async SetXPCOMProcessAttributes(XPCOMInitData xpcomInit,
                                     StructuredCloneData initialData,
                                     FullLookAndFeel lookAndFeeldata,
-                                    /* used on MacOSX/Linux/Android only: */
                                     SystemFontList systemFontList,
                                     ReadOnlySharedMemoryHandle? sharedUASheetHandle,
                                     uintptr_t sharedUASheetAddress,
@@ -810,12 +795,6 @@ child:
     async Shutdown();
 
     async LoadProcessScript(nsString url);
-
-    /**
-     * Requests a full native update of a native plugin child window. This is
-     * a Windows specific call.
-     */
-    async UpdateWindow(uintptr_t aChildId);
 
     /**
      * Notify the child that cache is emptied.

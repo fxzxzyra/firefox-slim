@@ -421,8 +421,6 @@ class ContentChild final : public PContentChild,
                                                  const nsCString& aTopic,
                                                  const nsString& aData);
 
-  mozilla::ipc::IPCResult RecvUpdateWindow(const uintptr_t& aChildId);
-
   mozilla::ipc::IPCResult RecvDomainSetChanged(const uint32_t& aSetType,
                                                const uint32_t& aChangeType,
                                                nsIURI* aDomain);

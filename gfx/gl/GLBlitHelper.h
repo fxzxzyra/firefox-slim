@@ -22,7 +22,6 @@
 #include "mozilla/gfx/Point.h"
 #include "mozilla/gfx/Rect.h"
 #include "mozilla/gfx/Types.h"
-#  include "mozilla/ipc/IPCTypes.h"
 #include "mozilla/layers/LayersTypes.h"
 #include "nsSize.h"
 #include "nsString.h"
@@ -46,7 +45,6 @@ class DMABUFSurfaceImage;
 
 namespace gl {
 
-class BindAnglePlanes;
 class GLBlitHelper;
 class GLContext;
 class Texture;
@@ -147,7 +145,6 @@ class ScopedSaveMultiTex final {
 
 /** Buffer blitting helper */
 class GLBlitHelper final {
-  friend class BindAnglePlanes;
   friend class DrawBlitProg;
   friend class GLContext;
 

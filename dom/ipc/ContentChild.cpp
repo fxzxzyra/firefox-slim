@@ -3004,14 +3004,6 @@ void ContentChild::ShutdownInternal() {
       sent ? "SendFinishShutdown (sent)"_ns : "SendFinishShutdown (failed)"_ns);
 }
 
-mozilla::ipc::IPCResult ContentChild::RecvUpdateWindow(
-    const uintptr_t& aChildId) {
-  MOZ_ASSERT(
-      false,
-      "ContentChild::RecvUpdateWindow calls unexpected on this platform.");
-  return IPC_FAIL_NO_REASON(this);
-}
-
 already_AddRefed<PWebBrowserPersistDocumentChild>
 ContentChild::AllocPWebBrowserPersistDocumentChild(
     PBrowserChild* aBrowser, const MaybeDiscarded<BrowsingContext>& aContext) {

@@ -73,11 +73,6 @@ struct PrintData {
   bool isInitializedFromPrinter;
   bool isInitializedFromPrefs;
 
-  /* Windows-specific things */
-  nsString driverName;
-  nsString deviceName;
-  uint8_t[] devModeData;
-
   /**
    * GTK-specific things. Some of these might look like dupes of the
    * information we're already passing, but the generalized settings that
@@ -86,13 +81,6 @@ struct PrintData {
    * internal name for paper size, as well as the display name.
    */
   CStringKeyValue[] GTKPrintSettings;
-
-  /*
-   * macOS-specific things:
-   * What the Cocoa print system is supposed to do with the job.
-   */
-  nsString disposition;
-  uint16_t destination;
 };
 
 } // namespace embedding

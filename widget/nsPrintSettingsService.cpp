@@ -159,14 +159,6 @@ nsPrintSettingsService::SerializeToPrintData(nsIPrintSettings* aSettings,
   aSettings->GetIsInitializedFromPrinter(&data->isInitializedFromPrinter());
   aSettings->GetIsInitializedFromPrefs(&data->isInitializedFromPrefs());
 
-  // Initialize the platform-specific values that don't
-  // default-initialize, so that we don't send uninitialized data over
-  // IPC (which leads to valgrind warnings, and, for bools, fatal
-  // assertions).
-  // data->driverName() default-initializes
-  // data->deviceName() default-initializes
-  // data->GTKPrintSettings() default-initializes
-
   return NS_OK;
 }
 

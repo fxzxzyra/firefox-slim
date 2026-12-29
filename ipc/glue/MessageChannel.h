@@ -180,19 +180,6 @@ class MessageChannel : HasResultCodes {
   void PeekMessages(const std::function<bool(const Message& aMsg)>& aInvoke)
       MOZ_EXCLUDES(*mMonitor);
 
-  // Misc. behavioral traits consumers can request for this channel
-  enum ChannelFlags {
-    REQUIRE_DEFAULT = 0,
-    // Windows: if this channel operates on the UI thread, indicates
-    // WindowsMessageLoop code should enable deferred native message
-    // handling to prevent deadlocks. Should only be used for protocols
-    // that manage child processes which might create native UI, like
-    // plugins.
-    REQUIRE_DEFERRED_MESSAGE_PROTECTION = 1 << 0,
-  };
-  void SetChannelFlags(ChannelFlags aFlags) { mFlags = aFlags; }
-  ChannelFlags GetChannelFlags() { return mFlags; }
-
   // Asynchronously send a message to the other side of the channel.
   // If aSeqno is non-null, it will be set to the seqno of the sent message.
   bool Send(UniquePtr<Message> aMsg, seqno_t* aSeqno = nullptr)
@@ -700,9 +687,6 @@ class MessageChannel : HasResultCodes {
   // True if the listener has already been notified of a channel close or
   // error.
   bool mNotifiedChannelDone MOZ_GUARDED_BY(*mMonitor) = false;
-
-  // See SetChannelFlags
-  ChannelFlags mFlags = REQUIRE_DEFAULT;
 
   bool mBuildIDsConfirmedMatch MOZ_GUARDED_BY(*mMonitor) = false;
 
