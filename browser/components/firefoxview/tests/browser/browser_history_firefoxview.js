@@ -919,22 +919,27 @@ add_task(async function test_history_bookmark_selected_pages() {
 
 add_task(async function test_history_keyboard_activation_opens_once() {
   await withHistoryBulkFixture(async (history, browser) => {
-    const node = history.getNodesInOrder()[0];
-    await clickHistoryNode(history, node, { ctrlKey: true });
-    const win = browser.documentGlobal;
-    const openLink = sinon.stub(win, "openTrustedLinkIn");
+    const nodes = history.getNodesInOrder();
+    const boundary = nodes.findIndex(node => node.list !== nodes[0].list);
+    const next = nodes[boundary];
+    await clickHistoryNode(history, nodes[boundary - 1], { ctrlKey: true });
+    EventUtils.synthesizeKey("KEY_ArrowDown", {}, browser.contentWindow);
+    await TestUtils.waitForCondition(
+      () => next.domNode && isActiveElement(next.domNode),
+      "Down moves focus to the first visit of the next day group"
+    );
+
+    const openLink = sinon.stub(browser.documentGlobal, "openTrustedLinkIn");
     try {
-      node.domNode.mainEl.focus();
-      EventUtils.synthesizeKey("KEY_Enter", {}, browser.contentWindow);
-      Assert.ok(
-        openLink.calledOnce,
-        "One Enter activation opens exactly one page"
-      );
-      Assert.equal(
-        openLink.firstCall.args[0],
-        node.item.url,
-        "The focused history page is opened"
-      );
+      function checkActivation() {
+        openLink.resetHistory();
+        EventUtils.synthesizeKey("KEY_Enter", {}, browser.contentWindow);
+        Assert.ok(openLink.calledOnce, "Enter opens exactly one page");
+        Assert.equal(openLink.firstCall.args[0], next.item.url);
+      }
+      checkActivation();
+      next.domNode.mainEl.focus();
+      checkActivation();
     } finally {
       openLink.restore();
     }
