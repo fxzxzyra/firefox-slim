@@ -28,7 +28,6 @@ check_headers(
 
 # These are all the places some variant of statfs can be hiding.
 check_headers(
-    "sys/statvfs.h",
     "sys/statfs.h",
     "sys/vfs.h",
     "sys/mount.h",

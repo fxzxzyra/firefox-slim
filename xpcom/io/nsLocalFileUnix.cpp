@@ -37,33 +37,21 @@
 #include "nsDirectoryServiceDefs.h"
 #include "nsIDirectoryEnumerator.h"
 #include "nsIFile.h"
+#include "nsIGIOService.h"
 #include "nsSimpleEnumerator.h"
 #include "nsString.h"
 #include "nsSystemInfo.h"
 #include "private/pprio.h"
 #include "prlink.h"
 
-#  include "nsIGIOService.h"
-#  ifdef MOZ_ENABLE_DBUS
-#    include "mozilla/WidgetUtilsGtk.h"
-#    include "mozilla/widget/AsyncDBus.h"
-#  endif
-
-
+#ifdef MOZ_ENABLE_DBUS
+#  include "mozilla/WidgetUtilsGtk.h"
+#  include "mozilla/widget/AsyncDBus.h"
+#endif
 
 #include "nsReadableUtils.h"
 #include "nsTraceRefcnt.h"
 #include "nsXULAppAPI.h"
-
-/**
- *  we need these for statfs()
- */
-#ifdef HAVE_SYS_STATVFS_H
-#  if defined(__osf__) && defined(__DECCXX)
-extern "C" int statvfs(const char*, struct statvfs*);
-#  endif
-#  include <sys/statvfs.h>
-#endif
 
 #ifdef HAVE_SYS_STATFS_H
 #  include <sys/statfs.h>
@@ -75,10 +63,8 @@ extern "C" int statvfs(const char*, struct statvfs*);
 
 #if defined(HAVE_STATFS64)
 #  define STATFS statfs64
-#  define F_BSIZE f_bsize
 #elif defined(HAVE_STATFS)
 #  define STATFS statfs
-#  define F_BSIZE f_bsize
 #endif
 
 using namespace mozilla;
@@ -309,14 +295,8 @@ nsLocalFile::InitWithNativePath(const nsACString& aFilePath) {
         mPath.Append(Substring(aFilePath, 1));
       }
     } else {
-      // Home dir for an arbitrary user e.g. `~foo/bar` -> `/home/foo/bar`
-      // (`/Users/foo/bar` on Mac). The accurate way to get this directory
-      // is with `getpwnam`, but we would like to avoid doing blocking
-      // filesystem I/O while creating an `nsIFile`.
-
-      mPath =
-          "/home/"_ns
-          + Substring(aFilePath, 1);
+      // Avoid blocking on getpwnam() when expanding ~user paths.
+      mPath = "/home/"_ns + Substring(aFilePath, 1);
     }
   } else {
     if (aFilePath.First() != '/') {
@@ -1603,8 +1583,6 @@ nsresult nsLocalFile::GetDiskInfo(StatInfoFunc&& aStatInfoFunc,
     return NS_ERROR_INVALID_ARG;
   }
 
-  // These systems have the operations necessary to check disk space.
-
 #ifdef STATFS
 
   // check to make sure that mPath is properly initialized
@@ -1614,7 +1592,7 @@ nsresult nsLocalFile::GetDiskInfo(StatInfoFunc&& aStatInfoFunc,
 
   /*
    * Members of the STATFS struct that you should know about:
-   * F_BSIZE = block size on disk.
+   * f_bsize = block size on disk.
    * f_bavail = number of free blocks available to a non-superuser.
    * f_bfree = number of total free blocks in file system.
    * f_blocks = number of total used or free blocks in file system.
@@ -1677,16 +1655,8 @@ nsresult nsLocalFile::GetDiskInfo(StatInfoFunc&& aStatInfoFunc,
   return NS_OK;
 
 #else
-  /*
-   * This platform doesn't have statfs or statvfs.  I'm sure that there's
-   * a way to check for free disk space and disk capacity on platforms that
-   * don't have statfs (I'm SURE they have df, for example).
-   *
-   * Until we figure out how to do that, lets be honest and say that this
-   * command isn't implemented properly for these platforms yet.
-   */
 #  ifdef DEBUG
-  printf("ERROR: GetDiskInfo: Not implemented for plaforms without statfs.\n");
+  printf("ERROR: GetDiskInfo: Not implemented for platforms without statfs.\n");
 #  endif
   return NS_ERROR_NOT_IMPLEMENTED;
 
@@ -1698,7 +1668,7 @@ nsLocalFile::GetDiskSpaceAvailable(int64_t* aDiskSpaceAvailable) {
 #ifdef STATFS
   return GetDiskInfo(
       [](const struct STATFS& aStatInfo) {
-        return aStatInfo.f_bavail * static_cast<uint64_t>(aStatInfo.F_BSIZE);
+        return aStatInfo.f_bavail * static_cast<uint64_t>(aStatInfo.f_bsize);
       },
 #  if defined(USE_LINUX_QUOTACTL)
       [](const struct dqblk& aQuotaInfo) -> uint64_t {
@@ -1726,7 +1696,7 @@ nsLocalFile::GetDiskCapacity(int64_t* aDiskCapacity) {
 #ifdef STATFS
   return GetDiskInfo(
       [](const struct STATFS& aStatInfo) {
-        return aStatInfo.f_blocks * static_cast<uint64_t>(aStatInfo.F_BSIZE);
+        return aStatInfo.f_blocks * static_cast<uint64_t>(aStatInfo.f_bsize);
       },
 #  if defined(USE_LINUX_QUOTACTL)
       [](const struct dqblk& aQuotaInfo) {
@@ -1836,12 +1806,8 @@ nsLocalFile::IsExecutable(bool* aResult) {
     return NS_ERROR_INVALID_ARG;
   }
 
-  // Check extension (bug 663899). On certain platforms, the file
-  // extension may cause the OS to treat it as executable regardless of
-  // the execute bit, such as .jar on Mac OS X. We borrow the code from
-  // nsLocalFileWin, slightly modified.
-
-  // Don't be fooled by symlinks.
+  // Desktop handlers may execute these file types without the execute bit.
+  // Check the target extension for symbolic links (bug 663899).
   bool symLink;
   nsresult rv = IsSymlink(&symLink);
   if (NS_FAILED(rv)) {
@@ -1860,7 +1826,7 @@ nsLocalFile::IsExecutable(bool* aResult) {
     // Search for any of the set of executable extensions.
     static const char* const executableExts[] = {
         ".air",  // Adobe AIR installer
-        ".jar"  // java application bundle
+        ".jar"   // Java application bundle
     };
     nsDependentSubstring ext = Substring(path, dotIdx);
     for (auto executableExt : executableExts) {
@@ -1872,25 +1838,8 @@ nsLocalFile::IsExecutable(bool* aResult) {
     }
   }
 
-
   // Then check the execute bit.
   *aResult = (access(mPath.get(), X_OK) == 0);
-#ifdef SOLARIS
-  // On Solaris, access will always return 0 for root user, however
-  // the file is only executable if S_IXUSR | S_IXGRP | S_IXOTH is set.
-  // See bug 351950, https://bugzilla.mozilla.org/show_bug.cgi?id=351950
-  if (*aResult) {
-    struct STAT buf;
-
-    *aResult = (STAT(mPath.get(), &buf) == 0);
-    if (*aResult || errno == EACCES) {
-      *aResult = *aResult && (buf.st_mode & (S_IXUSR | S_IXGRP | S_IXOTH));
-      return NS_OK;
-    }
-
-    return NSRESULT_FOR_ERRNO();
-  }
-#endif
   if (*aResult || errno == EACCES) {
     return NS_OK;
   }

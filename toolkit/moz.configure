@@ -1346,8 +1346,6 @@ with only_when(compile_environment):
     set_define("HAVE_STAT64", check_symbol("stat64"))
     set_define("HAVE_LSTAT64", check_symbol("lstat64"))
     set_define("HAVE_TRUNCATE64", check_symbol("truncate64"))
-    set_define("HAVE_STATVFS64", check_symbol("statvfs64"))
-    set_define("HAVE_STATVFS", check_symbol("statvfs"))
     set_define("HAVE_STATFS64", check_symbol("statfs64"))
     set_define("HAVE_STATFS", check_symbol("statfs"))
     set_define("HAVE_LUTIMES", check_symbol("lutimes"))
