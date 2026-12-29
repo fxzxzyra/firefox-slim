@@ -23,7 +23,7 @@ add_task(async function test_bookmarks_menu() {
   let shownPromise = onPopupEvent(popup, "shown");
   EventUtils.synthesizeMouseAtCenter(button, { ctrlKey: true });
   await shownPromise;
-  ok(true, "Bookmarks menu shown after button pressed");
+  is(popup.state, "open", "Control-click opens the bookmarks menu");
 
   // Close bookmarks popup.
   let hiddenPromise = onPopupEvent(popup, "hidden");

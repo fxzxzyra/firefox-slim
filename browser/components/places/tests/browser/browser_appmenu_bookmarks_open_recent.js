@@ -78,38 +78,25 @@ async function closeTabs() {
 }
 
 async function getRecentlyBookmarkedItems() {
-  let historyMenu = document.getElementById("panelMenu_bookmarksMenu");
-  let items = historyMenu.querySelectorAll("toolbarbutton");
-  Assert.ok(items, "Recently bookmarked items should exists");
+  const menu = document.getElementById("panelMenu_bookmarksMenu");
+  const items = await TestUtils.waitForCondition(() => {
+    const buttons = Array.from(menu.querySelectorAll("toolbarbutton")).slice(
+      0,
+      bookmarkItems.length
+    );
+    return (
+      buttons.length === bookmarkItems.length &&
+      buttons.every(button => button._placesNode) &&
+      buttons
+    );
+  }, "Recently bookmarked items have loaded");
 
-  await TestUtils.waitForCondition(
-    () => items[0].attributes !== "undefined",
-    "Custom bookmark exists"
-  );
-
-  if (items) {
-    Assert.equal(
-      items[0]._placesNode.uri,
-      bookmarkItems[1].url,
-      "Should match the expected url"
-    );
-    Assert.equal(
-      items[0].getAttribute("label"),
-      bookmarkItems[1].title,
-      "Should be the expected title"
-    );
-    Assert.equal(
-      items[1]._placesNode.uri,
-      bookmarkItems[0].url,
-      "Should match the expected url"
-    );
-    Assert.equal(
-      items[1].getAttribute("label"),
-      bookmarkItems[0].title,
-      "Should be the expected title"
-    );
+  for (const [index, item] of items.entries()) {
+    const bookmark = bookmarkItems.at(-index - 1);
+    Assert.equal(item._placesNode.uri, bookmark.url, "Newest bookmarks first");
+    Assert.equal(item.getAttribute("label"), bookmark.title, "Bookmark title");
   }
-  return Array.from(items).slice(0, 2);
+  return items;
 }
 
 add_setup(async function () {

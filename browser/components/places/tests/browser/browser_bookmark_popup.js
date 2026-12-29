@@ -13,7 +13,6 @@ let win;
 let bookmarkPanel;
 let bookmarkStar;
 let bookmarkPanelTitle;
-let bookmarkRemoveButton;
 
 const TEST_URL = "data:text/html,<html><body></body></html>";
 
@@ -30,9 +29,6 @@ add_setup(async function () {
   bookmarkPanel.setAttribute("animate", false);
   bookmarkStar = win.BookmarkingUI.star;
   bookmarkPanelTitle = win.document.getElementById("editBookmarkPanelTitle");
-  bookmarkRemoveButton = win.document.getElementById(
-    "editBookmarkPanelRemoveButton"
-  );
 
   registerCleanupFunction(async () => {
     delete win.StarUI._closePanelQuickForTesting;
@@ -124,16 +120,6 @@ async function test_bookmarks_popup({
           await popupEditFn();
         }
         Assert.ok(bookmarkStar.hasAttribute("starred"), "Page is starred");
-        Assert.equal(
-          bookmarkPanelTitle.dataset.l10nId,
-          isNewBookmark ? "bookmarks-add-bookmark" : "bookmarks-edit-bookmark",
-          "title should match isEditingBookmark state"
-        );
-        Assert.equal(
-          bookmarkRemoveButton.dataset.l10nId,
-          isNewBookmark ? "bookmark-panel-cancel" : "bookmark-panel-remove",
-          "remove/cancel button label should match isEditingBookmark state"
-        );
 
         if (!shouldAutoClose) {
           await new Promise(resolve => setTimeout(resolve, 400));

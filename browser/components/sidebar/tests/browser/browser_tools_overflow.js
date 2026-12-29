@@ -197,8 +197,6 @@ add_task(async function test_overflow_menu() {
   await promisePanelShown;
   Assert.equal(SidebarController.currentID, "viewCustomizeSidebar");
 
-  ok(true, "Customize panel is shown.");
-
   // Close customize panel
   SidebarController.hide();
 
@@ -295,8 +293,6 @@ add_task(async function test_overflow_menu_with_keyboard() {
     "Waiting for the customize panel to be shown."
   );
   await SidebarController.waitUntilStable();
-
-  ok(true, "Customize panel is shown.");
 
   // Close customize panel
   SidebarController.hide();

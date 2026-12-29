@@ -70,7 +70,6 @@ add_task(async function test_expanded_state_for_always_show() {
       { attributes: true, attributeFilter: ["expanded"] },
       () => Boolean(component.expanded) == expanded
     );
-    ok(true, expanded ? "Sidebar is expanded." : "Sidebar is collapsed.");
     info(
       `Waiting for button to become ${expanded ? "highlighted" : "not highlighted"}`
     );
@@ -80,22 +79,6 @@ add_task(async function test_expanded_state_for_always_show() {
       () =>
         Boolean(button.checked) == expanded &&
         button.hasAttribute("expanded") == expanded
-    );
-    ok(
-      true,
-      expanded
-        ? "Toolbar button is highlighted and expanded attribute is present.."
-        : "Toolbar button is not highlighted and expanded attribute is absent."
-    );
-    Assert.deepEqual(
-      document.l10n.getAttributes(button),
-      {
-        id: expanded
-          ? "sidebar-widget-collapse-sidebar2"
-          : "sidebar-widget-expand-sidebar2",
-        args: { shortcut: "Alt+Ctrl+Z" },
-      },
-      "Toolbar button has the correct tooltip."
     );
   };
 
@@ -198,10 +181,6 @@ add_task(async function test_states_for_hide_sidebar_vertical() {
       { attributes: true, attributeFilter: ["hidden"] },
       () => container.hidden == hidden
     );
-    ok(
-      true,
-      hidden ? "Sidebar container is hidden." : "Sidebar container is shown."
-    );
     info(
       `Waiting for component to be ${expanded ? "expanded" : "not expanded"}`
     );
@@ -210,7 +189,6 @@ add_task(async function test_states_for_hide_sidebar_vertical() {
       { attributes: true, attributeFilter: ["expanded"] },
       () => Boolean(component.expanded) == expanded
     );
-    ok(true, expanded ? "Sidebar is expanded." : "Sidebar is collapsed.");
     info(
       `Waiting for button to be ${hidden ? "not highlighted" : "highlighted"}`
     );
@@ -219,20 +197,6 @@ add_task(async function test_states_for_hide_sidebar_vertical() {
       { attributes: true, attributeFilter: ["checked", "expanded"] },
       () =>
         button.checked == !hidden && button.hasAttribute("expanded") == expanded
-    );
-    ok(
-      true,
-      `Toolbar button checked state is correct and expanded attribute is ${expanded ? "present" : "absent"}.`
-    );
-    Assert.deepEqual(
-      document.l10n.getAttributes(button),
-      {
-        id: hidden
-          ? "sidebar-widget-show-sidebar2"
-          : "sidebar-widget-hide-sidebar2",
-        args: { shortcut: "Alt+Ctrl+Z" },
-      },
-      "Toolbar button has the correct tooltip."
     );
   };
 

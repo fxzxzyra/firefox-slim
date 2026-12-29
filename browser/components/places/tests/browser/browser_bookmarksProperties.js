@@ -372,6 +372,41 @@ add_task(async function test_run() {
   }
 });
 
+add_task(async function test_edit_bookmark_keywords() {
+  const bookmarks = new Map();
+  const changes = [];
+  const observe = events => {
+    for (const { guid, keyword } of events) {
+      changes.push({ guid, keyword });
+    }
+  };
+  PlacesUtils.observers.addListener(["bookmark-keyword-changed"], observe);
+  try {
+    for (const keyword of ["first", "second"]) {
+      const bookmark = await add_bookmark(TEST_URL + keyword);
+      bookmarks.set(keyword, bookmark);
+      await withManagementBookmarkEditDialog(bookmark.guid, false, async win => {
+        const field = win.document.getElementById("editBMPanel_keywordField");
+        Assert.equal(field.value, "", "A new bookmark has no keyword");
+        fillBookmarkTextField(field.id, keyword, win);
+        win.document.getElementById("bookmarkpropertiesdialog").acceptDialog();
+      });
+      Assert.deepEqual(changes.splice(0), [{ guid: bookmark.guid, keyword }]);
+    }
+
+    for (const [keyword, { url }] of bookmarks) {
+      const entry = await PlacesUtils.keywords.fetch({ url });
+      Assert.equal(entry.keyword, keyword, "Each URL keeps its own keyword");
+    }
+  } finally {
+    PlacesUtils.observers.removeListener(["bookmark-keyword-changed"], observe);
+    for (const [keyword, bookmark] of bookmarks) {
+      await PlacesUtils.keywords.remove(keyword);
+      await PlacesUtils.bookmarks.remove(bookmark.guid);
+    }
+  }
+});
+
 /**
  * Global functions to run a test in Properties dialog context.
  */

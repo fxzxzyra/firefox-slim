@@ -10,6 +10,7 @@ const { PlacesTestUtils } = ChromeUtils.importESModule(
 const { showBookmarks } = BookmarksTestUtils;
 
 let innerFolderGuid;
+let menuBookmark;
 
 add_setup(async function () {
   const toolbarItems = await PlacesUtils.bookmarks.insertTree({
@@ -31,7 +32,7 @@ add_setup(async function () {
     ({ type }) => type === PlacesUtils.bookmarks.TYPE_FOLDER
   ).guid;
 
-  await PlacesUtils.bookmarks.insert({
+  menuBookmark = await addBookmark({
     url: "https://example.com/menu",
     title: "Menu Bookmark",
     parentGuid: PlacesUtils.bookmarks.menuGuid,
@@ -42,37 +43,21 @@ registerCleanupFunction(async () => {
   await PlacesUtils.bookmarks.eraseEverything();
 });
 
-/**
- * Return the element matching the given folder guid.
- *
- * @param {object} component
- * @param {BookmarkList} component.bookmarkList
- * @param {string} guid
- * @returns {HTMLDetailsElement} The folder element
- */
-async function getRootFolderEl({ bookmarkList }, guid) {
-  return BrowserTestUtils.waitForMutationCondition(
-    bookmarkList.shadowRoot,
-    { childList: true, subtree: true },
-    () => [...bookmarkList.folderEls].find(folder => folder.guid === guid)
+function getRootFolderEl({ bookmarkList }, guid) {
+  return BookmarksTestUtils.findBookmarkItemByGuid(
+    bookmarkList,
+    "folderEls",
+    guid
   );
 }
 
-/**
- * Count the number of descendents within the folder.
- *
- * @param {string} guid - The folder guid
- * @returns {number} The number of descendents
- */
-async function descendentCount(guid) {
-  const tree = await PlacesUtils.promiseBookmarksTree(guid);
-  let count = 0;
-  if (tree.children) {
-    for (const child of tree.children) {
-      count += child.children ? await descendentCount(child.guid) : 1;
-    }
-  }
-  return count;
+async function waitForMenuBookmark() {
+  const inMenu = event => event.parentGuid === PlacesUtils.bookmarks.menuGuid;
+  const events = await PlacesTestUtils.waitForNotification(
+    "bookmark-added",
+    batch => batch.some(inMenu)
+  );
+  return PlacesUtils.bookmarks.fetch(events.find(inMenu).guid);
 }
 
 function checkPlaceUrlForBookmark(bookmark, expectedTargetGuid) {
@@ -126,10 +111,10 @@ add_task(async function test_destructive_actions_disabled_for_root_folders() {
 add_task(async function test_destructive_actions_enabled_for_normal_folders() {
   const { component } = await showBookmarks(window);
   const nestedList = await expandToolbarFolder(component.bookmarkList);
-  const innerFolder = await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => [...nestedList.folderEls].find(({ guid }) => guid === innerFolderGuid)
+  const innerFolder = await BookmarksTestUtils.findBookmarkItemByGuid(
+    nestedList,
+    "folderEls",
+    innerFolderGuid
   );
   const summary = innerFolder.querySelector("summary");
 
@@ -148,7 +133,9 @@ add_task(async function test_destructive_actions_enabled_for_normal_folders() {
 
 add_task(async function test_drag_root_creates_symbolic_link() {
   const { component, contentWindow } = await showBookmarks(window);
-  const menuItemCount = await descendentCount(PlacesUtils.bookmarks.menuGuid);
+  const menu = await PlacesUtils.promiseBookmarksTree(
+    PlacesUtils.bookmarks.menuGuid
+  );
 
   info("Drag Bookmarks Toolbar into the Menu folder.");
   const toolbarFolder = await getRootFolderEl(
@@ -162,13 +149,7 @@ add_task(async function test_drag_root_creates_symbolic_link() {
   const toolbarFolderHeader = toolbarFolder.querySelector("summary");
   const menuFolderHeader = menuFolder.querySelector("summary");
 
-  const promiseAdded = PlacesTestUtils.waitForNotification(
-    "bookmark-added",
-    events =>
-      events.some(
-        ({ parentGuid }) => parentGuid === PlacesUtils.bookmarks.menuGuid
-      )
-  );
+  const promiseAdded = waitForMenuBookmark();
   const rect = menuFolderHeader.getBoundingClientRect();
   EventUtils.synthesizeDrop(
     toolbarFolderHeader,
@@ -183,7 +164,7 @@ add_task(async function test_drag_root_creates_symbolic_link() {
       _domDispatchOnly: true,
     }
   );
-  const [{ guid }] = await promiseAdded;
+  const link = await promiseAdded;
 
   const toolbarInfo = await PlacesUtils.bookmarks.fetch(
     PlacesUtils.bookmarks.toolbarGuid
@@ -194,83 +175,71 @@ add_task(async function test_drag_root_creates_symbolic_link() {
     "Bookmarks Toolbar is still under the root (not moved)."
   );
   Assert.equal(
-    await descendentCount(PlacesUtils.bookmarks.menuGuid),
-    menuItemCount + 1,
+    (await PlacesUtils.promiseBookmarksTree(menu.guid)).children.length,
+    menu.children.length + 1,
     "Menu gained exactly one child (the symbolic link)."
   );
 
-  const link = await PlacesUtils.bookmarks.fetch(guid);
   checkPlaceUrlForBookmark(link, PlacesUtils.bookmarks.toolbarGuid);
   await PlacesUtils.bookmarks.remove(link.guid);
   BookmarksTestUtils.close(window);
 });
 
 add_task(async function test_copy_paste_root_creates_symbolic_link() {
-  const sidebar = await showBookmarks(window);
-
-  const toolbarFolderEl = await getRootFolderEl(
-    sidebar.component,
-    PlacesUtils.bookmarks.toolbarGuid
-  );
-  const toolbarFolderHeader = toolbarFolderEl.querySelector("summary");
-
-  const menuFolderEl = await getRootFolderEl(
-    sidebar.component,
-    PlacesUtils.bookmarks.menuGuid
-  );
-  menuFolderEl.open = true;
-
-  const bookmarkList = menuFolderEl.querySelector("bookmark-list");
-  const firstMenuBookmark = await BrowserTestUtils.waitForMutationCondition(
-    bookmarkList.shadowRoot,
-    { childList: true, subtree: true },
-    () => bookmarkList.rowEls[0]
-  );
-
-  info("Copy the Bookmarks Toolbar via the context menu.");
-  await activateContextMenuItem(
-    toolbarFolderHeader,
-    "firefoxview-bookmarks-context-copy"
-  );
-
-  info("Paste into the Menu folder via the context menu.");
-  const promiseAdded = PlacesTestUtils.waitForNotification(
-    "bookmark-added",
-    events => {
-      return events.some(
-        ({ parentGuid, url }) =>
-          parentGuid === PlacesUtils.bookmarks.menuGuid &&
-          url?.startsWith("place:")
+  const { toolbarGuid, mobileGuid } = PlacesUtils.bookmarks;
+  // The mobile root is only shown when it contains local bookmarks.
+  const mobileBookmark = await addBookmark({ parentGuid: mobileGuid });
+  try {
+    const { component } = await showBookmarks(window);
+    for (const guid of [toolbarGuid, mobileGuid]) {
+      const source = await getRootFolderEl(component, guid);
+      await activateContextMenuItem(
+        source.querySelector("summary"),
+        "firefoxview-bookmarks-context-copy"
       );
-    }
-  );
-  await activateContextMenuItem(
-    firstMenuBookmark,
-    "firefoxview-bookmarks-context-paste"
-  );
-  const [{ guid }] = await promiseAdded;
 
-  const link = await PlacesUtils.bookmarks.fetch(guid);
-  checkPlaceUrlForBookmark(link, PlacesUtils.bookmarks.toolbarGuid);
-  await PlacesUtils.bookmarks.remove(link.guid);
-  BookmarksTestUtils.close(window);
+      const target = await getBookmarkRow(component.bookmarkList, menuBookmark);
+      const added = waitForMenuBookmark();
+      await activateContextMenuItem(
+        target.mainEl,
+        "firefoxview-bookmarks-context-paste"
+      );
+      const link = await added;
+      checkPlaceUrlForBookmark(link, guid);
+      await PlacesUtils.bookmarks.remove(link.guid);
+    }
+
+    Assert.equal(
+      (await PlacesUtils.bookmarks.fetch(mobileBookmark.guid))?.parentGuid,
+      mobileGuid,
+      "Removing the shortcut leaves the mobile bookmark in its original folder"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    PlacesUIUtils.clearBookmarkClipboard();
+    await PlacesUtils.bookmarks.remove(mobileBookmark.guid);
+  }
 });
 
-add_task(async function test_recursive_symlink_does_not_crash() {
-  // Create a symlink to a folder, placed *inside* that folder.
-  const recursive = await PlacesUtils.bookmarks.insert({
-    url: `place:parent=${PlacesUtils.bookmarks.toolbarGuid}`,
-    title: "Recursive Link",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-
-  const sidebar = await showBookmarks(window);
-  const toolbar = await getRootFolderEl(
-    sidebar.component,
-    PlacesUtils.bookmarks.toolbarGuid
-  );
-  Assert.ok(toolbar, "Sidebar rendered the Bookmarks Toolbar successfully.");
-
-  await PlacesUtils.bookmarks.remove(recursive.guid);
-  BookmarksTestUtils.close(window);
+add_task(async function test_shortcut_to_own_root_stops_at_the_shortcut() {
+  const { toolbarGuid } = PlacesUtils.bookmarks;
+  const shortcut = await addBookmark({ url: `place:parent=${toolbarGuid}` });
+  try {
+    const { component } = await showBookmarks(window);
+    const list = await expandToolbarFolder(component.bookmarkList);
+    await BookmarksTestUtils.findBookmarkItemByGuid(
+      list,
+      "folderEls",
+      shortcut.guid
+    );
+    const item = list.tabItems.find(node => node.guid === shortcut.guid);
+    Assert.deepEqual(
+      item.children,
+      [],
+      "The shortcut does not expand the toolbar inside itself"
+    );
+  } finally {
+    BookmarksTestUtils.close(window);
+    await PlacesUtils.bookmarks.remove(shortcut.guid);
+  }
 });

@@ -10,6 +10,7 @@
 */
 add_task(async function test_reload_firefoxview() {
   await withFirefoxView({}, async browser => {
+    const initialURI = browser.currentURI.spec;
     let reloadButton = document.getElementById("reload-button");
     let tabLoaded = BrowserTestUtils.browserLoaded(browser);
     EventUtils.synthesizeMouseAtCenter(
@@ -18,23 +19,20 @@ add_task(async function test_reload_firefoxview() {
       browser.documentGlobal
     );
     await tabLoaded;
-    ok(true, "Firefox View loaded after clicking the Reload button");
+    is(browser.currentURI.spec, initialURI, "Reload keeps the current view");
 
     let keys = [
       ["R", { accelKey: true }],
       ["R", { accelKey: true, shift: true }],
       ["VK_F5", {}],
+      ["VK_F5", { accelKey: true }],
     ];
 
-    if (AppConstants.platform != "macosx") {
-      keys.push(["VK_F5", { accelKey: true }]);
-    }
-
-    for (let key of keys) {
+    for (const [key, modifiers] of keys) {
       tabLoaded = BrowserTestUtils.browserLoaded(browser);
-      EventUtils.synthesizeKey(key[0], key[1], browser.documentGlobal);
+      EventUtils.synthesizeKey(key, modifiers, browser.documentGlobal);
       await tabLoaded;
-      ok(true, `Firefox view loaded after using ${key}`);
+      is(browser.currentURI.spec, initialURI, `${key} keeps the current view`);
     }
   });
 });

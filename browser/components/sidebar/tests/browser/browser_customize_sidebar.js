@@ -28,7 +28,10 @@ async function showCustomizePanel(win) {
   const customizeComponent = document.querySelector("sidebar-customize");
   await customizeComponent.updateComplete;
 
-  ok(true, "Customize panel is shown.");
+  ok(
+    BrowserTestUtils.isVisible(customizeComponent),
+    "Customize panel is shown."
+  );
   return customizeComponent;
 }
 

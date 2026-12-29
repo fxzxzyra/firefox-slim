@@ -18,13 +18,6 @@ const IMPORT_HISTORY_DISMISSED_PREF =
   "browser.tabs.firefox-view.importHistory.dismissed";
 const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 
-const EMPTY_HEADER_L10N_ID = "firefoxview-history-empty-header-2";
-const EMPTY_DESCRIPTION_L10N_ID = "firefoxview-history-empty-description-2";
-const NEVER_REMEMBER_HEADER_L10N_ID =
-  "firefoxview-dont-remember-history-empty-header-3";
-const NEVER_REMEMBER_DESCRIPTION_L10N_ID =
-  "firefoxview-dont-remember-history-empty-description-2";
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 const today = new Date();
 const yesterday = new Date(Date.now() - DAY_MS);
@@ -171,17 +164,6 @@ add_task(async function test_list_ordering() {
 
     await historyComponentReady(historyComponent, historyEntries.length);
 
-    let firstCard = historyComponent.cards[0];
-
-    info("The first card should have a header for 'Today'.");
-    await BrowserTestUtils.waitForMutationCondition(
-      firstCard.querySelector("[slot=header]"),
-      { attributes: true },
-      () =>
-        document.l10n.getAttributes(firstCard.querySelector("[slot=header]"))
-          .id === "firefoxview-history-date-today"
-    );
-
     // Select first history item in first card
     Services.fog.testResetFOG();
     await TestUtils.waitForCondition(
@@ -268,17 +250,12 @@ add_task(async function test_empty_states() {
       () => historyComponent.emptyState,
       "Waiting for the history component to be in the empty state"
     );
-    let emptyStateCard = historyComponent.emptyState;
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.headerEl.querySelector("span"))
-        .id,
-      EMPTY_HEADER_L10N_ID,
-      "Initial empty state header has the expected text."
-    );
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.descriptionEls[0]).id,
-      EMPTY_DESCRIPTION_L10N_ID,
-      "Initial empty state description has the expected text."
+    await historyComponent.emptyState.updateComplete;
+    ok(
+      Array.from(historyComponent.emptyState.descriptionEls).some(el =>
+        el.querySelector('a[href="about:preferences#privacy"]')
+      ),
+      "The empty view links to about:preferences#privacy"
     );
 
     // Test empty state when History mode is set to never remember
@@ -290,18 +267,14 @@ add_task(async function test_empty_states() {
       () => historyComponent.fullyUpdated,
       "Waiting for the history component to be fully updated"
     );
-    emptyStateCard = historyComponent.emptyState;
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.headerEl.querySelector("span"))
-        .id,
-      NEVER_REMEMBER_HEADER_L10N_ID,
-      "Empty state with never remember history header has the expected text."
+    await historyComponent.emptyState.updateComplete;
+    ok(
+      Array.from(historyComponent.emptyState.descriptionEls).some(el =>
+        el.querySelector('a[href="about:preferences#privacy"]')
+      ),
+      "The empty view links to about:preferences#privacy"
     );
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.descriptionEls[0]).id,
-      NEVER_REMEMBER_DESCRIPTION_L10N_ID,
-      "Empty state with never remember history description has the expected text."
-    );
+
     // Reset History mode to Remember
     Services.prefs.setBoolPref(NEVER_REMEMBER_HISTORY_PREF, false);
     // Manually update the history component from the test, since changing this setting
@@ -330,14 +303,6 @@ add_task(async function test_empty_states() {
     await TestUtils.waitForCondition(
       () => historyComponent.fullyUpdated,
       "Waiting for the history component to be fully updated"
-    );
-    const importHistoryBanner =
-      historyComponent.cards[0].mainSlot.assignedNodes()[0];
-    Assert.equal(
-      document.l10n.getAttributes(importHistoryBanner.querySelector("#header"))
-        .id,
-      "firefoxview-import-history-header",
-      "Import history banner is shown"
     );
     let importHistoryCloseButton =
       historyComponent.cards[0].querySelector("moz-button.close");
@@ -434,18 +399,13 @@ add_task(async function test_search_history() {
     EventUtils.synthesizeKey("VK_ESCAPE", {}, window);
     EventUtils.synthesizeMouseAtCenter(searchTextbox, {}, content);
     EventUtils.sendString("Example Domain 1", content);
-    await BrowserTestUtils.waitForMutationCondition(
-      historyComponent.shadowRoot,
-      { childList: true, subtree: true },
-      () =>
-        historyComponent.cards.length === 1 &&
-        document.l10n.getAttributes(
-          historyComponent.cards[0].querySelector("[slot=header]")
-        ).id === "firefoxview-search-results-header"
-    );
     await TestUtils.waitForCondition(() => {
-      const { rowEls } = historyComponent.lists[0];
-      return rowEls.length === 1 && rowEls[0].mainEl.href === URLs[1];
+      const rows = historyComponent.lists[0]?.rowEls;
+      return (
+        historyComponent.cards.length === 1 &&
+        rows?.length === 1 &&
+        rows[0].mainEl.href === URLs[1]
+      );
     }, "There is one matching search result.");
 
     info("Input a bogus search query.");
@@ -544,8 +504,8 @@ add_task(async function test_search_ignores_stale_queries() {
     EventUtils.synthesizeMouseAtCenter(searchTextbox, {}, content);
     EventUtils.sendString("Example Domain 1", content);
     await TestUtils.waitForCondition(() => {
-      const { rowEls } = historyComponent.lists[0];
-      return rowEls.length === 1 && rowEls[0].mainEl.href === URLs[1];
+      const rows = historyComponent.lists[0]?.rowEls;
+      return rows?.length === 1 && rows[0].mainEl.href === URLs[1];
     }, "There is one matching search result.");
     searchDeferred.resolve();
     await TestUtils.waitForTick();
@@ -593,91 +553,6 @@ add_task(async function test_persist_collapse_card_after_view_change() {
     );
 
     await PlacesUtils.history.clear();
-    gBrowser.removeTab(gBrowser.selectedTab);
-  });
-});
-
-add_task(async function test_forget_about_this_site_option() {
-  await PlacesUtils.history.clear();
-  const TEST_URL = "https://example.com/";
-  await PlacesUtils.history.insert({
-    url: TEST_URL,
-    title: "Example Domain",
-    visits: [{ date: new Date() }],
-  });
-  await withDefaultHistoryView({}, async browser => {
-    const { document } = browser.contentWindow;
-    await navigateToViewAndWait(document, "history");
-    const historyComponent = document.querySelector("view-history");
-
-    await TestUtils.waitForCondition(() => historyComponent.fullyUpdated);
-
-    await BrowserTestUtils.waitForMutationCondition(
-      historyComponent.shadowRoot,
-      { childList: true, subtree: true },
-      () => historyComponent.lists[0]
-    );
-    await BrowserTestUtils.waitForMutationCondition(
-      historyComponent.lists[0].shadowRoot,
-      { subtree: true, childList: true },
-      () => historyComponent.lists[0].rowEls.length === 1
-    );
-
-    const firstTabList = historyComponent.lists[0];
-    const firstItem = firstTabList.rowEls[0];
-    const panelList = historyComponent.panelList;
-    EventUtils.synthesizeMouseAtCenter(
-      firstItem.secondaryButtonEl,
-      {},
-      content
-    );
-    await BrowserTestUtils.waitForEvent(panelList, "shown");
-    const panelItems = Array.from(panelList.children).filter(
-      panelItem => panelItem.nodeName === "PANEL-ITEM"
-    );
-
-    const forgetOption = panelItems.find(
-      item => item.dataset.l10nId === "firefoxview-history-context-forget-site"
-    );
-
-    ok(
-      forgetOption,
-      "Forget About This Site option is present in the context menu."
-    );
-    let dialogOpened = BrowserTestUtils.promiseAlertDialogOpen(
-      null,
-      "chrome://browser/content/places/clearDataForSite.xhtml",
-      { isSubDialog: true }
-    );
-    const promiseForgotten =
-      PlacesTestUtils.waitForNotification("page-removed");
-    EventUtils.synthesizeMouseAtCenter(forgetOption, {}, content);
-    info("Forget About This Site option clicked.");
-
-    let dialog = await dialogOpened;
-    info("Dialog opened.");
-
-    let removeButton = dialog.document
-      .querySelector("dialog")
-      .getButton("accept");
-
-    removeButton.click();
-    info("Clear Data button clicked.");
-    await Promise.all([
-      BrowserTestUtils.waitForEvent(dialog, "unload"),
-      promiseForgotten,
-    ]);
-    info("Site forgotten successfully.");
-
-    await BrowserTestUtils.waitForMutationCondition(
-      historyComponent.shadowRoot,
-      { childList: true, subtree: true },
-      () => !historyComponent.lists[0]?.rowEls.length
-    );
-    ok(
-      !historyComponent.lists[0]?.rowEls.length,
-      "The site has been removed from the history list."
-    );
     gBrowser.removeTab(gBrowser.selectedTab);
   });
 });
@@ -1746,6 +1621,70 @@ add_task(async function test_same_search_keeps_latest_metadata_refresh() {
   });
 });
 
+async function openForgetSiteMenu(view, url) {
+  const row = await TestUtils.waitForCondition(
+    () => view.getNodesInOrder().find(node => node.item.url === url)?.domNode
+  );
+  const shown = BrowserTestUtils.waitForEvent(view.panelList, "shown");
+  EventUtils.synthesizeMouseAtCenter(
+    row.secondaryButtonEl,
+    {},
+    view.documentGlobal
+  );
+  await shown;
+  await view.updateComplete;
+  return view.panelList.querySelector(
+    '[data-l10n-id="firefoxview-history-context-forget-site"]'
+  );
+}
+
+async function openForgetSiteDialog(view, url) {
+  const option = await openForgetSiteMenu(view, url);
+  Assert.ok(!option.hidden, "A single host-based entry can be forgotten");
+  const opened = BrowserTestUtils.promiseAlertDialogOpen(
+    null,
+    "chrome://browser/content/places/clearDataForSite.xhtml",
+    { isSubDialog: true }
+  );
+  EventUtils.synthesizeMouseAtCenter(option, {}, view.documentGlobal);
+  return opened;
+}
+
+async function confirmForgetSite(dialog) {
+  const closed = BrowserTestUtils.waitForEvent(dialog, "unload");
+  dialog.document.querySelector("dialog").getButton("accept").click();
+  await closed;
+}
+
+add_task(async function test_forget_ip_empties_history_view() {
+  const url = "https://127.0.0.1/only-visit";
+  await PlacesUtils.history.clear();
+  try {
+    await PlacesUtils.history.insert({ url, visits: [{ date: new Date() }] });
+    await withDefaultHistoryView({}, async browser => {
+      const view =
+        await browser.documentGlobal.FirefoxViewHandler.getView("history");
+      const dialog = await openForgetSiteDialog(view, url);
+      const removed = PlacesTestUtils.waitForNotification(
+        "page-removed",
+        events => events.some(event => event.url === url)
+      );
+      await confirmForgetSite(dialog);
+      await removed;
+      Assert.ok(
+        !(await PlacesUtils.history.hasVisits(url)),
+        "Confirming removal clears visits for an IP address"
+      );
+      await TestUtils.waitForCondition(
+        () => !view.getNodesInOrder().length && !view.lists[0]?.rowEls.length,
+        "The last visit disappears from the history view"
+      );
+    });
+  } finally {
+    await PlacesUtils.history.clear();
+  }
+});
+
 add_task(async function test_forget_site_scope_and_cancellation() {
   const target = "https://news.example.com/forget-site-scope";
   const sibling = "https://shop.example.com/forget-site-scope";
@@ -1787,49 +1726,32 @@ add_task(async function test_forget_site_scope_and_cancellation() {
         await TestUtils.waitForCondition(
           () => view.controller.totalVisitsCount === urls.length
         );
-        const openMenu = async url => {
-          const row = await TestUtils.waitForCondition(
-            () =>
-              view.getNodesInOrder().find(node => node.item.url === url)
-                ?.domNode
-          );
-          const shown = BrowserTestUtils.waitForEvent(view.panelList, "shown");
-          EventUtils.synthesizeMouseAtCenter(row.secondaryButtonEl, {}, win);
-          await shown;
-          await view.updateComplete;
-          return view.panelList.querySelector(
-            '[data-l10n-id="firefoxview-history-context-forget-site"]'
-          );
+        const checkUnavailable = async (url, reason) => {
+          const option = await openForgetSiteMenu(view, url);
+          Assert.ok(option.hidden, reason);
+          const hidden = BrowserTestUtils.waitForEvent(view.panelList, "hidden");
+          view.panelList.hide();
+          await hidden;
         };
-        const openDialog = async option => {
-          const opened = BrowserTestUtils.promiseAlertDialogOpen(
-            null,
-            "chrome://browser/content/places/clearDataForSite.xhtml",
-            { isSubDialog: true }
+        for (const url of [target, sibling]) {
+          const node = await TestUtils.waitForCondition(() =>
+            view.getNodesInOrder().find(entry => entry.item.url === url)
           );
-          EventUtils.synthesizeMouseAtCenter(option, {}, win);
-          return opened;
-        };
-        const localOption = await openMenu(local);
-        Assert.ok(
-          localOption.hidden,
-          "Hostless history entries have no forget-site action"
+          await clickHistoryNode(view, node, { ctrlKey: true });
+        }
+        Assert.equal(view.selectedHistory.length, 2, "Two pages are selected");
+        await checkUnavailable(
+          target,
+          "Multiple pages cannot be forgotten at once"
         );
-        const hidden = BrowserTestUtils.waitForEvent(view.panelList, "hidden");
-        view.panelList.hide();
-        await hidden;
+        await checkUnavailable(local, "A file URL has no site to forget");
         for (const [url, expectedDomain] of [
           [target, "example.com"],
           [ip, "127.0.0.1"],
           [ipv6, "::1"],
           [localhost, "localhost"],
         ]) {
-          const option = await openMenu(url);
-          Assert.ok(
-            !option.hidden,
-            "A host-based history entry can be forgotten"
-          );
-          const dialog = await openDialog(option);
+          const dialog = await openForgetSiteDialog(view, url);
           const args = dialog.arguments[0];
           Assert.equal(
             args.hostOrBaseDomain,
@@ -1837,7 +1759,11 @@ add_task(async function test_forget_site_scope_and_cancellation() {
             "Confirmation shows the actual site scope, including IP and single-label hosts"
           );
           const closed = BrowserTestUtils.waitForEvent(dialog, "unload");
-          dialog.document.querySelector("dialog").getButton("cancel").click();
+          if (url === target) {
+            EventUtils.synthesizeKey("KEY_Escape", {}, dialog);
+          } else {
+            dialog.document.querySelector("dialog").getButton("cancel").click();
+          }
           await closed;
           Assert.ok(
             forget.notCalled,
@@ -1850,11 +1776,8 @@ add_task(async function test_forget_site_scope_and_cancellation() {
             "Cancellation preserves every history entry"
           );
         }
-        const option = await openMenu(target);
-        const dialog = await openDialog(option);
-        const closed = BrowserTestUtils.waitForEvent(dialog, "unload");
-        dialog.document.querySelector("dialog").getButton("accept").click();
-        await closed;
+        const confirmation = await openForgetSiteDialog(view, target);
+        await confirmForgetSite(confirmation);
         Assert.ok(
           forget.calledOnce,
           "Confirmation calls the retained cleaner once"

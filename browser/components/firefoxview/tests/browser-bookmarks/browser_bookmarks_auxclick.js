@@ -20,26 +20,15 @@ add_task(async function test_auxclick_bookmark_opens_in_new_tab() {
   });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const innerList = await expandToolbarFolder(component.bookmarkList);
-
-  await BrowserTestUtils.waitForMutationCondition(
-    innerList.shadowRoot,
-    { childList: true, subtree: true },
-    () => innerList.rowEls.length
-  );
-  const row = [...innerList.rowEls].find(
-    ({ title }) => title === "Example Page"
-  );
-  Assert.ok(row, "Bookmark row is present.");
-
-  info("Middle-click the bookmark row.");
+  const row = await getBookmarkRow(component.bookmarkList, bookmark);
   const promiseNewTab = BrowserTestUtils.waitForNewTab(gBrowser, FIRST_URL);
-  // The row's keyboard focus lives on the listitem host, so its main link is
-  // intentionally tabindex="-1". Disable the focusable a11y check around the
-  // synthesized click, matching the other sidebar tab-list tests.
+  // Keyboard focus lives on the listitem host, not its main link.
   AccessibilityUtils.setEnv({ focusableRule: false });
-  EventUtils.synthesizeMouseAtCenter(row, { button: 1 }, contentWindow);
-  AccessibilityUtils.resetEnv();
+  try {
+    EventUtils.synthesizeMouseAtCenter(row, { button: 1 }, contentWindow);
+  } finally {
+    AccessibilityUtils.resetEnv();
+  }
   const tab = await promiseNewTab;
   Assert.equal(gBrowser.selectedTab, tab, "The new tab is active.");
 
@@ -66,39 +55,46 @@ add_task(async function test_auxclick_folder_opens_all_children_in_new_tabs() {
   });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const innerList = await expandToolbarFolder(component.bookmarkList);
+  const folderDetails = await getBookmarkFolder(component.bookmarkList, folder);
+  const middleClick = () =>
+    EventUtils.synthesizeMouseAtCenter(
+      folderDetails.querySelector("summary"),
+      { button: 1 },
+      contentWindow
+    );
+  const existingTabs = [...gBrowser.tabs];
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.tabs.warnOnOpen", true],
+      ["browser.tabs.maxOpenBeforeWarn", 2],
+    ],
+  });
+  try {
+    const canceled = BrowserTestUtils.promiseAlertDialog("cancel");
+    middleClick();
+    await canceled;
+    Assert.equal(
+      gBrowser.tabs.length,
+      existingTabs.length,
+      "Cancel opens no tabs"
+    );
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 
-  await BrowserTestUtils.waitForMutationCondition(
-    innerList.shadowRoot,
-    { childList: true, subtree: true },
-    () => [...innerList.folderEls].some(({ guid }) => guid === folder.guid)
-  );
-  const folderDetails = [...innerList.folderEls].find(
-    ({ guid }) => guid === folder.guid
-  );
-  Assert.ok(folderDetails, "Sub-folder is rendered.");
-  Assert.ok(!folderDetails.open, "Sub-folder starts collapsed.");
-
-  info("Middle-click the folder summary.");
-  const existingTabs = new Set(gBrowser.tabs);
   const newTabs = [FIRST_URL, SECOND_URL].map(url =>
     BrowserTestUtils.waitForNewTab(gBrowser, url)
   );
-  EventUtils.synthesizeMouseAtCenter(
-    folderDetails.querySelector("summary"),
-    { button: 1 },
-    contentWindow
-  );
+  middleClick();
   const openedTabs = await Promise.all(newTabs);
-  Assert.equal(openedTabs.length, 2, "Both folder children opened in new tabs");
+  const added = [...gBrowser.tabs].filter(tab => !existingTabs.includes(tab));
+  Assert.equal(added.length, 2, "Only the two bookmarked pages opened");
   Assert.ok(
-    openedTabs.every(tab => !existingTabs.has(tab)),
-    "Opening the folder preserves existing tabs"
+    openedTabs.every(tab => added.includes(tab)) &&
+      existingTabs.every(tab => tab.isConnected),
+    "Both pages open in new tabs and existing tabs remain open"
   );
-  Assert.ok(
-    !folderDetails.open,
-    "Middle-click did not toggle the folder open."
-  );
+  Assert.ok(!folderDetails.open, "Middle-click keeps the folder collapsed");
 
   await PlacesUtils.bookmarks.remove(folder);
   BookmarksTestUtils.close(window);
@@ -115,10 +111,7 @@ add_task(async function test_primary_click_preserves_management_tab() {
   try {
     const { component, contentWindow } = await showBookmarks(window);
     const managementTab = FirefoxViewHandler.tab;
-    const list = await expandToolbarFolder(component.bookmarkList);
-    const row = await TestUtils.waitForCondition(() =>
-      [...list.rowEls].find(item => item.guid === bookmark.guid)
-    );
+    const row = await getBookmarkRow(component.bookmarkList, bookmark);
     const loaded = BrowserTestUtils.waitForNewTab(gBrowser, FIRST_URL);
     AccessibilityUtils.setEnv({ focusableRule: false });
     try {

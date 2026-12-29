@@ -41,7 +41,6 @@ class FxviewEmptyState extends MozLitElement {
   };
 
   static queries = {
-    headerEl: ".header",
     descriptionEls: { all: ".description" },
   };
 

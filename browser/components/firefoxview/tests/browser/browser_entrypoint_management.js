@@ -40,6 +40,21 @@ add_task(async function test_button_moved() {
   CustomizableUI.reset();
 });
 
+add_task(async function test_show_all_history_opens_history() {
+  try {
+    document.getElementById("Browser:ShowAllHistory").doCommand();
+    await assertFirefoxViewTabSelected(window);
+    const deck =
+      gBrowser.selectedBrowser.contentDocument.querySelector("named-deck");
+    await TestUtils.waitForCondition(
+      () => deck.selectedViewName === "history",
+      "Show All History opens the history section"
+    );
+  } finally {
+    closeFirefoxViewTab(window);
+  }
+});
+
 add_task(async function test_downloads_reuses_management_tab() {
   await withFirefoxView({}, async browser => {
     const win = browser.documentGlobal;

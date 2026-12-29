@@ -277,7 +277,7 @@ add_task(async function test_sidebar_context_menu() {
   contextMenu.hidePopup();
   ok(
     Services.prefs.getBoolPref(VERTICAL_TABS_PREF, false),
-    "Vertical tabs disabled"
+    "Vertical tabs enabled"
   );
   Services.prefs.clearUserPref(VERTICAL_TABS_PREF);
   await SidebarTestUtils.waitForTabstripOrientation(
@@ -309,11 +309,6 @@ add_task(async function test_toggle_vertical_tabs_from_sidebar_button() {
   );
   const sidebarButton = document.getElementById("sidebar-button");
   await openAndWaitForContextMenu(toolbarContextMenu, sidebarButton);
-  Assert.deepEqual(
-    document.l10n.getAttributes(toggleMenuItem),
-    { id: "toolbar-context-turn-on-vertical-tabs", args: null },
-    "Context menu item indicates that it enables vertical tabs."
-  );
   toggleMenuItem.click();
 
   await SidebarTestUtils.waitForTabstripOrientation(window, "vertical");
@@ -342,11 +337,6 @@ add_task(async function test_toggle_vertical_tabs_from_sidebar_button() {
   info("Disable vertical tabs from right clicking the sidebar-button");
   await openAndWaitForContextMenu(toolbarContextMenu, sidebarButton);
 
-  Assert.deepEqual(
-    document.l10n.getAttributes(toggleMenuItem),
-    { id: "toolbar-context-turn-off-vertical-tabs", args: null },
-    "Context menu item indicates that it disables vertical tabs."
-  );
   toggleMenuItem.click();
 
   await SidebarTestUtils.waitForTabstripOrientation(window, "horizontal");

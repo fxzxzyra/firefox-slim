@@ -50,16 +50,14 @@ add_task(async function test_click_urlbar_results() {
         "Waiting for the urlbar results view to be shown"
       );
 
-      let promiseClicked = BrowserTestUtils.waitForEvent(
-        urlbarResultsElem,
-        "click",
-        true
-      );
-
+      const clicked = BrowserTestUtils.waitForEvent(window, "click", true);
       EventUtils.synthesizeMouseAtCenter(urlbarResultsElem, {});
 
-      await promiseClicked;
-      Assert.ok(true, "urlbar results view received a click");
+      const event = await clicked;
+      Assert.ok(
+        urlbarResultsElem.contains(event.target),
+        "The vertical tab strip does not intercept clicks on urlbar results"
+      );
     }
   );
 });

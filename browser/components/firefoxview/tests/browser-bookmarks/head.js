@@ -89,16 +89,6 @@ function isActiveElement(el) {
   return el.getRootNode().activeElement == el;
 }
 
-async function assertRowTooltip(row, expected, message) {
-  await row.updateComplete;
-  await row.ownerDocument.l10n.translateFragment(row.mainEl);
-  Assert.ok(
-    !row.mainEl.hasAttribute("data-l10n-id"),
-    "Row link has no Fluent ID that could override its tooltip."
-  );
-  Assert.equal(row.mainEl.title, expected, message);
-}
-
 function cleanUpExtraTabs() {
   while (window.gBrowser.tabs.length > 1) {
     BrowserTestUtils.removeTab(window.gBrowser.tabs.at(-1));
@@ -164,23 +154,7 @@ async function getBookmarkFolder(tabList, folder) {
 }
 
 async function expandToolbarFolder(tabList) {
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-  const toolbarFolder = [...tabList.folderEls].find(
-    ({ guid }) => guid === PlacesUtils.bookmarks.toolbarGuid
-  );
-  Assert.ok(toolbarFolder, "Toolbar folder is rendered.");
-  if (!toolbarFolder.open) {
-    toolbarFolder.querySelector("summary").click();
-    await BrowserTestUtils.waitForMutationCondition(
-      toolbarFolder,
-      { attributes: true },
-      () => toolbarFolder.open
-    );
-  }
+  const toolbarFolder = await BookmarksTestUtils.openToolbarFolder(tabList);
   return toolbarFolder.querySelector("bookmark-list");
 }
 

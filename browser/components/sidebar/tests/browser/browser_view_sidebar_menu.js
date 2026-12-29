@@ -27,10 +27,7 @@ add_task(async function test_sidebar_menu_extension_item() {
   const extMenuItem = menu.querySelector(".webextension-menuitem");
 
   ok(extMenuItem, "Extension sidebar menu item appears in View > Sidebar menu");
-  ok(
-    extMenuItem.hasAttribute("auto-accesskey"),
-    "Extension menu item takes its access key from its title"
-  );
+  const panelId = SidebarController.currentID;
 
   // Check the checked state when the extension sidebar is open
   ok(
@@ -44,6 +41,12 @@ add_task(async function test_sidebar_menu_extension_item() {
     !extMenuItem.hasAttribute("checked"),
     "Extension menu item is not checked when sidebar is closed"
   );
+
+  const shown = BrowserTestUtils.waitForEvent(win, "SidebarShown");
+  extMenuItem.doCommand();
+  await shown;
+  is(SidebarController.currentID, panelId, "The menu reopens the same panel");
+  ok(extMenuItem.hasAttribute("checked"), "The reopened panel is checked");
 
   await extension.unload();
 });

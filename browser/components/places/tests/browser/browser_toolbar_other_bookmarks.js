@@ -1,7 +1,6 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
-/* eslint-disable mozilla/no-arbitrary-setTimeout */
 
 "use strict";
 
@@ -142,7 +141,6 @@ add_task(async function testFolderPopup() {
     "#OtherBookmarksPopup menu menupopup",
     "#OtherBookmarksPopup menu"
   );
-  ok(true, "Folder menu stored in Other Bookmarks expands.");
   testNumberOfMenuPopupChildren("#OtherBookmarksPopup menu menupopup", 1);
   await closeMenuPopup("#OtherBookmarksPopup");
 });
@@ -203,7 +201,6 @@ add_task(async function testDeletingMenuItems() {
     let items = popup.querySelectorAll("menuitem");
     return items.length === 2;
   }, "Failed to delete bookmark menuitem. Expected 2 menu items after deletion.");
-  ok(true, "Menu item was removed from the popup.");
   await closeMenuPopup("#OtherBookmarksPopup");
 });
 
@@ -284,7 +281,6 @@ add_task(async function testShowingOtherBookmarksContextMenuItem() {
     let otherBookmarks = newWin.document.getElementById("OtherBookmarks");
     return !otherBookmarks || otherBookmarks.hidden;
   }, "Other Bookmarks folder failed to be hidden in other window.");
-  ok(true, "Other Bookmarks was successfully hidden in other window.");
 
   info("Show the Other Bookmarks folder from the original window.");
   await selectShowOtherBookmarksMenuItem();
@@ -293,7 +289,6 @@ add_task(async function testShowingOtherBookmarksContextMenuItem() {
     let otherBookmarks = newWin.document.getElementById("OtherBookmarks");
     return otherBookmarks && !otherBookmarks.hidden;
   }, "Other Bookmarks folder failed to be shown in other window.");
-  ok(true, "Other Bookmarks was successfully shown in other window.");
 
   await BrowserTestUtils.closeWindow(newWin);
 });
@@ -304,14 +299,10 @@ add_task(async function showOtherBookmarksMenuItemPrefDisabled() {
   await testIsOtherBookmarksMenuItemEnabled(false);
 });
 
-// Test that node visibility for toolbar overflow is consisten when the "Other Bookmarks"
-// folder is shown/hidden.
-add_task(async function testOtherBookmarksToolbarOverFlow() {
+// Toggling Other Bookmarks should update toolbar overflow in both windows.
+add_task(async function testOtherBookmarksToolbarOverflow() {
   await setupBookmarksToolbar();
 
-  info(
-    "Ensure that visible nodes when showing/hiding Other Bookmarks is consistent across separate windows."
-  );
   // Add bookmarks to other bookmarks
   await PlacesUtils.bookmarks.insertTree({
     guid: PlacesUtils.bookmarks.unfiledGuid,
@@ -320,31 +311,63 @@ add_task(async function testOtherBookmarksToolbarOverFlow() {
 
   let newWin = await BrowserTestUtils.openNewBrowserWindow();
 
-  // Add bookmarks to the toolbar
-  await PlacesUtils.bookmarks.insertTree({
+  const bookmarks = await PlacesUtils.bookmarks.insertTree({
     guid: PlacesUtils.bookmarks.toolbarGuid,
     children: Array(100)
       .fill("")
-      .map((_, i) => ({ title: `test ${i}`, url: `http:example.com/${i}` })),
+      .map((_, i) => ({ title: String(i), url: `https://example.com/${i}` })),
   });
 
-  info("Hide the Other Bookmarks folder from the original window.");
-  await selectShowOtherBookmarksMenuItem("#OtherBookmarks");
-  await BrowserTestUtils.waitForEvent(
-    document.getElementById("PersonalToolbar"),
-    "BookmarksToolbarVisibilityUpdated"
-  );
-  ok(true, "Nodes successfully updated for both windows.");
-  await testUpdatedNodeVisibility(newWin);
+  const windows = [window, newWin];
+  for (const win of windows) {
+    await TestUtils.waitForCondition(() => {
+      const folder = win.document.getElementById("OtherBookmarks");
+      return folder && !folder.hidden;
+    });
+  }
+  const guids = bookmarks.map(bookmark => bookmark.guid);
+  const counts = new Map();
+  for (const hidden of [true, false]) {
+    const updates = windows.map(win =>
+      BrowserTestUtils.waitForEvent(
+        win.document.getElementById("PersonalToolbar"),
+        "BookmarksToolbarVisibilityUpdated",
+        false,
+        () => win.document.getElementById("OtherBookmarks")?.hidden === hidden
+      )
+    );
+    await selectShowOtherBookmarksMenuItem(
+      hidden ? "#OtherBookmarks" : "#PlacesChevron"
+    );
+    await Promise.all(updates);
 
-  info("Show the Other Bookmarks folder from the original window.");
-  await selectShowOtherBookmarksMenuItem("#PlacesChevron");
-  await BrowserTestUtils.waitForEvent(
-    document.getElementById("PersonalToolbar"),
-    "BookmarksToolbarVisibilityUpdated"
-  );
-  ok(true, "Nodes successfully updated for both windows.");
-  await testUpdatedNodeVisibility(newWin);
+    for (const win of windows) {
+      const items = win.document.getElementById("PlacesToolbarItems");
+      const visible = Array.from(items.children)
+        .filter(
+          node =>
+            node._placesNode?.itemId &&
+            win.getComputedStyle(node).visibility == "visible"
+        )
+        .map(node => node._placesNode.bookmarkGuid);
+      Assert.greater(visible.length, 0, "Some bookmarks are visible");
+      Assert.less(visible.length, guids.length, "Some bookmarks overflow");
+      Assert.deepEqual(
+        visible,
+        guids.slice(0, visible.length),
+        "The toolbar shows the first bookmarks in insertion order"
+      );
+      if (hidden) {
+        counts.set(win, visible.length);
+      } else {
+        Assert.less(
+          visible.length,
+          counts.get(win),
+          "Showing Other Bookmarks leaves less room for toolbar bookmarks"
+        );
+      }
+    }
+  }
 
   await BrowserTestUtils.closeWindow(newWin);
 });
@@ -372,8 +395,6 @@ async function testIsOtherBookmarksHidden(expected) {
     let isHidden = !otherBookmarks || otherBookmarks.hidden;
     return isHidden === expected;
   }, "Other Bookmarks folder failed to change hidden state.");
-
-  ok(true, `Other Bookmarks folder "hidden" state should be ${expected}.`);
 }
 
 /**
@@ -549,46 +570,6 @@ async function selectShowOtherBookmarksMenuItem(selector) {
   let otherBookmarksMenuItem = document.querySelector(
     "#show-other-bookmarks_PersonalToolbar"
   );
-  let contextMenu = document.getElementById("placesContext");
-
-  contextMenu.activateItem(otherBookmarksMenuItem);
-
-  await BrowserTestUtils.waitForPopupEvent(contextMenu, "hidden");
-  await closeToolbarContextMenu();
-}
-
-/**
- * Test helper for node visibility in the bookmarks toolbar between two windows.
- *
- * @param {Window}  otherWin
- *        The other window whose toolbar items we want to compare with.
- */
-function testUpdatedNodeVisibility(otherWin) {
-  // Get visible toolbar nodes for both the current and other windows.
-  let toolbarItems = document.getElementById("PlacesToolbarItems");
-  let currentVisibleNodes = [];
-
-  for (let node of toolbarItems.children) {
-    if (node.style.visibility === "visible") {
-      currentVisibleNodes.push(node);
-    }
-  }
-
-  let otherToolbarItems =
-    otherWin.document.getElementById("PlacesToolbarItems");
-  let otherVisibleNodes = [];
-
-  for (let node of otherToolbarItems.children) {
-    if (node.style.visibility === "visible") {
-      otherVisibleNodes.push(node);
-    }
-  }
-
-  let lastIdx = otherVisibleNodes.length - 1;
-
-  is(
-    currentVisibleNodes[lastIdx]?.bookmarkGuid,
-    otherVisibleNodes[lastIdx]?.bookmarkGuid,
-    "Last visible toolbar bookmark is the same in both windows."
-  );
+  await TestUtils.waitForCondition(() => !otherBookmarksMenuItem.disabled);
+  await BrowserTestUtils.activateMenuItem(otherBookmarksMenuItem);
 }

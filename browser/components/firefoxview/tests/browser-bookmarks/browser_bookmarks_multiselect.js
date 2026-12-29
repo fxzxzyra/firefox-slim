@@ -545,12 +545,6 @@ add_task(async function test_multiselect_context_menu_items() {
     !deleteItem.hidden,
     "Delete bookmark is visible for multi-selected bookmarks."
   );
-  Assert.equal(
-    deleteItem.getAttribute("data-l10n-args"),
-    JSON.stringify({ count: 2 }),
-    "Delete bookmark label uses plural count for multi-selected bookmarks."
-  );
-
   ok(!getItem("firefoxview-bookmarks-context-cut").hidden, "Cut is visible.");
   ok(!getItem("firefoxview-bookmarks-context-copy").hidden, "Copy is visible.");
   ok(

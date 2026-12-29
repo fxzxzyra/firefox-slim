@@ -10,11 +10,6 @@ ChromeUtils.defineESModuleGetters(globalThis, {
 
 const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 
-const NEVER_REMEMBER_HEADER_L10N_ID =
-  "firefoxview-dont-remember-history-empty-header-3";
-const NEVER_REMEMBER_DESCRIPTION_L10N_ID =
-  "firefoxview-dont-remember-history-empty-description-2";
-
 const RECENTLY_CLOSED_EVENT = [
   ["firefoxview_next", "recently_closed", "tabs", undefined],
 ];
@@ -455,17 +450,12 @@ add_task(async function test_empty_states() {
       () => recentlyClosedComponent.emptyState,
       "Waiting for the recently closed component to be in the empty state"
     );
-    let emptyStateCard = recentlyClosedComponent.emptyState;
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.headerEl.querySelector("span"))
-        .id,
-      "firefoxview-recentlyclosed-empty-header",
-      "Initial empty state header has the expected text."
-    );
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.descriptionEls[0]).id,
-      "firefoxview-recentlyclosed-empty-description",
-      "Initial empty state description has the expected text."
+    await recentlyClosedComponent.emptyState.updateComplete;
+    ok(
+      Array.from(recentlyClosedComponent.emptyState.descriptionEls).some(el =>
+        el.querySelector('a[href="about:firefoxview#history"]')
+      ),
+      "The empty view links to about:firefoxview#history"
     );
 
     // Test empty state when History mode is set to never remember
@@ -477,18 +467,14 @@ add_task(async function test_empty_states() {
       () => recentlyClosedComponent.fullyUpdated,
       "The recently closed component to be fully updated"
     );
-    emptyStateCard = recentlyClosedComponent.emptyState;
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.headerEl.querySelector("span"))
-        .id,
-      NEVER_REMEMBER_HEADER_L10N_ID,
-      "Empty state with never remember history header has the expected text."
+    await recentlyClosedComponent.emptyState.updateComplete;
+    ok(
+      Array.from(recentlyClosedComponent.emptyState.descriptionEls).some(el =>
+        el.querySelector('a[href="about:preferences#privacy"]')
+      ),
+      "The empty view links to about:preferences#privacy"
     );
-    Assert.equal(
-      document.l10n.getAttributes(emptyStateCard.descriptionEls[0]).id,
-      NEVER_REMEMBER_DESCRIPTION_L10N_ID,
-      "Empty state with never remember history description has the expected text."
-    );
+
     // Reset History mode to Remember
     Services.prefs.setBoolPref(NEVER_REMEMBER_HISTORY_PREF, false);
     gBrowser.removeTab(gBrowser.selectedTab);

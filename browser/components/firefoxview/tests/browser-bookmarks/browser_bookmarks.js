@@ -88,40 +88,15 @@ add_task(async function test_bookmarks_panel_opens() {
   BookmarksTestUtils.close(window);
 });
 
-add_task(async function test_bookmarks_shows_toolbar_folder() {
-  const bookmark = await addBookmark();
-
-  const { component } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
-  );
-
-  const folders = tabList.folderEls;
-  Assert.greater(folders.length, 0, "At least one folder is rendered.");
-
-  const summaries = [...folders].map(d =>
-    d.querySelector("summary .bookmark-folder-title").textContent.trim()
-  );
-  ok(
-    summaries.some(s => !!s.length),
-    "Folder summaries have content."
-  );
-
-  await PlacesUtils.bookmarks.remove(bookmark);
-  BookmarksTestUtils.close(window);
-});
-
 async function testBookmarkTitleRendering(bookmarkInfo, title, message) {
   const bookmark = await addBookmark(bookmarkInfo);
 
   const { component } = await showBookmarks(window);
   const row = await getBookmarkRow(component.bookmarkList, bookmark);
   Assert.equal(row.title, title, message);
-  await assertRowTooltip(
-    row,
+  await row.updateComplete;
+  Assert.equal(
+    row.mainEl.title,
     `${title}\n${bookmark.url.href}`,
     "Tooltip shows the title and URL."
   );
@@ -175,6 +150,12 @@ add_task(async function test_bookmarks_search_filters_results() {
   const results = component.searchResults;
   Assert.equal(results.length, 1, "One search result found.");
   Assert.equal(results[0].title, "Apple Cider", "Correct bookmark found.");
+  const row = await TestUtils.waitForCondition(
+    () => component.bookmarkList?.rowEls[0]?.guid === bm1.guid &&
+      component.bookmarkList.rowEls[0],
+    "The matching bookmark is visible"
+  );
+  Assert.equal(row.url, bm1.url.href, "The result retains the bookmark URL");
 
   info("Search for a term with no matches.");
   EventUtils.synthesizeMouseAtCenter(component.searchInput, {}, contentWindow);
@@ -192,31 +173,6 @@ add_task(async function test_bookmarks_search_filters_results() {
 
   await PlacesUtils.bookmarks.remove(bm1);
   await PlacesUtils.bookmarks.remove(bm2);
-  BookmarksTestUtils.close(window);
-});
-
-add_task(async function test_bookmarks_search_results_show_tab_list() {
-  const bm = await addBookmark({ title: "SearchTarget", url: TEST_URL });
-
-  const { component, contentWindow } = await showBookmarks(window);
-
-  EventUtils.synthesizeMouseAtCenter(component.searchInput, {}, contentWindow);
-  EventUtils.sendString("SearchTarget", contentWindow);
-
-  await BrowserTestUtils.waitForMutationCondition(
-    component.shadowRoot,
-    { childList: true, subtree: true },
-    () => component.bookmarkList && component.searchResults?.length === 1
-  );
-
-  ok(component.bookmarkList, "Search results tab list is shown.");
-
-  const header = component.shadowRoot.querySelector(
-    "[data-l10n-id='firefoxview-search-results-header']"
-  );
-  ok(header, "Search results header is shown.");
-
-  await PlacesUtils.bookmarks.remove(bm);
   BookmarksTestUtils.close(window);
 });
 

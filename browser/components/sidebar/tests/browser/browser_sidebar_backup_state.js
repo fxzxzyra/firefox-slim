@@ -33,7 +33,6 @@ add_task(async function test_invalid_backup_state() {
 
     // This is what startDelayedLoad does with the backup state.
     await SidebarController.updateUIState(state);
-    Assert.ok(true, "updateUIState handled the backup state without throwing");
   }
 
   Services.prefs.setStringPref(BACKUP_STATE_PREF, '{"command":""}');

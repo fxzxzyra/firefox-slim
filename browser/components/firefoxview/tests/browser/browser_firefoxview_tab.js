@@ -1,44 +1,6 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-async function expectFocusAfterKey(
-  aKey,
-  aFocus,
-  aAncestorOk = false,
-  aWindow = window
-) {
-  let res = aKey.match(/^(Shift\+)?(?:(.)|(.+))$/);
-  let shift = Boolean(res[1]);
-  let key;
-  if (res[2]) {
-    key = res[2]; // Character.
-  } else {
-    key = "KEY_" + res[3]; // Tab, ArrowRight, etc.
-  }
-  let expected;
-  let friendlyExpected;
-  if (typeof aFocus == "string") {
-    expected = aWindow.document.getElementById(aFocus);
-    friendlyExpected = aFocus;
-  } else {
-    expected = aFocus;
-    if (aFocus == aWindow.gURLBar.inputField) {
-      friendlyExpected = "URL bar input";
-    } else if (aFocus == aWindow.gBrowser.selectedBrowser) {
-      friendlyExpected = "Web document";
-    }
-  }
-  info("Listening on item " + (expected.id || expected.className));
-  let focused = BrowserTestUtils.waitForEvent(expected, "focus", aAncestorOk);
-  EventUtils.synthesizeKey(key, { shiftKey: shift }, aWindow);
-  let receivedEvent = await focused;
-  info(
-    "Got focus on item: " +
-      (receivedEvent.target.id || receivedEvent.target.className)
-  );
-  ok(true, friendlyExpected + " focused after " + aKey + " pressed");
-}
-
 function forceFocus(aElem) {
   aElem.setAttribute("tabindex", "-1");
   aElem.focus();
@@ -47,10 +9,6 @@ function forceFocus(aElem) {
 
 function triggerClickOn(target, options) {
   let promise = BrowserTestUtils.waitForEvent(target, "click");
-  if (AppConstants.platform == "macosx") {
-    options.metaKey = options.ctrlKey;
-    delete options.ctrlKey;
-  }
   EventUtils.synthesizeMouseAtCenter(target, options);
   return promise;
 }
@@ -234,11 +192,15 @@ add_task(async function testFirstTabFocusableWhenFxViewOpen() {
       fxViewBtn,
       "Firefox View button focused for start of test"
     );
-    let firstVisibleTab = win.gBrowser.visibleTabs[0];
-    await expectFocusAfterKey("Tab", firstVisibleTab, false, win);
-    let activeElement = win.document.activeElement;
-    let expectedElement = firstVisibleTab;
-    is(activeElement, expectedElement, "First visible tab should be focused");
+    const firstVisibleTab = win.gBrowser.visibleTabs[0];
+    const focused = BrowserTestUtils.waitForEvent(firstVisibleTab, "focus");
+    EventUtils.synthesizeKey("KEY_Tab", {}, win);
+    await focused;
+    is(
+      win.document.activeElement,
+      firstVisibleTab,
+      "Tab moves focus to the first visible tab"
+    );
   });
 });
 
@@ -302,9 +264,7 @@ add_task(async function testFxViewEntryPointsInPrivateBrowsing() {
   async function checkEntryPointsInWindow(win, expectedVisible) {
     const fxViewBtn = win.document.getElementById("firefox-view-button");
 
-    if (AppConstants.platform != "macosx") {
-      await checkMenu(win, expectedVisible);
-    }
+    await checkMenu(win, expectedVisible);
     // check the tab button
     Assert.equal(
       BrowserTestUtils.isVisible(fxViewBtn),

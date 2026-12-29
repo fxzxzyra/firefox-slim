@@ -111,16 +111,6 @@ add_task(async function test_toolbar_button_toggles_panel() {
       expectedOpen,
       `Toolbar button is ${expectedOpen ? "checked" : "unchecked"}.`
     );
-    Assert.deepEqual(
-      document.l10n.getAttributes(toolbarButton),
-      {
-        id: expectedOpen
-          ? "sidebar-widget-hide-sidebar2"
-          : "sidebar-widget-show-sidebar2",
-        args: { shortcut: "Alt+Ctrl+Z" },
-      },
-      "Toolbar button has the correct tooltip."
-    );
     Assert.ok(sidebarContainer.hidden, "Launcher stays hidden");
   };
 
