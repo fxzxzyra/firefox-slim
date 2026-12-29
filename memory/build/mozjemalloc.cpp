@@ -120,18 +120,9 @@
 #include <cstring>
 #include <cerrno>
 #include <chrono>
-#ifdef XP_WIN
-#  include <io.h>
-#  include <windows.h>
-#else
-#  include <sys/mman.h>
-#  include <unistd.h>
-#endif
-#ifdef XP_DARWIN
-#  include <libkern/OSAtomic.h>
-#  include <mach/mach_init.h>
-#  include <mach/vm_map.h>
-#endif
+#include <pthread.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 #include "mozilla/Atomics.h"
 #include "mozilla/Assertions.h"
@@ -179,22 +170,11 @@ constinit static RefPtr<MallocProfilerCallbacks> sCallbacks;
 #endif
 
 // Set to true once the allocator has been initialized.
-#if defined(_MSC_VER) && !defined(__clang__)
-// MSVC may create a static initializer for an Atomic<bool>, which may actually
-// run after `malloc_init` has been called once, which triggers multiple
-// initializations.
-// We work around the problem by not using an Atomic<bool> at all. There is a
-// theoretical problem with using `malloc_initialized` non-atomically, but
-// practically, this is only true if `malloc_init` is never called before
-// threads are created.
-static bool malloc_initialized;
-#else
 // We can rely on Relaxed here because this variable is only ever set when
 // holding gInitLock. A thread that still sees it false while another sets it
 // true will enter the same lock, synchronize with the former and check the
 // flag again under the lock.
 static Atomic<bool, MemoryOrdering::Relaxed> malloc_initialized;
-#endif
 
 // This lock must be held while bootstrapping us.
 constinit StaticMutex gInitLock MOZ_UNANNOTATED;
@@ -430,11 +410,9 @@ class ArenaCollection {
     return mMainThreadId.isNothing() || IsOnMainThread();
   }
 
-  // After a fork set the new thread ID in the child.
+  // Clear the inherited main thread ID after a fork.
   // This is done as the first thing after a fork, before mLock even re-inits.
   void ResetMainThread() MOZ_EXCLUDES(mLock) {
-    // The post fork handler in the child can run from a MacOS worker thread,
-    // so we can't set our main thread to it here.  Instead we have to clear it.
     mMainThreadId = Nothing();
   }
 
@@ -577,17 +555,8 @@ static uint64_t huge_operations MOZ_GUARDED_BY(huge_mtx);
 // ******
 // Arenas.
 
-// The arena associated with the current thread (per
-// jemalloc_thread_local_arena) On OSX, __thread/thread_local circles back
-// calling malloc to allocate storage on first access on each thread, which
-// leads to an infinite loop, but pthread-based TLS somehow doesn't have this
-// problem.
-#if !defined(XP_DARWIN)
+// The arena associated with the current thread.
 static MOZ_THREAD_LOCAL(arena_t*) thread_arena;
-#else
-static detail::ThreadLocal<arena_t*, detail::ThreadLocalKeyStorage>
-    thread_arena;
-#endif
 
 // ***************************************************************************
 // Begin forward declarations.
@@ -595,26 +564,13 @@ static detail::ThreadLocal<arena_t*, detail::ThreadLocalKeyStorage>
 static void huge_dalloc(void* aPtr, arena_t* aArena);
 static bool malloc_init_hard();
 
-#ifndef XP_WIN
-#  ifdef XP_DARWIN
-#    define FORK_HOOK extern "C"
-#  else
-#    define FORK_HOOK static
-#  endif
-FORK_HOOK void _malloc_prefork(void);
-FORK_HOOK void _malloc_postfork_parent(void);
-FORK_HOOK void _malloc_postfork_child(void);
-#  ifdef XP_DARWIN
-FORK_HOOK void _malloc_postfork(void);
-#  endif
-#endif
+static void _malloc_prefork(void);
+static void _malloc_postfork_parent(void);
+static void _malloc_postfork_child(void);
 
 // End forward declarations.
 // ***************************************************************************
 
-// FreeBSD's pthreads implementation calls malloc(3), so the malloc
-// implementation has to take pains to avoid infinite recursion during
-// initialization.
 // Returns whether the allocator was successfully initialized.
 static inline bool malloc_init() {
   if (!malloc_initialized) {
@@ -622,12 +578,6 @@ static inline bool malloc_init() {
   }
   return true;
 }
-
-#ifdef ANDROID
-// Android's pthread.h does not declare pthread_atfork() until SDK 21.
-extern "C" MOZ_EXPORT int pthread_atfork(void (*)(void), void (*)(void),
-                                         void (*)(void));
-#endif
 
 // ***************************************************************************
 // Begin Utility functions/macros.
@@ -2889,21 +2839,6 @@ bool arena_t::RallocGrowLarge(arena_chunk_t* aChunk, void* aPtr, size_t aSize,
   return true;
 }
 
-#ifdef XP_DARWIN
-#  define VM_COPY_MIN kChunkSize
-static inline void pages_copy(void* dest, const void* src, size_t n) {
-  MOZ_ASSERT((void*)((uintptr_t)dest & ~gPageSizeMask) == dest);
-  MOZ_ASSERT(n >= VM_COPY_MIN);
-  MOZ_ASSERT((void*)((uintptr_t)src & ~gPageSizeMask) == src);
-
-  kern_return_t r = vm_copy(mach_task_self(), (vm_address_t)src, (vm_size_t)n,
-                            (vm_address_t)dest);
-  if (r != KERN_SUCCESS) {
-    MOZ_CRASH("vm_copy() failed");
-  }
-}
-#endif
-
 void* arena_t::RallocSmallOrLarge(void* aPtr, size_t aSize, size_t aOldSize) {
   void* ret;
   size_t copysize;
@@ -2942,14 +2877,7 @@ void* arena_t::RallocSmallOrLarge(void* aPtr, size_t aSize, size_t aOldSize) {
 
   // Junk/zero-filling were already done by arena_t::Malloc().
   copysize = (aSize < aOldSize) ? aSize : aOldSize;
-#ifdef VM_COPY_MIN
-  if (copysize >= VM_COPY_MIN) {
-    pages_copy(ret, aPtr, copysize);
-  } else
-#endif
-  {
-    memcpy(ret, aPtr, copysize);
-  }
+  memcpy(ret, aPtr, copysize);
   idalloc(aPtr, this);
   return ret;
 }
@@ -3295,14 +3223,7 @@ void* arena_t::RallocHuge(void* aPtr, size_t aSize, size_t aOldSize) {
   }
 
   copysize = (aSize < aOldSize) ? aSize : aOldSize;
-#ifdef VM_COPY_MIN
-  if (copysize >= VM_COPY_MIN) {
-    pages_copy(ret, aPtr, copysize);
-  } else
-#endif
-  {
-    memcpy(ret, aPtr, copysize);
-  }
+  memcpy(ret, aPtr, copysize);
   idalloc(aPtr, this);
   return ret;
 }
@@ -3504,11 +3425,9 @@ static bool malloc_init_hard() {
   // Dummy call so that the function is not removed by dead-code elimination
   Debug::jemalloc_ptr_info(nullptr);
 
-#if !defined(XP_WIN) && !defined(XP_DARWIN)
   // Prevent potential deadlock on malloc locks after fork.
   pthread_atfork(_malloc_prefork, _malloc_postfork_parent,
                  _malloc_postfork_child);
-#endif
 
 #ifdef MOZ_PHC
   // PHC must be initialised after mozjemalloc.
@@ -4026,9 +3945,6 @@ inline void MozJemalloc::jemalloc_reset_small_alloc_randomization(
   // been done but it may not reflect anymore the current set of options after
   // the fork().
   //
-  // Similar behavior is also present on Android where it is also required to
-  // perform this step.
-  //
   // Content process will have randomization on small malloc disabled via the
   // MALLOC_OPTIONS environment variable set by parent process, missing this
   // will lead to serious performance regressions because CPU prefetch will
@@ -4036,11 +3952,9 @@ inline void MozJemalloc::jemalloc_reset_small_alloc_randomization(
   // environment is not yet reset when the postfork child handler is being
   // called.
   //
-  // This API is here to allow those Content processes (spawned by ForkServer or
-  // Android service) to notify jemalloc to turn off the randomization on small
-  // allocations and perform the required reinitialization of already existing
-  // arena's PRNG.  It is important to make sure that the PRNG state is properly
-  // re-initialized otherwise child processes would share all the same state.
+  // After setting up their environment, forked content processes can disable
+  // small allocation randomization and reseed existing arenas so the children
+  // do not share the same PRNG state.
 
   {
     AutoLock<StaticMutex> lock(gInitLock);
@@ -4186,7 +4100,6 @@ void ArenaCollection::MayPurgeAll(PurgeCondition aCond, const char* aCaller) {
 
 // End non-standard functions.
 // ***************************************************************************
-#ifndef XP_WIN
 // Begin library-private functions, used by threading libraries for protection
 // of malloc during fork().  These functions are only called if the program is
 // running in threaded mode, so there is no need to check whether the program
@@ -4200,19 +4113,10 @@ void ArenaCollection::MayPurgeAll(PurgeCondition aCond, const char* aCaller) {
 // This is only accessed in the fork handlers while gArenas.mLock is held.
 static pthread_t gForkingThread;
 
-#  ifdef XP_DARWIN
-// This is only accessed in the fork handlers while gArenas.mLock is held.
-static pid_t gForkingProcess;
-#  endif
-
-FORK_HOOK
-void _malloc_prefork(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
+static void _malloc_prefork(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
   // Acquire all mutexes in a safe order.
   gArenas.mLock.Lock();
   gForkingThread = pthread_self();
-#  ifdef XP_DARWIN
-  gForkingProcess = getpid();
-#  endif
 
   for (auto arena : gArenas.iter()) {
     if (arena->mLock.LockIsEnabled()) {
@@ -4227,8 +4131,7 @@ void _malloc_prefork(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
   huge_mtx.Lock();
 }
 
-FORK_HOOK
-void _malloc_postfork_parent(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
+static void _malloc_postfork_parent(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
   // Release all mutexes, now that fork() has completed.
   huge_mtx.Unlock();
 
@@ -4245,8 +4148,7 @@ void _malloc_postfork_parent(void) MOZ_NO_THREAD_SAFETY_ANALYSIS {
   gArenas.mLock.Unlock();
 }
 
-FORK_HOOK
-void _malloc_postfork_child(void) {
+static void _malloc_postfork_child(void) {
   // Do this before iterating over the arenas.
   gArenas.ResetMainThread();
 
@@ -4266,42 +4168,11 @@ void _malloc_postfork_child(void) {
   gArenas.mLock.Init();
 }
 
-#  ifdef XP_DARWIN
-FORK_HOOK
-void _malloc_postfork(void) {
-  // On MacOS we need to check if this is running in the parent or child
-  // process.
-  bool is_in_parent = getpid() == gForkingProcess;
-  gForkingProcess = 0;
-  if (is_in_parent) {
-    _malloc_postfork_parent();
-  } else {
-    _malloc_postfork_child();
-  }
-}
-#  endif  // XP_DARWIN
-#endif    // ! XP_WIN
-
 // End library-private functions.
 // ***************************************************************************
 #ifdef MOZ_REPLACE_MALLOC
-// Windows doesn't come with weak imports as they are possible with
-// LD_PRELOAD or DYLD_INSERT_LIBRARIES on Linux/OSX. On this platform,
-// the replacement functions are defined as variable pointers to the
-// function resolved with GetProcAddress() instead of weak definitions
-// of functions. On Android, the same needs to happen as well, because
-// the Android linker doesn't handle weak linking with non LD_PRELOADed
-// libraries, but LD_PRELOADing is not very convenient on Android, with
-// the zygote.
-#  ifdef XP_DARWIN
-#    define MOZ_REPLACE_WEAK __attribute__((weak_import))
-#  elif defined(XP_WIN) || defined(ANDROID)
-#    define MOZ_DYNAMIC_REPLACE_INIT
-#    define replace_init replace_init_decl
-#  elif defined(__GNUC__)
-#    define MOZ_REPLACE_WEAK __attribute__((weak))
-#  endif
-
+// A preloaded allocator may provide replace_init.
+#  define MOZ_REPLACE_WEAK __attribute__((weak))
 #  include "replace_malloc.h"
 
 #  define MALLOC_DECL(name, return_type, ...) CanonicalMalloc::name,
@@ -4331,45 +4202,6 @@ static malloc_table_t gDynamicMallocTable = {
 static Atomic<malloc_table_t const*, mozilla::MemoryOrdering::Relaxed>
     gMallocTablePtr;
 
-#  ifdef MOZ_DYNAMIC_REPLACE_INIT
-#    undef replace_init
-typedef decltype(replace_init_decl) replace_init_impl_t;
-static replace_init_impl_t* replace_init = nullptr;
-#  endif
-
-#  ifdef XP_WIN
-typedef HMODULE replace_malloc_handle_t;
-
-static replace_malloc_handle_t replace_malloc_handle() {
-  wchar_t replace_malloc_lib[1024];
-  if (GetEnvironmentVariableW(L"MOZ_REPLACE_MALLOC_LIB", replace_malloc_lib,
-                              std::size(replace_malloc_lib)) > 0) {
-    return LoadLibraryW(replace_malloc_lib);
-  }
-  return nullptr;
-}
-
-#    define REPLACE_MALLOC_GET_INIT_FUNC(handle) \
-      (replace_init_impl_t*)GetProcAddress(handle, "replace_init")
-
-#  elif defined(ANDROID)
-#    include <dlfcn.h>
-
-typedef void* replace_malloc_handle_t;
-
-static replace_malloc_handle_t replace_malloc_handle() {
-  const char* replace_malloc_lib = getenv("MOZ_REPLACE_MALLOC_LIB");
-  if (replace_malloc_lib && *replace_malloc_lib) {
-    return dlopen(replace_malloc_lib, RTLD_LAZY);
-  }
-  return nullptr;
-}
-
-#    define REPLACE_MALLOC_GET_INIT_FUNC(handle) \
-      (replace_init_impl_t*)dlsym(handle, "replace_init")
-
-#  endif
-
 static void replace_malloc_init_funcs(malloc_table_t*);
 
 #  ifdef MOZ_REPLACE_MALLOC_STATIC
@@ -4389,13 +4221,6 @@ bool Equals(const malloc_table_t& aTable1, const malloc_table_t& aTable2) {
 static ReplaceMallocBridge* gReplaceMallocBridge = nullptr;
 static void init() {
   malloc_table_t tempTable = gDefaultMallocTable;
-
-#  ifdef MOZ_DYNAMIC_REPLACE_INIT
-  replace_malloc_handle_t handle = replace_malloc_handle();
-  if (handle) {
-    replace_init = REPLACE_MALLOC_GET_INIT_FUNC(handle);
-  }
-#  endif
 
   // Set this *before* calling replace_init, otherwise if replace_init calls
   // malloc() we'll get an infinite loop.
@@ -4531,31 +4356,14 @@ static void replace_malloc_init_funcs(malloc_table_t* table) {
 #endif  // MOZ_REPLACE_MALLOC
 // ***************************************************************************
 // Definition of all the _impl functions
-// GENERIC_MALLOC_DECL2_MINGW is only used for the MinGW build, and aliases
-// the malloc funcs (e.g. malloc) to the je_ versions. It does not generate
-// aliases for the other functions (jemalloc and arena functions).
-//
-// We do need aliases for the other mozglue.def-redirected functions though,
-// these are done at the bottom of mozmemory_wrap.cpp
-#define GENERIC_MALLOC_DECL2_MINGW(name, name_impl, return_type, ...) \
-  return_type name(ARGS_HELPER(TYPED_ARGS, ##__VA_ARGS__))            \
-      __attribute__((alias(MOZ_STRINGIFY(name_impl))));
-
 #define GENERIC_MALLOC_DECL2(attributes, name, name_impl, return_type, ...)  \
   return_type name_impl(ARGS_HELPER(TYPED_ARGS, ##__VA_ARGS__)) attributes { \
     return DefaultMalloc::name(ARGS_HELPER(ARGS, ##__VA_ARGS__));            \
   }
 
-#ifndef __MINGW32__
-#  define GENERIC_MALLOC_DECL(attributes, name, return_type, ...)    \
-    GENERIC_MALLOC_DECL2(attributes, name, name##_impl, return_type, \
-                         ##__VA_ARGS__)
-#else
-#  define GENERIC_MALLOC_DECL(attributes, name, return_type, ...)    \
-    GENERIC_MALLOC_DECL2(attributes, name, name##_impl, return_type, \
-                         ##__VA_ARGS__)                              \
-    GENERIC_MALLOC_DECL2_MINGW(name, name##_impl, return_type, ##__VA_ARGS__)
-#endif
+#define GENERIC_MALLOC_DECL(attributes, name, return_type, ...)      \
+  GENERIC_MALLOC_DECL2(attributes, name, name##_impl, return_type, \
+                       ##__VA_ARGS__)
 
 #define NOTHROW_MALLOC_DECL(...) \
   MOZ_MEMORY_API MACRO_CALL(GENERIC_MALLOC_DECL, (noexcept(true), __VA_ARGS__))
@@ -4600,45 +4408,6 @@ MOZ_EXPORT void* (*__memalign_hook)(size_t, size_t) = memalign_impl;
 // visibility be used for interposition where available?
 #  error \
       "Interposing malloc is unsafe on this system without libc malloc hooks."
-#endif
-
-#ifdef XP_WIN
-MOZ_EXPORT void* _recalloc(void* aPtr, size_t aCount, size_t aSize) {
-  size_t oldsize = aPtr ? AllocInfo::Get(aPtr).Size() : 0;
-  CheckedInt<size_t> checkedSize = CheckedInt<size_t>(aCount) * aSize;
-
-  if (!checkedSize.isValid()) {
-    return nullptr;
-  }
-
-  size_t newsize = checkedSize.value();
-
-  // In order for all trailing bytes to be zeroed, the caller needs to
-  // use calloc(), followed by recalloc().  However, the current calloc()
-  // implementation only zeros the bytes requested, so if recalloc() is
-  // to work 100% correctly, calloc() will need to change to zero
-  // trailing bytes.
-  aPtr = DefaultMalloc::realloc(aPtr, newsize);
-  if (aPtr && oldsize < newsize) {
-    memset((void*)((uintptr_t)aPtr + oldsize), 0, newsize - oldsize);
-  }
-
-  return aPtr;
-}
-
-// This impl of _expand doesn't ever actually expand or shrink blocks: it
-// simply replies that you may continue using a shrunk block.
-MOZ_EXPORT void* _expand(void* aPtr, size_t newsize) {
-  if (AllocInfo::Get(aPtr).Size() >= newsize) {
-    return aPtr;
-  }
-
-  return nullptr;
-}
-
-MOZ_EXPORT size_t _msize(void* aPtr) {
-  return DefaultMalloc::malloc_usable_size(aPtr);
-}
 #endif
 
 #ifdef MOZ_PHC

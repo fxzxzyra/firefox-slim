@@ -28,12 +28,9 @@ Firefox. It has four modes.
 
 ### Nightly Firefox
 
-The easiest way to use DMD is with the normal Nightly Firefox build,
-which has DMD already enabled in the build. To have DMD active while
-running it, you just need to set the environment variable `DMD=1` when
-running. For instance, on OSX, you can run something like:
+For a Linux build with DMD enabled, set `DMD=1` when launching Firefox.
 
-    DMD=1 /Applications/Firefox\ Nightly.app/Contents/MacOS/firefox
+    DMD=1 firefox
 
 You can tell it is working by going to `about:memory` and looking for
 "Save DMD Output". If DMD has been properly enabled, the "Save"
@@ -53,17 +50,9 @@ Build Firefox with this option added to your mozconfig:
 
     ac_add_options --enable-dmd
 
-If building via try server, modify
-`browser/config/mozconfigs/linux64/common-opt` or a similar file before
-pushing.
-
 #### Launch
 
 Use `mach run --dmd`; use `--mode` to choose the mode.
-
-On a Windows build done by the try server, [these
-instructions](https://bugzilla.mozilla.org/show_bug.cgi?id=936784#c69) from
-2013 may or may not be useful.
 
 #### Trigger
 
@@ -132,101 +121,7 @@ The ways to trigger a DMD snapshot are:
 
 - To dump DMD data from content processes, you'll need to disable the
   sandbox with `MOZ_DISABLE_CONTENT_SANDBOX=1`.
-- MOZ_DMD_SHUTDOWN_LOG must (currently) include the trailing separator
-  (\'\'/\")
-
-### Fennec
-
-**NOTE:**
-
-You'll note from the name of this section being "Fennec" that these instructions
-are very old. Hopefully they'll be more useful than not having them.
-
-**NOTE:**
-
-In order to use DMD on Fennec you will need root access on the Android
-device. Instructions on how to root your device is outside the scope of
-this document.
-
-#### Build
-
-Build with these options:
-
-    ac_add_options --enable-dmd
-
-#### Prep
-
-In order to prepare your device for running Fennec with DMD enabled, you
-will need to do a few things. First, you will need to push the libdmd.so
-library to the device so that it can by dynamically loaded by Fennec.
-You can do this by running:
-
-    adb push $OBJDIR/dist/bin/libdmd.so /sdcard/
-
-Second, you will need to make an executable wrapper for Fennec which
-sets an environment variable before launching it. (If you are familiar
-with the recommended "--es env0" method for setting environment
-variables when launching Fennec, note that you cannot use this method
-here because those are processed too late in the startup process. If you
-are not familiar with that method, you can ignore this parenthetical
-note.) First make the executable wrapper on your host machine using the
-editor of your choice. Name the file dmd_fennec and enter this as the
-contents:
-
-    #!/system/bin/sh
-    export MOZ_REPLACE_MALLOC_LIB=/sdcard/libdmd.so
-    exec "$@"
-
-If you want to use other DMD options, you can enter additional
-environment variables above. You will need to push this to the device
-and make it executable. Since you cannot mark files in /sdcard/ as
-executable, we will use /data/local/tmp for this purpose:
-
-    adb push dmd_fennec /data/local/tmp
-    adb shell
-    cd /data/local/tmp
-    chmod 755 dmd_fennec
-
-The final step is to make Android use the above wrapper script while
-launching Fennec, so that the environment variable is present when
-Fennec starts up. Assuming you have done a local build, the app
-identifier will be `org.mozilla.fennec_$USERNAME` (`$USERNAME` is your
-username on the host machine) and so we do this as shown below. If you
-are using a DMD-enabled try build, or build from other source, adjust
-the app identifier as necessary.
-
-    adb shell
-    su    # You need root access for the setprop command to take effect
-    setprop wrap.org.mozilla.fennec_$USERNAME "/data/local/tmp/dmd_fennec"
-
-Once this is set up, starting the `org.mozilla.fennec_$USERNAME` app
-will use the wrapper script.
-
-#### Launch
-
-Launch Fennec either by tapping on the icon as usual, or from the
-command line (as before, be sure to replace
-`org.mozilla.fennec_$USERNAME` with the app identifier as appropriate).
-
-    adb shell am start -n org.mozilla.fennec_$USERNAME/.App
-
-#### Trigger
-
-Use the existing memory-report dumping hook:
-
-    adb shell am broadcast -a org.mozilla.gecko.MEMORY_DUMP
-
-In logcat, you should see output similar to this:
-
-    I/DMD     (20731): opened /storage/emulated/0/Download/memory-reports/dmd-default-20731.json.gz for writing
-    ...
-    I/GeckoConsole(20731): nsIMemoryInfoDumper dumped reports to /storage/emulated/0/Download/memory-reports/unified-memory-report-default-20731.json.gz
-
-The path is where the memory reports and DMD reports get dumped to. You
-can pull them like so:
-
-    adb pull /sdcard/Download/memory-reports/dmd-default-20731.json.gz
-    adb pull /sdcard/Download/memory-reports/unified-memory-report-default-20731.json.gz
+- End the directory path in `MOZ_DMD_SHUTDOWN_LOG` with `/`.
 
 ## Processing the output
 
@@ -234,7 +129,7 @@ DMD outputs one gzipped JSON file per process that contains a
 description of that process's heap. You can analyze these files (either
 gzipped or not) using `dmd.py`.
 
-Some platforms (Linux, Mac, Android) require stack fixing, which adds
+On Linux, stack fixing adds
 missing filenames, function names and line number information. This will
 occur automatically the first time you run `dmd.py` on the output file.
 This can take 10s of seconds or more to complete. (This will fail if

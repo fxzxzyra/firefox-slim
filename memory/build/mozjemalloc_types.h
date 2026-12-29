@@ -34,15 +34,9 @@
 #ifndef JEMALLOC_TYPES_H_
 #define JEMALLOC_TYPES_H_
 
-#include <stdint.h>
-
-// grab size_t
-#ifdef _MSC_VER
-#  include <crtdefs.h>
-#else
-#  include <stddef.h>
-#endif
+#include <stddef.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {

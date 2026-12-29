@@ -51,13 +51,11 @@ OS_LIBS += CONFIG["DL_LIBS"]
 
 DisableStlWrapping()
 
-include("/mozglue/build/replace_malloc.mozbuild")
 include("/mozglue/misc/timestamp.mozbuild")
 
 if not CONFIG["MOZ_CODE_COVERAGE"] and not CONFIG["CROSS_COMPILE"]:
     if not CONFIG["MOZ_REPLACE_MALLOC_STATIC"]:
-        logalloc_var = "LD_PRELOAD"
-        logalloc = f"--logalloc={logalloc_var}={OBJDIR}/../{CONFIG['DLL_PREFIX']}logalloc{CONFIG['DLL_SUFFIX']}"
+        logalloc = f"--logalloc=LD_PRELOAD={OBJDIR}/../{CONFIG['DLL_PREFIX']}logalloc{CONFIG['DLL_SUFFIX']}"
     else:
         logalloc = "--logalloc="
 
