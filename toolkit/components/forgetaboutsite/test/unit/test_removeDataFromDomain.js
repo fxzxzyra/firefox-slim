@@ -72,38 +72,6 @@ function check_cookie_exists(aDomain, aExists) {
 }
 
 /**
- * Adds a disabled host to the login manager.
- *
- * @param aHost
- *        The host to add to the list of disabled hosts.
- */
-
-/**
- * Checks to see if a host is disabled for storing logins or not.
- *
- * @param aHost
- *        The host to check if it is disabled.
- * @param aIsDisabled
- *        True if the host should be disabled, false otherwise.
- */
-
-/**
- * Adds a login for the specified host to the login manager.
- *
- * @param aHost
- *        The host to add the login for.
- */
-
-/**
- * Checks to see if a login exists for a host.
- *
- * @param aHost
- *        The host to check for the test login.
- * @param aExists
- *        True if the login should exist, false otherwise.
- */
-
-/**
  * Adds a permission for the specified URI to the permission manager.
  *
  * @param aURI
@@ -248,8 +216,6 @@ async function test_cookie_cleared_base_domain() {
   await ForgetAboutSite.removeDataFromBaseDomain("mozilla.org");
   check_cookie_exists(TEST_DOMAIN, false);
 }
-
-// Login Manager
 
 // Permission Manager
 async function test_permission_manager_cleared_with_direct_match() {

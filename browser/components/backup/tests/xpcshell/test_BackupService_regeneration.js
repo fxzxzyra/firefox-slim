@@ -554,10 +554,6 @@ add_task(async function test_cookies_not_removed_expiry() {
 });
 
 /**
- * Tests that backup regeneration occurs when newtab links are blocked.
- */
-
-/**
  * Tests that backup regeneration occurs when sanitizeOnShutdown is enabled
  * or disabled
  */

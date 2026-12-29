@@ -404,9 +404,6 @@ window.addEventListener(
         case "security-clear-sitedata":
           security.clearSiteData();
           break;
-        case "security-view-password":
-          security.viewPasswords();
-          break;
       }
     });
 

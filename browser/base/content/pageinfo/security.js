@@ -14,9 +14,6 @@ const { QWACs } = ChromeUtils.importESModule(
 
 /* import-globals-from pageInfo.js */
 
-ChromeUtils.defineESModuleGetters(this, {
-});
-
 var security = {
   async init(uri, windowInfo, browsingContext) {
     this.uri = uri;
@@ -230,11 +227,6 @@ var security = {
       }
     }
   },
-
-  /**
-   * Open the login manager window
-   */
-
 };
 
 async function securityOnLoad(uri, windowInfo, browsingContext) {
@@ -314,8 +306,6 @@ async function securityOnLoad(uri, windowInfo, browsingContext) {
   } else {
     document.getElementById("security-privacy-sitedata-row").hidden = true;
   }
-
-
 
   document.l10n.setAttributes(
     document.getElementById("security-privacy-history-value"),
@@ -405,12 +395,6 @@ function setText(id, value) {
     element.textContent = value;
   }
 }
-
-/**
- * Return true iff realm (proto://host:port) (extracted from uri) has
- * saved passwords
- */
-
 
 /**
  * Return the number of previous visits recorded for host before today.

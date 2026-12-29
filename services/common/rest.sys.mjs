@@ -8,10 +8,6 @@ import { Log } from "resource://gre/modules/Log.sys.mjs";
 
 import { CommonUtils } from "resource://services-common/utils.sys.mjs";
 
-const lazy = {};
-
-ChromeUtils.defineESModuleGetters(lazy, {});
-
 function decodeString(data, charset) {
   if (!data || !charset) {
     return data;
@@ -150,8 +146,7 @@ RESTRequest.prototype = {
    * Request timeout (in seconds, though decimal values can be used for
    * up to millisecond granularity.)
    *
-   * 0 for no timeout. Default is 300 seconds (5 minutes), the same as Sync uses
-   * in resource.js.
+   * 0 for no timeout. Default is 300 seconds (5 minutes).
    */
   timeout: 300,
 

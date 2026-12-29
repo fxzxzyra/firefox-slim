@@ -5,19 +5,8 @@
 const { CommonDialog } = ChromeUtils.importESModule(
   "resource://gre/modules/CommonDialog.sys.mjs"
 );
-const { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-const lazy = {};
 
-ChromeUtils.defineESModuleGetters(lazy, {
-});
-
-// imported by adjustableTitle.js loaded in the same context:
-/* globals PromptUtils, goDoCommand, goUpdateCommand */
+/* globals goDoCommand, goUpdateCommand */
 
 var propBag, args, Dialog;
 

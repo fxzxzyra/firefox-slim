@@ -112,11 +112,6 @@ security-view-privacy-clearsitedata =
     .label = Clear Cookies and Site Data
     .accesskey = C
 
-security-view-privacy-passwords-value = Have I saved any passwords for this website?
-
-security-view-privacy-viewpasswords =
-    .label = View Saved Passwords
-    .accesskey = w
 security-view-technical =
     .value = Technical Details
 
@@ -183,8 +178,6 @@ media-link = Icon
 media-input = Input
 media-video = Video
 media-audio = Audio
-saved-passwords-yes = Yes
-saved-passwords-no = No
 
 no-page-title =
     .value = Untitled Page:
