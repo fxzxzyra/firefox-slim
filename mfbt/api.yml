@@ -724,10 +724,6 @@ SHA1.h:
   types:
     - SHA1Sum
 
-SharedLibrary.h:
-  functions:
-    - LoadLibraryWithFlags
-
 SmallPointerArray.h:
   types:
     - SmallPointerArray

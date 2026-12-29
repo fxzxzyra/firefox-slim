@@ -18,10 +18,10 @@
 
 #include "nsCOMPtr.h"
 #include "mozilla/Preferences.h"
-#include "mozilla/SharedLibrary.h"
 #include "mozilla/glean/SecurityManagerSslMetrics.h"
 
 #include "nsAuthGSSAPI.h"
+#include "prlink.h"
 
 #if defined(HAVE_RES_NINIT)
 #  include <sys/types.h>
@@ -76,9 +76,8 @@ static nsresult gssInit() {
 
   if (!libPath.IsEmpty()) {
     LOG(("Attempting to load user specified library [%s]\n", libPath.get()));
-    lib = LoadLibraryWithFlags(libPath.get());
+    lib = PR_LoadLibrary(libPath.get());
   } else {
-
     const char* const libNames[] = {"gss", "gssapi_krb5", "gssapi"};
 
     const char* const verLibNames[] = {

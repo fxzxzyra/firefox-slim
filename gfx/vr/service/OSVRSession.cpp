@@ -5,11 +5,11 @@
 #include "OSVRSession.h"
 
 #include "mozilla/Preferences.h"
-#include "mozilla/SharedLibrary.h"
 #include "mozilla/StaticPrefs_dom.h"
 #include "mozilla/gfx/Quaternion.h"
 #include "nsString.h"
 #include "prenv.h"
+#include "prlink.h"
 
 #include <numbers>
 
@@ -96,26 +96,22 @@ bool LoadOSVRRuntime() {
   static PRLibrary* osvrCommonLib = nullptr;
   static PRLibrary* osvrClientLib = nullptr;
   static PRLibrary* osvrClientKitLib = nullptr;
-  // this looks up the path in the about:config setting, from greprefs.js or
-  // modules\libpref\init\all.js we need all the libs to be valid
-  constexpr static auto* pfnGetPathStringPref =
-      mozilla::Preferences::GetCString;
   nsAutoCString osvrUtilPath, osvrCommonPath, osvrClientPath, osvrClientKitPath;
-  if (NS_FAILED(pfnGetPathStringPref("gfx.vr.osvr.utilLibPath", osvrUtilPath,
-                                     PrefValueKind::User)) ||
-      NS_FAILED(pfnGetPathStringPref("gfx.vr.osvr.commonLibPath",
-                                     osvrCommonPath, PrefValueKind::User)) ||
-      NS_FAILED(pfnGetPathStringPref("gfx.vr.osvr.clientLibPath",
-                                     osvrClientPath, PrefValueKind::User)) ||
-      NS_FAILED(pfnGetPathStringPref("gfx.vr.osvr.clientKitLibPath",
-                                     osvrClientKitPath, PrefValueKind::User))) {
+  if (NS_FAILED(Preferences::GetCString("gfx.vr.osvr.utilLibPath",
+                                        osvrUtilPath)) ||
+      NS_FAILED(Preferences::GetCString("gfx.vr.osvr.commonLibPath",
+                                        osvrCommonPath)) ||
+      NS_FAILED(Preferences::GetCString("gfx.vr.osvr.clientLibPath",
+                                        osvrClientPath)) ||
+      NS_FAILED(Preferences::GetCString("gfx.vr.osvr.clientKitLibPath",
+                                        osvrClientKitPath))) {
     return false;
   }
 
-  osvrUtilLib = LoadLibraryWithFlags(osvrUtilPath.get());
-  osvrCommonLib = LoadLibraryWithFlags(osvrCommonPath.get());
-  osvrClientLib = LoadLibraryWithFlags(osvrClientPath.get());
-  osvrClientKitLib = LoadLibraryWithFlags(osvrClientKitPath.get());
+  osvrUtilLib = PR_LoadLibrary(osvrUtilPath.get());
+  osvrCommonLib = PR_LoadLibrary(osvrCommonPath.get());
+  osvrClientLib = PR_LoadLibrary(osvrClientPath.get());
+  osvrClientKitLib = PR_LoadLibrary(osvrClientKitPath.get());
 
   if (!osvrUtilLib) {
     printf_stderr("[OSVR] Failed to load OSVR Util library!\n");
