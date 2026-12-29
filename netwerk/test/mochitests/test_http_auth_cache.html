@@ -9,71 +9,28 @@
 <body>
   <script type="application/javascript">
 
-  async function populateHttpAuthCache() {
-    await fetch("authenticate.sjs");
-  }
-
-  async function clearHttpAuthCacheTest() {
-    let script = SpecialPowers.loadChromeScript(function () {
-      const {addMessageListener, sendAsyncMessage} = this;
-      addMessageListener("start", function () {
-        try {
-          let httpAuthCache = Cc["@mozilla.org/network/http-auth-cache;1"]
-            .getService(Ci.nsIHttpAuthCache);
-
-          let entries = httpAuthCache.getEntries();
-          sendAsyncMessage("before", entries.length);
-
-          for (let entry of entries) {
-            console.log(entry.realm);
-            httpAuthCache.clearEntry(entry);
-          }
-
-          let afterEntries = httpAuthCache.getEntries();
-          sendAsyncMessage("after", afterEntries.length);
-        } catch (e) {
-          console.error("Failed to get or clear the HTTP auth cache", e);
-          sendAsyncMessage("before", -1);
-          sendAsyncMessage("after", -1);
-        }
-      });
-    });
-
-    script.sendAsyncMessage("start");
-    await script.promiseOneMessage("before").then(val => {
-      ok(val > 0, `got ${val}, cache size before clearing should be above 0`);
-    });
-    await script.promiseOneMessage("after").then(val => {
-      is(val, 0, "cache should be empty after clearing");
-    });
-  }
-
-add_task(async function () {
-  const state = {
-    msg: "This site is asking you to sign in.",
-    title: "Authentication Required",
-    textValue: "",
-    passValue: "",
-    iconClass: "authentication-icon question-icon",
-    titleHidden: true,
-    textHidden: false,
-    passHidden: false,
-    checkHidden: true,
-    checkMsg: "",
-    checked: false,
-    focused: "textField",
-    defButton: "button0",
-  };
-  const action = {
+add_task(async function test_clear_auth_entry() {
+  const prompted = handlePromptWithoutChecks({
     buttonClick: "ok",
     textField: "user",
     passField: "pass",
-  };
-  let promptDone = handlePrompt(state, action);
+  });
+  const response = await fetch("authenticate.sjs");
+  await prompted;
+  is(response.status, 200, "The request authenticated");
 
-  await populateHttpAuthCache();
-  await promptDone;
-  await clearHttpAuthCacheTest();
+  await SpecialPowers.spawnChrome([], () => {
+    const cache = Cc["@mozilla.org/network/http-auth-cache;1"]
+      .getService(Ci.nsIHttpAuthCache);
+    const matches = entry => entry.realm == "TestRealm" && entry.user == "user";
+    const entries = cache.getEntries();
+    const entry = entries.find(matches);
+    Assert.ok(entry, "The request populated the authentication cache");
+    cache.clearEntry(entry);
+    const remaining = cache.getEntries();
+    Assert.equal(remaining.length, entries.length - 1, "Removed one entry");
+    Assert.ok(!remaining.some(matches), "Removed the requested entry");
+  });
 });
 
 </script>

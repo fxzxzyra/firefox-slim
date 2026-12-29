@@ -22,7 +22,7 @@ var isSelectDialog = false;
 var isE10S = SpecialPowers.Services.appinfo.processType == 2;
 
 var gChromeScript = SpecialPowers.loadChromeScript(
-  SimpleTest.getTestFileURL("chromeScript.js")
+  new URL("chromeScript.js", document.currentScript.src).href
 );
 SimpleTest.registerCleanupFunction(() => gChromeScript.destroy());
 
