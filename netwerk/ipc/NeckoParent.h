@@ -142,15 +142,11 @@ class NeckoParent : public PNeckoParent {
       nsIURI* aURI, nsIPrincipal* aPrincipal,
       Maybe<OriginAttributes>&& aOriginAttributes, const bool& aAnonymous);
   mozilla::ipc::IPCResult RecvHTMLDNSPrefetch(
-      const nsAString& hostname, const bool& isHttps,
-      const OriginAttributes& aOriginAttributes,
-      const nsIDNSService::DNSFlags& flags);
+      const HTMLDNSPrefetchArgs& aRequest);
   mozilla::ipc::IPCResult RecvHTMLDNSPrefetchBatch(
       nsTArray<HTMLDNSPrefetchArgs>&& aPrefetches);
   mozilla::ipc::IPCResult RecvCancelHTMLDNSPrefetch(
-      const nsAString& hostname, const bool& isHttps,
-      const OriginAttributes& aOriginAttributes,
-      const nsIDNSService::DNSFlags& flags, const nsresult& reason);
+      const HTMLDNSPrefetchArgs& aRequest, const nsresult& aReason);
   PWebSocketEventListenerParent* AllocPWebSocketEventListenerParent(
       const uint64_t& aInnerWindowID);
   virtual mozilla::ipc::IPCResult RecvPWebSocketEventListenerConstructor(

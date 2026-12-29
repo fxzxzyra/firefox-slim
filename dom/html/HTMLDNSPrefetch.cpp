@@ -7,7 +7,6 @@
 #include "base/basictypes.h"
 #include "mozilla/Components.h"
 #include "mozilla/OriginAttributes.h"
-#include "mozilla/Preferences.h"
 #include "mozilla/StaticPrefs_network.h"
 #include "mozilla/StoragePrincipalHelper.h"
 #include "mozilla/dom/Document.h"
@@ -18,19 +17,23 @@
 #include "mozilla/net/NeckoCommon.h"
 #include "nsCOMPtr.h"
 #include "nsICancelable.h"
+#include "nsIChannel.h"
 #include "nsIDNSListener.h"
 #include "nsIDNSRecord.h"
 #include "nsIDNSService.h"
 #include "nsIObserverService.h"
-#include "nsIProtocolHandler.h"
+#include "nsIProtocolProxyCallback.h"
+#include "nsIProtocolProxyService.h"
+#include "nsIProxyInfo.h"
 #include "nsITimer.h"
+#include "nsIURI.h"
 #include "nsIWebProgress.h"
 #include "nsIWebProgressListener.h"
 #include "nsNetCID.h"
 #include "nsNetUtil.h"
+#include "nsPIDNSService.h"
 #include "nsString.h"
 #include "nsThreadUtils.h"
-#include "nsURLHelper.h"
 
 using namespace mozilla::net;
 
@@ -80,11 +83,13 @@ nsIURI* SupportsDNSPrefetch::GetURIForDNSPrefetch(Element& aElement) {
 
 class DeferredDNSPrefetches final : public nsIWebProgressListener,
                                     public nsSupportsWeakReference,
-                                    public nsIObserver {
+                                    public nsIObserver,
+                                    public nsIProtocolProxyCallback {
  public:
   NS_DECL_ISUPPORTS
   NS_DECL_NSIWEBPROGRESSLISTENER
   NS_DECL_NSIOBSERVER
+  NS_DECL_NSIPROTOCOLPROXYCALLBACK
 
   DeferredDNSPrefetches();
 
@@ -92,6 +97,9 @@ class DeferredDNSPrefetches final : public nsIWebProgressListener,
   nsresult Add(nsIDNSService::DNSFlags flags, SupportsDNSPrefetch&, Element&);
 
   void RemoveUnboundLinks();
+  nsresult Resolve(const HTMLDNSPrefetchArgs& aArgs, nsIURI* aURI);
+  bool CancelPending(const HTMLDNSPrefetchArgs& aArgs, nsresult aReason);
+  void Shutdown();
 
  private:
   ~DeferredDNSPrefetches();
@@ -99,6 +107,12 @@ class DeferredDNSPrefetches final : public nsIWebProgressListener,
 
   void SubmitQueue();
   void SubmitQueueEntry(Element& aElement, nsIDNSService::DNSFlags aFlags);
+
+  struct Pending {
+    nsCOMPtr<nsICancelable> mRequest;
+    HTMLDNSPrefetchArgs mArgs;
+  };
+  nsTArray<Pending> mPending;
 
   uint16_t mHead;
   uint16_t mTail;
@@ -120,7 +134,7 @@ class DeferredDNSPrefetches final : public nsIWebProgressListener,
 
 static NS_DEFINE_CID(kDNSServiceCID, NS_DNSSERVICE_CID);
 static bool sInitialized = false;
-static nsIDNSService* sDNSService = nullptr;
+static nsPIDNSService* sDNSService = nullptr;
 static DeferredDNSPrefetches* sPrefetches = nullptr;
 static NoOpDNSListener* sDNSListener = nullptr;
 
@@ -150,6 +164,7 @@ nsresult HTMLDNSPrefetch::Shutdown() {
     return NS_OK;
   }
   sInitialized = false;
+  sPrefetches->Shutdown();
   NS_IF_RELEASE(sDNSService);
   NS_IF_RELEASE(sPrefetches);
   NS_IF_RELEASE(sDNSListener);
@@ -261,127 +276,188 @@ static nsresult CancelSpeculativeAddrPrefetch(
   return rv;
 }
 
-nsresult HTMLDNSPrefetch::Prefetch(
-    const nsAString& hostname, bool isHttps,
-    const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-    nsIDNSService::DNSFlags flags) {
-  if (IsNeckoChild()) {
-    // We need to check IsEmpty() because net_IsValidDNSHost()
-    // considers empty strings to be valid hostnames
-    if (!hostname.IsEmpty() &&
-        net_IsValidDNSHost(NS_ConvertUTF16toUTF8(hostname))) {
-      // during shutdown gNeckoChild might be null
-      if (gNeckoChild) {
-        gNeckoChild->SendHTMLDNSPrefetch(
-            hostname, isHttps, aPartitionedPrincipalOriginAttributes, flags);
-      }
+// Only the destination origin is needed to select a proxy. Never send user
+// information, the path, or query parameters with a speculative lookup.
+static nsCString PrefetchOrigin(nsIURI& aURI) {
+  nsAutoCString authority;
+  if ((!aURI.SchemeIs("http") && !aURI.SchemeIs("https")) ||
+      NS_FAILED(aURI.GetAsciiHostPort(authority)) || authority.IsEmpty()) {
+    return {};
+  }
+  nsCString origin(aURI.SchemeIs("https") ? "https://"_ns : "http://"_ns);
+  origin.Append(authority);
+  origin.Append('/');
+  return origin;
+}
+
+nsresult DeferredDNSPrefetches::Resolve(const HTMLDNSPrefetchArgs& aArgs,
+                                        nsIURI* aURI) {
+  bool enabled = false;
+  if (NS_FAILED(sDNSService->GetPrefetchEnabled(&enabled)) || !enabled) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  if (mPending.Length() >= sMaxDeferred) {
+    return NS_ERROR_DNS_LOOKUP_QUEUE_FULL;
+  }
+  nsCOMPtr<nsIProtocolProxyService> service =
+      components::ProtocolProxy::Service();
+  if (!service) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  nsCOMPtr<nsICancelable> request;
+  nsresult rv = service->AsyncResolve(aURI, 0, this, getter_AddRefs(request));
+  if (NS_SUCCEEDED(rv) && request && sInitialized) {
+    mPending.AppendElement(Pending{request, aArgs});
+  }
+  return rv;
+}
+
+bool DeferredDNSPrefetches::CancelPending(const HTMLDNSPrefetchArgs& aArgs,
+                                          nsresult aReason) {
+  for (size_t i = 0; i < mPending.Length(); ++i) {
+    const auto& args = mPending[i].mArgs;
+    if (args.origin() == aArgs.origin() && args.flags() == aArgs.flags() &&
+        args.originAttributes() == aArgs.originAttributes()) {
+      auto request = std::move(mPending[i].mRequest);
+      mPending.UnorderedRemoveElementAt(i);
+      request->Cancel(aReason);
+      return true;
     }
+  }
+  return false;
+}
+
+void DeferredDNSPrefetches::Shutdown() {
+  while (!mPending.IsEmpty()) {
+    mPending.PopLastElement().mRequest->Cancel(NS_ERROR_ABORT);
+  }
+}
+
+NS_IMETHODIMP
+DeferredDNSPrefetches::OnProxyAvailable(nsICancelable* aRequest,
+                                        nsIChannel* aChannel,
+                                        nsIProxyInfo* aProxy,
+                                        nsresult aStatus) {
+  size_t index = 0;
+  while (index < mPending.Length() && mPending[index].mRequest != aRequest) {
+    ++index;
+  }
+  if (index == mPending.Length()) {
+    return NS_OK;  // Canceled while waiting for the proxy.
+  }
+  auto args = std::move(mPending[index].mArgs);
+  mPending.UnorderedRemoveElementAt(index);
+  nsAutoCString type;
+  if (NS_FAILED(aStatus) || !sInitialized ||
+      (aProxy &&
+       (NS_FAILED(aProxy->GetType(type)) || !type.EqualsLiteral("direct")))) {
     return NS_OK;
   }
 
-  if (!(sInitialized && sPrefetches && sDNSListener) || !EnsureDNSService())
-    return NS_ERROR_NOT_AVAILABLE;
-
+  nsCOMPtr<nsIURI> uri;
+  nsAutoCString host;
+  if (!aChannel || NS_FAILED(aChannel->GetURI(getter_AddRefs(uri))) || !uri ||
+      PrefetchOrigin(*uri) != args.origin() ||
+      NS_FAILED(uri->GetAsciiHost(host)) || host.IsEmpty()) {
+    return NS_OK;
+  }
+  const auto& oa = args.originAttributes();
+  auto flags = args.flags();
   if (StaticPrefs::network_dns_upgrade_with_https_rr() ||
       StaticPrefs::network_dns_use_https_rr_as_altsvc()) {
-    nsCOMPtr<nsICancelable> tmpOutstanding;
+    nsCOMPtr<nsICancelable> request;
     (void)sDNSService->AsyncResolveNative(
-        NS_ConvertUTF16toUTF8(hostname), nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
-        flags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener,
-        nullptr, aPartitionedPrincipalOriginAttributes,
-        getter_AddRefs(tmpOutstanding));
+        host, nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
+        flags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener, nullptr, oa,
+        getter_AddRefs(request));
   }
-
-  return IssueSpeculativeAddrPrefetch(NS_ConvertUTF16toUTF8(hostname), flags,
-                                      aPartitionedPrincipalOriginAttributes);
+  return IssueSpeculativeAddrPrefetch(host, flags, oa);
 }
 
-nsresult HTMLDNSPrefetch::Prefetch(
-    const nsAString& hostname, bool isHttps,
-    const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-    Priority aPriority) {
-  return Prefetch(hostname, isHttps, aPartitionedPrincipalOriginAttributes,
-                  PriorityToDNSServiceFlags(aPriority));
+nsresult HTMLDNSPrefetch::Prefetch(const HTMLDNSPrefetchArgs& aRequest) {
+  if (aRequest.origin().IsEmpty()) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  if (IsNeckoChild()) {
+    return gNeckoChild && gNeckoChild->SendHTMLDNSPrefetch(aRequest)
+               ? NS_OK
+               : NS_ERROR_NOT_AVAILABLE;
+  }
+  nsCOMPtr<nsIURI> uri;
+  if (!sInitialized || !EnsureDNSService() ||
+      NS_FAILED(NS_NewURI(getter_AddRefs(uri), aRequest.origin())) ||
+      PrefetchOrigin(*uri) != aRequest.origin()) {
+    return NS_ERROR_NOT_AVAILABLE;
+  }
+  return sPrefetches->Resolve(aRequest, uri);
+}
+
+nsresult HTMLDNSPrefetch::Prefetch(nsIURI& aURI,
+                                   const OriginAttributes& aAttributes,
+                                   Priority aPriority) {
+  return Prefetch(HTMLDNSPrefetchArgs(PrefetchOrigin(aURI), aAttributes,
+                                      PriorityToDNSServiceFlags(aPriority)));
+}
+
+static bool BuildPrefetchArgs(SupportsDNSPrefetch& aSupports, Element& aElement,
+                              nsIDNSService::DNSFlags aFlags,
+                              HTMLDNSPrefetchArgs& aOut) {
+  nsIURI* uri = aSupports.GetURIForDNSPrefetch(aElement);
+  if (!uri) {
+    return false;
+  }
+  auto origin = PrefetchOrigin(*uri);
+  if (origin.IsEmpty()) {
+    return false;
+  }
+  OriginAttributes oa;
+  StoragePrincipalHelper::GetOriginAttributesForNetworkState(
+      aElement.OwnerDoc(), oa);
+  aOut = HTMLDNSPrefetchArgs(origin, oa, aFlags);
+  return true;
 }
 
 nsresult HTMLDNSPrefetch::CancelPrefetch(SupportsDNSPrefetch& aSupports,
                                          Element& aElement, Priority aPriority,
                                          nsresult aReason) {
-  MOZ_ASSERT(&ToSupportsDNSPrefetch(aElement) == &aSupports);
-
-  if (!(sInitialized && sPrefetches && sDNSListener) || !EnsureDNSService()) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  nsIDNSService::DNSFlags flags = PriorityToDNSServiceFlags(aPriority);
-
-  nsIURI* uri = aSupports.GetURIForDNSPrefetch(aElement);
-  if (!uri) {
+  HTMLDNSPrefetchArgs args;
+  if (!BuildPrefetchArgs(aSupports, aElement,
+                         PriorityToDNSServiceFlags(aPriority), args)) {
     return NS_OK;
   }
-
-  nsAutoCString hostname;
-  uri->GetAsciiHost(hostname);
-
-  nsAutoString protocol;
-  bool isHttps = uri->SchemeIs("https");
-
-  OriginAttributes oa;
-  StoragePrincipalHelper::GetOriginAttributesForNetworkState(
-      aElement.OwnerDoc(), oa);
-
-  return CancelPrefetch(NS_ConvertUTF8toUTF16(hostname), isHttps, oa, flags,
-                        aReason);
+  return CancelPrefetch(args, aReason);
 }
 
-nsresult HTMLDNSPrefetch::CancelPrefetch(
-    const nsAString& hostname, bool isHttps,
-    const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-    nsIDNSService::DNSFlags flags, nsresult aReason) {
-  // Forward this request to Necko Parent if we're a child process
+nsresult HTMLDNSPrefetch::CancelPrefetch(const HTMLDNSPrefetchArgs& aRequest,
+                                         nsresult aReason) {
   if (IsNeckoChild()) {
-    // We need to check IsEmpty() because net_IsValidDNSHost()
-    // considers empty strings to be valid hostnames
-    if (!hostname.IsEmpty() &&
-        net_IsValidDNSHost(NS_ConvertUTF16toUTF8(hostname))) {
-      // during shutdown gNeckoChild might be null
-      if (gNeckoChild && gNeckoChild->CanSend()) {
-        gNeckoChild->SendCancelHTMLDNSPrefetch(
-            hostname, isHttps, aPartitionedPrincipalOriginAttributes, flags,
-            aReason);
-      }
+    if (gNeckoChild && gNeckoChild->CanSend()) {
+      gNeckoChild->SendCancelHTMLDNSPrefetch(aRequest, aReason);
     }
     return NS_OK;
   }
-
-  if (!(sInitialized && sPrefetches && sDNSListener) || !EnsureDNSService()) {
+  nsCOMPtr<nsIURI> uri;
+  nsAutoCString host;
+  if (!sInitialized || !EnsureDNSService() ||
+      NS_FAILED(NS_NewURI(getter_AddRefs(uri), aRequest.origin())) ||
+      PrefetchOrigin(*uri) != aRequest.origin() ||
+      NS_FAILED(uri->GetAsciiHost(host)) || host.IsEmpty()) {
     return NS_ERROR_NOT_AVAILABLE;
   }
-
-  // Forward cancellation to DNS service
-  nsresult rv = CancelSpeculativeAddrPrefetch(
-      NS_ConvertUTF16toUTF8(hostname), flags, aReason,
-      aPartitionedPrincipalOriginAttributes);
-
+  if (sPrefetches->CancelPending(aRequest, aReason)) {
+    return NS_OK;
+  }
+  auto flags = aRequest.flags();
+  const auto& oa = aRequest.originAttributes();
+  nsresult rv = CancelSpeculativeAddrPrefetch(host, flags, aReason, oa);
   if (StaticPrefs::network_dns_upgrade_with_https_rr() ||
       StaticPrefs::network_dns_use_https_rr_as_altsvc()) {
     (void)sDNSService->CancelAsyncResolveNative(
-        NS_ConvertUTF16toUTF8(hostname), nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
-        flags | nsIDNSService::RESOLVE_SPECULATE,
-        -1,  // port
-        sDNSListener, aReason, aPartitionedPrincipalOriginAttributes);
+        host, nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
+        flags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener, aReason,
+        oa);
   }
   return rv;
-}
-
-nsresult HTMLDNSPrefetch::CancelPrefetch(
-    const nsAString& hostname, bool isHttps,
-    const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-    Priority aPriority, nsresult aReason) {
-  return CancelPrefetch(hostname, isHttps,
-                        aPartitionedPrincipalOriginAttributes,
-                        PriorityToDNSServiceFlags(aPriority),
-                        aReason);
 }
 
 void HTMLDNSPrefetch::ElementDestroyed(Element& aElement,
@@ -397,56 +473,11 @@ void HTMLDNSPrefetch::ElementDestroyed(Element& aElement,
 void HTMLDNSPrefetch::SendRequest(Element& aElement,
                                   nsIDNSService::DNSFlags aFlags) {
   auto& supports = ToSupportsDNSPrefetch(aElement);
-
-  nsIURI* uri = supports.GetURIForDNSPrefetch(aElement);
-  if (!uri) {
-    return;
+  HTMLDNSPrefetchArgs args;
+  if (BuildPrefetchArgs(supports, aElement, aFlags, args) &&
+      NS_SUCCEEDED(Prefetch(args))) {
+    supports.DNSPrefetchRequestStarted();
   }
-
-  nsAutoCString hostName;
-  uri->GetAsciiHost(hostName);
-  if (hostName.IsEmpty()) {
-    return;
-  }
-
-  bool isLocalResource = false;
-  nsresult rv = NS_URIChainHasFlags(
-      uri, nsIProtocolHandler::URI_IS_LOCAL_RESOURCE, &isLocalResource);
-  if (NS_FAILED(rv) || isLocalResource) {
-    return;
-  }
-
-  OriginAttributes oa;
-  StoragePrincipalHelper::GetOriginAttributesForNetworkState(
-      aElement.OwnerDoc(), oa);
-
-  bool isHttps = uri->SchemeIs("https");
-
-  if (IsNeckoChild()) {
-    // during shutdown gNeckoChild might be null
-    if (gNeckoChild) {
-      gNeckoChild->SendHTMLDNSPrefetch(NS_ConvertUTF8toUTF16(hostName), isHttps,
-                                       oa, aFlags);
-    }
-  } else {
-    // Fetch HTTPS RR if needed.
-    if (StaticPrefs::network_dns_upgrade_with_https_rr() ||
-        StaticPrefs::network_dns_use_https_rr_as_altsvc()) {
-      nsCOMPtr<nsICancelable> tmpOutstanding;
-      sDNSService->AsyncResolveNative(
-          hostName, nsIDNSService::RESOLVE_TYPE_HTTPSSVC,
-          aFlags | nsIDNSService::RESOLVE_SPECULATE, -1, sDNSListener,
-          nullptr, oa, getter_AddRefs(tmpOutstanding));
-    }
-
-    rv = IssueSpeculativeAddrPrefetch(hostName, aFlags, oa);
-    if (NS_FAILED(rv)) {
-      return;
-    }
-  }
-
-  // Tell element that deferred prefetch was requested.
-  supports.DNSPrefetchRequestStarted();
 }
 
 void SupportsDNSPrefetch::TryDNSPrefetch(
@@ -479,8 +510,11 @@ void SupportsDNSPrefetch::CancelDNSPrefetch(Element& aOwner) {
     mDNSPrefetchRequested = false;
     // Possible that hostname could have changed since binding, but since this
     // covers common cases, most DNS prefetch requests will be canceled
-    HTMLDNSPrefetch::CancelPrefetch(
-        *this, aOwner, HTMLDNSPrefetch::Priority::Low, NS_ERROR_ABORT);
+    HTMLDNSPrefetch::CancelPrefetch(*this, aOwner,
+                                    HTMLLinkElement::FromNode(aOwner)
+                                        ? HTMLDNSPrefetch::Priority::High
+                                        : HTMLDNSPrefetch::Priority::Low,
+                                    NS_ERROR_ABORT);
   }
 }
 
@@ -499,7 +533,8 @@ DeferredDNSPrefetches::~DeferredDNSPrefetches() {
 }
 
 NS_IMPL_ISUPPORTS(DeferredDNSPrefetches, nsIWebProgressListener,
-                  nsISupportsWeakReference, nsIObserver)
+                  nsISupportsWeakReference, nsIObserver,
+                  nsIProtocolProxyCallback)
 
 void DeferredDNSPrefetches::Flush() {
   for (; mHead != mTail; mTail = (mTail + 1) & sMaxDeferredMask) {
@@ -537,32 +572,6 @@ nsresult DeferredDNSPrefetches::Add(nsIDNSService::DNSFlags flags,
   }
 
   return NS_OK;
-}
-
-static bool BuildPrefetchArgs(SupportsDNSPrefetch& aSupports, Element& aElement,
-                              nsIDNSService::DNSFlags aFlags,
-                              HTMLDNSPrefetchArgs& aOut) {
-  nsIURI* uri = aSupports.GetURIForDNSPrefetch(aElement);
-  if (!uri) {
-    return false;
-  }
-  nsAutoCString hostName;
-  uri->GetAsciiHost(hostName);
-  if (hostName.IsEmpty()) {
-    return false;
-  }
-  bool isLocalResource = false;
-  nsresult rv = NS_URIChainHasFlags(
-      uri, nsIProtocolHandler::URI_IS_LOCAL_RESOURCE, &isLocalResource);
-  if (NS_FAILED(rv) || isLocalResource) {
-    return false;
-  }
-  OriginAttributes oa;
-  StoragePrincipalHelper::GetOriginAttributesForNetworkState(
-      aElement.OwnerDoc(), oa);
-  aOut = HTMLDNSPrefetchArgs(NS_ConvertUTF8toUTF16(hostName),
-                             uri->SchemeIs("https"), oa, aFlags);
-  return true;
 }
 
 void DeferredDNSPrefetches::SubmitQueue() {

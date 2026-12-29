@@ -40,8 +40,7 @@ namespace mozilla {
 namespace net {
 
 struct HTMLDNSPrefetchArgs {
-  nsString hostname;
-  bool isHttps;
+  nsCString origin;
   OriginAttributes originAttributes;
   DNSFlags flags;
 };
@@ -95,12 +94,9 @@ parent:
                            nullable nsIPrincipal principal,
                            OriginAttributes? originAttributes,
                            bool anonymous);
-  async HTMLDNSPrefetch(nsString hostname, bool isHttps,
-                        OriginAttributes originAttributes, DNSFlags flags);
+  async HTMLDNSPrefetch(HTMLDNSPrefetchArgs request);
   async HTMLDNSPrefetchBatch(HTMLDNSPrefetchArgs[] prefetches);
-  async CancelHTMLDNSPrefetch(nsString hostname, bool isHttps,
-                              OriginAttributes originAttributes,
-                              DNSFlags flags, nsresult reason);
+  async CancelHTMLDNSPrefetch(HTMLDNSPrefetchArgs request, nsresult reason);
 
   /**
    * Establish a connection between generic redirect channels which do not need

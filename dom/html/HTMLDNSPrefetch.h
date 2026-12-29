@@ -16,6 +16,7 @@ namespace mozilla {
 class OriginAttributes;
 
 namespace net {
+class HTMLDNSPrefetchArgs;
 class NeckoParent;
 }  // namespace net
 
@@ -35,18 +36,8 @@ class HTMLDNSPrefetch {
   static nsresult Initialize();
   static nsresult Shutdown();
 
-  // Call one of the Prefetch* methods to start the lookup.
-  //
-  // The URI versions will defer DNS lookup until pageload is
-  // complete, while the string versions submit the lookup to
-  // the DNS system immediately. The URI version is somewhat lighter
-  // weight, but its request is also more likely to be dropped due to a
-  // full queue and it may only be used from the main thread.
-  //
-  // If you are planning to use the methods with the OriginAttributes param, be
-  // sure that you pass a partitioned one. See StoragePrincipalHelper.h to know
-  // more.
-
+  // Defer anchor lookups until pageload. Link and header hints go straight
+  // to proxy resolution. Pass partitioned origin attributes for network use.
   enum class Priority {
     Low,
     Medium,
@@ -59,14 +50,8 @@ class HTMLDNSPrefetch {
   static nsresult DeferPrefetch(SupportsDNSPrefetch& aSupports,
                                 Element& aElement, Priority aPriority);
   static void SendRequest(Element& aElement, nsIDNSService::DNSFlags aFlags);
-  static nsresult Prefetch(
-      const nsAString& host, bool isHttps,
-      const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-      Priority);
-  static nsresult CancelPrefetch(
-      const nsAString& host, bool isHttps,
-      const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-      Priority, nsresult aReason);
+  static nsresult Prefetch(nsIURI& aURI, const OriginAttributes& aAttributes,
+                           Priority aPriority);
   static nsresult CancelPrefetch(SupportsDNSPrefetch&, Element&, Priority,
                                  nsresult aReason);
   static void ElementDestroyed(Element&, SupportsDNSPrefetch&);
@@ -74,14 +59,9 @@ class HTMLDNSPrefetch {
   static nsIDNSService::DNSFlags PriorityToDNSServiceFlags(Priority);
 
  private:
-  static nsresult Prefetch(
-      const nsAString& host, bool isHttps,
-      const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-      nsIDNSService::DNSFlags flags);
-  static nsresult CancelPrefetch(
-      const nsAString& hostname, bool isHttps,
-      const OriginAttributes& aPartitionedPrincipalOriginAttributes,
-      nsIDNSService::DNSFlags flags, nsresult aReason);
+  static nsresult Prefetch(const net::HTMLDNSPrefetchArgs& aRequest);
+  static nsresult CancelPrefetch(const net::HTMLDNSPrefetchArgs& aRequest,
+                                 nsresult aReason);
 
   friend class net::NeckoParent;
 };

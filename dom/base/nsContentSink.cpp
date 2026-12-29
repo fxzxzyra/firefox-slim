@@ -515,36 +515,17 @@ void nsContentSink::PreloadModule(
 }
 
 void nsContentSink::PrefetchDNS(const nsAString& aHref) {
-  nsAutoString hostname;
-  bool isHttps = false;
-
-  if (StringBeginsWith(aHref, u"//"_ns)) {
-    hostname = Substring(aHref, 2);
-  } else {
-    nsCOMPtr<nsIURI> uri;
-    NS_NewURI(getter_AddRefs(uri), aHref);
-    if (!uri) {
-      return;
-    }
-    nsresult rv;
-    bool isLocalResource = false;
-    rv = NS_URIChainHasFlags(uri, nsIProtocolHandler::URI_IS_LOCAL_RESOURCE,
-                             &isLocalResource);
-    if (NS_SUCCEEDED(rv) && !isLocalResource) {
-      nsAutoCString host;
-      uri->GetHost(host);
-      CopyUTF8toUTF16(host, hostname);
-    }
-    isHttps = uri->SchemeIs("https");
+  if (!HTMLDNSPrefetch::IsAllowed(mDocument)) {
+    return;
   }
 
-  if (!hostname.IsEmpty() && HTMLDNSPrefetch::IsAllowed(mDocument)) {
-    OriginAttributes oa;
-    StoragePrincipalHelper::GetOriginAttributesForNetworkState(mDocument, oa);
-
-    HTMLDNSPrefetch::Prefetch(hostname, isHttps, oa,
-                              HTMLDNSPrefetch::Priority::Low);
+  nsCOMPtr<nsIURI> uri;
+  if (NS_FAILED(NS_NewURI(getter_AddRefs(uri), aHref, nullptr, mDocumentURI))) {
+    return;
   }
+  OriginAttributes oa;
+  StoragePrincipalHelper::GetOriginAttributesForNetworkState(mDocument, oa);
+  HTMLDNSPrefetch::Prefetch(*uri, oa, HTMLDNSPrefetch::Priority::Low);
 }
 
 void nsContentSink::Preconnect(const nsAString& aHref,

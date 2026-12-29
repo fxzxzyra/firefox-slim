@@ -38,6 +38,20 @@ add_setup(async function () {
       ["dom.security.https_first", false],
     ],
   });
+  // The test page uses the harness proxy. Only the DNS hint targets are direct.
+  const service = Cc[
+    "@mozilla.org/network/protocol-proxy-service;1"
+  ].getService(Ci.nsIProtocolProxyService);
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, proxy, callback) {
+      const direct = ["example.org", "www.mozilla.org"].includes(uri.asciiHost);
+      callback.onProxyFilterResult(direct ? null : proxy);
+    },
+  };
+  service.registerFilter(filter, 0);
+  registerCleanupFunction(() => service.unregisterFilter(filter));
+
   const dns = Services.dns.QueryInterface(Ci.nsPIDNSService);
   const initialPrefetch = dns.prefetchEnabled;
   dns.prefetchEnabled = true;
@@ -251,4 +265,63 @@ add_task(async function test_http_anchor_speculative_dns_prefetch() {
   );
 
   Services.prefs.clearUserPref("dom.prefetch_dns_for_anchor_http_document");
+});
+
+add_task(async function test_proxy_prevents_local_prefetch() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["network.dns.notifyResolution", true]],
+  });
+  const service = Cc[
+    "@mozilla.org/network/protocol-proxy-service;1"
+  ].getService(Ci.nsIProtocolProxyService);
+  const routed = Promise.withResolvers();
+  const filter = {
+    QueryInterface: ChromeUtils.generateQI(["nsIProtocolProxyFilter"]),
+    applyFilter(uri, proxy, callback) {
+      if (uri.asciiHost == "example.net") {
+        proxy = service.newProxyInfo(
+          "http",
+          "proxy.example.com",
+          8080,
+          "",
+          "",
+          0,
+          0xffffffff,
+          null
+        );
+        routed.resolve(uri.spec);
+      } else if (uri.asciiHost == "direct.example.org") {
+        proxy = null;
+      }
+      callback.onProxyFilterResult(proxy);
+    },
+  };
+  const lookups = new Set();
+  const observe = (_, topic, host) => lookups.add(host);
+  Services.obs.addObserver(observe, "dns-resolution-request");
+  service.registerFilter(filter, 0);
+  try {
+    await BrowserTestUtils.withNewTab(http_requestUrl, async browser => {
+      const prefetch = href =>
+        SpecialPowers.spawn(browser, [href], url => {
+          const link = content.document.createElement("link");
+          link.rel = "dns-prefetch";
+          link.href = url;
+          content.document.head.appendChild(link);
+        });
+      await prefetch("https://example.net:8443/path?private");
+      Assert.equal(await routed.promise, "https://example.net:8443/");
+      // Wait for a subsequent direct lookup before checking the proxied one.
+      await prefetch("https://direct.example.org/");
+      await TestUtils.waitForCondition(() => lookups.has("direct.example.org"));
+      Assert.ok(
+        !lookups.has("example.net"),
+        "No local DNS for a proxied origin"
+      );
+    });
+  } finally {
+    service.unregisterFilter(filter);
+    Services.obs.removeObserver(observe, "dns-resolution-request");
+    await SpecialPowers.popPrefEnv();
+  }
 });

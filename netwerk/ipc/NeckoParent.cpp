@@ -476,28 +476,22 @@ mozilla::ipc::IPCResult NeckoParent::RecvSpeculativeConnect(
 }
 
 mozilla::ipc::IPCResult NeckoParent::RecvHTMLDNSPrefetch(
-    const nsAString& hostname, const bool& isHttps,
-    const OriginAttributes& aOriginAttributes,
-    const nsIDNSService::DNSFlags& flags) {
-  dom::HTMLDNSPrefetch::Prefetch(hostname, isHttps, aOriginAttributes, flags);
+    const HTMLDNSPrefetchArgs& aRequest) {
+  dom::HTMLDNSPrefetch::Prefetch(aRequest);
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult NeckoParent::RecvHTMLDNSPrefetchBatch(
     nsTArray<HTMLDNSPrefetchArgs>&& aPrefetches) {
   for (const auto& entry : aPrefetches) {
-    dom::HTMLDNSPrefetch::Prefetch(entry.hostname(), entry.isHttps(),
-                                   entry.originAttributes(), entry.flags());
+    dom::HTMLDNSPrefetch::Prefetch(entry);
   }
   return IPC_OK();
 }
 
 mozilla::ipc::IPCResult NeckoParent::RecvCancelHTMLDNSPrefetch(
-    const nsAString& hostname, const bool& isHttps,
-    const OriginAttributes& aOriginAttributes,
-    const nsIDNSService::DNSFlags& flags, const nsresult& reason) {
-  dom::HTMLDNSPrefetch::CancelPrefetch(hostname, isHttps, aOriginAttributes,
-                                       flags, reason);
+    const HTMLDNSPrefetchArgs& aRequest, const nsresult& aReason) {
+  dom::HTMLDNSPrefetch::CancelPrefetch(aRequest, aReason);
   return IPC_OK();
 }
 
