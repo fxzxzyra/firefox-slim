@@ -244,15 +244,13 @@ add_task(async function () {
 
   info("Ctrl-U should open view:source when input is focused");
   hud.jsterm.focus();
-  const onTabOpen = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    url => url.startsWith("view-source:"),
-    true
-  );
+  const onTabOpen = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
   EventUtils.synthesizeKey("u", { accelKey: true });
-  await onTabOpen;
-  ok(
-    true,
-    "The view source tab was opened with the expected keyboard shortcut"
+  const tab = await onTabOpen;
+  is(
+    tab.linkedBrowser.currentURI.spec,
+    `view-source:${TEST_URI}`,
+    "Ctrl-U opens the source of the inspected page"
   );
+  BrowserTestUtils.removeTab(tab);
 });
