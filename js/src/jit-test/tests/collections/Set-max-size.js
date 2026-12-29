@@ -1,6 +1,6 @@
-// |jit-test| skip-if: (getBuildConfiguration("debug") || getBuildConfiguration("android"))
+// |jit-test| skip-if: getBuildConfiguration("debug")
 
-// This test is quite slow so we skip it on Android and on debug builds.
+// This test is quite slow so we skip it on debug builds.
 
 const MaxMapSetEntries = 44739242;
 

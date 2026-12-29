@@ -28,7 +28,6 @@ from lib import jittests
 from lib.tempfile import TemporaryDirectory
 from lib.tests import (
     change_env,
-    get_cpu_count,
     get_environment_overlay,
     get_jitflags,
     valid_jitflags,
@@ -291,7 +290,7 @@ def main(argv):
         "--worker-count",
         dest="max_jobs",
         type=int,
-        default=max(1, get_cpu_count()),
+        default=os.cpu_count() or 1,
         help="Number of tests to run in parallel (default %(default)s).",
     )
     op.add_argument(

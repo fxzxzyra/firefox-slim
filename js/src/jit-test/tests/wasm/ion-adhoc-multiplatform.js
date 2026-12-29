@@ -1,4 +1,4 @@
-// |jit-test| skip-if: !hasDisassembler() || wasmCompileMode() != "ion" || getBuildConfiguration("windows") || (!getBuildConfiguration("x64") && !getBuildConfiguration("x86") && !getBuildConfiguration("arm64") && !getBuildConfiguration("arm")); include:adhoc-multiplatform-test.js
+// |jit-test| skip-if: !hasDisassembler() || wasmCompileMode() != "ion" || (!getBuildConfiguration("x64") && !getBuildConfiguration("x86") && !getBuildConfiguration("arm64") && !getBuildConfiguration("arm")); include:adhoc-multiplatform-test.js
 //
 // These tests push wasm functions through the ion pipe and specify an expected
 // disassembly output on all 4 primary targets, x64 / x86 / arm64 / arm(32).
@@ -6,9 +6,6 @@
 // for arm(32).
 //
 // Hence: disassembler is needed, compiler must be ion.
-//
-// Windows is disallowed because the argument registers are different from on
-// Linux, and matching both is both difficult and not of much value.
 
 // Tests are "end-to-end" in the sense that we don't care whether the
 // tested-for code improvement is done by MIR optimisation, or later in the

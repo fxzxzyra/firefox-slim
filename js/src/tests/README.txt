@@ -103,7 +103,7 @@ Adjusting when and how a test runs
     <failure-type> recursively loads another jstests.list file for further
     processing.
 
-When running a build-tree shell directly, set MOZ_DEVELOPER_OBJ_DIR to its
-object directory. Mach supplies this for its default shell. For an installed
-shell, use --xul-info to supply build metadata; normal Linux library lookup
-is used without a developer object directory.
+Test conditions query the running shell for its build configuration.
+For a build-tree shell, set MOZ_DEVELOPER_OBJ_DIR to its object directory
+so the loader can find libraries in dist/bin. Mach sets this for its default
+shell. Installed shells use normal Linux library lookup.

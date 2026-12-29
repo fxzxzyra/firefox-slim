@@ -30,7 +30,6 @@ from lib.tempfile import TemporaryDirectory
 from lib.tests import (
     RefTestCase,
     change_env,
-    get_cpu_count,
     get_environment_overlay,
     get_jitflags,
 )
@@ -107,18 +106,12 @@ def parse_args():
         description="Run jstests JS shell tests",
         epilog="Shell output format: [ pass | fail | timeout | skip ] progress | time",
     )
-    op.add_argument(
-        "--xul-info",
-        dest="xul_info_src",
-        help="config data for xulRuntime (avoids search for config/autoconf.mk)",
-    )
-
     harness_og = op.add_argument_group("Harness Controls", "Control how tests are run.")
     harness_og.add_argument(
         "-j",
         "--worker-count",
         type=int,
-        default=max(1, get_cpu_count()),
+        default=os.cpu_count() or 1,
         help="Number of tests to run in parallel (default %(default)s)",
     )
     harness_og.add_argument(
@@ -386,8 +379,6 @@ def parse_args():
 
     if options.valgrind:
         debugger_prefix = ["valgrind"] + options.valgrind_args.split()
-        if os.uname()[0] == "Darwin":
-            debugger_prefix.append("--dsymutil=yes")
         options.show_output = True
     if options.rr:
         debugger_prefix = ["rr", "record"]
@@ -539,7 +530,7 @@ def load_wpt_tests(xul_tester, requested_paths, excluded_paths, update_manifest=
         debug=xul_tester.test("isDebugBuild"),
         extras=run_info_extras,
     )
-    release_or_beta = xul_tester.test("getBuildConfiguration('release_or_beta')")
+    release_or_beta = xul_tester.test("release_or_beta")
     run_info["release_or_beta"] = release_or_beta
     run_info["nightly_build"] = not release_or_beta
     # Still referenced by WPT metadata (wasm/jsapi/memory/constructor.any.js.ini).
@@ -637,14 +628,8 @@ def load_tests(options, requested_paths, excluded_paths):
     if options.js_shell is None:
         xul_tester = manifest.NullXULInfoTester()
     else:
-        if options.xul_info_src is None:
-            xul_info = manifest.XULInfo.create()
-        else:
-            xul_abi, xul_os, xul_debug = options.xul_info_src.split(r":")
-            xul_debug = xul_debug.lower() == "true"
-            xul_info = manifest.XULInfo(xul_abi, xul_os, xul_debug)
         feature_args = split_extra_shell_args(options.feature_args)
-        xul_tester = manifest.XULInfoTester(xul_info, options, feature_args)
+        xul_tester = manifest.XULInfoTester(options, feature_args)
 
     test_dir = dirname(abspath(__file__))
 

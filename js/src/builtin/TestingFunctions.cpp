@@ -346,33 +346,6 @@ static bool GetBuildConfiguration(JSContext* cx, unsigned argc, Value* vp) {
     return false;
   }
 
-#ifdef ANDROID
-  value = BooleanValue(true);
-#else
-  value = BooleanValue(false);
-#endif
-  if (!JS_SetProperty(cx, info, "android", value)) {
-    return false;
-  }
-
-#ifdef XP_WIN
-  value = BooleanValue(true);
-#else
-  value = BooleanValue(false);
-#endif
-  if (!JS_SetProperty(cx, info, "windows", value)) {
-    return false;
-  }
-
-#ifdef XP_MACOSX
-  value = BooleanValue(true);
-#else
-  value = BooleanValue(false);
-#endif
-  if (!JS_SetProperty(cx, info, "osx", value)) {
-    return false;
-  }
-
 #ifdef JS_CODEGEN_ARM64
   value = BooleanValue(true);
 #else
@@ -415,15 +388,6 @@ static bool GetBuildConfiguration(JSContext* cx, unsigned argc, Value* vp) {
   value = BooleanValue(false);
 #endif
   if (!JS_SetProperty(cx, info, "simulator", value)) {
-    return false;
-  }
-
-#ifdef __wasi__
-  value = BooleanValue(true);
-#else
-  value = BooleanValue(false);
-#endif
-  if (!JS_SetProperty(cx, info, "wasi", value)) {
     return false;
   }
 

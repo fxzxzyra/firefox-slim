@@ -4,63 +4,20 @@
 
 import os
 import re
-import sys
 from subprocess import PIPE, Popen
 
 from .tests import RefTestCase
 
 
-class XULInfo:
-    def __init__(self, abi, os, isdebug):
-        self.abi = abi
-        self.os = os
-        self.isdebug = isdebug
-
-    def as_js(self):
-        """Return JS that when executed sets up variables so that JS expression
-        predicates on XUL build info evaluate properly."""
-
-        return f"""
-var winWidget = {str(self.os == "WINNT").lower()};
-var gtkWidget = {str(self.os == "Linux").lower()};
-var cocoaWidget = {str(self.os == "Darwin").lower()};
-var is64Bit = {str("x86-" not in self.abi).lower()};
-var xulRuntime = {{ shell: true }};
-var release_or_beta = getBuildConfiguration('release_or_beta');
-var isDebugBuild={str(self.isdebug).lower()};
-var Android={str(self.os == "Android").lower()};
-""".replace("\n", "")
-
-    @classmethod
-    def create(cls):
-        """Create a XULInfo based on the current platform's characteristics."""
-
-        objdir = os.environ.get("MOZ_DEVELOPER_OBJ_DIR")
-        if not objdir:
-            sys.exit("Use mach jstests, MOZ_DEVELOPER_OBJ_DIR or --xul-info")
-        path = os.path.join(objdir, "config", "autoconf.mk")
-
-        # Read the values.
-        val_re = re.compile(r"(TARGET_XPCOM_ABI|OS_TARGET|MOZ_DEBUG)\s*=\s*(.*)")
-        kw = {"isdebug": False}
-        with open(path, encoding="utf-8") as config:
-            for line in config:
-                m = val_re.match(line)
-                if m:
-                    key, val = m.groups()
-                    val = val.rstrip()
-                    if key == "TARGET_XPCOM_ABI":
-                        kw["abi"] = val
-                    if key == "OS_TARGET":
-                        kw["os"] = val
-                    if key == "MOZ_DEBUG":
-                        kw["isdebug"] = val == "1"
-        return cls(**kw)
-
-
 class XULInfoTester:
-    def __init__(self, xulinfo, options, js_args):
-        self.js_prologue = xulinfo.as_js()
+    js_prologue = """
+var is64Bit = getBuildConfiguration("pointer-byte-size") === 8;
+var xulRuntime = { shell: true };
+var release_or_beta = getBuildConfiguration("release_or_beta");
+var isDebugBuild = getBuildConfiguration("debug");
+"""
+
+    def __init__(self, options, js_args):
         self.js_bin = options.js_shell
         self.js_args = js_args
         # Maps JS expr to evaluation result.
@@ -158,11 +115,6 @@ def _parse_one(testcase, terms, xul_tester):
             cond = parts[pos][len("slow-if(") : -1]
             if xul_tester.test(cond, testcase.options):
                 testcase.slow = True
-            pos += 1
-        elif parts[pos] == "silentfail":
-            # silentfails use tons of memory, and Darwin doesn't support ulimit.
-            if xul_tester.test("cocoaWidget", testcase.options):
-                testcase.expect = testcase.enable = False
             pos += 1
         elif parts[pos].startswith("error:"):
             # This directive allows to specify an error type.

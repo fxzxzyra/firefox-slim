@@ -1,7 +1,4 @@
-// |jit-test| skip-if: !hasDisassembler() || wasmCompileMode() != "ion" || getBuildConfiguration("windows") || !getBuildConfiguration("x64") || getBuildConfiguration("simulator"); include:codegen-x64-test.js
-
-// Windows is disallowed because the argument registers are different from on
-// Linux, and matching both is both difficult and not of much value.
+// |jit-test| skip-if: !hasDisassembler() || wasmCompileMode() != "ion" || !getBuildConfiguration("x64") || getBuildConfiguration("simulator"); include:codegen-x64-test.js
 
 // Signed 32-bit division with constants.
 const i32_div_s = [

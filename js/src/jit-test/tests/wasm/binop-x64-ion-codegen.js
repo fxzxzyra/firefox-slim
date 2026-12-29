@@ -4,27 +4,6 @@
 // bug 1701164) so we avoid those with no_prefix/no_suffix flags when the issue
 // comes up.
 
-// Handle calling convention differences.
-function codegenTestX64_adhoc_call(module_text, export_name, expected, options = {}) {
-    // Microsoft x64 calling convention passes the first four arguments in
-    // registers rcx, rdx, r8, r9 (in that order).
-    if (getBuildConfiguration("windows")) {
-        // Arguments passed on the stack not yet supported.
-        assertEq(
-            expected.includes("%r8") || expected.includes("%r9"),
-            false,
-            "too many arguments"
-        );
-        expected = expected.replaceAll("%rcx", "%r9")
-                           .replaceAll("%rdx", "%r8")
-                           .replaceAll("%rsi", "%rdx")
-                           .replaceAll("%rdi", "%rcx")
-                           .replaceAll("%esi", "%edx")
-                           .replaceAll("%edi", "%ecx");
-    }
-    codegenTestX64_adhoc(module_text, export_name, expected, options);
-}
-
 // Test that multiplication by -1 yields negation.
 
 let neg32 =
@@ -101,7 +80,7 @@ let double32 =
     `(module
        (func (export "f") (param i32) (result i32)
          (i32.mul (local.get 0) (i32.const 2))))`;
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     double32,
     'f',
     'lea \\(%rdi,%rdi,1\\), %eax');
@@ -111,7 +90,7 @@ assertEq(wasmEvalText(double32).exports.f(42), 84)
 let double64 = `(module
        (func (export "f") (param i64) (result i64)
          (i64.mul (local.get 0) (i64.const 2))))`
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     double64,
     'f',
     'lea \\(%rdi,%rdi,1\\), %rax');
@@ -124,7 +103,7 @@ let quad32 =
     `(module
        (func (export "f") (param i32) (result i32)
          (i32.mul (local.get 0) (i32.const 4))))`;
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     quad32,
     'f',
     'lea \\(,%rdi,4\\), %eax');
@@ -134,7 +113,7 @@ assertEq(wasmEvalText(quad32).exports.f(42), 168)
 let quad64 = `(module
        (func (export "f") (param i64) (result i64)
          (i64.mul (local.get 0) (i64.const 4))))`
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     quad64,
     'f',
     'lea \\(,%rdi,4\\), %rax');
@@ -147,7 +126,7 @@ let quint32 =
     `(module
        (func (export "f") (param i32) (result i32)
          (i32.mul (local.get 0) (i32.const 5))))`;
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     quint32,
     'f',
     'lea \\(%rdi,%rdi,4\\), %eax');
@@ -157,7 +136,7 @@ assertEq(wasmEvalText(quint32).exports.f(42), 42*5)
 let quint64 = `(module
        (func (export "f") (param i64) (result i64)
          (i64.mul (local.get 0) (i64.const 5))))`
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     quint64,
     'f',
     `lea \\(%rdi,%rdi,4\\), %rax`)
@@ -170,7 +149,7 @@ let sext32 =
     `(module
        (func (export "f") (param i32) (result i32)
          (i32.mul (local.get 0) (i32.const 6))))`;
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     sext32,
     'f',
     'imul \\$0x06, %edi, %eax');
@@ -180,7 +159,7 @@ assertEq(wasmEvalText(sext32).exports.f(42), 42*6)
 let sext64 = `(module
        (func (export "f") (param i64) (result i64)
          (i64.mul (local.get 0) (i64.const 6))))`
-codegenTestX64_adhoc_call(
+codegenTestX64_adhoc(
     sext64,
     'f',
     `imul \\$0x06, %rdi, %rax`)
@@ -306,49 +285,25 @@ function cmpSel32vs64(cmpTy, cmpOp, selTy) {
               )
             )`;
 }
-if (getBuildConfiguration("windows")) {
-    for ( [cmpTy, cmpOp, selTy, insn1, insn2, insn3] of
-          [ ['i32', 'le_s', 'i32',  'mov %ebx, %eax',
-                                    'cmp %edx, %ecx',
-                                    'cmovnle %r9d, %eax'],
-            ['i32', 'lt_u', 'i64',  'mov %rbx, %rax',
-                                    'cmp %edx, %ecx',
-                                    'cmovnb %r9, %rax'],
-            ['i64', 'le_s', 'i32',  'mov %ebx, %eax',
-                                    'cmp %rdx, %rcx',
-                                    'cmovnle %r9d, %eax'],
-            ['i64', 'lt_u', 'i64',  'mov %rbx, %rax',
-                                    'cmp %rdx, %rcx',
-                                    'cmovnb %r9, %rax']
-          ] ) {
-        codegenTestX64_adhoc(cmpSel32vs64(cmpTy, cmpOp, selTy), 'f',
-          `mov %r8.*, %.bx
-           ${insn1}
-           ${insn2}
-           ${insn3}`
-        );
-    }
-} else {
-    for ( [cmpTy, cmpOp, selTy, insn1, insn2, insn3] of
-          [ ['i32', 'le_s', 'i32',  'mov %edx, %eax',
-                                    'cmp %esi, %edi',
-                                    'cmovnle %ecx, %eax'],
-            ['i32', 'lt_u', 'i64',  'mov %rdx, %rax',
-                                    'cmp %esi, %edi',
-                                    'cmovnb %rcx, %rax'],
-            ['i64', 'le_s', 'i32',  'mov %edx, %eax',
-                                    'cmp %rsi, %rdi',
-                                    'cmovnle %ecx, %eax'],
-            ['i64', 'lt_u', 'i64',  'mov %rdx, %rax',
-                                    'cmp %rsi, %rdi',
-                                    'cmovnb %rcx, %rax']
-          ] ) {
-        codegenTestX64_adhoc(cmpSel32vs64(cmpTy, cmpOp, selTy), 'f',
-          `${insn1}
-           ${insn2}
-           ${insn3}`
-        );
-    }
+for ( [cmpTy, cmpOp, selTy, insn1, insn2, insn3] of
+      [ ['i32', 'le_s', 'i32',  'mov %edx, %eax',
+                                'cmp %esi, %edi',
+                                'cmovnle %ecx, %eax'],
+        ['i32', 'lt_u', 'i64',  'mov %rdx, %rax',
+                                'cmp %esi, %edi',
+                                'cmovnb %rcx, %rax'],
+        ['i64', 'le_s', 'i32',  'mov %edx, %eax',
+                                'cmp %rsi, %rdi',
+                                'cmovnle %ecx, %eax'],
+        ['i64', 'lt_u', 'i64',  'mov %rdx, %rax',
+                                'cmp %rsi, %rdi',
+                                'cmovnb %rcx, %rax']
+      ] ) {
+    codegenTestX64_adhoc(cmpSel32vs64(cmpTy, cmpOp, selTy), 'f',
+      `${insn1}
+       ${insn2}
+       ${insn3}`
+    );
 }
 
 // For integer comparison followed by select, check correct use of operands in
@@ -371,10 +326,10 @@ for ( [pAnyCmp, pAnySel, cmpArgL, cmovArgL ] of
    codegenTestX64_adhoc(
     `(module
        (func (export "f")
-             (param $p1 i64)    (param $p2 i64)     ;; in regs for both ABIs
-             (param $pReg1 i64) (param $pReg2 i64)  ;; in regs for both ABIs
+             (param $p1 i64)    (param $p2 i64)     ;; in regs
+             (param $pReg1 i64) (param $pReg2 i64)  ;; in regs
              (param i64)        (param i64)         ;; ignored
-             (param $pMem1 i64) (param $pMem2 i64)  ;; in mem for both ABIs
+             (param $pMem1 i64) (param $pMem2 i64)  ;; in mem
              (result i64)
          (select (local.get $p1)
                  (local.get ${pAnySel})
@@ -382,8 +337,7 @@ for ( [pAnyCmp, pAnySel, cmpArgL, cmovArgL ] of
        )
     )`,
     'f',
-    // On Linux we have an extra move
-    (getBuildConfiguration("windows") ? '' : 'mov %r.+, %r.+\n') +
+    'mov %r.+, %r.+\n' +
     // 'q*' because the disassembler shows 'q' only for the memory cases
     `mov %r.+, %r.+
      cmpq*    ${cmpArgL}, %r.+

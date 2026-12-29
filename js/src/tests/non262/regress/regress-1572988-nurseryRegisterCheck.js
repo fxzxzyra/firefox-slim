@@ -10,8 +10,7 @@ var N = 1000; // This failed most of the time on my linux64 box.
 
 // But it can time out on the slower machines.
 if (this.getBuildConfiguration &&
-    (getBuildConfiguration("simulator") || getBuildConfiguration("arm") ||
-     getBuildConfiguration("android"))) {
+    (getBuildConfiguration("simulator") || getBuildConfiguration("arm"))) {
   N = 10;
 }
 

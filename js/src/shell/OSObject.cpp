@@ -10,17 +10,14 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <libgen.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <unistd.h>
-
-#ifndef __wasi__
-#  include <libgen.h>
-#  include <signal.h>
-#  include <sys/wait.h>
-#endif
 
 #include "jsapi.h"
 // For JSFunctionSpecWithHelp
@@ -60,43 +57,13 @@ static UniqueChars DirectoryName(JSContext* cx, const char* path) {
     return nullptr;
   }
 
-  char dirName[PATH_MAX + 1];
-  strncpy(dirName, narrowPath.get(), PATH_MAX);
-  if (dirName[PATH_MAX - 1] != '\0') {
+  if (strlen(narrowPath.get()) >= PATH_MAX) {
     JS_ReportErrorASCII(cx, "Path is too long");
     return nullptr;
   }
 
-#ifdef __wasi__
-  // dirname() seems not to behave properly with wasi-libc; so we do our own
-  // simple thing here.
-  char* p = dirName + strlen(dirName);
-  bool found = false;
-  while (p > dirName) {
-    if (*p == '/') {
-      found = true;
-      *p = '\0';
-      break;
-    }
-    p--;
-  }
-  if (!found) {
-    // There's no '/'. Possible cases are the following:
-    //  * "."
-    //  * ".."
-    //  * filename only
-    //
-    // dirname() returns "." for all cases.
-    dirName[0] = '.';
-    dirName[1] = '\0';
-  }
-#else
-  // dirname(dirName) might return dirName, or it might return a
-  // statically-allocated string
-  memmove(dirName, dirname(dirName), strlen(dirName) + 1);
-#endif
-
-  return JS::EncodeNarrowToUtf8(cx, dirName);
+  // dirname may modify the input or return a pointer to static storage.
+  return JS::EncodeNarrowToUtf8(cx, dirname(narrowPath.get()));
 }
 
 /*
@@ -110,12 +77,7 @@ static UniqueChars DirectoryName(JSContext* cx, const char* path) {
 JSString* ResolvePath(JSContext* cx, HandleString filenameStr,
                       PathResolutionMode resolveMode) {
   if (!filenameStr) {
-#ifdef __wasi__
-    MOZ_CRASH("NYI for WASI");
-    return nullptr;
-#else
     return JS_NewStringCopyZ(cx, "/dev/null");
-#endif
   }
 
   Rooted<JSLinearString*> str(cx, JS_EnsureLinearString(cx, filenameStr));
@@ -899,7 +861,6 @@ UniqueChars SystemErrorMessage(JSContext* cx, int errnum) {
   return JS::EncodeNarrowToUtf8(cx, errstr);
 }
 
-#ifndef __wasi__
 static void ReportSysError(JSContext* cx, const char* prefix) {
   MOZ_ASSERT(JS::StringIsASCII(prefix));
 
@@ -1063,7 +1024,6 @@ static bool os_waitpid(JSContext* cx, unsigned argc, Value* vp) {
   args.rval().setObject(*info);
   return true;
 }
-#endif  // !__wasi__
 
 // clang-format off
 static const JSFunctionSpecWithHelp os_functions[] = {
@@ -1075,7 +1035,6 @@ static const JSFunctionSpecWithHelp os_functions[] = {
 "getpid()",
 "  Return the current process id."),
 
-#ifndef __wasi__
     JS_FN_HELP("system", os_system, 1, 0,
 "system(command)",
 "  Execute command on the current host, returning result code or throwing an\n"
@@ -1095,7 +1054,6 @@ static const JSFunctionSpecWithHelp os_functions[] = {
 "  Calls waitpid(). 'nohang' is a boolean indicating whether to pass WNOHANG.\n"
 "  The return value is an object containing a 'pid' field, if a process was waitable\n"
 "  and an 'exitStatus' field if a pid exited."),
-#endif  // !__wasi__
 
     JS_FS_HELP_END
 };

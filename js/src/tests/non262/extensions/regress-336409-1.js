@@ -1,4 +1,4 @@
-// |reftest| skip-if(!Object.prototype.toSource||!xulRuntime.shell||Android) slow -- no results reported.
+// |reftest| skip-if(!Object.prototype.toSource||!xulRuntime.shell) slow -- no results reported.
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */

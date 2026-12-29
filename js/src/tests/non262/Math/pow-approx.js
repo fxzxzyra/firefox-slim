@@ -335,16 +335,13 @@ testCases.push(
   [13.00000000000000000000000000000000000000000000000000000 , -33],
 );
 
-// std::pow is less precise on Windows.
-const maxError = getBuildConfiguration("windows") ? 3 : 1;
-
-// Ensure the error is less-or-equal to |maxError| ULP when compared to fdlibm.
+// Ensure the error is at most 1 ULP when compared to fdlibm.
 for (let [x, y] of testCases) {
   let actual = Math.pow(x, y);
   let expected = fdlibm.pow(x, y);
   let error = errorInULP(actual, expected);
 
-  assertEq(error <= maxError, true,
+  assertEq(error <= 1, true,
            `${x} ** ${y}: ${actual} (${toBits(actual).toString(16)}) != ${expected} (${toBits(expected).toString(16)})`);
 }
 

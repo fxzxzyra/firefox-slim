@@ -15,7 +15,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from lib.jittests import JitTest, OutputStatus, check_output
-from lib.manifest import XULInfo
+from lib.manifest import XULInfoTester
 from lib.progressbar import NullProgressBar
 from lib.results import NullTestOutput, escape_cmdline
 from lib.tasks_unix import run_all_tests
@@ -145,20 +145,16 @@ class TestShellEnvironment(unittest.TestCase):
                 self.assertEqual(os.environ["LD_LIBRARY_PATH"], "/runtime/lib")
                 self.assertNotIn("JS_GC_ZEAL", os.environ)
 
-    def test_explicit_build_metadata(self):
-        with tempfile.TemporaryDirectory() as directory:
-            config = Path(directory) / "config"
-            config.mkdir()
-            (config / "autoconf.mk").write_text(
-                "TARGET_XPCOM_ABI = aarch64-gcc3\nOS_TARGET = Linux\nMOZ_DEBUG = 1\n"
-            )
-            with patch.dict(os.environ, {"MOZ_DEVELOPER_OBJ_DIR": directory}):
-                info = XULInfo.create()
-                self.assertEqual(
-                    (info.abi, info.os, info.isdebug), ("aarch64-gcc3", "Linux", True)
-                )
-            with patch.dict(os.environ, {}, clear=True), self.assertRaises(SystemExit):
-                XULInfo.create()
+    def test_installed_shell_conditions(self):
+        with patch.dict(os.environ, {}, clear=True), patch("lib.manifest.Popen") as run:
+            run.return_value.communicate.return_value = ("true\n", "")
+            tester = XULInfoTester(SimpleNamespace(js_shell="js"), [])
+            self.assertTrue(tester.test("is64Bit && !isDebugBuild"))
+            self.assertTrue(tester.test("is64Bit && !isDebugBuild"))
+            run.assert_called_once()
+            command = run.call_args.args[0]
+            self.assertEqual(command[0], "js")
+            self.assertEqual(command[-1], "print(!!(is64Bit && !isDebugBuild))")
 
     def test_crash_status(self):
         test = JitTest(os.path.abspath("crash.js"))

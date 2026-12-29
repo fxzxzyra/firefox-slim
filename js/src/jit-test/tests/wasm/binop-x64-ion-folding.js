@@ -13,16 +13,9 @@
 //   mov %rdi, %rcx
 //   mov %rcx, %rax
 //
-// where rdi is the first arg reg (on Linux) and rax is the retval reg.  This
-// is documented in bug 1701164.  If/when that gets fixed, we will presumably
-// have to redo the expected-outputs here.
-//
-// The situation is complicated further because many of the expected outputs
-// here depend on one of the two argument registers, but they are different in
-// the ELF ABI (rdi, rsi) and the Win64 ABI (rcx, rdx).  For the latter case,
-// the abovementioned spurious move from the first arg reg into rcx
-// disappears.  Hence there is some fudging using wildcards in register names,
-// and `no_prefix`, to make the tests pass with both ABIs.
+// Under System V, rdi and rsi hold the arguments and rax holds the result.
+// Ignore the initial register move with no_prefix where the test only needs
+// to check the folded result (bug 1701164).
 
 function test(ty, wasm_insn, must_appear, param0, param1, expected_result,
               options = {}) {
@@ -109,20 +102,16 @@ test64('(i64.and (local.get 0) (i64.const 0))',
        1234n,5678n, 0n);
 
 test32('(i32.or (local.get 0) (i32.const 0))',
-     // mov %edi, %ecx  -- expected on Linux but not on Windows
        `mov %ecx, %eax`,
-       1234,5678, 1234, {no_prefix: true}); // required on Linux
+       1234,5678, 1234, {no_prefix: true});
 test64('(i64.or (local.get 0) (i64.const 0))',
-     // mov %rdi, %rcx  -- ditto
        `mov %rcx, %rax`,
        1234n,5678n, 1234n, {no_prefix: true});
 
 test32('(i32.xor (local.get 0) (i32.const 0))',
-     // mov %edi, %ecx  -- ditto
        `mov %ecx, %eax`,
        1234,5678, 1234, {no_prefix: true});
 test64('(i64.xor (local.get 0) (i64.const 0))',
-     // mov %rdi, %rcx  -- ditto
        `mov %rcx, %rax`,
        1234n,5678n, 1234n, {no_prefix: true});
 
@@ -158,11 +147,9 @@ test64('(i64.xor (i64.const 0xffffffffffffffff) (local.get 1))',
 // {AND,OR,XOR}{32,64} identities: second arg is all ones
 
 test32('(i32.and (local.get 0) (i32.const 0xffffffff))',
-     // mov %edi, %ecx  -- expected on Linux but not on Windows
        `mov %ecx, %eax`,
-       1234,5678, 1234, {no_prefix: true}); // required on Linux
+       1234,5678, 1234, {no_prefix: true});
 test64('(i64.and (local.get 0) (i64.const 0xffffffffffffffff))',
-     // mov %rdi, %rcx  -- ditto
        `mov %rcx, %rax`,
        1234n,5678n, 1234n, {no_prefix: true});
 
@@ -174,12 +161,10 @@ test64('(i64.or (local.get 0) (i64.const 0xffffffffffffffff))',
        1234n,5678n, -1n/*0xffffffffffffffff*/);
 
 test32('(i32.xor (local.get 0) (i32.const 0xffffffff))',
-     // mov %edi, %ecx  -- ditto
        `mov %ecx, %eax
         not %eax`,
        1234,5678, -1235, {no_prefix: true});
 test64('(i64.xor (local.get 0) (i64.const 0xffffffffffffffff))',
-     // mov %rdi, %rcx  -- ditto
        `mov %rcx, %rax
         not %rax`,
        1234n,5678n, -1235n, {no_prefix: true});
@@ -187,20 +172,16 @@ test64('(i64.xor (local.get 0) (i64.const 0xffffffffffffffff))',
 // {AND,OR,XOR}{32,64} identities: both args the same
 
 test32('(i32.and (local.get 0) (local.get 0))',
-     // mov %edi, %ecx  -- ditto
        `mov %ecx, %eax`,
        1234,5678, 1234, {no_prefix: true});
 test64('(i64.and (local.get 0) (local.get 0))',
-     // mov %rdi, %rcx  -- ditto
        `mov %rcx, %rax`,
        1234n,5678n, 1234n, {no_prefix: true});
 
 test32('(i32.or (local.get 0) (local.get 0))',
-     // mov %edi, %ecx  -- ditto
        `mov %ecx, %eax`,
        1234,5678, 1234, {no_prefix: true});
 test64('(i64.or (local.get 0) (local.get 0))',
-     // mov %rdi, %rcx  -- ditto
        `mov %rcx, %rax`,
        1234n,5678n, 1234n, {no_prefix: true});
 
