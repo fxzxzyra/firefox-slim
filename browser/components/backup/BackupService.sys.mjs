@@ -4433,8 +4433,6 @@ export class BackupService extends EventTarget {
 
     lazy.AddonManager.addAddonListener(this);
 
-    Services.obs.addObserver(this.#observer, "proxy-credentials-removed");
-
     Services.obs.addObserver(this.#observer, "sanitizer-sanitization-complete");
     Services.obs.addObserver(this.#observer, "perm-changed");
     Services.obs.addObserver(this.#observer, "cookie-changed");
@@ -4466,8 +4464,6 @@ export class BackupService extends EventTarget {
     );
 
     lazy.AddonManager.removeAddonListener(this);
-
-    Services.obs.removeObserver(this.#observer, "proxy-credentials-removed");
 
     Services.obs.removeObserver(
       this.#observer,
@@ -4512,7 +4508,6 @@ export class BackupService extends EventTarget {
         this.uninitStatusObservers();
         break;
       }
-      case "proxy-credentials-removed":
       case "newtab-linkBlocked":
       // Intentional fall-through
       case "sanitizer-sanitization-complete": {

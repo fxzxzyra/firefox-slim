@@ -264,10 +264,9 @@ browser.backup:
     type: quantity
     unit: kilobyte
     description: >
-      The combined size of the security key database, identity credential state,
-      and proxy credentials in the current profile directory. Each file is
-      measured in kilobytes rounded to the nearest ten, with a minimum of one
-      kilobyte.
+      Combined size of the security key database and identity credential
+      state in the current profile. Each file is measured in kilobytes
+      rounded to the nearest ten, with a minimum of one kilobyte.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1883736
     data_reviews:

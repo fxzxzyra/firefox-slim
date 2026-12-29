@@ -6,8 +6,6 @@
 
 ChromeUtils.defineESModuleGetters(this, {
   Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
-  ProxyCredentials:
-    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs",
   ServiceWorkerCleanUp: "resource://gre/modules/ServiceWorkerCleanUp.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -287,9 +285,9 @@ class BrowsingDataImpl {
         return clearIndexedDB(options);
       case "localStorage":
         return clearLocalStorage(options);
-
       case "passwords":
-        return ProxyCredentials.clear(options);
+        // There are no stored passwords. Other requested data still gets cleared.
+        return Promise.resolve();
       case "pluginData":
         this.extension?.logger.warn(
           "pluginData has been deprecated (along with Flash plugin support)"

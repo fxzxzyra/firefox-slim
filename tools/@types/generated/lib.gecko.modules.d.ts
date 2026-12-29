@@ -392,7 +392,6 @@ export interface Modules {
   "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs": typeof import("moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs"),
   "moz-src:///toolkit/components/pictureinpicture/PictureInPictureControls.sys.mjs": typeof import("moz-src:///toolkit/components/pictureinpicture/PictureInPictureControls.sys.mjs"),
   "moz-src:///toolkit/components/prompts/src/AuthPrompter.sys.mjs": typeof import("moz-src:///toolkit/components/prompts/src/AuthPrompter.sys.mjs"),
-  "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs": typeof import("moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"),
   "moz-src:///toolkit/components/qrcode/encoder.mjs": typeof import("moz-src:///toolkit/components/qrcode/encoder.mjs"),
   "moz-src:///toolkit/components/reader/AboutReader.sys.mjs": typeof import("moz-src:///toolkit/components/reader/AboutReader.sys.mjs"),
   "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs": typeof import("moz-src:///toolkit/components/reader/ReaderMode.sys.mjs"),

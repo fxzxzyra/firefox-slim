@@ -47,28 +47,6 @@ add_task(async function testInvalidArguments() {
 
 add_task(async function test_password_cleanup_with_retained_data() {
   do_get_profile();
-  const { ProxyCredentials } = ChromeUtils.importESModule(
-    "moz-src:///toolkit/components/prompts/src/ProxyCredentials.sys.mjs"
-  );
-  Services.prefs.setBoolPref("network.proxy.autologin", true);
-  registerCleanupFunction(async () => {
-    Services.prefs.clearUserPref("network.proxy.autologin");
-    await ProxyCredentials.clear();
-  });
-  await ProxyCredentials.save(
-    {
-      proxyInfo: { type: "http", host: "proxy.example", port: 8080 },
-      loadInfo: { originAttributes: { privateBrowsingId: 0 } },
-    },
-    {
-      flags: Ci.nsIAuthInformation.AUTH_PROXY,
-      realm: "cleanup",
-      authenticationScheme: "basic",
-      username: "proxy-user",
-      password: "proxy-secret",
-      domain: "",
-    }
-  );
   let extension = ExtensionTestUtils.loadExtension({
     manifest: {
       permissions: [
@@ -85,14 +63,6 @@ add_task(async function test_password_cleanup_with_retained_data() {
       };
       await browser.cookies.set({ ...cookie, value: "present" });
       await browser.storage.local.set({ retained: "extension-owned" });
-      const continueAfterRangeCheck = new Promise(resolve => {
-        browser.test.onMessage.addListener(resolve);
-      });
-      await browser.browsingData.removePasswords({
-        since: Date.now() + 60_000,
-      });
-      browser.test.sendMessage("future-range-cleared");
-      await continueAfterRangeCheck;
       await browser.browsingData.removePasswords({});
       browser.test.assertEq(
         "present",
@@ -131,29 +101,6 @@ add_task(async function test_password_cleanup_with_retained_data() {
     },
   });
   await extension.startup();
-  await extension.awaitMessage("future-range-cleared");
-  Assert.ok(
-    await ProxyCredentials.fill(
-      {
-        proxyInfo: { type: "http", host: "proxy.example", port: 8080 },
-        loadInfo: { originAttributes: { privateBrowsingId: 0 } },
-      },
-      {
-        flags: Ci.nsIAuthInformation.AUTH_PROXY,
-        realm: "cleanup",
-        authenticationScheme: "basic",
-        username: "",
-        password: "",
-        domain: "",
-      }
-    ),
-    "Extension cleanup respects its time range"
-  );
-  extension.sendMessage("range-checked");
   await extension.awaitFinish("password-cleanup");
-  Assert.ok(
-    !(await IOUtils.exists(ProxyCredentials.path)),
-    "Browser credential cleanup includes proxy credentials"
-  );
   await extension.unload();
 });
