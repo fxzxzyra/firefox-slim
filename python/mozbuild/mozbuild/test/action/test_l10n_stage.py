@@ -30,7 +30,7 @@ def _necko_manifest():
         moz_app_id="{abcd}",
         moz_app_version="121.0",
         moz_app_displayname="Firefox",
-        moz_build_app="mobile/android",
+        moz_build_app="browser",
         contexts=[
             L10nManifestContextData(
                 relsrcdir="netwerk/locales",

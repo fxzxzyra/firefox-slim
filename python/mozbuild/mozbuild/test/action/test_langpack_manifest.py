@@ -144,32 +144,18 @@ langpack-contributors = { "" }
             "langpack-contributors": "Joe Smith, Mary White",
         }
         os.environ["MOZ_BUILD_DATE"] = "20210928100000"
-        chrome_entries = [
-            {
-                "type": "locale",
-                "alias": "necko",
-                "platforms": None,
-                "path": "necko/",
-            },
-            {
-                "type": "locale",
-                "alias": "branding",
-                "platforms": ["win"],
-                "path": "branding-win/",
-            },
-            {
-                "type": "locale",
-                "alias": "branding",
-                "platforms": ["macosx"],
-                "path": "branding-macosx/",
-            },
-            {
-                "type": "locale",
-                "alias": "alerts",
-                "platforms": None,
-                "path": "alerts/",
-            },
-        ]
+        with tempfile.TemporaryDirectory() as stage:
+            os.mkdir(os.path.join(stage, "browser"))
+            langpack_manifest.write_file(
+                os.path.join(stage, "chrome.manifest"),
+                "locale necko fi necko/\nmanifest browser/chrome.manifest application={id}",
+            )
+            langpack_manifest.write_file(
+                os.path.join(stage, "browser", "chrome.manifest"),
+                "locale branding fi branding/\nlocale alerts fi alerts/",
+            )
+            entries = langpack_manifest.chrome_resources(stage)
+
         manifest = langpack_manifest.create_webmanifest(
             "fi",
             "57.0.1",
@@ -179,12 +165,12 @@ langpack-contributors = { "" }
             "/var/vcs/l10n-central",
             "langpack-fi@firefox.mozilla.og",
             ctx,
-            chrome_entries,
+            entries,
         )
 
         resources = json.loads(manifest)["languages"]["fi"]["chrome_resources"]
         self.assertEqual(list(resources), ["alerts", "branding", "necko"])
-        self.assertEqual(list(resources["branding"]), ["macosx", "win"])
+        self.assertEqual(resources["branding"], "browser/branding/")
 
     def test_manifest_truncation(self):
         locale = (

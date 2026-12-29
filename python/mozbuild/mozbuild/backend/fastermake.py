@@ -155,7 +155,6 @@ class FasterMakeBackend(MakeBackend, PartialBackend):
         mk.add_statement("MDDEPDIR = .deps")
         mk.add_statement("TOUCH ?= touch")
         mk.add_statement("include $(TOPSRCDIR)/config/makefiles/functions.mk")
-        mk.add_statement("include $(TOPSRCDIR)/config/AB_rCD.mk")
         mk.add_statement(f"AB_CD = {self.environment.substs['MOZ_UI_LOCALE']}")
         if not self._has_xpidl:
             mk.add_statement("NO_XPIDL = 1")

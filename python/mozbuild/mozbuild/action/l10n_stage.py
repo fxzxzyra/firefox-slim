@@ -585,11 +585,11 @@ def _run_localized_generated(
     """Invoke a LOCALIZED_GENERATED_FILES script for the current locale
     and write its outputs into the staging tree.
 
-    Outputs may contain {AB_CD} / {AB_rCD} placeholders. Inputs with an
+    Outputs may contain the {AB_CD} placeholder. Inputs with an
     en-US/ prefix or /locales/en-US/ segment resolve through the merge
     tree. Other inputs resolve against topsrcdir.
     """
-    substs = {"AB_CD": state.locale, "AB_rCD": _ab_rcd(state.locale)}
+    substs = {"AB_CD": state.locale}
     resolved_outputs = []
     for output in gen.outputs:
         try:
@@ -650,21 +650,6 @@ def _load_script(script_path: str, method_name: str) -> Callable:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return getattr(module, method_name)
-
-
-def _ab_rcd(locale: str) -> str:
-    """AB_rCD form used in Android resource directory names.
-
-    Empty for en-US, -iw for he, -in for id, otherwise the locale with
-    - replaced by -r (so zh-TW -> -zh-rTW, fr -> -fr).
-    """
-    if locale == "en-US":
-        return ""
-    if locale == "he":
-        return "-iw"
-    if locale == "id":
-        return "-in"
-    return "-" + locale.replace("-", "-r")
 
 
 def _has_wildcard(path: str) -> bool:

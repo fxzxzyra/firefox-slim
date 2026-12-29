@@ -569,7 +569,6 @@ class RecursiveMakeBackend(MakeBackend):
                 self._pre_compile.add(obj.relobjdir)
             else:
                 self._no_skip[tier].add(obj.relobjdir)
-            backend_file.write_once("include $(topsrcdir)/config/AB_rCD.mk\n")
             reldir = mozpath.relpath(obj.objdir, backend_file.objdir)
             if not reldir:
                 for out in obj.outputs:

@@ -179,35 +179,35 @@ class TestL10nManifestRoots(unittest.TestCase):
 
     def test_subst_absent_retains_everything(self):
         self.assertEqual(
-            self._relsrcdirs(None, ["netwerk/locales", "mobile/android/locales"]),
-            ["netwerk/locales", "mobile/android/locales"],
+            self._relsrcdirs(None, ["netwerk/locales", "browser/locales"]),
+            ["netwerk/locales", "browser/locales"],
         )
 
     def test_empty_roots_retain_everything(self):
         self.assertEqual(
-            self._relsrcdirs([], ["netwerk/locales", "mobile/android/locales"]),
-            ["netwerk/locales", "mobile/android/locales"],
+            self._relsrcdirs([], ["netwerk/locales", "browser/locales"]),
+            ["netwerk/locales", "browser/locales"],
         )
 
     def test_exact_root_and_descendant_match(self):
         self.assertEqual(
             self._relsrcdirs(
-                ["mobile/android/locales"],
+                ["browser/locales"],
                 [
-                    "mobile/android/locales",
-                    "mobile/android/locales/nested",
-                    "mobile/android/themes/geckoview",
+                    "browser/locales",
+                    "browser/locales/nested",
+                    "browser/themes/linux",
                     "netwerk/locales",
                 ],
             ),
-            ["mobile/android/locales", "mobile/android/locales/nested"],
+            ["browser/locales", "browser/locales/nested"],
         )
 
     def test_similar_prefix_does_not_match(self):
         self.assertEqual(
             self._relsrcdirs(
-                ["mobile/android/locales"],
-                ["mobile/android/locales2", "mobile2/android/locales"],
+                ["browser/locales"],
+                ["browser/locales2", "browser2/locales"],
             ),
             [],
         )
@@ -252,7 +252,7 @@ class TestL10nManifestRoots(unittest.TestCase):
             LocalizedFileGroup(subpath="", sources=["!default.locale"])
         ]
 
-        contexts = self._scoped(["mobile/android/locales"], context)
+        contexts = self._scoped(["browser/locales"], context)
 
         self.assertEqual(len(contexts), 1)
         self.assertEqual(contexts[0].jar_sections, [])
@@ -266,7 +266,7 @@ class TestL10nManifestRoots(unittest.TestCase):
         context = self._context("netwerk/locales")
         context.jar_sections = [self._jar_section()]
 
-        self.assertEqual(self._scoped(["mobile/android/locales"], context), [])
+        self.assertEqual(self._scoped(["browser/locales"], context), [])
 
     def _localization_section(self, *entries, chrome_manifests=()):
         return JarSection(
@@ -300,7 +300,7 @@ class TestL10nManifestRoots(unittest.TestCase):
             ),
         ]
 
-        contexts = self._scoped(["mobile/android/locales"], context)
+        contexts = self._scoped(["browser/locales"], context)
 
         self.assertEqual(len(contexts), 1)
         self.assertEqual(
@@ -320,29 +320,29 @@ class TestL10nManifestRoots(unittest.TestCase):
             )
         ]
 
-        self.assertEqual(self._scoped(["mobile/android/locales"], context), [])
+        self.assertEqual(self._scoped(["browser/locales"], context), [])
 
     def test_in_root_context_keeps_its_chrome(self):
-        context = self._context("mobile/android/locales")
+        context = self._context("browser/locales")
         context.jar_sections = [self._jar_section()]
 
-        contexts = self._scoped(["mobile/android/locales"], context)
+        contexts = self._scoped(["browser/locales"], context)
 
         self.assertEqual(len(contexts), 1)
         self.assertEqual(contexts[0].jar_sections, [self._jar_section()])
 
     def test_configured_branding_root_outside_app_dir(self):
-        roots = ["mobile/android/locales", "third_party/acme/branding/locales"]
+        roots = ["browser/locales", "third_party/acme/branding/locales"]
         self.assertEqual(
             self._relsrcdirs(
                 roots,
                 [
                     "third_party/acme/branding/locales",
                     "third_party/acme/content",
-                    "mobile/android/locales",
+                    "browser/locales",
                 ],
             ),
-            ["third_party/acme/branding/locales", "mobile/android/locales"],
+            ["third_party/acme/branding/locales", "browser/locales"],
         )
 
 

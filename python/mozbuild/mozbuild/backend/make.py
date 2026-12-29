@@ -26,17 +26,9 @@ class MakeBackend(CommonBackend):
         """
         assert isinstance(obj, GeneratedFile)
 
-        # Localized generated files can use {AB_CD} and {AB_rCD} in their
-        # output paths.
-        if obj.localized:
-            substs = {"AB_CD": "$(AB_CD)", "AB_rCD": "$(AB_rCD)"}
-        else:
-            substs = {}
-
+        substs = {"AB_CD": "$(AB_CD)"} if obj.localized else {}
         outputs = []
-        needs_AB_rCD = False
         for o in obj.outputs:
-            needs_AB_rCD = needs_AB_rCD or ("AB_rCD" in o)
             try:
                 outputs.append(
                     self._format_generated_file_output_name(o.format(**substs), obj)
@@ -92,7 +84,7 @@ class MakeBackend(CommonBackend):
                 not (obj.required_before_compile or obj.required_during_compile)
                 or not self.environment.is_artifact_build
             ):
-                if tier and not needs_AB_rCD:
+                if tier:
                     # Double-colon tiers via a variable that the backend adds as a dependency
                     # later. See https://bugzilla.mozilla.org/show_bug.cgi?id=1645986#c0 as
                     # to why.

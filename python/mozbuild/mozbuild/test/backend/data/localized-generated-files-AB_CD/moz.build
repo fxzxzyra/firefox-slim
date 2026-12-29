@@ -10,9 +10,9 @@ foo.inputs = [
     "non-localized-input",
 ]
 
-LOCALIZED_GENERATED_FILES += ["bar{AB_rCD}.xyz"]
+LOCALIZED_GENERATED_FILES += ["bar{AB_CD}.xyz"]
 
-bar = LOCALIZED_GENERATED_FILES["bar{AB_rCD}.xyz"]
+bar = LOCALIZED_GENERATED_FILES["bar{AB_CD}.xyz"]
 bar.script = "generate-foo.py"
 bar.inputs = [
     # Absolute source path.
@@ -20,11 +20,11 @@ bar.inputs = [
     "non-localized-input",
 ]
 
-LOCALIZED_GENERATED_FILES += ["zot{AB_rCD}.xyz"]
+LOCALIZED_GENERATED_FILES += ["zot{AB_CD}.xyz"]
 
-bar = LOCALIZED_GENERATED_FILES["zot{AB_rCD}.xyz"]
-bar.script = "generate-foo.py"
-bar.inputs = [
+zot = LOCALIZED_GENERATED_FILES["zot{AB_CD}.xyz"]
+zot.script = "generate-foo.py"
+zot.inputs = [
     # Relative source path.
     "locales/en-US/localized-input",
     "non-localized-input",

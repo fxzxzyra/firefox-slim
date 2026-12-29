@@ -424,7 +424,6 @@ class TestRecursiveMakeBackend(BackendTester):
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
 
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "PRE_COMPILE_TARGETS += $(MDDEPDIR)/bar.c.stub",
             "bar.c: $(MDDEPDIR)/bar.c.stub ;",
             "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/bar.c.pp",
@@ -457,7 +456,6 @@ class TestRecursiveMakeBackend(BackendTester):
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
 
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "PRE_COMPILE_TARGETS += $(MDDEPDIR)/consumer.c.stub",
             "consumer.c: $(MDDEPDIR)/consumer.c.stub ;",
             "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/consumer.c.pp",
@@ -490,7 +488,6 @@ class TestRecursiveMakeBackend(BackendTester):
             lines = [l.strip() for l in fh.readlines()[2:]]
 
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "PRE_COMPILE_TARGETS += $(MDDEPDIR)/big.dat.stub",
             "big.dat: $(MDDEPDIR)/big.dat.stub ;",
             "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/big.dat.pp",
@@ -564,7 +561,6 @@ class TestRecursiveMakeBackend(BackendTester):
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
 
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "PRE_COMPILE_TARGETS += $(MDDEPDIR)/bar.c.stub",
             "bar.c: $(MDDEPDIR)/bar.c.stub ;",
             "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/bar.c.pp",
@@ -597,7 +593,6 @@ class TestRecursiveMakeBackend(BackendTester):
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
 
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "MISC_TARGETS += $(MDDEPDIR)/foo.xyz.stub",
             "foo.xyz: $(MDDEPDIR)/foo.xyz.stub ;",
             "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/foo.xyz.pp",
@@ -658,7 +653,6 @@ class TestRecursiveMakeBackend(BackendTester):
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
 
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "MISC_TARGETS += $(MDDEPDIR)/foo.xyz.stub",
             "foo.xyz: $(MDDEPDIR)/foo.xyz.stub ;",
             "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/foo.xyz.pp",
@@ -682,14 +676,13 @@ class TestRecursiveMakeBackend(BackendTester):
 
     def test_localized_generated_files_AB_CD(self):
         """Ensure LOCALIZED_GENERATED_FILES is handled properly
-        when {AB_CD} and {AB_rCD} are used."""
+        when {AB_CD} is used with different input paths."""
         env = self._consume("localized-generated-files-AB_CD", RecursiveMakeBackend)
 
         backend_path = mozpath.join(env.topobjdir, "backend.mk")
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
 
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "MISC_TARGETS += $(MDDEPDIR)/foo$(AB_CD).xyz.stub",
             "foo$(AB_CD).xyz: $(MDDEPDIR)/foo$(AB_CD).xyz.stub ;",
             "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/foo$(AB_CD).xyz.pp",
@@ -698,21 +691,23 @@ class TestRecursiveMakeBackend(BackendTester):
             f"$(call py_action,file_generate foo$(AB_CD).xyz,--locale=$(AB_CD) {env.topsrcdir}/generate-foo.py main foo$(AB_CD).xyz $(MDDEPDIR)/foo$(AB_CD).xyz.pp $(MDDEPDIR)/foo$(AB_CD).xyz.stub $(call MERGE_RELATIVE_FILE,localized-input,) $(srcdir)/non-localized-input)",  # noqa
             "@$(TOUCH) $@",
             "",
-            "bar$(AB_rCD).xyz: $(MDDEPDIR)/bar$(AB_rCD).xyz.stub ;",
-            "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/bar$(AB_rCD).xyz.pp",
-            "$(MDDEPDIR)/bar$(AB_rCD).xyz.stub: %s/generate-foo.py $(call MERGE_RELATIVE_FILE,localized-input,inner/locales) $(srcdir)/non-localized-input $(if $(IS_LANGUAGE_REPACK),FORCE)"  # noqa
+            "MISC_TARGETS += $(MDDEPDIR)/bar$(AB_CD).xyz.stub",
+            "bar$(AB_CD).xyz: $(MDDEPDIR)/bar$(AB_CD).xyz.stub ;",
+            "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/bar$(AB_CD).xyz.pp",
+            "$(MDDEPDIR)/bar$(AB_CD).xyz.stub: %s/generate-foo.py $(call MERGE_RELATIVE_FILE,localized-input,inner/locales) $(srcdir)/non-localized-input $(if $(IS_LANGUAGE_REPACK),FORCE)"  # noqa
             % env.topsrcdir,
             "$(REPORT_BUILD)",
-            "$(call py_action,file_generate bar$(AB_rCD).xyz,--locale=$(AB_CD) %s/generate-foo.py main bar$(AB_rCD).xyz $(MDDEPDIR)/bar$(AB_rCD).xyz.pp $(MDDEPDIR)/bar$(AB_rCD).xyz.stub $(call MERGE_RELATIVE_FILE,localized-input,inner/locales) $(srcdir)/non-localized-input)"  # noqa
+            "$(call py_action,file_generate bar$(AB_CD).xyz,--locale=$(AB_CD) %s/generate-foo.py main bar$(AB_CD).xyz $(MDDEPDIR)/bar$(AB_CD).xyz.pp $(MDDEPDIR)/bar$(AB_CD).xyz.stub $(call MERGE_RELATIVE_FILE,localized-input,inner/locales) $(srcdir)/non-localized-input)"  # noqa
             % env.topsrcdir,
             "@$(TOUCH) $@",
             "",
-            "zot$(AB_rCD).xyz: $(MDDEPDIR)/zot$(AB_rCD).xyz.stub ;",
-            "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/zot$(AB_rCD).xyz.pp",
-            "$(MDDEPDIR)/zot$(AB_rCD).xyz.stub: %s/generate-foo.py $(call MERGE_RELATIVE_FILE,localized-input,locales) $(srcdir)/non-localized-input $(if $(IS_LANGUAGE_REPACK),FORCE)"  # noqa
+            "MISC_TARGETS += $(MDDEPDIR)/zot$(AB_CD).xyz.stub",
+            "zot$(AB_CD).xyz: $(MDDEPDIR)/zot$(AB_CD).xyz.stub ;",
+            "EXTRA_MDDEPEND_FILES += $(MDDEPDIR)/zot$(AB_CD).xyz.pp",
+            "$(MDDEPDIR)/zot$(AB_CD).xyz.stub: %s/generate-foo.py $(call MERGE_RELATIVE_FILE,localized-input,locales) $(srcdir)/non-localized-input $(if $(IS_LANGUAGE_REPACK),FORCE)"  # noqa
             % env.topsrcdir,
             "$(REPORT_BUILD)",
-            "$(call py_action,file_generate zot$(AB_rCD).xyz,--locale=$(AB_CD) %s/generate-foo.py main zot$(AB_rCD).xyz $(MDDEPDIR)/zot$(AB_rCD).xyz.pp $(MDDEPDIR)/zot$(AB_rCD).xyz.stub $(call MERGE_RELATIVE_FILE,localized-input,locales) $(srcdir)/non-localized-input)"  # noqa
+            "$(call py_action,file_generate zot$(AB_CD).xyz,--locale=$(AB_CD) %s/generate-foo.py main zot$(AB_CD).xyz $(MDDEPDIR)/zot$(AB_CD).xyz.pp $(MDDEPDIR)/zot$(AB_CD).xyz.stub $(call MERGE_RELATIVE_FILE,localized-input,locales) $(srcdir)/non-localized-input)"  # noqa
             % env.topsrcdir,
             "@$(TOUCH) $@",
             "",
@@ -746,7 +741,6 @@ class TestRecursiveMakeBackend(BackendTester):
         backend_path = mozpath.join(env.topobjdir, "backend.mk")
         lines = [l.strip() for l in open(backend_path).readlines()[2:]]
         expected = [
-            "include $(topsrcdir)/config/AB_rCD.mk",
             "dist_include_FILES += bar.h",
             "dist_include_DEST := $(DEPTH)/dist/include/",
             "dist_include_TARGET := export",

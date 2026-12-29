@@ -261,108 +261,28 @@ def get_author(ftl):
         return author
 
 
-##
-# Converts the list of chrome manifest entry flags to the list of platforms
-# for the langpack manifest.
-#
-# The list of result platforms is taken from AppConstants.platform.
-#
-# Args:
-#    flags (FlagList) - a list of Chrome Manifest entry flags
-#
-# Returns:
-#    (list) - a list of platform the entry applies to
-#
-# Example:
-#    str(flags) == "os==MacOS os==Windows"
-#    platforms = convert_entry_flags_to_platform_codes(flags)
-#    platforms == ['mac', 'win']
-#
-# The method supports only `os` flag name and equality operator.
-# It will throw if tried with other flags or operators.
-###
-def convert_entry_flags_to_platform_codes(flags):
-    if not flags:
-        return None
+def chrome_resources(base_path):
+    """Read the unqualified locale paths staged for a desktop language pack."""
+    resources = {}
 
-    ret = []
-    for key in flags:
-        if key != "os":
-            raise Exception("Unknown flag name")
-
-        for value in flags[key].values:
-            if value[0] != "==":
-                raise Exception("Inequality flag cannot be converted")
-
-            if value[1] == "Android":
-                ret.append("android")
-            elif value[1] == "LikeUnix":
-                ret.append("linux")
-            elif value[1] == "Darwin":
-                ret.append("macosx")
-            elif value[1] == "WINNT":
-                ret.append("win")
+    def collect(path):
+        directory = os.path.dirname(path)
+        for entry in parse_manifest(None, path):
+            if isinstance(entry, Manifest):
+                collect(os.path.join(directory, entry.relpath))
+            elif isinstance(entry, ManifestLocale):
+                if entry.flags:
+                    raise ValueError(f"Unexpected locale flags in {path}: {entry.flags}")
+                if entry.name in resources:
+                    raise ValueError(f"Duplicate locale alias in {path}: {entry.name}")
+                resources[entry.name] = mozpath.normsep(
+                    os.path.join(os.path.relpath(directory, base_path), entry.relpath)
+                )
             else:
-                raise Exception(f"Unknown flag value {value[1]}")
+                raise ValueError(f"Unexpected language pack entry in {path}: {entry}")
 
-    return ret
-
-
-###
-# Recursively parse a chrome manifest file appending new entries
-# to the result list
-#
-# The function can handle two entry types: 'locale' and 'manifest'
-#
-# Args:
-#    path           (str)  - a path to a chrome manifest
-#    base_path      (str)  - a path to the base directory all chrome registry
-#                            entries will be relative to
-#    chrome_entries (list) - a list to which entries will be appended to
-#
-# Example:
-#
-#    chrome_entries = {}
-#    parse_manifest('./chrome.manifest', './', chrome_entries)
-#
-#    chrome_entries == [
-#        {
-#            'type': 'locale',
-#            'alias': 'devtools',
-#            'locale': 'pl',
-#            'platforms': null,
-#            'path': 'chrome/pl/locale/pl/devtools/'
-#        },
-#        {
-#            'type': 'locale',
-#            'alias': 'autoconfig',
-#            'locale': 'pl',
-#            'platforms': ['win', 'mac'],
-#            'path': 'chrome/pl/locale/pl/autoconfig/'
-#        },
-#    ]
-###
-def parse_chrome_manifest(path, base_path, chrome_entries):
-    for entry in parse_manifest(None, path):
-        if isinstance(entry, Manifest):
-            parse_chrome_manifest(
-                os.path.join(os.path.dirname(path), entry.relpath),
-                base_path,
-                chrome_entries,
-            )
-        elif isinstance(entry, ManifestLocale):
-            entry_path = os.path.join(
-                os.path.relpath(os.path.dirname(path), base_path), entry.relpath
-            )
-            chrome_entries.append({
-                "type": "locale",
-                "alias": entry.name,
-                "locale": entry.id,
-                "platforms": convert_entry_flags_to_platform_codes(entry.flags),
-                "path": mozpath.normsep(entry_path),
-            })
-        else:
-            raise Exception(f"Unknown type {entry.name}")
+    collect(os.path.join(base_path, "chrome.manifest"))
+    return resources
 
 
 ###
@@ -412,70 +332,6 @@ def get_version_maybe_buildid(app_version):
     return version
 
 
-###
-# Generates a new web manifest dict with values specific for a language pack.
-#
-# Args:
-#    locstr         (str)  - A string with a comma separated list of locales
-#                            for which resources are embedded in the
-#                            language pack
-#    min_app_ver    (str)  - A minimum version of the application the language
-#                            resources are for
-#    max_app_ver    (str)  - A maximum version of the application the language
-#                            resources are for
-#    app_name       (str)  - The name of the application the language
-#                            resources are for
-#    ftl            (dict) - A dictionary of locale-specific strings
-#    chrome_entries (dict) - A dictionary of chrome registry entries
-#
-# Returns:
-#    (dict) - a web manifest
-#
-# Example:
-#    manifest = create_webmanifest(
-#      'pl',
-#      '57.0',
-#      '57.0.*',
-#      'Firefox',
-#      '/var/vcs/l10n-central',
-#      {'langpack-title': 'Polski'},
-#      chrome_entries
-#    )
-#    manifest == {
-#        'languages': {
-#            'pl': {
-#                'version': '201709121481',
-#                'chrome_resources': {
-#                    'alert': 'chrome/pl/locale/pl/alert/',
-#                    'branding': 'browser/chrome/pl/locale/global/',
-#                    'global-platform': {
-#                      'macosx': 'chrome/pl/locale/pl/global-platform/mac/',
-#                      'win': 'chrome/pl/locale/pl/global-platform/win/',
-#                      'linux': 'chrome/pl/locale/pl/global-platform/unix/',
-#                      'android': 'chrome/pl/locale/pl/global-platform/unix/',
-#                    },
-#                    'forms': 'browser/chrome/pl/locale/forms/',
-#                    ...
-#                }
-#            }
-#        },
-#        'sources': {
-#            'browser': {
-#                'base_path': 'browser/'
-#            }
-#        },
-#        'browser_specific_settings': {
-#            'gecko':  {
-#                'strict_min_version': '57.0',
-#                'strict_max_version': '57.0.*',
-#                'id': 'langpack-pl@mozilla.org',
-#            }
-#        },
-#        'version': '57.0',
-#        'name': 'Polski Language Pack',
-#        ...
-#    }
-###
 def create_webmanifest(
     locstr,
     version,
@@ -485,9 +341,9 @@ def create_webmanifest(
     l10n_basedir,
     langpack_eid,
     ftl,
-    chrome_entries,
+    resources,
 ):
-    locales = list(map(lambda loc: loc.strip(), locstr.split(",")))
+    locales = [loc.strip() for loc in locstr.split(",")]
     main_locale = locales[0]
     title, description = get_title_and_description(app_name, main_locale)
     author = get_author(ftl)
@@ -510,32 +366,12 @@ def create_webmanifest(
         "author": author,
     }
 
-    cr = {}
-    for entry in chrome_entries:
-        if entry["type"] == "locale":
-            platforms = entry["platforms"]
-            if platforms:
-                if entry["alias"] not in cr:
-                    cr[entry["alias"]] = {}
-                for platform in platforms:
-                    cr[entry["alias"]][platform] = entry["path"]
-            else:
-                assert entry["alias"] not in cr
-                cr[entry["alias"]] = entry["path"]
-        else:
-            raise Exception("Unknown type {}".format(entry["type"]))
-
-    # The entries arrive in staging traversal order, which is not stable across
-    # platforms, so sort them to keep the manifest byte reproducible.
-    cr = {
-        alias: dict(sorted(paths.items())) if isinstance(paths, dict) else paths
-        for alias, paths in sorted(cr.items())
-    }
-
+    # Staging traversal order can vary between builds.
+    resources = dict(sorted(resources.items()))
     for loc in locales:
         manifest["languages"][loc] = {
             "version": get_timestamp_for_locale(os.path.join(l10n_basedir, loc)),
-            "chrome_resources": cr,
+            "chrome_resources": resources,
         }
 
     return json.dumps(manifest, indent=2, ensure_ascii=False)
@@ -567,24 +403,12 @@ def main(args):
 
     args = parser.parse_args(args)
 
-    chrome_entries = []
-    parse_chrome_manifest(
-        os.path.join(args.input, "chrome.manifest"), args.input, chrome_entries
-    )
-
     ftl = parse_flat_ftl(args.metadata)
 
     # Mangle the app version to set min version (remove patch level)
     min_app_version = args.app_version
     if "a" not in min_app_version:  # Don't mangle alpha versions
-        v = Version(min_app_version)
-        if args.app_name == "SeaMonkey":
-            # SeaMonkey is odd in that <major> hasn't changed for many years.
-            # So min is <major>.<minor>.0
-            min_app_version = f"{v.major}.{v.minor}.0"
-        else:
-            # Language packs should be minversion of {major}.0
-            min_app_version = f"{v.major}.0"
+        min_app_version = f"{Version(min_app_version).major}.0"
 
     res = create_webmanifest(
         args.locales,
@@ -595,7 +419,7 @@ def main(args):
         args.l10n_basedir,
         args.langpack_eid,
         ftl,
-        chrome_entries,
+        chrome_resources(args.input),
     )
     write_file(os.path.join(args.input, "manifest.json"), res)
 
