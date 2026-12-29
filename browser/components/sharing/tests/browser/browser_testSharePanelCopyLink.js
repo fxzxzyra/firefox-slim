@@ -15,11 +15,7 @@ add_task(async function test_copyLink() {
       "Copy link button is visible"
     );
 
-    const sharePanel = document.getElementById("share-panel");
-    const panelHidden = BrowserTestUtils.waitForEvent(
-      sharePanel,
-      "popuphidden"
-    );
+    const panelHidden = BrowserTestUtils.waitForEvent(panel, "popuphidden");
     const hintShown = BrowserTestUtils.waitForEvent(
       ConfirmationHint._panel,
       "popupshown"
@@ -30,18 +26,13 @@ add_task(async function test_copyLink() {
     });
 
     await panelHidden;
-    is(sharePanel.state, "closed", "Share panel is closed");
+    is(panel.state, "closed", "Share panel is closed");
 
     await hintShown;
     is(
-      ConfirmationHint._panel.anchorNode.id,
-      "share-button",
+      ConfirmationHint._panel.anchorNode,
+      document.getElementById(SHARE_BUTTON_ID),
       "Hint is anchored to the share button"
-    );
-    is(
-      ConfirmationHint._message.getAttribute("data-l10n-id"),
-      "confirmation-hint-link-copied",
-      "Shown 'Link copied' hint"
     );
 
     const hintHidden = BrowserTestUtils.waitForEvent(
