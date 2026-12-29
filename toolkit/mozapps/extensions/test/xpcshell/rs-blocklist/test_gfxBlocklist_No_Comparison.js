@@ -6,62 +6,26 @@
 // successfully blocked.
 // Uses test_gfxBlocklist.json
 
-// Performs the initial setup
-async function run_test() {
-  var gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
-
-  // We can't do anything if we can't spoof the stuff we need.
-  if (!(gfxInfo instanceof Ci.nsIGfxInfoDebug)) {
-    do_test_finished();
-    return;
-  }
+add_task(async function test_gfxBlocklist_No_Comparison() {
+  const gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
 
   gfxInfo.QueryInterface(Ci.nsIGfxInfoDebug);
 
   gfxInfo.spoofVendorID("0xabcd");
   gfxInfo.spoofDeviceID("0x6666");
-
-  // Spoof the OS version so it matches the test file.
-  switch (Services.appinfo.OS) {
-    case "WINNT":
-      // Windows 7
-      gfxInfo.spoofOSVersion(0x60001);
-      break;
-    case "Linux":
-      break;
-    case "Darwin":
-      gfxInfo.spoofOSVersion(0xa0900);
-      break;
-    case "Android":
-      break;
-  }
-
-  do_test_pending();
+  gfxInfo.spoofDriverVersion("8.52.322.2201");
 
   createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "3", "8");
   await promiseStartupManager();
 
-  function checkBlocklist() {
-    var driverVersion = gfxInfo.adapterDriverVersion;
-    if (driverVersion) {
-      var status = gfxInfo.getFeatureStatusStr("DX_NV12");
-      Assert.equal(status, "BLOCKED_DEVICE");
+  await mockGfxBlocklistItemsFromDisk("../data/test_gfxBlocklist.json");
+  let status = gfxInfo.getFeatureStatusStr("DX_NV12");
+  Assert.equal(status, "BLOCKED_DEVICE");
 
-      status = gfxInfo.getFeatureStatusStr("WEBRENDER");
-      Assert.equal(status, "BLOCKED_DEVICE");
+  status = gfxInfo.getFeatureStatusStr("WEBRENDER");
+  Assert.equal(status, "BLOCKED_DEVICE");
 
-      // Make sure unrelated features aren't affected
-      status = gfxInfo.getFeatureStatusStr("DIRECT3D_9_LAYERS");
-      Assert.equal(status, "STATUS_OK");
-    }
-    do_test_finished();
-  }
-
-  Services.obs.addObserver(function () {
-    // If we wait until after we go through the event loop, gfxInfo is sure to
-    // have processed the gfxItems event.
-    executeSoon(checkBlocklist);
-  }, "blocklist-data-gfxItems");
-
-  mockGfxBlocklistItemsFromDisk("../data/test_gfxBlocklist.json");
-}
+  // Make sure unrelated features aren't affected
+  status = gfxInfo.getFeatureStatusStr("DIRECT3D_9_LAYERS");
+  Assert.equal(status, "STATUS_OK");
+});

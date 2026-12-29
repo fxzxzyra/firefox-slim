@@ -23,12 +23,10 @@ const RECORDS_WITH_STASHES_AND_MLBF = [
 const ExtensionBlocklistMLBF = getExtensionBlocklistMLBF();
 
 add_setup(async function setup() {
-  if (!IS_ANDROID_BUILD) {
-    // FOG needs a profile directory to put its data in.
-    do_get_profile();
-    // FOG needs to be initialized in order for data to flow.
-    Services.fog.initializeFOG();
-  }
+  // FOG needs a profile directory to put its data in.
+  do_get_profile();
+  // FOG needs to be initialized in order for data to flow.
+  Services.fog.initializeFOG();
   await promiseStartupManager();
 
   // Disable the packaged record and attachment to make sure that the test

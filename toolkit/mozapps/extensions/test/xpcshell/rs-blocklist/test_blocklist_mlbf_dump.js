@@ -129,7 +129,6 @@ add_task(async function verify_dump_first_run() {
 
   info("Verify the hard blocks mlbf dump");
   // Hard blocks are enabled by default and packaged with desktop.
-  // On Android, dumps are not included, see test_android_blocklist_dump.js instead.
   await verifyMLBFAttachment(
     observedHardBlock,
     RS_ATTACHMENT_TYPE,

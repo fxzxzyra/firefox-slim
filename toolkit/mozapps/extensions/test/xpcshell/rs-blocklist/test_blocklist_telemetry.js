@@ -11,7 +11,7 @@ AddonTestUtils.createAppInfo(
   "49"
 );
 
-add_setup({ skip_if: () => IS_ANDROID_BUILD }, function test_setup() {
+add_setup(function test_setup() {
   // FOG needs a profile directory to put its data in.
   do_get_profile();
 

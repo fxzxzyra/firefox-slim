@@ -914,65 +914,61 @@ add_task(async function test_hidden_addons() {
   await extensionAddon.uninstall();
 });
 
-// Android builds do not support the other XPIProvider addon types.
-add_task(
-  { skip_if: () => IS_ANDROID_BUILD },
-  async function test_other_addon_types() {
-    const extensionAddon = await installTestAddon("@extension", "extension");
-    const themeAddon = await installTestAddon("@theme", "theme");
-    const localeAddon = await installTestAddon("@langpack", "locale");
-    const dictionaryAddon = await installTestAddon("@dictionary", "dictionary");
+add_task(async function test_other_addon_types() {
+  const extensionAddon = await installTestAddon("@extension", "extension");
+  const themeAddon = await installTestAddon("@theme", "theme");
+  const localeAddon = await installTestAddon("@langpack", "locale");
+  const dictionaryAddon = await installTestAddon("@dictionary", "dictionary");
 
-    await testBlocklistAttentionScenario({
-      blocklistStashRecords: [
-        createStashRecord({
-          blocked: [extensionAddon, localeAddon, dictionaryAddon],
-          softblocked: [themeAddon],
-        }),
-      ],
-      expectBeforeDismiss: {
-        blocklistStates: {
-          [extensionAddon.id]: STATE_BLOCKED,
-          [themeAddon.id]: STATE_SOFTBLOCKED,
-          [localeAddon.id]: STATE_BLOCKED,
-          [dictionaryAddon.id]: STATE_BLOCKED,
-        },
-        blocklistAttentionInfo: {
-          shouldShow: true,
-          hasSoftBlocked: false,
-          hasHardBlocked: true,
-          addons: [extensionAddon.id],
-        },
-        dismissedStates: {
-          [extensionAddon.id]: false,
-          [themeAddon.id]: false,
-          [localeAddon.id]: false,
-          [dictionaryAddon.id]: false,
-        },
-        shouldShowBlocklistAttention: true,
+  await testBlocklistAttentionScenario({
+    blocklistStashRecords: [
+      createStashRecord({
+        blocked: [extensionAddon, localeAddon, dictionaryAddon],
+        softblocked: [themeAddon],
+      }),
+    ],
+    expectBeforeDismiss: {
+      blocklistStates: {
+        [extensionAddon.id]: STATE_BLOCKED,
+        [themeAddon.id]: STATE_SOFTBLOCKED,
+        [localeAddon.id]: STATE_BLOCKED,
+        [dictionaryAddon.id]: STATE_BLOCKED,
       },
-      expectAfterDismiss: {
-        managerListenerCallCount: 1,
-        blocklistAttentionInfo: {
-          shouldShow: false,
-        },
-        dismissedStates: {
-          [extensionAddon.id]: true,
-          [themeAddon.id]: false,
-          [localeAddon.id]: false,
-          [dictionaryAddon.id]: false,
-        },
-        shouldShowBlocklistAttention: false,
+      blocklistAttentionInfo: {
+        shouldShow: true,
+        hasSoftBlocked: false,
+        hasHardBlocked: true,
+        addons: [extensionAddon.id],
       },
-    });
+      dismissedStates: {
+        [extensionAddon.id]: false,
+        [themeAddon.id]: false,
+        [localeAddon.id]: false,
+        [dictionaryAddon.id]: false,
+      },
+      shouldShowBlocklistAttention: true,
+    },
+    expectAfterDismiss: {
+      managerListenerCallCount: 1,
+      blocklistAttentionInfo: {
+        shouldShow: false,
+      },
+      dismissedStates: {
+        [extensionAddon.id]: true,
+        [themeAddon.id]: false,
+        [localeAddon.id]: false,
+        [dictionaryAddon.id]: false,
+      },
+      shouldShowBlocklistAttention: false,
+    },
+  });
 
-    await AddonTestUtils.loadBlocklistRawData({ extensionsMLBF: [] });
-    await dictionaryAddon.uninstall();
-    await localeAddon.uninstall();
-    await themeAddon.uninstall();
-    await extensionAddon.uninstall();
-  }
-);
+  await AddonTestUtils.loadBlocklistRawData({ extensionsMLBF: [] });
+  await dictionaryAddon.uninstall();
+  await localeAddon.uninstall();
+  await themeAddon.uninstall();
+  await extensionAddon.uninstall();
+});
 
 add_task(async function test_blocklist_attention_on_blocklist_updates() {
   let managerListener = {

@@ -277,7 +277,6 @@ add_task(async function blockstate_changes_on_softblock_pref_changes() {
 
 add_task(
   // This test is skipped on builds that don't support enterprise policies
-  // (e.g. android builds).
   { skip_if: () => !Services.policies },
   async function blockstate_changes_on_policies_softblock_pref() {
     info(

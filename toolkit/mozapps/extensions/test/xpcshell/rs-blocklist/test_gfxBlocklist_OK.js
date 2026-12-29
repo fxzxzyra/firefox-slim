@@ -6,64 +6,38 @@
 // successfully blocked.
 // Uses test_gfxBlocklist.json
 
-// Performs the initial setup
-async function run_test() {
-  var gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
-
-  // We can't do anything if we can't spoof the stuff we need.
-  if (!(gfxInfo instanceof Ci.nsIGfxInfoDebug)) {
-    do_test_finished();
-    return;
-  }
+add_task(async function test_gfxBlocklist_OK() {
+  const gfxInfo = Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo);
 
   gfxInfo.QueryInterface(Ci.nsIGfxInfoDebug);
 
-  // Set the vendor/device ID, etc, to match the test file.
-  switch (Services.appinfo.OS) {
-    case "WINNT":
-      gfxInfo.spoofVendorID("0xabcd");
-      gfxInfo.spoofDeviceID("0x1234");
-      gfxInfo.spoofDriverVersion("8.52.322.2201");
-      // Windows 7
-      gfxInfo.spoofOSVersion(0x60001);
-      break;
-    case "Linux":
-      gfxInfo.spoofVendorID("0xabcd");
-      gfxInfo.spoofDeviceID("0x1234");
-      break;
-    case "Darwin":
-      gfxInfo.spoofVendorID("0xabcd");
-      gfxInfo.spoofDeviceID("0x1234");
-      gfxInfo.spoofOSVersion(0xa0900);
-      break;
-    case "Android":
-      gfxInfo.spoofVendorID("abcd");
-      gfxInfo.spoofDeviceID("asdf");
-      gfxInfo.spoofDriverVersion("5");
-      break;
-  }
-
-  do_test_pending();
+  gfxInfo.spoofVendorID("0xabcd");
+  gfxInfo.spoofDeviceID("0x1234");
 
   createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "3", "8");
   await promiseStartupManager();
 
-  function checkBlocklist() {
-    var status = gfxInfo.getFeatureStatusStr("DX_NV12");
-    Assert.equal(status, "BLOCKED_DRIVER_VERSION");
+  await mockGfxBlocklistItemsFromDisk("../data/test_gfxBlocklist.json");
+  let status = gfxInfo.getFeatureStatusStr("DX_NV12");
+  Assert.equal(status, "BLOCKED_DRIVER_VERSION");
 
-    // Make sure unrelated features aren't affected
-    status = gfxInfo.getFeatureStatusStr("DIRECT3D_9_LAYERS");
-    Assert.equal(status, "STATUS_OK");
+  // Make sure unrelated features aren't affected
+  status = gfxInfo.getFeatureStatusStr("DIRECT3D_9_LAYERS");
+  Assert.equal(status, "STATUS_OK");
 
-    do_test_finished();
-  }
+  const pref = "gfx.blacklist.dx.nv12";
+  Assert.ok(Services.prefs.prefHasUserValue(pref));
 
-  Services.obs.addObserver(function () {
-    // If we wait until after we go through the event loop, gfxInfo is sure to
-    // have processed the gfxItems event.
-    executeSoon(checkBlocklist);
-  }, "blocklist-data-gfxItems");
-
-  mockGfxBlocklistItemsFromDisk("../data/test_gfxBlocklist.json");
-}
+  // Replacing the list with a rule for another device clears the cached block.
+  await mockGfxBlocklistItems([
+    {
+      os: "Linux",
+      vendor: "0xabcd",
+      devices: ["0x2783"],
+      feature: "DX_NV12",
+      featureStatus: "BLOCKED_DRIVER_VERSION",
+    },
+  ]);
+  Assert.ok(!Services.prefs.prefHasUserValue(pref));
+  Assert.equal(gfxInfo.getFeatureStatusStr("DX_NV12"), "STATUS_OK");
+});

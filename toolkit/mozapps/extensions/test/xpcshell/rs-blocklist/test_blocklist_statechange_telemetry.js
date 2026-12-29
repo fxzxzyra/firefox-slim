@@ -117,12 +117,10 @@ async function createAddonInstall(addonId, addonVersion) {
 }
 
 add_setup(async function setup() {
-  if (!IS_ANDROID_BUILD) {
-    // FOG needs a profile directory to put its data in.
-    do_get_profile();
-    // FOG needs to be initialized in order for data to flow.
-    Services.fog.initializeFOG();
-  }
+  // FOG needs a profile directory to put its data in.
+  do_get_profile();
+  // FOG needs to be initialized in order for data to flow.
+  Services.fog.initializeFOG();
 
   // Disable the packaged record and attachment to make sure that the test
   // will not fall back to the packaged attachments.

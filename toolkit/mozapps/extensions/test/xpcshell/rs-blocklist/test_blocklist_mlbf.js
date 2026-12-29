@@ -213,8 +213,6 @@ add_task(
   {
     // langpack_signed.xpi is signed with AMO staging signature.
     pref_set: [["xpinstall.signatures.dev-root", true]],
-    // We do not support langpacks on Android.
-    skip_if: () => AppConstants.platform == "android",
   },
   async function langpack_not_blocked_on_Nightly() {
     mockMLBF({

@@ -5,8 +5,6 @@ var { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
 
-const IS_ANDROID_BUILD = AppConstants.platform === "android";
-
 const MLBF_RECORD = {
   id: "A blocklist entry that refers to a MLBF file",
   // Higher than any last_modified in addons-bloomfilters.json:

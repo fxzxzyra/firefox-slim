@@ -7,11 +7,6 @@ support-files = [
   "../../xpinstall/amosigned.xpi",
 ]
 
-["test_android_blocklist_dump.js"]
-run-if = [
-  "os == 'android'",
-]
-
 ["test_blocklist_attention.js"]
 
 ["test_blocklist_clients.js"]
@@ -22,9 +17,6 @@ tags = "remote-settings"
 ["test_blocklist_mlbf.js"]
 
 ["test_blocklist_mlbf_dump.js"]
-run-if = [
-  "os != 'android'", # blocklist v3 is not bundled with Android builds, see test_android_blocklist_dump.js instead.
-]
 
 ["test_blocklist_mlbf_fetch.js"]
 
@@ -56,56 +48,39 @@ skip-if = [
 ]
 
 ["test_blocklistchange.js"]
-skip-if = [
-  "os == 'android' && verify", # times out because it takes too much time to run the full test
-]
 
+# GTK exposes nsIGfxInfoDebug only in debug builds.
 ["test_gfxBlocklist_AdapterMatch_Any.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_AdapterMatch_Secondary.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_Device.js"]
-
-["test_gfxBlocklist_DriverNew.js"]
-
-["test_gfxBlocklist_Equal_DriverNew.js"]
-
-["test_gfxBlocklist_Equal_DriverOld.js"]
-
-["test_gfxBlocklist_Equal_OK.js"]
-
-["test_gfxBlocklist_GTE_DriverOld.js"]
-
-["test_gfxBlocklist_GTE_OK.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_No_Comparison.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_OK.js"]
-
-["test_gfxBlocklist_OS.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_OSVersionEx_match.js"]
-
-["test_gfxBlocklist_OSVersion_match.js"]
-
-["test_gfxBlocklist_OSVersion_mismatch_DriverVersion.js"]
-
-["test_gfxBlocklist_OSVersion_mismatch_OSVersion.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_Vendor.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_Version.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_maxRefreshRate_match.js"]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_minRefreshRate_match.js"]
-
-["test_gfxBlocklist_prefs.js"]
-# Bug 1248787 - consistently fails
-skip-if = [
-  "true",
-]
+run-if = ["debug"]
 
 ["test_gfxBlocklist_refreshRateStatus_match.js"]
+run-if = ["debug"]
 
 ["test_softblocked.js"]
