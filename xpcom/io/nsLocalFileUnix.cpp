@@ -2180,10 +2180,6 @@ nsresult NS_NewNativeLocalFile(const nsACString& aPath, nsIFile** aResult) {
   return NS_OK;
 }
 
-nsresult NS_NewUTF8LocalFile(const nsACString& aPath, nsIFile** aResult) {
-  return NS_NewNativeLocalFile(aPath, aResult);
-}
-
 //-----------------------------------------------------------------------------
 // unicode support
 //-----------------------------------------------------------------------------

@@ -20,14 +20,6 @@
 #include "prerror.h"
 #include "sslt.h"
 
-#ifdef XP_WIN
-// clang-format off
-// wincrypt.h depends on windows.h, so needs to go before
-#  include <windows.h>
-#  include <wincrypt.h>
-// clang-format on
-#endif
-
 class nsIDOMWindow;
 class nsIPrompt;
 class nsITimer;
@@ -152,10 +144,7 @@ inline nsresult BlockUntilLoadableCertsLoaded() {
 // this to ensure they have a recent view of the token.
 nsresult CheckForSmartCardChanges();
 
-// Gets the path to the current profile as a string in a way that NSS can make
-// use of it. In particular, uses UTF-8 file paths on Windows (regardless of
-// the current system code page), because that's what SQLite (which provides
-// NSS' storage) requires.
+// Gets the native path to the current profile for NSS.
 nsresult GetNSSProfilePath(nsAutoCString& aProfilePath);
 
 // Helper to determine if the platform is in safe mode or not. Conservatively

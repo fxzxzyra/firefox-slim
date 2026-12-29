@@ -9,6 +9,7 @@
 #include "mozilla/Preferences.h"
 #include "nsICrashReporter.h"
 #include "nsString.h"
+#include "nsXPCOM.h"
 #include "testing/TestHarness.h"
 #include "prenv.h"
 #include "prtime.h"
@@ -202,8 +203,8 @@ int RunGTestFunc(int* argc, char** argv) {
       char* path = PR_GetEnv("MOZ_GTEST_MINIDUMPS_PATH");
       nsCOMPtr<nsIFile> file;
       if (path) {
-        nsresult rv =
-            NS_NewUTF8LocalFile(nsDependentCString(path), getter_AddRefs(file));
+        nsresult rv = NS_NewNativeLocalFile(nsDependentCString(path),
+                                            getter_AddRefs(file));
         if (NS_FAILED(rv)) {
           printf_stderr("Ignoring invalid MOZ_GTEST_MINIDUMPS_PATH\n");
         }

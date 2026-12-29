@@ -18,7 +18,6 @@
 #include "mozilla/Atomics.h"
 #include "mozilla/Base64.h"
 #include "mozilla/EndianUtils.h"
-#include "mozilla/FilePreferences.h"
 #include "mozilla/Preferences.h"
 #include "mozilla/ProfilerLabels.h"
 #include "mozilla/ProfilerMarkers.h"
@@ -52,6 +51,7 @@
 #include "nsPrintfCString.h"
 #include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
+#include "nsXPCOM.h"
 #include "nsXULAppAPI.h"
 #include "nss.h"
 #include "p12plcy.h"
@@ -63,10 +63,8 @@
 #include "sslerr.h"
 #include "sslproto.h"
 
-#if defined(XP_LINUX) && !defined(ANDROID)
-#  include <linux/magic.h>
-#  include <sys/vfs.h>
-#endif
+#include <linux/magic.h>
+#include <sys/vfs.h>
 
 using namespace mozilla;
 using namespace mozilla::psm;
@@ -93,34 +91,6 @@ class MOZ_RAII AutoGleanTimer {
  private:
   const TimeStamp mStart;
 };
-
-// Take an nsIFile and get a UTF-8-encoded c-string representation of the
-// location of that file (encapsulated in an nsACString).
-// This operation is generally to be avoided, except when interacting with
-// third-party or legacy libraries that cannot handle `nsIFile`s (such as NSS).
-// |result| is encoded in UTF-8.
-nsresult FileToCString(const nsCOMPtr<nsIFile>& file, nsACString& result) {
-#ifdef XP_WIN
-  nsAutoString path;
-  nsresult rv = file->GetPath(path);
-  if (NS_SUCCEEDED(rv)) {
-    CopyUTF16toUTF8(path, result);
-  }
-  return rv;
-#else
-  return file->GetNativePath(result);
-#endif
-}
-
-void TruncateFromLastDirectorySeparator(nsCString& path) {
-  static const nsAutoCString kSeparatorString(
-      mozilla::FilePreferences::kPathSeparator);
-  int32_t index = path.RFind(kSeparatorString);
-  if (index == kNotFound) {
-    return;
-  }
-  path.Truncate(index);
-}
 
 // This function can be called from chrome or content processes
 // to ensure that NSS is initialized.
@@ -387,7 +357,6 @@ nsresult CheckForSmartCardChanges() {
 #ifdef MOZ_SYSTEM_NSS
 // Returns by reference the path to the directory containing the file that has
 // been loaded as MOZ_DLL_PREFIX nss3 MOZ_DLL_SUFFIX.
-// |result| is encoded in UTF-8.
 static nsresult GetNSS3Directory(nsCString& result) {
   MOZ_ASSERT(NS_IsMainThread());
 
@@ -412,13 +381,12 @@ static nsresult GetNSS3Directory(nsCString& result) {
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("couldn't get parent directory?"));
     return rv;
   }
-  return FileToCString(nss3Directory, result);
+  return nss3Directory->GetNativePath(result);
 }
 #endif  // MOZ_SYSTEM_NSS
 
 // Returns by reference the path to the desired directory, based on the current
 // settings in the directory service.
-// |result| is encoded in UTF-8.
 static nsresult GetDirectoryPath(const char* directoryKey, nsCString& result) {
   MOZ_ASSERT(NS_IsMainThread());
 
@@ -436,7 +404,7 @@ static nsresult GetDirectoryPath(const char* directoryKey, nsCString& result) {
             ("could not get '%s' from directory service", directoryKey));
     return rv;
   }
-  return FileToCString(directory, result);
+  return directory->GetNativePath(result);
 }
 
 nsresult LoadLoadableCertsTask::LoadLoadableRoots() {
@@ -920,7 +888,6 @@ nsresult nsNSSComponent::SetEnabledTLSVersions() {
   return NS_OK;
 }
 
-#if defined(XP_WIN) || (defined(XP_LINUX) && !defined(ANDROID))
 // If the profile directory is on a networked drive, we want to set the
 // environment variable NSS_SDB_USE_CACHE to yes (as long as it hasn't been set
 // before).
@@ -940,7 +907,6 @@ static void SetNSSDatabaseCacheModeAsAppropriate() {
   static const char sNSS_SDB_USE_CACHE_WITH_VALUE[] = "NSS_SDB_USE_CACHE=yes";
   auto profilePath = profileFile->NativePath();
 
-#  if defined(XP_LINUX) && !defined(ANDROID)
   struct statfs statfs_s;
   if (statfs(profilePath.get(), &statfs_s) == 0 &&
       statfs_s.f_type == NFS_SUPER_MAGIC && !PR_GetEnv(sNSS_SDB_USE_CACHE)) {
@@ -951,23 +917,7 @@ static void SetNSSDatabaseCacheModeAsAppropriate() {
   } else {
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("not setting NSS_SDB_USE_CACHE"));
   }
-#  endif  // defined(XP_LINUX) && !defined(ANDROID)
-
-#  ifdef XP_WIN
-  wchar_t volPath[MAX_PATH];
-  if (::GetVolumePathNameW(profilePath.get(), volPath, MAX_PATH) &&
-      ::GetDriveTypeW(volPath) == DRIVE_REMOTE &&
-      !PR_GetEnv(sNSS_SDB_USE_CACHE)) {
-    MOZ_LOG(gPIPNSSLog, LogLevel::Debug,
-            ("profile is remote (and NSS_SDB_USE_CACHE wasn't set): "
-             "setting NSS_SDB_USE_CACHE"));
-    PR_SetEnv(sNSS_SDB_USE_CACHE_WITH_VALUE);
-  } else {
-    MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("not setting NSS_SDB_USE_CACHE"));
-  }
-#  endif  // XP_WIN
 }
-#endif  // defined(XP_WIN) || (defined(XP_LINUX) && !defined(ANDROID))
 
 nsresult GetNSSProfilePath(nsAutoCString& aProfilePath) {
   aProfilePath.Truncate();
@@ -981,15 +931,7 @@ nsresult GetNSSProfilePath(nsAutoCString& aProfilePath) {
     return NS_OK;
   }
 
-#if defined(XP_WIN)
-  // SQLite always takes UTF-8 file paths regardless of the current system
-  // code page.
-  nsAutoString u16ProfilePath;
-  rv = profileFile->GetPath(u16ProfilePath);
-  CopyUTF16toUTF8(u16ProfilePath, aProfilePath);
-#else
   rv = profileFile->GetNativePath(aProfilePath);
-#endif
   if (NS_FAILED(rv)) {
     MOZ_LOG(gPIPNSSLog, LogLevel::Error,
             ("Could not get native path for profile directory.\n"));
@@ -1001,18 +943,14 @@ nsresult GetNSSProfilePath(nsAutoCString& aProfilePath) {
   return NS_OK;
 }
 
-#ifndef ANDROID
 // Given a profile path, attempt to rename the PKCS#11 module DB to
 // "pkcs11.txt.fips". In the case of a catastrophic failure (e.g. out of
 // memory), returns a failing nsresult. If execution could conceivably proceed,
 // returns NS_OK even if renaming the file didn't work. This simplifies the
 // logic of the calling code.
-// |profilePath| is encoded in UTF-8.
 static nsresult AttemptToRenamePKCS11ModuleDB(const nsACString& profilePath) {
   nsCOMPtr<nsIFile> profileDir;
-  // |profilePath| is encoded in UTF-8 because SQLite always takes UTF-8 file
-  // paths regardless of the current system code page.
-  MOZ_TRY(NS_NewUTF8LocalFile(profilePath, getter_AddRefs(profileDir)));
+  MOZ_TRY(NS_NewNativeLocalFile(profilePath, getter_AddRefs(profileDir)));
   const char* moduleDBFilename = "pkcs11.txt";
   nsAutoCString destModuleDBFilename(moduleDBFilename);
   destModuleDBFilename.Append(".fips");
@@ -1066,7 +1004,6 @@ static nsresult AttemptToRenamePKCS11ModuleDB(const nsACString& profilePath) {
   (void)dbFile->MoveToNative(profileDir, destModuleDBFilename);
   return NS_OK;
 }
-#endif  // ifndef ANDROID
 
 // Given a profile directory, attempt to initialize NSS. If nocertdb is true,
 // (or if we don't have a profile directory) simply initialize NSS in no DB mode
@@ -1075,10 +1012,7 @@ static nsresult AttemptToRenamePKCS11ModuleDB(const nsACString& profilePath) {
 // to initialize an NSS DB collection that has FIPS mode enabled. Attempt to
 // ascertain if this is the case, and if so, rename the offending PKCS#11 module
 // DB so we can (hopefully) initialize NSS in read-write mode. Again attempt
-// read-only mode if that fails. Finally, fall back to no DB mode. On Android
-// we can skip the FIPS workaround since it was never possible to enable FIPS
-// there anyway.
-// |profilePath| is encoded in UTF-8.
+// read-only mode if that fails. Finally, fall back to no DB mode.
 static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
                                            bool nocertdb, bool safeMode) {
   if (nocertdb || profilePath.IsEmpty()) {
@@ -1095,9 +1029,6 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
   }
 
   // Try read/write mode. If we're in safeMode, we won't load PKCS#11 modules.
-#ifndef ANDROID
-  PRErrorCode savedPRErrorCode1;
-#endif  // ifndef ANDROID
   PKCS11DBConfig safeModeDBConfig =
       safeMode ? PKCS11DBConfig::DoNotLoadModules : PKCS11DBConfig::LoadModules;
   SECStatus srv = ::mozilla::psm::InitializeNSS(
@@ -1106,10 +1037,7 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("initialized NSS in r/w mode"));
     return NS_OK;
   }
-#ifndef ANDROID
-  savedPRErrorCode1 = PR_GetError();
-  PRErrorCode savedPRErrorCode2;
-#endif  // ifndef ANDROID
+  const PRErrorCode savedPRErrorCode1 = PR_GetError();
   // That failed. Try read-only mode.
   srv = ::mozilla::psm::InitializeNSS(profilePath, NSSDBConfig::ReadOnly,
                                       safeModeDBConfig);
@@ -1118,15 +1046,12 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
     MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("initialized NSS in r-o mode"));
     return NS_OK;
   }
-#ifndef ANDROID
-  savedPRErrorCode2 = PR_GetError();
+  const PRErrorCode savedPRErrorCode2 = PR_GetError();
 
   MOZ_LOG(gPIPNSSLog, LogLevel::Debug,
           ("failed to initialize NSS with codes %d %d", savedPRErrorCode1,
            savedPRErrorCode2));
-#endif  // ifndef ANDROID
 
-#ifndef ANDROID
   // That failed as well. Maybe we're trying to load a PKCS#11 module DB that is
   // in FIPS mode, but we don't support FIPS? Test load NSS without PKCS#11
   // modules. If that succeeds, that's probably what's going on.
@@ -1186,7 +1111,6 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
       }
     }
   }
-#endif
 
   MOZ_LOG(gPIPNSSLog, LogLevel::Debug, ("last-resort NSS_NoDB_Init"));
   srv = NSS_NoDB_Init(nullptr);
@@ -1203,7 +1127,7 @@ static nsresult InitializeNSSWithFallbacks(const nsACString& profilePath,
   return NS_ERROR_FAILURE;
 }
 
-#if defined(NIGHTLY_BUILD) && !defined(ANDROID)
+#ifdef NIGHTLY_BUILD
 // dbType is either "cert9.db" or "key4.db"
 void UnmigrateOneCertDB(const nsCOMPtr<nsIFile>& profileDirectory,
                         const nsACString& dbType) {
@@ -1249,7 +1173,7 @@ void UnmigrateFromPrefixedCertDBs() {
   UnmigrateOneCertDB(profileDirectory, "cert9.db"_ns);
   UnmigrateOneCertDB(profileDirectory, "key4.db"_ns);
 }
-#endif  // defined(NIGHTLY_BUILD) && !defined(ANDROID)
+#endif  // NIGHTLY_BUILD
 
 bool GetInSafeMode() {
   bool inSafeMode = true;
@@ -1284,15 +1208,13 @@ nsresult nsNSSComponent::InitializeNSS() {
     return NS_ERROR_NOT_AVAILABLE;
   }
 
-#if defined(NIGHTLY_BUILD) && !defined(ANDROID)
+#ifdef NIGHTLY_BUILD
   if (!profileStr.IsEmpty()) {
     UnmigrateFromPrefixedCertDBs();
   }
 #endif
 
-#if defined(XP_WIN) || (defined(XP_LINUX) && !defined(ANDROID))
   SetNSSDatabaseCacheModeAsAppropriate();
-#endif
 
   bool nocertdb = StaticPrefs::security_nocertdb();
   bool inSafeMode = GetInSafeMode();

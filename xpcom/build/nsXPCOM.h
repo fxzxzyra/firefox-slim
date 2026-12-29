@@ -169,21 +169,6 @@ nsresult NS_NewNativeLocalFile(const NS_ConvertUTF16toUTF8& aPath,
  * Public method to create an instance of a nsIFile. This function may be called
  * prior to NS_InitXPCOM.
  *
- * @param aPath A string which specifies a full file path to a location.
- * Relative paths will be treated as an error (NS_ERROR_FILE_UNRECOGNIZED_PATH).
- * Path must be in UTF-8 encoding.
- *
- * @param aResult Interface pointer to a new instance of an nsIFile
- *
- * @return NS_OK for success; other error codes indicate a failure.
- */
-XPCOM_API([[nodiscard]] nsresult)
-NS_NewUTF8LocalFile(const nsACString& aPath, nsIFile** aResult);
-
-/**
- * Public method to create an instance of a nsIFile. This function may be called
- * prior to NS_InitXPCOM.
- *
  * @param aFile File from which to construct the new file.
  * @param aResult Interface pointer to a new instance of an nsIFile.
  *
