@@ -2,6 +2,9 @@
 
 ["browser_abort_when_in_modal_state.js"]
 
+["browser_auth_prompts.js"]
+support-files = ["auth-route.sjs"]
+
 ["browser_auth_spoofing_protection.js"]
 support-files = [
   "redirect-crossDomain.html",

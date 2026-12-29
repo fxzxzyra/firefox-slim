@@ -46,6 +46,52 @@ add_task(function test_auth_prompt_rejects_unowned_content_window() {
   }
 });
 
+add_task(async function test_auth_prompt_reuse_after_context_change() {
+  const { getAuthPrompter } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/prompts/src/AuthPrompter.sys.mjs"
+  );
+  const prompter = getAuthPrompter(null, Ci.nsIAuthPrompt2);
+  const channel = { URI: Services.io.newURI("https://example.org/") };
+  const windowless = Services.appShell.createWindowlessBrowser(true);
+  let prompts = 0;
+  const first = Promise.withResolvers();
+  prompter.promptAuthInternal = () => {
+    prompts++;
+    return prompts == 1 ? first.promise : false;
+  };
+
+  function request() {
+    return new Promise(resolve => {
+      prompter.asyncPromptAuth(
+        channel,
+        {
+          onAuthAvailable: () => resolve(true),
+          onAuthCancelled: () => resolve(false),
+        },
+        null,
+        Ci.nsIAuthPrompt2.LEVEL_NONE,
+        { flags: Ci.nsIAuthInformation.AUTH_HOST, realm: "shared" }
+      );
+    });
+  }
+
+  try {
+    const globalRequest = request();
+    prompter.browser = windowless.document.createElement("iframe");
+    const tabRequest = request();
+    Assert.equal(prompts, 1, "The tab reuses the pending window prompt");
+    first.resolve(true);
+    Assert.ok(await globalRequest);
+    Assert.ok(await tabRequest);
+
+    const next = request();
+    Assert.equal(prompts, 2, "A completed window prompt cannot be reused");
+    Assert.ok(!(await next), "The next request gets its own cancellation");
+  } finally {
+    windowless.close();
+  }
+});
+
 add_task(async function test_proxy_credentials() {
   do_get_profile();
   const { ProxyCredentials } = ChromeUtils.importESModule(

@@ -579,7 +579,6 @@ async function runTests(util) {
   await promptDone;
 
   // =====
-  // Just two tests for this, since password manager already tests this extensively.
   info("Starting test: PromptUsernameAndPassword (ok)");
   state = {
     msg: "This is the pUAP text.",
@@ -1227,7 +1226,6 @@ async function runTests(util) {
     await promptDone;
   }
 
-  // promptAuth already tested via password manager but do a few specific things here.
   var channel = NetUtil.newChannel({
     uri: "http://example.com",
     loadUsingSystemPrincipal: true,

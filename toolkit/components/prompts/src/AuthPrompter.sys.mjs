@@ -95,30 +95,15 @@ AuthPromptFactory.prototype = {
     return this._pendingPrompts.get(browser)?.get(hashKey);
   },
 
-  _setPendingPrompt(prompt, hashKey) {
-    let browser = prompt.prompter.browser || this._noBrowser;
+  async _doAsyncPrompt(prompt, hashKey) {
+    // The prompter can be associated with a different tab while UI is open.
+    const browser = prompt.prompter.browser || this._noBrowser;
     let hashToPrompt = this._pendingPrompts.get(browser);
     if (!hashToPrompt) {
       hashToPrompt = new Map();
       this._pendingPrompts.set(browser, hashToPrompt);
     }
     hashToPrompt.set(hashKey, prompt);
-  },
-
-  _removePendingPrompt(prompt, hashKey) {
-    let browser = prompt.prompter.browser || this._noBrowser;
-    let hashToPrompt = this._pendingPrompts.get(browser);
-    if (!hashToPrompt) {
-      return;
-    }
-    hashToPrompt.delete(hashKey);
-    if (!hashToPrompt.size) {
-      this._pendingPrompts.delete(browser);
-    }
-  },
-
-  async _doAsyncPrompt(prompt, hashKey) {
-    this._setPendingPrompt(prompt, hashKey);
 
     let ok = false;
     let promptAborted = false;
@@ -142,7 +127,10 @@ AuthPromptFactory.prototype = {
       }
     }
 
-    this._removePendingPrompt(prompt, hashKey);
+    hashToPrompt.delete(hashKey);
+    if (!hashToPrompt.size) {
+      this._pendingPrompts.delete(browser);
+    }
 
     // Handle callbacks
     for (var consumer of prompt.consumers) {
