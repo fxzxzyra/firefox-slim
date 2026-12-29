@@ -95,6 +95,8 @@ def test_profile_extensions(tmp_path, monkeypatch, webextension, installed):
 )
 def test_runtime_environment(tmp_path, monkeypatch, inherited, overrides, expected):
     monkeypatch.setenv("MOZ_DEVELOPER_OBJ_DIR", str(tmp_path))
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setenv("ALL_PROXY", "http://external.invalid")
     if inherited is None:
         monkeypatch.delenv("LD_LIBRARY_PATH", raising=False)
     else:
@@ -102,6 +104,7 @@ def test_runtime_environment(tmp_path, monkeypatch, inherited, overrides, expect
     setup = FFSetup(
         {
             "env": overrides,
+            "webserver": "127.0.0.1:18765",
             "symbols_path": None,
             "browser_path": "/app/bin/firefox",
         },
@@ -109,6 +112,10 @@ def test_runtime_environment(tmp_path, monkeypatch, inherited, overrides, expect
     )
     try:
         setup._init_env()
+        assert setup.env["http_proxy"] == "http://127.0.0.1:18765"
+        assert setup.env["https_proxy"] == setup.env["http_proxy"]
+        assert "NO_PROXY" not in setup.env
+        assert "ALL_PROXY" not in setup.env
         assert setup.env.get("LD_LIBRARY_PATH") == expected
         assert setup.env["MOZ_DEVELOPER_OBJ_DIR"] == str(tmp_path)
     finally:

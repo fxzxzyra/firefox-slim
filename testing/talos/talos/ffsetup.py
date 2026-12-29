@@ -79,6 +79,13 @@ class FFSetup:
 
         self.env["MOZ_DISABLE_NONLOCAL_CONNECTIONS"] = "1"
 
+        # Serve every HTTP(S) test origin from this run's local server.
+        for key in ("http", "https", "ws", "wss", "all", "no"):
+            self.env.pop(f"{key}_proxy", None)
+            self.env.pop(f"{key.upper()}_PROXY", None)
+        server = f"http://{self.browser_config['webserver']}"
+        self.env.update(http_proxy=server, https_proxy=server, ws_proxy="", wss_proxy="")
+
     def _init_profile(self):
         extensions = self.browser_config["extensions"][:]
         if self.test_config.get("extensions"):
