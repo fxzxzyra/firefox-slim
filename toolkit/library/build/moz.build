@@ -27,10 +27,8 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
     )
     FINAL_TARGET_FILES += ["!dependentlibs.list", "!dependentlibs.list.gtest"]
 
-# Generate GDB pretty printer-autoload files only on Linux. OSX's GDB is
-# too old to support Python pretty-printers; if this changes, we could
-# make this 'ifdef __GNUC__'.
-DEFINES["topsrcdir"] = TOPSRCDIR
-OBJDIR_FILES.dist.bin += ["../libxul.so-gdb.py"]
+# GDB looks next to the resolved library, including in artifact builds.
+OBJDIR_FILES.dist.bin += [("/build/gdb-autoload.py", "libxul.so-gdb.py")]
+OBJDIR_FILES.toolkit.library.build += [("/build/gdb-autoload.py", "libxul.so-gdb.py")]
 
 DUMP_SYMBOLS_FLAGS += ["--count-ctors"]

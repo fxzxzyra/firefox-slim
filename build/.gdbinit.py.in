@@ -3,6 +3,8 @@
 import os
 import sys
 
+import gdb
+
 sys.path.append(os.path.join('@topsrcdir@', 'js', 'src', 'gdb'))
 sys.path.append(os.path.join('@topsrcdir@', 'python', 'gdbpp'))
 
@@ -11,8 +13,8 @@ sys.path.append(os.path.join('@topsrcdir@', 'python', 'gdbpp'))
 import mozilla.autoload
 mozilla.autoload.register(gdb.current_objfile())
 
-import mozilla.asmjs
-mozilla.asmjs.install()
+import mozilla.wasm_trap
+mozilla.wasm_trap.install()
 
 # Gecko prettyprinters
 

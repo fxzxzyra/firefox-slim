@@ -10,11 +10,6 @@ import mozilla.prettyprinters
 from mozilla.CellHeader import get_header_length_and_flags
 from mozilla.prettyprinters import ptr_pretty_printer
 
-try:
-    chr(10000)  # UPPER RIGHT PENCIL
-except ValueError:  # yuck, we are in Python 2.x, so chr() is 8-bit
-    chr = unichr  # replace with teh unicodes
-
 # Forget any printers from previous loads of this module.
 mozilla.prettyprinters.clear_module_printers(__name__)
 
@@ -53,14 +48,12 @@ class JSStringPtr(Common):
             0xE5E5E5E5: "jemalloc freed memory",
         }.get(flags & 0xFFFFFFFF)
         if corrupt:
-            yield from f"<CORRUPT:{corrupt}>"
+            yield from map(ord, f"<CORRUPT:{corrupt}>")
             return
         is_rope = (flags & self.stringFlags.LINEAR_BIT) == 0
         if is_rope:
-            for c in JSStringPtr(d["s"]["u2"]["left"], self.cache).chars():
-                yield c
-            for c in JSStringPtr(d["s"]["u3"]["right"], self.cache).chars():
-                yield c
+            yield from JSStringPtr(d["s"]["u2"]["left"], self.cache).chars()
+            yield from JSStringPtr(d["s"]["u3"]["right"], self.cache).chars()
         else:
             is_inline = (flags & self.stringFlags.INLINE_CHARS_BIT) != 0
             is_latin1 = (flags & self.stringFlags.LATIN1_CHARS_BIT) != 0

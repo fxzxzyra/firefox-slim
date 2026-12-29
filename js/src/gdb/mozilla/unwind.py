@@ -4,28 +4,12 @@
 
 # mozilla/unwind.py --- unwinder and frame filter for SpiderMonkey
 
-import platform
-
 import gdb
 import gdb.types
 from gdb.FrameDecorator import FrameDecorator
 
 from mozilla.JSObject import get_function_name, get_function_script
 from mozilla.prettyprinters import TypeCache
-
-# For ease of use in Python 2, we use "long" instead of "int"
-# everywhere.
-try:
-    long
-except NameError:
-    long = int
-
-# The Python 3 |map| built-in works lazily, but in Python 2 we need
-# itertools.imap to get this.
-try:
-    from itertools import imap
-except ImportError:
-    imap = map
 
 _have_unwinder = True
 try:
@@ -35,11 +19,6 @@ except ImportError:
     # We need something here; it doesn't matter what as no unwinder
     # will ever be instantiated.
     Unwinder = object
-
-
-def debug(something):
-    # print("@@ " + something)
-    pass
 
 
 # Maps frametype enum base names to corresponding class.
@@ -90,7 +69,7 @@ class UnwinderTypeCache(TypeCache):
         return self.d[name]
 
     def value(self, name):
-        return long(gdb.lookup_symbol(name)[0].value())
+        return int(gdb.lookup_symbol(name)[0].value())
 
     def jit_value(self, name):
         return self.value("js::jit::" + name)
@@ -137,7 +116,7 @@ class UnwinderTypeCache(TypeCache):
         for field in t.fields():
             # Strip off "js::jit::", remains: "FrameType::*".
             name = field.name[9:]
-            enumval = long(field.enumval)
+            enumval = int(field.enumval)
             self.d[name] = enumval
             self.frame_enum_names[enumval] = name
             class_type = gdb.lookup_type("js::jit::" + SizeOfFramePrefix[name])
@@ -169,7 +148,7 @@ class JitFrameDecorator(FrameDecorator):
         self.cache = cache
 
     def _decode_jitframe(self, this_frame):
-        calleetoken = long(this_frame["calleeToken_"])
+        calleetoken = int(this_frame["calleeToken_"])
         tag = calleetoken & 3
         calleetoken = calleetoken ^ tag
         function = None
@@ -236,7 +215,7 @@ class JitFrameDecorator(FrameDecorator):
             return FrameDecorator.frame_args(self)
         # Construct and return an iterable of all the arguments.
         result = []
-        num_args = long(this_frame["numActualArgs_"])
+        num_args = int(this_frame["numActualArgs_"])
         # Sometimes we see very large values here, so truncate it to
         # bypass the damage.
         num_args = min(num_args, 10)
@@ -276,7 +255,7 @@ class SpiderMonkeyFrameFilter:
         return JitFrameDecorator(frame, info, self.cache)
 
     def filter(self, frame_iter):
-        return imap(self.maybe_wrap_frame, frame_iter)
+        return map(self.maybe_wrap_frame, frame_iter)
 
 
 class SpiderMonkeyFrameId:
@@ -318,7 +297,7 @@ class UnwinderState:
     # Otherwise, return None.  This is used by the frame filter to
     # display extra information about the frame.
     def get_frame(self, frame):
-        sp = long(frame.read_register(self.SP_REGISTER))
+        sp = int(frame.read_register(self.SP_REGISTER))
         if sp in self.frame_map:
             return self.frame_map[sp]
         return None
@@ -327,16 +306,16 @@ class UnwinderState:
     # queried by |self.get_frame|.  |sp| is the frame's stack pointer,
     # and |name| the frame's type as a string, e.g. "FrameType::Exit".
     def add_frame(self, sp, name=None, this_frame=None):
-        self.frame_map[long(sp)] = {"name": name, "this_frame": this_frame}
+        self.frame_map[int(sp)] = {"name": name, "this_frame": this_frame}
 
     # See whether |pc| is claimed by the Jit.
     def is_jit_address(self, pc):
         execMem = self.typecache.execMemory
-        base = long(execMem["base_"])
+        base = int(execMem["base_"])
         length = self.typecache.MaxCodeBytesPerProcess
 
         # If the base pointer is null, then no memory got allocated yet.
-        if long(base) == 0:
+        if base == 0:
             return False
 
         # If allocated, then we allocated MaxCodeBytesPerProcess.
@@ -356,13 +335,13 @@ class UnwinderState:
     # the size of this frame's header; and |frame_type| is an integer
     # representing the previous frame's type.
     def unpack_descriptor(self, common):
-        value = long(common["descriptor_"])
+        value = int(common["descriptor_"])
         local_size = value >> self.typecache.FRAMESIZE_SHIFT
         header_size = (
             value >> self.typecache.FRAME_HEADER_SIZE_SHIFT
         ) & self.typecache.FRAME_HEADER_SIZE_MASK
         header_size = header_size * self.typecache.void_starstar.sizeof
-        frame_type = long(value & self.typecache.FRAMETYPE_MASK)
+        frame_type = int(value & self.typecache.FRAMETYPE_MASK)
         if frame_type == self.typecache.frame_type.CppToJSJit:
             # Trampoline-x64.cpp pushes a JitFrameLayout object, but
             # the stack pointer is actually adjusted as if a
@@ -465,7 +444,7 @@ class UnwinderState:
 
         # If the jit does not claim this address, bail.  GDB defers to our
         # unwinder by default, but we don't really want that kind of power.
-        if not self.is_jit_address(long(pc)):
+        if not self.is_jit_address(int(pc)):
             return None
 
         if self.next_sp is not None:
@@ -582,8 +561,7 @@ def register_unwinder(objfile):
 
     type_cache = UnwinderTypeCache()
     unwinder = None
-    # This currently only works on Linux, due to parse_proc_maps.
-    if _have_unwinder and platform.system() == "Linux":
+    if _have_unwinder:
         unwinder = SpiderMonkeyUnwinder(type_cache)
         gdb.unwinder.register_unwinder(objfile, unwinder, replace=True)
     # We unconditionally register the frame filter, because at some

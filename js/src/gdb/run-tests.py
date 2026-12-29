@@ -6,54 +6,13 @@
 # run-tests.py -- Python harness for GDB SpiderMonkey support
 
 import os
-import re
+import shlex
 import subprocess
 import sys
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 
 # From this directory:
 import progressbar
-from taskpool import TaskPool, get_cpu_count
-
-
-def _relpath(path, start=None):
-    # Backported from Python 3.1 posixpath.py
-    """Return a relative version of a path"""
-
-    if not path:
-        raise ValueError("no path specified")
-
-    if start is None:
-        start = os.curdir
-
-    start_list = os.path.abspath(start).split(os.sep)
-    path_list = os.path.abspath(path).split(os.sep)
-
-    # Work out how much of the filepath is shared by start and path.
-    i = len(os.path.commonprefix([start_list, path_list]))
-
-    rel_list = [os.pardir] * (len(start_list) - i) + path_list[i:]
-    if not rel_list:
-        return os.curdir
-    return os.path.join(*rel_list)
-
-
-os.path.relpath = _relpath
-
-# Characters that need to be escaped when used in shell words.
-shell_need_escapes = re.compile("[^\\w\\d%+,-./:=@'\"]", re.DOTALL)
-# Characters that need to be escaped within double-quoted strings.
-shell_dquote_escapes = re.compile('[^\\w\\d%+,-./:=@"]', re.DOTALL)
-
-
-def make_shell_cmd(l):
-    def quote(s):
-        if shell_need_escapes.search(s):
-            if s.find("'") < 0:
-                return "'" + s + "'"
-            return '"' + shell_dquote_escapes.sub("\\g<0>", s) + '"'
-        return s
-
-    return " ".join([quote(_) for _ in l])
 
 
 # An instance of this class collects the lists of passing, failing, and
@@ -68,12 +27,13 @@ class Summary:
             self.update(0)
 
         def counts(self, run, failures, timeouts):
-            self.label = "[%4d|%4d|%4d|%4d]" % (run - failures, failures, timeouts, run)
+            passed = run - failures - timeouts
+            self.label = f"[{passed:4}|{failures:4}|{timeouts:4}|{run:4}]"
             self.update(run)
 
     def __init__(self, num_tests):
         self.run = 0
-        self.failures = []  # kind of judgemental; "unexpecteds"?
+        self.failures = []
         self.timeouts = []
         if not OPTIONS.hide_progress:
             self.bar = Summary.SummaryBar(num_tests)
@@ -87,75 +47,48 @@ class Summary:
         if not OPTIONS.hide_progress:
             self.bar.counts(self.run, len(self.failures), len(self.timeouts))
 
-    # Call 'thunk' to show some output, while getting the progress bar out of the way.
-
-    def interleave_output(self, thunk):
+    def interleave_output(self, show):
         if not OPTIONS.hide_progress:
             self.bar.clear()
-        thunk()
+        show(sys.stdout)
         self.update()
 
-    def passed(self, test):
+    def record(self, test):
+        if OPTIONS.show_output:
+            self.interleave_output(test.show_output)
+        if test.returncode is None:
+            self.timeouts.append(test)
+        elif test.returncode:
+            self.failures.append(test)
         self.run += 1
-        self.update()
-
-    def failed(self, test):
-        self.run += 1
-        self.failures.append(test)
-        self.update()
-
-    def timeout(self, test):
-        self.run += 1
-        self.timeouts.append(test)
         self.update()
 
     def finish(self):
         if not OPTIONS.hide_progress:
             self.bar.finish()
 
-        if self.failures:
-            print("tests failed:")
-            for test in self.failures:
-                test.show(sys.stdout)
+        for label, tests in (("failed", self.failures), ("timed out", self.timeouts)):
+            if tests:
+                print(f"tests {label}:")
+                for test in tests:
+                    test.show(sys.stdout)
 
-            if OPTIONS.worklist:
-                try:
-                    with open(OPTIONS.worklist) as out:
-                        for test in self.failures:
-                            out.write(test.name + "\n")
-                except OSError as err:
-                    sys.stderr.write(
-                        "Error writing worklist file '%s': %s" % (OPTIONS.worklist, err)
-                    )
-                    sys.exit(1)
-
-            if OPTIONS.write_failures:
-                try:
-                    with open(OPTIONS.write_failures, "w") as out:
-                        for test in self.failures:
-                            test.show(out)
-                except OSError as err:
-                    sys.stderr.write(
-                        "Error writing worklist file '%s': %s"
-                        % (OPTIONS.write_failures, err)
-                    )
-                    sys.exit(1)
-
-        if self.timeouts:
-            print("tests timed out:")
-            for test in self.timeouts:
-                test.show(sys.stdout)
-
-        if self.failures or self.timeouts:
+        unsuccessful = self.failures + self.timeouts
+        if OPTIONS.worklist:
+            with open(OPTIONS.worklist, "w", encoding="utf-8") as out:
+                for test in unsuccessful:
+                    print(test.name, file=out)
+        if OPTIONS.write_failures:
+            with open(OPTIONS.write_failures, "w", encoding="utf-8") as out:
+                for test in unsuccessful:
+                    test.show(out)
+        if unsuccessful:
             sys.exit(2)
 
 
-class Test(TaskPool.Task):
-    def __init__(self, path, summary):
-        super().__init__()
-        self.test_path = path  # path to .py test file
-        self.summary = summary
-
+class Test:
+    def __init__(self, path):
+        self.test_path = path
         # test.name is the name of the test relative to the top of the test
         # directory. This is what we use to report failures and timeouts,
         # and when writing test lists.
@@ -187,31 +120,23 @@ class Test(TaskPool.Task):
             "python exec(open(%r).read())" % os.path.join(testlibdir, "catcher.py"),
         ]
 
-    def start(self, pipe, deadline):
-        super().start(pipe, deadline)
-        if OPTIONS.show_cmd:
-            self.summary.interleave_output(lambda: self.show_cmd(sys.stdout))
-
-    def onStdout(self, text):
-        self.stdout += text
-
-    def onStderr(self, text):
-        self.stderr += text
-
-    def onFinished(self, returncode):
-        self.returncode = returncode
-        if OPTIONS.show_output:
-            self.summary.interleave_output(lambda: self.show_output(sys.stdout))
-        if returncode != 0:
-            self.summary.failed(self)
-        else:
-            self.summary.passed(self)
-
-    def onTimeout(self):
-        self.summary.timeout(self)
+    def run(self):
+        try:
+            result = subprocess.run(
+                self.cmd(),
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=OPTIONS.timeout,
+            )
+            self.returncode = result.returncode
+        except subprocess.TimeoutExpired as error:
+            result = error
+        self.stdout = (result.stdout or b"").decode("utf-8", errors="replace")
+        self.stderr = (result.stderr or b"").decode("utf-8", errors="replace")
+        return self
 
     def show_cmd(self, out):
-        out.write("Command: %s\n" % (make_shell_cmd(self.cmd()),))
+        out.write(f"Command: {shlex.join(self.cmd())}\n")
 
     def show_output(self, out):
         if self.stdout:
@@ -226,7 +151,10 @@ class Test(TaskPool.Task):
         if OPTIONS.write_failure_output:
             self.show_cmd(out)
             self.show_output(out)
-            out.write("GDB exit code: %r\n" % (self.returncode,))
+            if self.returncode is None:
+                print("GDB timed out", file=out)
+            else:
+                print(f"GDB exit code: {self.returncode}", file=out)
 
 
 def find_tests(dir, substring=None):
@@ -247,26 +175,21 @@ def build_test_exec(builddir):
     subprocess.check_call(["make"], cwd=builddir)
 
 
-def run_tests(tests, summary):
-    jobs = OPTIONS.workercount
-    # python 3.3 fixed a bug with concurrently writing .pyc files.
-    # https://bugs.python.org/issue13146
-    embedded_version = (
-        subprocess
-        .check_output([
-            OPTIONS.gdb_executable,
-            "--batch",
-            "--ex",
-            "python import sys; print(sys.hexversion)",
-        ])
-        .decode("ascii")
-        .strip()
-    )
-    if hex(int(embedded_version)) < "0x3030000":
-        jobs = 1
-
-    pool = TaskPool(tests, job_limit=jobs, timeout=OPTIONS.timeout)
-    pool.run_all()
+def run_tests(paths, summary):
+    # Keep output on the main thread and only submit tests ready to start.
+    with ThreadPoolExecutor(max_workers=OPTIONS.workercount) as pool:
+        pending = set()
+        for path in paths:
+            if len(pending) == OPTIONS.workercount:
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                for future in done:
+                    summary.record(future.result())
+            test = Test(path)
+            if OPTIONS.show_cmd:
+                summary.interleave_output(test.show_cmd)
+            pending.add(pool.submit(test.run))
+        for future in as_completed(pending):
+            summary.record(future.result())
 
 
 OPTIONS = None
@@ -281,7 +204,7 @@ def main(argv):
     # find the SpiderMonkey shared library to link against.
     #
     # The [TESTS] optional arguments are paths of test files relative
-    # to the jit-test/tests directory.
+    # to the GDB tests directory.
     from optparse import OptionParser
 
     op = OptionParser(usage="%prog [options] OBJDIR [TESTS...]")
@@ -363,12 +286,6 @@ def main(argv):
         help="Run tests with [EXECUTABLE], rather than plain 'gdb'.",
     )
     op.add_option(
-        "--srcdir",
-        dest="srcdir",
-        default=os.path.abspath(os.path.join(script_dir, "..")),
-        help="Use SpiderMonkey sources in [SRCDIR].",
-    )
-    op.add_option(
         "--testdir",
         dest="testdir",
         default=os.path.join(script_dir, "tests"),
@@ -385,8 +302,10 @@ def main(argv):
 
     test_args = args[1:]
 
-    if not OPTIONS.workercount:
-        OPTIONS.workercount = get_cpu_count()
+    if OPTIONS.workercount is None:
+        OPTIONS.workercount = os.cpu_count() or 1
+    elif OPTIONS.workercount < 1:
+        op.error("--worker-count must be positive")
 
     # Compute defaults for OPTIONS.builddir and OPTIONS.bindir now, since we've
     # computed OPTIONS.objdir.
@@ -401,29 +320,21 @@ def main(argv):
     if test_args:
         for arg in test_args:
             test_set.update(find_tests(OPTIONS.testdir, arg))
-    if OPTIONS.worklist:
+    for filename in (OPTIONS.worklist, OPTIONS.read_tests):
+        if not filename:
+            continue
         try:
-            with open(OPTIONS.worklist) as f:
-                for line in f:
-                    test_set.update(os.path.join(OPTIONS.testdir, line.strip("\n")))
-        except OSError:
-            # With worklist, a missing file means to start the process with
-            # the complete list of tests.
-            sys.stderr.write(
-                "Couldn't read worklist file '%s'; running all tests\n"
-                % (OPTIONS.worklist,)
-            )
-            test_set = set(find_tests(OPTIONS.testdir))
-    if OPTIONS.read_tests:
-        try:
-            with open(OPTIONS.read_tests) as f:
-                for line in f:
-                    test_set.update(os.path.join(OPTIONS.testdir, line.strip("\n")))
+            with open(filename, encoding="utf-8") as source:
+                for line in source:
+                    name = line.rstrip("\n")
+                    if name:
+                        test_set.add(os.path.join(OPTIONS.testdir, name))
+        except FileNotFoundError as err:
+            if filename != OPTIONS.worklist:
+                op.error(str(err))
+            test_set.update(find_tests(OPTIONS.testdir))
         except OSError as err:
-            sys.stderr.write(
-                "Error trying to read test file '%s': %s\n" % (OPTIONS.read_tests, err)
-            )
-            sys.exit(1)
+            op.error(str(err))
 
     # If none of the above options were passed, and no tests were listed
     # explicitly, use the complete set.
@@ -441,7 +352,6 @@ def main(argv):
         sys.exit(1)
 
     summary = Summary(len(test_set))
-    test_list = [Test(_, summary) for _ in sorted(test_set)]
 
     # Build the test executable from all the .cpp files found in the test
     # directory tree.
@@ -454,7 +364,7 @@ def main(argv):
     # Run the tests.
     try:
         summary.start()
-        run_tests(test_list, summary)
+        run_tests(sorted(test_set), summary)
         summary.finish()
     except OSError as err:
         sys.stderr.write("Error running tests: %s\n" % (err,))

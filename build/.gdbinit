@@ -10,7 +10,7 @@
 #
 #  add-auto-load-safe-path ~/moz
 
-# Don't stop for the SIG32/33/etc signals that Flash produces
+# Pass Linux thread signals and broken pipes to the inferior.
 handle SIG32 noprint nostop pass
 handle SIG33 noprint nostop pass
 handle SIGPIPE noprint nostop pass
@@ -33,14 +33,6 @@ set print object on
 define prun
         tbreak main
         run
-	set auto-solib-add 0
-        cont
-end
-
-# run -mail, when using the auto-solib-add trick
-define pmail
-        tbreak main
-        run -mail
 	set auto-solib-add 0
         cont
 end

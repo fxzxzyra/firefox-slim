@@ -96,7 +96,7 @@ In js/src/gdb:
 
 - run-tests.py: test harness for GDB SpiderMonkey support unit tests. See
   'Running the unit tests', below.
-- taskpool.py, progressbar.py: Python modules used by run-tests.py.
+- progressbar.py: Python module used by run-tests.py.
 - gdb-tests.cpp, gdb-tests.h: Driver program for C++ code fragments.
 - gdb-tests-gdb.py.in: Template for GDB autoload file for gdb-tests.
 
@@ -147,13 +147,6 @@ are drawn from the list below.
   Instead of running whatever 'gdb' we find in our search path, use
   EXECUTABLE to run the tests.
 
---srcdir=SRCDIR
-  Find the sources corresponding to OBJDIR/dist/bin/libmozjs.so in SRCDIR.
-  Without this option, we use the parent of the directory containing
-  'run-tests.py'. Note that SRCDIR must be a complete SpiderMonkey source
-  directory, as our tests #include internal SpiderMonkey header files (to
-  test pretty-printers for internal types, like parse nodes.)
-
 --testdir=TESTDIR
   Search for Python scripts and any accompanying C++ source code in
   TESTDIR. If omitted, we use the 'tests' directory in the directory
@@ -161,9 +154,9 @@ are drawn from the list below.
 
 --builddir=BUILDDIR
   Build the C++ executable that GDB debugs to run the tests in BUILDDIR.
-  If omitted, create a 'gdb-tests' subdirectory of OBJDIR/js/src.
+  The default is OBJDIR/js/src/gdb.
 
-(It is safe to use relative paths for OBJDIR, SRCDIR, and so on. They are
+(It is safe to use relative paths for OBJDIR, TESTDIR, and so on. They are
 always interpreted relative to the directory that was current when
 run-tests.py was started.)
 
@@ -179,7 +172,7 @@ Writing new unit tests
 Each unit test consists of a Python script, possibly with some accompanying
 C++ code. Running tests works like this:
 
-- The run-tests.py script calls 'make' in 'BUILDDIR/gdb' to build
+- The run-tests.py script calls 'make' in 'BUILDDIR' to build
   'gdb-tests'.
 
 - Then, for each '.py' test script in js/src/gdb/tests, the harness starts

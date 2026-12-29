@@ -2,6 +2,10 @@
 #filter substitution
 
 import os.path
+import sys
+
+import gdb
+
 sys.path[0:0] = [os.path.join('@topsrcdir@', 'gdb')]
 
 import mozilla.autoload

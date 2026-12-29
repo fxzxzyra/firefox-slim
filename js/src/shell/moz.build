@@ -58,8 +58,8 @@ OS_LIBS += CONFIG["EDITLINE_LIBS"]
 
 # Place a GDB Python auto-load file next to the shell executable, both in
 # the build directory and in the dist/bin directory.
-FINAL_TARGET_FILES += ["js-gdb.py"]
-OBJDIR_FILES.js.src.shell += ["!/dist/bin/js-gdb.py"]
+FINAL_TARGET_FILES += [("/build/gdb-autoload.py", "js-gdb.py")]
+OBJDIR_FILES.js.src.shell += [("/build/gdb-autoload.py", "js-gdb.py")]
 
 # People expect the js shell to wind up in the top-level JS dir.
 OBJDIR_FILES.js.src += ["!/dist/bin/js"]
