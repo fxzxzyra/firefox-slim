@@ -5,10 +5,6 @@
 #include "CrashReporterClient.h"
 #include "nsISupportsImpl.h"
 
-#if defined(MOZ_CRASHREPORTER) && defined(MOZ_OXIDIZED_BREAKPAD)
-#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
-#endif
-
 namespace mozilla::ipc {
 
 StaticMutex CrashReporterClient::sLock;
@@ -32,23 +28,10 @@ void CrashReporterClient::InitSingleton() {
   }
 }
 
-static dom::NativeThreadId CurrentNativeThreadId() {
-  return CrashReporter::CurrentThreadId();
-}
-
 /*static*/
 CrashReporter::CrashReporterInitArgs CrashReporterClient::CreateInitArgs() {
   CrashReporter::CrashReporterInitArgs initArgs;
-  initArgs.threadId() = CurrentNativeThreadId();
-
-#if defined(MOZ_CRASHREPORTER) && defined(MOZ_OXIDIZED_BREAKPAD)
-  DirectAuxvDumpInfo auxvInfo = {};
-  CrashReporter::GetCurrentProcessAuxvInfo(&auxvInfo);
-  initArgs.auxvInfo().programHeaderCount() = auxvInfo.program_header_count;
-  initArgs.auxvInfo().programHeaderAddress() = auxvInfo.program_header_address;
-  initArgs.auxvInfo().linuxGateAddress() = auxvInfo.linux_gate_address;
-  initArgs.auxvInfo().entryAddress() = auxvInfo.entry_address;
-#endif
+  initArgs.threadId() = CrashReporter::CurrentThreadId();
 
   return initArgs;
 }

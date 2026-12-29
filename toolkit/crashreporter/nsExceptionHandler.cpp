@@ -20,6 +20,7 @@
 #include "mozilla/StaticPrefs_browser.h"
 #include "mozilla/ToString.h"
 #include "mozilla/TimeStamp.h"
+#include "mozilla/UniquePtrExtensions.h"
 
 #include "nsPrintfCString.h"
 #include "nsSystemInfo.h"
@@ -45,11 +46,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include "mozilla/ScopeExit.h"
-
-#if defined(MOZ_OXIDIZED_BREAKPAD)
-#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
-#  include <sys/auxv.h>
-#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
 #include <cxxabi.h>
 #include <typeinfo>
@@ -109,7 +105,6 @@ constinit static nsCString gServerURL;
 
 static MOZ_GLIBCXX_CONSTINIT std::string pendingDirectory;
 static MOZ_GLIBCXX_CONSTINIT std::string crashReporterPath;
-static MOZ_GLIBCXX_CONSTINIT std::string crashHelperPath;
 static MOZ_GLIBCXX_CONSTINIT std::string memoryReportPath;
 
 // Where crash events should go.
@@ -145,8 +140,7 @@ static bool sIncludeContextHeap = false;
 
 static std::terminate_handler oldTerminateHandler = nullptr;
 
-static int clientSocketFd = -1;
-static int serverSocketFd = -1;
+static int clientSocketFd MOZ_GUARDED_BY(gCrashHelperClientMutex) = -1;
 
 static inline void my_u64tostring(uint64_t aValue, char* aBuffer,
                                   size_t aBufferLength) {
@@ -1293,10 +1287,12 @@ bool GetEnabled() { return gExceptionHandler != nullptr; }
 bool GetMinidumpPath(nsAString& aPath) {
   if (!gExceptionHandler) return false;
 
-  BreakpadChar* path = nullptr;
   StaticMutexAutoLock lock(gCrashHelperClientMutex);
   if (gCrashHelperClient) {
-    path = get_crash_report_path(gCrashHelperClient);
+    char* path = get_crash_report_path(gCrashHelperClient);
+    if (!path) {
+      return false;
+    }
 
     aPath = NS_ConvertUTF8toUTF16(path);
 
@@ -1320,9 +1316,7 @@ nsresult SetMinidumpPath(const nsAString& aPath) {
   // Set the path used by the crash helper for out-of-process crash generation
   StaticMutexAutoLock lock(gCrashHelperClientMutex);
   if (gCrashHelperClient) {
-    set_crash_report_path(
-        gCrashHelperClient,
-        mozilla::BitwiseCast<const BreakpadChar*>(path.get()));
+    set_crash_report_path(gCrashHelperClient, path.get());
   }
 
   return NS_OK;
@@ -2276,45 +2270,47 @@ nsresult OOPInit(bool force /*=false*/) {
     }
   }
 
-  CrashHelperClient* crashHelperClient;
-
   PathString tempPath;
   if (!BuildTempPath(tempPath)) {
     return NS_ERROR_FAILURE;
   }
 
   // Locate the crash helper executable
-  PathString crashHelperPath_temp;
-  nsresult rv = LocateExecutable(u"crashhelper"_ns, crashHelperPath_temp);
+  PathString crashHelperPath;
+  nsresult rv = LocateExecutable(u"crashhelper"_ns, crashHelperPath);
   if (NS_WARN_IF(NS_FAILED(rv))) {
     return rv;
   }
 
-  crashHelperPath = crashHelperPath_temp.get();
-
-  if (!CrashGenerationServer::CreateReportChannel(&serverSocketFd,
-                                                  &clientSocketFd)) {
-    MOZ_CRASH("can't create crash reporter socketpair()");
+  StaticMutexAutoLock lock(gCrashHelperClientMutex);
+  if (gCrashHelperClient) {
+    return NS_OK;
   }
 
-  crashHelperClient = crash_helper_launch(
-      crashHelperPath.c_str(), serverSocketFd, tempPath.get(), gToolkitBuildID);
-  close(serverSocketFd);
-  if (!crashHelperClient) {
+  int serverFd, clientFd;
+  if (!CrashGenerationServer::CreateReportChannel(&serverFd, &clientFd)) {
     return NS_ERROR_FAILURE;
   }
 
-  StaticMutexAutoLock lock(gCrashHelperClientMutex);
-  gCrashHelperClient = crashHelperClient;
+  UniqueFileHandle server(serverFd);
+  UniqueFileHandle client(clientFd);
+  SetCloseOnExec(client);
+  gCrashHelperClient = crash_helper_launch(
+      crashHelperPath.get(), server.get(), tempPath.get(), gToolkitBuildID);
+  if (!gCrashHelperClient) {
+    return NS_ERROR_FAILURE;
+  }
+  clientSocketFd = client.release();
   return NS_OK;
 }
 
 void OOPDeinit() {
-
   StaticMutexAutoLock lock(gCrashHelperClientMutex);
   if (gCrashHelperClient) {
     crash_helper_shutdown(gCrashHelperClient);
     gCrashHelperClient = nullptr;
+    close(clientSocketFd);
+    clientSocketFd = -1;
   }
 }
 
@@ -2327,12 +2323,6 @@ uint32_t GetCrashHelperPid() {
 }
 
 // Parent-side API for children
-
-using CrashPipeType = mozilla::UniqueFileHandle;
-
-static CrashPipeType GetChildNotificationPipe() {
-  return DuplicateFileHandle(clientSocketFd);
-}
 
 bool RegisterChildIPCChannel(mozilla::geckoargs::ChildProcessArgs& aArgs,
                              GeckoChildID aID) {
@@ -2353,7 +2343,7 @@ bool RegisterChildIPCChannel(mozilla::geckoargs::ChildProcessArgs& aArgs,
 
     geckoargs::sCrashHelper.Put(std::move(endpoint), aArgs);
 
-    auto childNotificationPipe = CrashReporter::GetChildNotificationPipe();
+    auto childNotificationPipe = DuplicateFileHandle(clientSocketFd);
     if (!childNotificationPipe) {
       NS_WARNING("Could not create the child crash notification pipe");
       return false;
@@ -2633,31 +2623,5 @@ bool UnsetRemoteExceptionHandler(bool wasSet) {
 
   return true;
 }
-
-#if defined(MOZ_OXIDIZED_BREAKPAD)
-
-void GetCurrentProcessAuxvInfo(DirectAuxvDumpInfo* aAuxvInfo) {
-  aAuxvInfo->program_header_count = getauxval(AT_PHNUM);
-  aAuxvInfo->program_header_address = getauxval(AT_PHDR);
-  aAuxvInfo->linux_gate_address = getauxval(AT_SYSINFO_EHDR);
-  aAuxvInfo->entry_address = getauxval(AT_ENTRY);
-}
-
-void RegisterChildAuxvInfo(GeckoChildID aChildId,
-                           const DirectAuxvDumpInfo& aAuxvInfo) {
-  StaticMutexAutoLock lock(gCrashHelperClientMutex);
-  if (gCrashHelperClient) {
-    register_child_auxv_info(gCrashHelperClient, aChildId, &aAuxvInfo);
-  }
-}
-
-void UnregisterChildAuxvInfo(GeckoChildID aChildId) {
-  StaticMutexAutoLock lock(gCrashHelperClientMutex);
-  if (gCrashHelperClient) {
-    unregister_child_auxv_info(gCrashHelperClient, aChildId);
-  }
-}
-
-#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
 }  // namespace CrashReporter

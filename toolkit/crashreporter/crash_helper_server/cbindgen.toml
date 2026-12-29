@@ -9,7 +9,6 @@ line_length = 100
 tab_width = 2
 language = "C++"
 include_guard = "crash_helper_ffi_generated_h"
-sys_includes = ["sys/types.h"]
 
 [export]
 exclude = [
@@ -18,8 +17,3 @@ exclude = [
   "CrashGenerationServer_set_path",
   "WriteMinidumpForProcess",
 ]
-include = ["BreakpadChar"]
-
-[parse]
-parse_deps = true
-include = ["crash_helper_common"]

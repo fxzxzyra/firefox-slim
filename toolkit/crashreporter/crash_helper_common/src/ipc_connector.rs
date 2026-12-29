@@ -18,10 +18,8 @@ use nix::{
     sys::socket::{recvmsg, sendmsg, ControlMessage, ControlMessageOwned, MsgFlags},
 };
 use std::{
-    ffi::{CString, OsStr},
     io::{IoSlice, IoSliceMut},
     os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd},
-    str::FromStr,
 };
 
 pub enum IPCEvent {
@@ -79,27 +77,6 @@ impl IPCConnector {
     /// representing a connected Unix socket.
     pub unsafe fn from_raw_connector(connector: RawIPCConnector) -> Result<IPCConnector, IPCError> {
         IPCConnector::from_fd(OwnedFd::from_raw_fd(connector.socket))
-    }
-
-    /// Serialize this connector into a string that can be passed on the
-    /// command-line to a child process. This only works for newly
-    /// created connectors because they are explicitly created as inheritable.
-    pub fn serialize(&self) -> Result<CString, IPCError> {
-        CString::new(self.as_raw().to_string())
-            .map_err(|e| IPCError::Serialize(PlatformError::InteriorNul(e)))
-    }
-
-    /// Deserialize a connector from an argument passed on the command-line.
-    pub fn deserialize(string: &OsStr) -> Result<Self, IPCError> {
-        let string = string
-            .to_str()
-            .ok_or(IPCError::Deserialize(PlatformError::ParseFileDescriptor))?;
-        let fd = RawFd::from_str(string)
-            .map_err(|_e| IPCError::Deserialize(PlatformError::ParseFileDescriptor))?;
-
-        // SAFETY: This is a file descriptor we passed in ourselves.
-        let socket = unsafe { OwnedFd::from_raw_fd(fd) };
-        Ok(IPCConnector { socket })
     }
 
     pub fn into_ancillary(self) -> [AncillaryData; CONNECTOR_ANCILLARY_DATA_LEN] {

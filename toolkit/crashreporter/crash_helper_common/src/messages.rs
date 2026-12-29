@@ -3,7 +3,6 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use bytes::{Buf, BufMut, Bytes, BytesMut, TryGetError};
-use minidump_writer::minidump_writer::{AuxvType, DirectAuxvDumpInfo};
 use num_derive::{FromPrimitive, ToPrimitive};
 use num_traits::FromPrimitive;
 use std::{
@@ -15,10 +14,9 @@ use std::{
 use thiserror::Error;
 
 use crate::{
-    breakpad::Pid, ipc_connector::CONNECTOR_ANCILLARY_DATA_LEN, AncillaryData, GeckoChildId,
-    ProcessHandle, RawThreadHandle, ThreadHandle,
+    ipc_connector::CONNECTOR_ANCILLARY_DATA_LEN, AncillaryData, DirectAuxvDumpInfo, GeckoChildId,
+    Pid,
 };
-use crate::{AsRawThreadHandle, FromRawThreadHandle};
 
 #[derive(Debug, Error)]
 pub enum MessageError {
@@ -59,10 +57,6 @@ pub enum Kind {
     /// Reply holding information about a minidump, can be used as a response
     /// for both a `TransferMinidump` and `GenerateMinidump` message.
     MinidumpReply = 6,
-    /// Register and unregister additional information for the auxiliary
-    /// vector of a process.
-    RegisterAuxvInfo = 9,
-    UnregisterAuxvInfo = 10,
     /// Register a new child process and carry over the IPC channel it will use
     /// to talk to the crash helper. This is sent from the main process to the
     /// crash helper.
@@ -364,11 +358,11 @@ impl Message for TransferMinidump {
 
 pub struct GenerateMinidump {
     pub id: GeckoChildId,
-    pub target_thread: ThreadHandle,
+    pub target_thread: Pid,
 }
 
 impl GenerateMinidump {
-    pub fn new(id: GeckoChildId, target_thread: ThreadHandle) -> Self {
+    pub fn new(id: GeckoChildId, target_thread: Pid) -> Self {
         Self { id, target_thread }
     }
 }
@@ -379,14 +373,14 @@ impl Message for GenerateMinidump {
     }
 
     fn payload_size(&self) -> usize {
-        size_of::<GeckoChildId>() + size_of::<RawThreadHandle>()
+        size_of::<GeckoChildId>() + size_of::<Pid>()
     }
 
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
         let header = Header::encode(Self::kind(), self.payload_size());
         let mut payload = BytesMut::with_capacity(self.payload_size());
         payload.put_i32_ne(self.id);
-        payload.put_i32_ne(self.target_thread.as_raw_handle());
+        payload.put_pid_ne(self.target_thread);
 
         let ancillary_data = vec![];
 
@@ -400,7 +394,7 @@ impl Message for GenerateMinidump {
 
         let mut data = Bytes::from(data);
         let id = data.try_get_i32_ne()?;
-        let target_thread = unsafe { ThreadHandle::from_raw_handle(data.try_get_i32_ne()?) };
+        let target_thread = data.try_get_pid_ne()?;
         Ok(Self { id, target_thread })
     }
 }
@@ -473,118 +467,6 @@ impl Message for MinidumpReply {
     }
 }
 
-/* Message used to send information about a process' auxiliary vector. */
-
-pub struct RegisterAuxvInfo {
-    pub id: GeckoChildId,
-    pub auxv_info: DirectAuxvDumpInfo,
-}
-
-impl RegisterAuxvInfo {
-    pub fn new(id: GeckoChildId, auxv_info: DirectAuxvDumpInfo) -> RegisterAuxvInfo {
-        RegisterAuxvInfo { id, auxv_info }
-    }
-}
-
-impl Message for RegisterAuxvInfo {
-    fn kind() -> Kind {
-        Kind::RegisterAuxvInfo
-    }
-
-    fn payload_size(&self) -> usize {
-        // A bit hacky but we'll change this when we make
-        // serialization/deserialization later.
-        size_of::<GeckoChildId>() + (size_of::<AuxvType>() * 4)
-    }
-
-    fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
-        let header = Header::encode(Self::kind(), self.payload_size());
-        let mut payload = BytesMut::with_capacity(self.payload_size());
-
-        payload.put_i32_ne(self.id);
-        // AuxvType is the size of a pointer
-        payload.put_usize_ne(self.auxv_info.program_header_count as usize);
-        payload.put_usize_ne(self.auxv_info.program_header_address as usize);
-        payload.put_usize_ne(self.auxv_info.linux_gate_address as usize);
-        payload.put_usize_ne(self.auxv_info.entry_address as usize);
-
-        (header, payload.freeze(), vec![])
-    }
-
-    fn decode(
-        data: Vec<u8>,
-        ancillary_data: Vec<AncillaryData>,
-    ) -> Result<RegisterAuxvInfo, MessageError> {
-        if !ancillary_data.is_empty() {
-            return Err(MessageError::UnexpectedAncillaryData);
-        }
-
-        let mut data = Bytes::from(data);
-
-        let id = data.try_get_i32_ne()?;
-        let program_header_count = data.try_get_usize_ne()? as AuxvType;
-        let program_header_address = data.try_get_usize_ne()? as AuxvType;
-        let linux_gate_address = data.try_get_usize_ne()? as AuxvType;
-        let entry_address = data.try_get_usize_ne()? as AuxvType;
-
-        let auxv_info = DirectAuxvDumpInfo {
-            program_header_count,
-            program_header_address,
-            entry_address,
-            linux_gate_address,
-        };
-
-        Ok(RegisterAuxvInfo { id, auxv_info })
-    }
-}
-
-/* Message used to inform the crash helper that a process' auxiliary vector
- * information is not needed anymore. */
-
-pub struct UnregisterAuxvInfo {
-    pub id: GeckoChildId,
-}
-
-impl UnregisterAuxvInfo {
-    pub fn new(id: GeckoChildId) -> UnregisterAuxvInfo {
-        UnregisterAuxvInfo { id }
-    }
-}
-
-impl Message for UnregisterAuxvInfo {
-    fn kind() -> Kind {
-        Kind::UnregisterAuxvInfo
-    }
-
-    fn payload_size(&self) -> usize {
-        size_of::<GeckoChildId>()
-    }
-
-    fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
-        let header = Header::encode(Self::kind(), self.payload_size());
-        let mut payload = BytesMut::with_capacity(self.payload_size());
-
-        payload.put_i32_ne(self.id);
-
-        (header, payload.freeze(), vec![])
-    }
-
-    fn decode(
-        data: Vec<u8>,
-        ancillary_data: Vec<AncillaryData>,
-    ) -> Result<UnregisterAuxvInfo, MessageError> {
-        if !ancillary_data.is_empty() {
-            return Err(MessageError::UnexpectedAncillaryData);
-        }
-
-        let mut data = Bytes::from(data);
-
-        let id = data.try_get_i32_ne()?;
-
-        Ok(UnregisterAuxvInfo { id })
-    }
-}
-
 /* Message sent from the main process to the crash helper to register a new
  * child process which is about to be spawned. This message contains the IPC
  * endpoint which the crash helper will use to talk to the child. */
@@ -644,19 +526,13 @@ impl Message for RegisterChildProcess {
 /* Message sent by all processes checking-in with the crash helper. After
  * this message has been received the crash helper is capable of dumping. The
  * message contains information on whether the sending process managed to set
- * itself up for being dumped, its PID and its Gecko child ID. */
+ * itself up for being dumped, its PID, Gecko child ID and auxiliary vector. */
 
 pub struct ProcessRendezVous {
     pub dumpable: bool,
     pub child_pid: Pid,
+    pub auxv: DirectAuxvDumpInfo,
     pub id: GeckoChildId,
-}
-
-impl ProcessRendezVous {
-    pub fn get_process_handle(self) -> ProcessHandle {
-        use crate::FromRawProcessHandle;
-        ProcessHandle::from_raw_handle(self.child_pid)
-    }
 }
 
 impl Message for ProcessRendezVous {
@@ -665,7 +541,7 @@ impl Message for ProcessRendezVous {
     }
 
     fn payload_size(&self) -> usize {
-        size_of::<u8>() + size_of::<Pid>() + size_of::<GeckoChildId>()
+        size_of::<u8>() + size_of::<Pid>() + size_of::<GeckoChildId>() + 4 * size_of::<usize>()
     }
 
     fn encode(self) -> (Bytes, Bytes, Vec<AncillaryData>) {
@@ -675,6 +551,10 @@ impl Message for ProcessRendezVous {
         payload.put_u8(self.dumpable.into());
         payload.put_pid_ne(self.child_pid);
         payload.put_i32_ne(self.id);
+        payload.put_usize_ne(self.auxv.program_header_count);
+        payload.put_usize_ne(self.auxv.program_header_address);
+        payload.put_usize_ne(self.auxv.linux_gate_address);
+        payload.put_usize_ne(self.auxv.entry_address);
 
         (header, payload.freeze(), vec![])
     }
@@ -696,6 +576,12 @@ impl Message for ProcessRendezVous {
             dumpable,
             child_pid,
             id,
+            auxv: DirectAuxvDumpInfo {
+                program_header_count: data.try_get_usize_ne()?,
+                program_header_address: data.try_get_usize_ne()?,
+                linux_gate_address: data.try_get_usize_ne()?,
+                entry_address: data.try_get_usize_ne()?,
+            },
         })
     }
 }
@@ -729,7 +615,14 @@ mod tests {
 
     #[test]
     fn rendezvous_rejects_file_descriptors() {
+        let auxv = DirectAuxvDumpInfo {
+            program_header_count: 12,
+            program_header_address: usize::MAX,
+            linux_gate_address: 1234,
+            entry_address: 5678,
+        };
         let message = ProcessRendezVous {
+            auxv,
             dumpable: true,
             child_pid: 42,
             id: 7,
@@ -740,6 +633,8 @@ mod tests {
         assert!(decoded.dumpable);
         assert_eq!(decoded.child_pid, 42);
         assert_eq!(decoded.id, 7);
+        assert_eq!(decoded.auxv, auxv);
+        assert!(ProcessRendezVous::decode(payload[..payload.len() - 1].to_vec(), vec![]).is_err());
 
         let file = std::fs::File::open("/dev/null").unwrap();
         assert!(matches!(

@@ -15,8 +15,6 @@ class CrashReporterInitArgs;
 
 namespace mozilla::ipc {
 
-typedef CrashReporter::ThreadId ChildThreadId;
-
 // This is the newer replacement for CrashReporterParent. It is created in
 // response to a InitCrashReporter message on a top-level actor. When the
 // process terminates abnormally, the top-level should call GenerateCrashReport
@@ -27,7 +25,6 @@ class CrashReporterHost {
  public:
   CrashReporterHost(GeckoProcessType aProcessType, GeckoChildID aChildID,
                     const CrashReporter::CrashReporterInitArgs& aInitArgs);
-  ~CrashReporterHost();
 
   // Helper function for generating a crash report for a process that probably
   // crashed (i.e., had an AbnormalShutdown in ActorDestroy). Returns true if
@@ -92,7 +89,7 @@ class CrashReporterHost {
  private:
   GeckoProcessType mProcessType;
   GeckoChildID mChildID;
-  ChildThreadId mThreadId;
+  CrashReporter::ThreadId mThreadId;
   time_t mStartTime;
   AnnotationTable mExtraAnnotations;
   nsString mDumpID;

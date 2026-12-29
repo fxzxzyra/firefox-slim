@@ -11,10 +11,7 @@ use nix::{
     },
     sys::socket::{socketpair, AddressFamily, SockFlag, SockType},
 };
-use std::{
-    ffi::NulError,
-    os::fd::{BorrowedFd, OwnedFd},
-};
+use std::os::fd::{BorrowedFd, OwnedFd};
 use thiserror::Error;
 
 #[macro_export]
@@ -29,63 +26,8 @@ macro_rules! ignore_eintr {
     };
 }
 
-pub trait AsRawProcessHandle {
-    fn as_raw_handle(&self) -> RawProcessHandle;
-}
-
-pub trait FromRawProcessHandle {
-    fn from_raw_handle(handle: RawProcessHandle) -> ProcessHandle;
-}
-
-pub trait AsRawThreadHandle {
-    fn as_raw_handle(&self) -> RawThreadHandle;
-}
-
-pub trait FromRawThreadHandle {
-    /// # Safety
-    ///
-    /// The user must ensure that `RawThreadHandle` is a valid handle to a
-    /// thread for the underlying platform.
-    unsafe fn from_raw_handle(handle: RawThreadHandle) -> ThreadHandle;
-}
-
-pub type RawProcessHandle = nix::libc::pid_t;
-#[derive(Clone)]
-pub struct ProcessHandle(nix::libc::pid_t);
-
-impl AsRawProcessHandle for ProcessHandle {
-    fn as_raw_handle(&self) -> RawProcessHandle {
-        self.0
-    }
-}
-
-impl FromRawProcessHandle for ProcessHandle {
-    fn from_raw_handle(pid: nix::libc::pid_t) -> ProcessHandle {
-        Self(pid)
-    }
-}
-
-pub type RawThreadHandle = i32;
-pub struct ThreadHandle(pub i32);
-
-impl AsRawThreadHandle for ThreadHandle {
-    fn as_raw_handle(&self) -> RawThreadHandle {
-        self.0
-    }
-}
-
-impl FromRawThreadHandle for ThreadHandle {
-    unsafe fn from_raw_handle(handle: RawThreadHandle) -> ThreadHandle {
-        Self(handle)
-    }
-}
-
 #[derive(Error, Debug)]
 pub enum PlatformError {
-    #[error("A C string contained an interior NUL character")]
-    InteriorNul(#[from] NulError),
-    #[error("Could not parse file descriptor")]
-    ParseFileDescriptor,
     #[error("poll() call failed with error: {0}")]
     PollFailure(Errno),
     #[error("Could not set socket in non-blocking mode: {0}")]

@@ -23,10 +23,6 @@
 #include <stdint.h>
 
 #include <signal.h>
-#if defined(MOZ_OXIDIZED_BREAKPAD)
-struct DirectAuxvDumpInfo;
-#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
-
 class nsIFile;
 
 namespace mozilla::geckoargs {
@@ -42,13 +38,6 @@ typedef int ProcessHandle;
 typedef int ThreadId;
 typedef int FileHandle;
 const FileHandle kInvalidFileHandle = -1;
-
-#if defined(MOZ_OXIDIZED_BREAKPAD)
-void GetCurrentProcessAuxvInfo(DirectAuxvDumpInfo* aAuxvInfo);
-void RegisterChildAuxvInfo(GeckoChildID aChildId,
-                           const DirectAuxvDumpInfo& aAuxvInfo);
-void UnregisterChildAuxvInfo(GeckoChildID aChildId);
-#endif  // defined(MOZ_OXIDIZED_BREAKPAD)
 
 /**
  * Returns true if the crash reporter is using the dummy implementation.

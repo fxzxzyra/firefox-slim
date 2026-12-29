@@ -6,135 +6,71 @@
  * Wrappers used to call into Breakpad code                                   *
  ******************************************************************************/
 
-use crate::crash_generation::CrashGenerator;
-
-use super::crash_generation::get_auxv_info;
-
-use anyhow::{bail, Result};
-use crash_helper_common::{
-    BreakpadChar, BreakpadData, BreakpadRawData, ExtraCrashData, GeckoChildId, Pid,
-    RawProcessHandle, RawThreadHandle,
-};
-use minidump_writer::minidump_writer::DirectAuxvDumpInfo;
-use std::os::fd::{FromRawFd, OwnedFd};
+use crate::crash_generation::{finalize_breakpad_minidump, get_auxv_info, CrashGenerator};
+use anyhow::{Context, Result};
+use crash_helper_common::{messages::ProcessRendezVous, DirectAuxvDumpInfo, ExtraCrashData, Pid};
+use std::os::fd::{AsRawFd, OwnedFd, RawFd};
 use std::{
-    ffi::{c_void, CStr, CString, OsStr, OsString},
+    ffi::{c_char, c_void, CStr, CString, OsStr, OsString},
     os::unix::ffi::{OsStrExt, OsStringExt},
     path::PathBuf,
     ptr::NonNull,
-    sync::Mutex,
+    sync::{Mutex, MutexGuard},
 };
 
-#[repr(C)]
-pub struct BreakpadProcessId {
-    pub pid: Pid,
-}
-
-// Note that the `generator` field and function parameter should be of type
-// `*const Mutex<CrashGenerator>` but that doesn't work because `Mutex<>` is
-// not FFI-safe. We don't care about that because the C code only ever sees the
-// pointer and all the manipulation is done in Rust, so we just morph the type
-// when we need it to avoid the warning.
-#[repr(C)]
-pub struct BreakpadContext {
-    callback: unsafe extern "C" fn(
-        *const c_void,
-        BreakpadProcessId,
-        Option<&ExtraCrashData>,
-        *const BreakpadChar,
-    ),
-    generator: *const Mutex<CrashGenerator>,
-}
-
 extern "C" {
-    #[allow(improper_ctypes)]
     fn CrashGenerationServer_init(
-        breakpad_data: BreakpadRawData,
-        minidump_path: *const BreakpadChar,
-        context: *mut BreakpadContext,
-        auxv_cb: extern "C" fn(Pid, *mut DirectAuxvDumpInfo) -> bool,
+        socket: RawFd,
+        minidump_path: *const c_char,
+        generator: *const c_void,
+        dump_cb: unsafe extern "C" fn(*const c_void, Pid, Option<&ExtraCrashData>, *const c_char),
+        auxv_cb: unsafe extern "C" fn(*const c_void, Pid, *mut DirectAuxvDumpInfo) -> bool,
     ) -> *mut c_void;
     fn CrashGenerationServer_shutdown(server: *mut c_void);
-    fn CrashGenerationServer_set_path(server: *mut c_void, path: *const BreakpadChar);
+    fn CrashGenerationServer_set_path(server: *mut c_void, path: *const c_char);
     fn WriteMinidumpForProcess(
-        aId: GeckoChildId,
-        aPid: RawProcessHandle,
-        aBlamedThread: RawThreadHandle,
-        auxv_cb: extern "C" fn(Pid, *mut DirectAuxvDumpInfo) -> bool,
-        aDumpPath: *const BreakpadChar,
-        aResultPath: *mut BreakpadChar,
+        aPid: Pid,
+        aBlamedThread: Pid,
+        auxv: Option<&DirectAuxvDumpInfo>,
+        aDumpPath: *const c_char,
+        aResultPath: *mut c_char,
         aResultLen: usize,
     ) -> bool;
 }
 
 pub(crate) struct BreakpadCrashGenerator {
     ptr: NonNull<c_void>,
-    #[allow(
-        unused,
-        reason = "The context is used by Breakpad so we need to keep it alive"
-    )]
-    context: Box<BreakpadContext>,
-    #[allow(
-        unused,
-        reason = "This socket is used by Breakpad so it must be closed on Drop() as we own it"
-    )]
-    breakpad_socket: OwnedFd,
+    // Both resources must outlive the server thread joined in Drop.
+    generator: Box<Mutex<CrashGenerator>>,
+    _socket: OwnedFd,
 }
 
-// Safety: We own the pointer to the Breakpad C++ CrashGeneration server object
-// so we can safely transfer this object to another thread.
-unsafe impl Send for BreakpadCrashGenerator {}
-
-// Safety: All mutations to the pointer to the Breakpad C++ CrashGeneration
-// server happen within this object meaning it's safe to read it from different
-// threads.
-unsafe impl Sync for BreakpadCrashGenerator {}
-
 impl BreakpadCrashGenerator {
-    pub(crate) fn new(
-        breakpad_data: BreakpadData,
-        path: OsString,
-        generator: &'static Mutex<CrashGenerator>,
-        finalize_callback: unsafe extern "C" fn(
-            *const c_void,
-            BreakpadProcessId,
-            Option<&ExtraCrashData>,
-            *const BreakpadChar,
-        ),
-    ) -> Result<BreakpadCrashGenerator> {
-        let breakpad_raw_data = breakpad_data.into_raw();
-        let path = CString::new(path.into_vec())?;
-        let mut context = Box::new(BreakpadContext {
-            callback: finalize_callback,
-            generator: generator as *const Mutex<CrashGenerator>,
-        });
-
-        // SAFETY: Calling into breakpad code with parameters that have been previously validated.
-        let breakpad_server = unsafe {
+    pub(crate) fn new(socket: OwnedFd, path: OsString, client: &ProcessRendezVous) -> Result<Self> {
+        let dump_path = CString::new(path.as_bytes())?;
+        let mut generator = CrashGenerator::new(client.child_pid, path);
+        generator.register(client);
+        let generator = Box::new(Mutex::new(generator));
+        // SAFETY: The boxed mutex has a stable address until shutdown and
+        // Breakpad copies the path before returning.
+        let server = unsafe {
             CrashGenerationServer_init(
-                breakpad_raw_data,
-                path.as_ptr(),
-                &mut *context,
+                socket.as_raw_fd(),
+                dump_path.as_ptr(),
+                std::ptr::from_ref(generator.as_ref()).cast(),
+                finalize_breakpad_minidump,
                 get_auxv_info,
             )
         };
-
-        if breakpad_server.is_null() {
-            bail!("Could not initialize Breakpad crash generator");
-        }
-
-        // SAFETY: We already verified that the pointers are non-null and the
-        // breakpad socket is a valid file descriptor. We store it in an owned
-        // file descriptor because we're taking ownership
-        // of it and we want it closed when we shut down the crash generation
-        // server.
-        Ok(unsafe {
-            BreakpadCrashGenerator {
-                ptr: NonNull::new(breakpad_server).unwrap_unchecked(),
-                context,
-                breakpad_socket: OwnedFd::from_raw_fd(breakpad_raw_data),
-            }
+        Ok(Self {
+            ptr: NonNull::new(server).context("Could not initialize Breakpad crash generator")?,
+            generator,
+            _socket: socket,
         })
+    }
+
+    pub(crate) fn generator(&self) -> MutexGuard<'_, CrashGenerator> {
+        self.generator.lock().unwrap()
     }
 
     pub(crate) fn set_path(&self, path: &OsStr) -> Result<()> {
@@ -145,9 +81,9 @@ impl BreakpadCrashGenerator {
     }
 
     pub(crate) fn generate_minidump(
-        id: GeckoChildId,
-        process: RawProcessHandle,
-        thread: RawThreadHandle,
+        process: Pid,
+        thread: Pid,
+        auxv: Option<&DirectAuxvDumpInfo>,
         dump_path: PathBuf,
     ) -> Option<PathBuf> {
         // VVVVVVVV-WWWW-XXXX-YYYY-ZZZZZZZZ.dmp
@@ -159,10 +95,9 @@ impl BreakpadCrashGenerator {
 
         let res = unsafe {
             WriteMinidumpForProcess(
-                id,
                 process,
                 thread,
-                get_auxv_info,
+                auxv,
                 path.as_ptr(),
                 output_path.as_mut_ptr().cast(),
                 output_path.len(),

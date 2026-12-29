@@ -11,7 +11,6 @@ language = "C++"
 include_guard = "crash_helper_client_ffi_generated_h"
 
 sys_includes = ["sys/types.h"]
-after_includes = "struct DirectAuxvDumpInfo;"
 
 [parse]
 parse_deps = true

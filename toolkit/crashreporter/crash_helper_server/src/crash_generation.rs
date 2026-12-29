@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use super::{
-    breakpad_crash_generator::{BreakpadCrashGenerator, BreakpadProcessId},
+    breakpad_crash_generator::BreakpadCrashGenerator,
     phc::{self, StackTrace},
 };
 
@@ -12,67 +12,49 @@ use crash_helper_common::{
     crash_annotations::{
         should_include_annotation, type_of_annotation, CrashAnnotation, CrashAnnotationType,
     },
-    messages, ApplicationInfo, AsRawProcessHandle, AsRawThreadHandle, BreakpadChar, ExtraCrashData,
-    GeckoChildId, Pid, ProcessHandle, RawProcessHandle, ThreadHandle,
+    messages::ProcessRendezVous,
+    ApplicationInfo, DirectAuxvDumpInfo, ExtraCrashData, GeckoChildId, Pid,
 };
-use minidump_writer::minidump_writer::DirectAuxvDumpInfo;
 use mozannotation_server::{errors::AnnotationsRetrievalError, AnnotationData, CAnnotation};
 use num_traits::FromPrimitive;
 use std::{
     collections::HashMap,
     convert::TryInto,
-    ffi::{c_void, CStr, CString, OsStr, OsString},
+    ffi::{c_char, c_void, CStr, CString, OsStr, OsString},
     fs::{self, File},
     io::{Seek, SeekFrom, Write},
     mem::size_of,
     os::unix::ffi::OsStrExt,
     path::{Path, PathBuf},
-    sync::{LazyLock, Mutex, OnceLock},
+    sync::{Mutex, OnceLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-// Table holding the information about the auxiliary vector of potentially
-// every process registered with the crash helper.
-static AUXV_INFO_MAP: LazyLock<Mutex<HashMap<GeckoChildId, DirectAuxvDumpInfo>>> =
-    LazyLock::new(Default::default);
-
-impl CrashGenerator {
-    pub(crate) fn register_auxv_info(&self, message: messages::RegisterAuxvInfo) -> Result<()> {
-        let map = &mut AUXV_INFO_MAP.lock().unwrap();
-        map.insert(message.id, message.auxv_info);
-        Ok(())
-    }
-
-    pub(crate) fn unregister_auxv_info(&self, message: messages::UnregisterAuxvInfo) -> Result<()> {
-        let map = &mut AUXV_INFO_MAP.lock().unwrap();
-        map.remove(&message.id);
-        Ok(())
-    }
-}
-
-pub(crate) extern "C" fn get_auxv_info(
-    id: GeckoChildId,
-    auxv_info_ptr: *mut DirectAuxvDumpInfo,
+// Breakpad supplies the kernel PID, not the Gecko child ID.
+pub(crate) unsafe extern "C" fn get_auxv_info(
+    generator: *const c_void,
+    pid: Pid,
+    output: *mut DirectAuxvDumpInfo,
 ) -> bool {
-    let map = &mut AUXV_INFO_MAP.lock().unwrap();
-
-    if let Some(auxv_info) = map.get(&id) {
-        // SAFETY: The auxv_info_ptr is guaranteed to be valid by the caller.
-        unsafe { auxv_info_ptr.write(auxv_info.to_owned()) };
-        true
-    } else {
-        false
-    }
+    // SAFETY: BreakpadCrashGenerator owns the mutex until the server joins.
+    let generator = unsafe { &*generator.cast::<Mutex<CrashGenerator>>() };
+    let generator = generator.lock().unwrap();
+    let Some((_, auxv)) = generator.auxv.get(&pid) else {
+        return false;
+    };
+    // SAFETY: Breakpad supplies writable storage for one auxiliary vector.
+    unsafe { output.write(*auxv) };
+    true
 }
 
-fn process_uptime_internal(pid: RawProcessHandle) -> Result<f64> {
+fn process_uptime_internal(pid: Pid) -> Result<f64> {
     let metadata = fs::metadata(format!("/proc/{pid}"))?;
     let creation_time = metadata.modified()?;
     let uptime = creation_time.elapsed()?;
     Ok(uptime.as_secs_f64())
 }
 
-fn process_uptime(pid: RawProcessHandle) -> f64 {
+fn process_uptime(pid: Pid) -> f64 {
     match process_uptime_internal(pid) {
         Ok(uptime) => uptime,
         Err(err) => {
@@ -108,24 +90,21 @@ enum ProcessType {
 
 pub(crate) struct CrashGenerator
 where
-    // A reference to the `CrashGenerator` object is stored in the
-    // `BreakpadContext` object and transferred in turn to the Breakpad crash
-    // generation thread, so it needs to be `Send`.
+    // Breakpad invokes callbacks from its crash generation thread.
     Self: Send,
 {
-    main_process_handle: ProcessHandle,
+    main_pid: Pid,
+    auxv: HashMap<Pid, (GeckoChildId, DirectAuxvDumpInfo)>,
     minidump_path: PathBuf,
     reports_by_pid: HashMap<Pid, Vec<CrashReport>>,
     reports_by_id: HashMap<GeckoChildId, CrashReport>,
 }
 
 impl CrashGenerator {
-    pub(crate) fn new(
-        main_process_handle: ProcessHandle,
-        minidump_path: OsString,
-    ) -> CrashGenerator {
+    pub(crate) fn new(main_pid: Pid, minidump_path: OsString) -> CrashGenerator {
         CrashGenerator {
-            main_process_handle,
+            main_pid,
+            auxv: HashMap::new(),
             minidump_path: PathBuf::from(minidump_path),
             reports_by_pid: HashMap::<Pid, Vec<CrashReport>>::new(),
             reports_by_id: HashMap::<GeckoChildId, CrashReport>::new(),
@@ -140,7 +119,16 @@ impl CrashGenerator {
         self.minidump_path.as_os_str().to_owned()
     }
 
-    pub(crate) fn move_report_to_id(&mut self, pid: Pid, id: GeckoChildId) {
+    pub(crate) fn register(&mut self, process: &ProcessRendezVous) {
+        self.auxv
+            .insert(process.child_pid, (process.id, process.auxv));
+    }
+
+    pub(crate) fn disconnect(&mut self, pid: Pid, id: GeckoChildId) {
+        // A late disconnect must not clear a reused PID's new registration.
+        if self.auxv.get(&pid).is_some_and(|(owner, _)| *owner == id) {
+            self.auxv.remove(&pid);
+        }
         if let Some(crash_report) = self.retrieve_minidump_by_pid(pid) {
             self.reports_by_id.insert(id, crash_report);
         }
@@ -167,19 +155,22 @@ impl CrashGenerator {
     pub(crate) fn generate_minidump(
         &mut self,
         id: GeckoChildId,
-        target_process: &ProcessHandle,
-        target_thread: &ThreadHandle,
+        target_process: Pid,
+        target_thread: Pid,
     ) -> Option<CrashReport> {
         let path = BreakpadCrashGenerator::generate_minidump(
-            id,
-            AsRawProcessHandle::as_raw_handle(target_process),
-            AsRawThreadHandle::as_raw_handle(target_thread),
+            target_process,
+            target_thread,
+            self.auxv
+                .get(&target_process)
+                .filter(|(owner, _)| *owner == id)
+                .map(|(_, info)| info),
             self.minidump_path.clone(),
         );
 
         if let Some(path) = path {
             let error = self.finalize_crash_report(
-                AsRawProcessHandle::as_raw_handle(target_process),
+                target_process,
                 /* extra_data */ None,
                 &path,
                 if id == 0 {
@@ -201,7 +192,7 @@ impl CrashGenerator {
     // been killed this function will encounter and produce a partial report.
     fn finalize_crash_report(
         &self,
-        process: RawProcessHandle,
+        process: Pid,
         extra_data: Option<&ExtraCrashData>,
         minidump_path: &Path,
         process_type: ProcessType,
@@ -235,14 +226,9 @@ impl CrashGenerator {
         }
     }
 
-    fn insert_crash_report(
-        &mut self,
-        process_id: &BreakpadProcessId,
-        path: &Path,
-        error: Option<CString>,
-    ) {
+    fn insert_crash_report(&mut self, process_id: Pid, path: &Path, error: Option<CString>) {
         let path = path.as_os_str();
-        let entry = self.reports_by_pid.entry(process_id.pid);
+        let entry = self.reports_by_pid.entry(process_id);
         entry
             .and_modify(|entry| entry.push(CrashReport::new(path, &error)))
             .or_insert_with(|| vec![CrashReport::new(path, &error)]);
@@ -251,13 +237,10 @@ impl CrashGenerator {
     fn retrieve_main_process_annotations(
         &self,
     ) -> Result<Vec<CAnnotation>, AnnotationsRetrievalError> {
-        mozannotation_server::retrieve_annotations(
-            AsRawProcessHandle::as_raw_handle(&self.main_process_handle),
-            CrashAnnotation::Count as usize,
-        )
+        mozannotation_server::retrieve_annotations(self.main_pid, CrashAnnotation::Count as usize)
     }
 
-    fn crash_time_annotations(&self, process: RawProcessHandle) -> Vec<CAnnotation> {
+    fn crash_time_annotations(&self, process: Pid) -> Vec<CAnnotation> {
         let crash_event_id = new_unique_crash_event_id();
         let crash_time = crash_time();
         let uptime_ts = process_uptime_ts(process);
@@ -288,7 +271,7 @@ fn crash_time() -> String {
         .to_string()
 }
 
-fn process_uptime_ts(process: RawProcessHandle) -> String {
+fn process_uptime_ts(process: Pid) -> String {
     // Ensure we never return negative values
     process_uptime(process).max(0.0).to_string()
 }
@@ -410,9 +393,9 @@ fn serialize_phc_stack(stack_trace: &StackTrace) -> String {
 /// those two objects.
 pub(crate) unsafe extern "C" fn finalize_breakpad_minidump(
     generator: *const c_void,
-    process_id: BreakpadProcessId,
+    process_id: Pid,
     extra_data: Option<&ExtraCrashData>,
-    minidump_path_ptr: *const BreakpadChar,
+    minidump_path_ptr: *const c_char,
 ) {
     let generator = generator as *const Mutex<CrashGenerator>;
     let minidump_path = PathBuf::from(OsStr::from_bytes(
@@ -420,19 +403,12 @@ pub(crate) unsafe extern "C" fn finalize_breakpad_minidump(
     ));
 
     let mut generator = generator.as_ref().unwrap().lock().unwrap();
-    let error = generator.finalize_crash_report(
-        process_id.pid,
-        extra_data,
-        &minidump_path,
-        ProcessType::Child,
-    );
-    generator.insert_crash_report(&process_id, &minidump_path, error);
+    let error =
+        generator.finalize_crash_report(process_id, extra_data, &minidump_path, ProcessType::Child);
+    generator.insert_crash_report(process_id, &minidump_path, error);
 }
 
-fn retrieve_annotations(
-    process: RawProcessHandle,
-    process_type: ProcessType,
-) -> Result<Vec<CAnnotation>> {
+fn retrieve_annotations(process: Pid, process_type: ProcessType) -> Result<Vec<CAnnotation>> {
     if process_type == ProcessType::Parent {
         return Ok(vec![]);
     }
@@ -563,6 +539,44 @@ fn hex_digit_as_ascii_char(value: u8) -> u8 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn auxv_follows_pid_and_connection_lifetime() {
+        let generator = Mutex::new(CrashGenerator::new(1, OsString::new()));
+        let mut process = ProcessRendezVous {
+            child_pid: 42,
+            id: 7,
+            dumpable: true,
+            auxv: DirectAuxvDumpInfo {
+                program_header_count: 4,
+                program_header_address: 5,
+                linux_gate_address: 6,
+                entry_address: 7,
+            },
+        };
+        let lookup = |pid| {
+            let mut output = std::mem::MaybeUninit::uninit();
+            // SAFETY: Both pointers remain valid for the synchronous callback.
+            unsafe {
+                get_auxv_info(
+                    std::ptr::from_ref(&generator).cast(),
+                    pid,
+                    output.as_mut_ptr(),
+                )
+                .then(|| output.assume_init())
+            }
+        };
+        generator.lock().unwrap().register(&process);
+        assert_eq!(lookup(7), None);
+        assert_eq!(lookup(42), Some(process.auxv));
+        process.id = 8;
+        process.auxv.entry_address = 9;
+        generator.lock().unwrap().register(&process);
+        generator.lock().unwrap().disconnect(42, 7);
+        assert_eq!(lookup(42), Some(process.auxv));
+        generator.lock().unwrap().disconnect(42, 8);
+        assert_eq!(lookup(42), None);
+    }
 
     #[test]
     fn fold_annotations_trivial() {

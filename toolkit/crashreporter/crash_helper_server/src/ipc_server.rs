@@ -6,14 +6,10 @@ use anyhow::{bail, Context, Result};
 use crash_helper_common::{
     messages::{self, Header, Message, PathType, ProcessRendezVous},
     AncillaryData, GeckoChildId, IPCConnector, IPCConnectorKey, IPCEvent, IPCQueue, Pid,
-    ProcessHandle,
 };
-use std::{collections::HashMap, ffi::OsString, mem, rc::Rc, sync::Mutex};
+use std::{collections::HashMap, ffi::OsString, os::fd::OwnedFd, rc::Rc};
 
-use crate::{
-    breakpad_crash_generator::BreakpadCrashGenerator, crash_generation::CrashGenerator,
-    finalize_breakpad_minidump, BreakpadData,
-};
+use crate::breakpad_crash_generator::BreakpadCrashGenerator;
 
 #[derive(PartialEq)]
 pub enum IPCServerState {
@@ -29,19 +25,6 @@ enum IPCEndpoint {
     Child,
 }
 
-struct ProcessId {
-    /// The pid of a process.
-    pid: Pid,
-    /// A handle natively representing a process.
-    handle: ProcessHandle,
-}
-
-impl ProcessId {
-    fn new(pid: Pid, handle: ProcessHandle) -> ProcessId {
-        ProcessId { pid, handle }
-    }
-}
-
 struct IPCConnection {
     /// The platform-specific connector used for this connection
     connector: Rc<IPCConnector>,
@@ -49,8 +32,8 @@ struct IPCConnection {
     endpoint: IPCEndpoint,
     /// The Gecko-assigned id, or 0 for the parent process.
     id: GeckoChildId,
-    /// The native identifiers obtained during rendezvous.
-    process: ProcessId,
+    /// The native PID obtained during rendezvous.
+    pid: Pid,
 }
 
 pub(crate) struct IPCServer {
@@ -59,44 +42,20 @@ pub(crate) struct IPCServer {
     /// the structure so that it's dropped first.
     queue: IPCQueue,
     connections: HashMap<IPCConnectorKey, IPCConnection>,
-    /// The Breakpad server will contain a reference to the crash generator,
-    /// hence it must be dropped first.
     breakpad_server: BreakpadCrashGenerator,
-    generator: Box<Mutex<CrashGenerator>>,
 }
 
 impl IPCServer {
     pub(crate) fn new(
-        client_pid: Pid,
         connector: IPCConnector,
-        breakpad_data: BreakpadData,
+        breakpad_socket: OwnedFd,
         minidump_path: OsString,
     ) -> Result<IPCServer> {
-        let client_handle = connector
+        let client = connector
             .recv_reply::<ProcessRendezVous>()
-            .context("Client failed to rendez-vous")?
-            .get_process_handle();
+            .context("Client failed to rendez-vous")?;
 
-        let crash_generator = Box::new(Mutex::new(CrashGenerator::new(
-            client_handle.clone(),
-            minidump_path.clone(),
-        )));
-
-        // SAFETY: We widen the lifetime of this crash generator reference
-        // as we guarantee that the underlying object will outlive the Breakpad
-        // server which will be holding this reference.
-        let crash_generator_ref = unsafe {
-            mem::transmute::<&Mutex<CrashGenerator>, &'static Mutex<CrashGenerator>>(
-                crash_generator.as_ref(),
-            )
-        };
-
-        let breakpad_server = BreakpadCrashGenerator::new(
-            breakpad_data,
-            minidump_path,
-            crash_generator_ref,
-            finalize_breakpad_minidump,
-        )?;
+        let breakpad_server = BreakpadCrashGenerator::new(breakpad_socket, minidump_path, &client)?;
 
         let connector = Rc::new(connector);
         let mut queue = IPCQueue::new();
@@ -109,10 +68,7 @@ impl IPCServer {
                 connector,
                 endpoint: IPCEndpoint::Parent,
                 id: 0,
-                process: ProcessId {
-                    pid: client_pid,
-                    handle: client_handle,
-                },
+                pid: client.child_pid,
             },
         );
 
@@ -120,7 +76,6 @@ impl IPCServer {
             queue,
             connections,
             breakpad_server,
-            generator: crash_generator,
         })
     }
 
@@ -143,10 +98,9 @@ impl IPCServer {
                         .remove(&key)
                         .expect("Disconnection event but no corresponding connection");
 
-                    self.generator
-                        .lock()
-                        .unwrap()
-                        .move_report_to_id(connection.process.pid, connection.id);
+                    self.breakpad_server
+                        .generator()
+                        .disconnect(connection.pid, connection.id);
 
                     if connection.endpoint == IPCEndpoint::Parent {
                         // The main process disconnected, leave
@@ -186,7 +140,7 @@ impl IPCServer {
                 }
                 messages::Kind::TransferMinidump => {
                     let message = messages::TransferMinidump::decode(data, ancillary_data)?;
-                    let mut generator_lock = self.generator.lock().unwrap();
+                    let mut generator_lock = self.breakpad_server.generator();
                     let crash_report = {
                         if let Some(crash_report) =
                             generator_lock.retrieve_minidump_by_id(message.id)
@@ -209,10 +163,10 @@ impl IPCServer {
                 messages::Kind::GenerateMinidump => {
                     let message = messages::GenerateMinidump::decode(data, ancillary_data)?;
                     let crash_report = self.find_connection(message.id).and_then(|connection| {
-                        self.generator.lock().unwrap().generate_minidump(
+                        self.breakpad_server.generator().generate_minidump(
                             message.id,
-                            &connection.process.handle,
-                            &message.target_thread,
+                            connection.pid,
+                            message.target_thread,
                         )
                     });
 
@@ -227,17 +181,6 @@ impl IPCServer {
                     let message = messages::RegisterChildProcess::decode(data, ancillary_data)?;
                     self.register_child_process(message)?;
                 }
-                messages::Kind::RegisterAuxvInfo => {
-                    let message = messages::RegisterAuxvInfo::decode(data, ancillary_data)?;
-                    self.generator.lock().unwrap().register_auxv_info(message)?;
-                }
-                messages::Kind::UnregisterAuxvInfo => {
-                    let message = messages::UnregisterAuxvInfo::decode(data, ancillary_data)?;
-                    self.generator
-                        .lock()
-                        .unwrap()
-                        .unregister_auxv_info(message)?;
-                }
                 kind => {
                     bail!("Unexpected message {kind:?} from parent process");
                 }
@@ -251,7 +194,7 @@ impl IPCServer {
     }
 
     fn handle_set_path(&mut self, message: messages::SetPath) -> Result<()> {
-        let mut generator = self.generator.lock().unwrap();
+        let mut generator = self.breakpad_server.generator();
         match message.path_type {
             PathType::CrashReports => {
                 self.breakpad_server.set_path(&message.path)?;
@@ -262,7 +205,7 @@ impl IPCServer {
     }
 
     fn handle_get_path(&self, message: messages::GetPath) -> OsString {
-        let generator = self.generator.lock().unwrap();
+        let generator = self.breakpad_server.generator();
         match message.path_type {
             PathType::CrashReports => generator.get_minidump_path(),
         }
@@ -285,8 +228,7 @@ impl IPCServer {
             );
         }
 
-        let process = ProcessId::new(reply.child_pid, reply.get_process_handle());
-
+        self.breakpad_server.generator().register(&reply);
         let connector = Rc::new(connector);
         self.queue.add_connector(&connector);
         self.connections.insert(
@@ -295,7 +237,7 @@ impl IPCServer {
                 connector,
                 endpoint: IPCEndpoint::Child,
                 id: message.id,
-                process,
+                pid: reply.child_pid,
             },
         );
 
@@ -303,8 +245,7 @@ impl IPCServer {
     }
 
     fn find_pid(&self, id: GeckoChildId) -> Option<Pid> {
-        self.find_connection(id)
-            .map(|connection| connection.process.pid)
+        self.find_connection(id).map(|connection| connection.pid)
     }
 
     fn find_connection(&self, id: GeckoChildId) -> Option<&IPCConnection> {

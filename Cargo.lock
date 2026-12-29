@@ -1050,9 +1050,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "crash_helper_common",
- "minidump-writer",
  "nix",
- "rust_minidump_writer_linux",
 ]
 
 [[package]]
@@ -1060,7 +1058,6 @@ name = "crash_helper_common"
 version = "0.1.0"
 dependencies = [
  "bytes",
- "minidump-writer",
  "mozannotation_server",
  "mozbuild",
  "nix",
@@ -1079,7 +1076,6 @@ dependencies = [
  "dirs",
  "env_logger",
  "log",
- "minidump-writer",
  "mozannotation_server",
  "mozbuild",
  "mozilla-central-workspace-hack",

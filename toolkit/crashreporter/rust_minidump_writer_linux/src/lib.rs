@@ -6,7 +6,7 @@
 
 use {
     anyhow::Context,
-    crash_helper_common::{crash_annotations::CrashAnnotation, ExtraCrashData},
+    crash_helper_common::{crash_annotations::CrashAnnotation, DirectAuxvDumpInfo, ExtraCrashData},
     libc::{pid_t, SI_TKILL, SI_USER},
     minidump_writer::{
         minidump_writer::{DirectAuxvDumpInfo as InternalDumpInfo, MinidumpWriterConfig},
@@ -80,19 +80,6 @@ fn gather_extra_annotations(
         data: AnnotationData::String(CString::new(trimmed)?),
     });
     Ok(())
-}
-
-/// Mirror of [minidump_writer::DirectAuxvDumpInfo][InternalDumpInfo] (`cbindgen` workaround)
-///
-/// The internal type can't be properly processed by `cbindgen` due to usage of the `cfg_if!()`
-/// macro, so we repeat it here for external usage.
-#[repr(C)]
-#[derive(Debug)]
-pub struct DirectAuxvDumpInfo {
-    pub program_header_count: usize,
-    pub program_header_address: usize,
-    pub linux_gate_address: usize,
-    pub entry_address: usize,
 }
 
 /// Create the [`MinidumpWriterContext`] object through FFI

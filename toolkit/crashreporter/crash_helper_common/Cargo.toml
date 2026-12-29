@@ -5,7 +5,6 @@ edition = "2021"
 
 [dependencies]
 nix = { version = "0.30", features = ["fs", "poll", "socket", "uio", "user"] }
-minidump-writer = { git = "https://github.com/rust-minidump/minidump-writer.git", rev = "3ab1604f91db05ec3f3a84d779a2871df7d9afd7" }
 bytes = "1"
 mozannotation_server = { path = "../mozannotation_server/" }
 mozbuild = "0.1"

@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
 use nix::poll::{poll, PollFd, PollFlags, PollTimeout};
-use std::{collections::HashMap, os::fd::BorrowedFd, rc::Rc};
+use std::{collections::HashMap, rc::Rc};
 
 use thiserror::Error;
 
@@ -42,14 +42,11 @@ impl IPCQueue {
     }
 
     pub fn wait_for_events(&mut self) -> Result<Vec<IPCEvent>, IPCQueueError> {
-        let mut pollfds = Vec::with_capacity(self.connectors.len());
-        // SAFETY: All the fds held by the queue are known to be valid.
-        pollfds.extend(self.connectors.iter().map(|connector| {
-            PollFd::new(
-                unsafe { BorrowedFd::borrow_raw(connector.1.as_raw()) },
-                PollFlags::POLLIN,
-            )
-        }));
+        let mut pollfds: Vec<_> = self
+            .connectors
+            .values()
+            .map(|connector| PollFd::new(connector.as_raw_ref(), PollFlags::POLLIN))
+            .collect();
 
         let mut events = Vec::<IPCEvent>::new();
         let mut num_events = ignore_eintr!(poll(&mut pollfds, PollTimeout::NONE))

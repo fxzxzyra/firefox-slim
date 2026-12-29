@@ -4,13 +4,12 @@
 
 use anyhow::{bail, Result};
 use crash_helper_common::{
-    messages, ApplicationInfo, FromRawThreadHandle, GeckoChildId, IPCClientChannel, IPCConnector,
-    RawIPCConnector, RawThreadHandle, ThreadHandle,
+    messages, ApplicationInfo, GeckoChildId, IPCClientChannel, IPCConnector, RawIPCConnector,
 };
-use minidump_writer::minidump_writer::{AuxvType, DirectAuxvDumpInfo};
 use std::{
     ffi::{c_char, CStr, CString, OsString},
     hint::spin_loop,
+    os::fd::RawFd,
     os::unix::ffi::OsStringExt,
     ptr::null_mut,
     sync::{
@@ -19,7 +18,7 @@ use std::{
     },
 };
 
-pub use crash_helper_common::{BreakpadChar, BreakpadRawData, Pid};
+pub use crash_helper_common::Pid;
 
 mod platform;
 
@@ -51,22 +50,6 @@ impl CrashHelperClient {
         Ok(client_endpoint)
     }
 
-    fn register_auxv_info(
-        &mut self,
-        id: GeckoChildId,
-        auxv_info: DirectAuxvDumpInfo,
-    ) -> Result<()> {
-        let message = messages::RegisterAuxvInfo::new(id, auxv_info);
-        self.connector.send_message(message)?;
-        Ok(())
-    }
-
-    fn unregister_auxv_info(&mut self, id: GeckoChildId) -> Result<()> {
-        let message = messages::UnregisterAuxvInfo::new(id);
-        self.connector.send_message(message)?;
-        Ok(())
-    }
-
     fn transfer_crash_report(&mut self, id: GeckoChildId) -> Result<CrashReport> {
         let message = messages::TransferMinidump::new(id);
         self.connector.send_message(message)?;
@@ -77,7 +60,7 @@ impl CrashHelperClient {
     fn generate_crash_report(
         &mut self,
         id: GeckoChildId,
-        target_thread: ThreadHandle,
+        target_thread: Pid,
     ) -> Result<CrashReport> {
         let message = messages::GenerateMinidump::new(id, target_thread);
         self.connector.send_message(message)?;
@@ -108,21 +91,17 @@ impl CrashHelperClient {
 /// # Safety
 ///
 /// `helper_name`, `minidump_path` and `build_id` must point to valid
-/// nul-terminated C strings. `breakpad_raw_data` must contain a valid file
+/// nul-terminated C strings. `breakpad_fd` must contain a valid file
 /// descriptor created by `CrashGenerationServer::CreateReportChannel()`.
 #[no_mangle]
 pub unsafe extern "C" fn crash_helper_launch(
-    helper_name: *const BreakpadChar,
-    breakpad_raw_data: BreakpadRawData,
-    minidump_path: *const BreakpadChar,
+    helper_name: *const c_char,
+    breakpad_fd: RawFd,
+    minidump_path: *const c_char,
     build_id: *const c_char,
 ) -> *mut CrashHelperClient {
-    use crash_helper_common::BreakpadData;
-
-    let breakpad_data = BreakpadData::new(breakpad_raw_data);
-
     if let Ok(crash_helper) =
-        CrashHelperClient::new(helper_name, breakpad_data, minidump_path, build_id)
+        CrashHelperClient::new(helper_name, breakpad_fd, minidump_path, build_id)
     {
         let crash_helper_box = Box::new(crash_helper);
 
@@ -162,7 +141,7 @@ pub unsafe extern "C" fn crash_helper_pid(client: *mut CrashHelperClient) -> Pid
 
 #[repr(C)]
 pub struct CrashReport {
-    path: *mut BreakpadChar,
+    path: *mut c_char,
     error: *mut c_char,
 }
 
@@ -176,7 +155,7 @@ pub struct CrashReport {
 #[no_mangle]
 pub unsafe extern "C" fn set_crash_report_path(
     client: *const CrashHelperClient,
-    path: *const BreakpadChar,
+    path: *const c_char,
 ) -> bool {
     let client = client.as_ref().unwrap();
     let path = OsString::from_vec(CStr::from_ptr(path).to_bytes().to_vec());
@@ -194,9 +173,7 @@ pub unsafe extern "C" fn set_crash_report_path(
 /// The `client` parameter must be a valid pointer to the crash helper client
 /// object returned by [`crash_helper_launch()`].
 #[no_mangle]
-pub unsafe extern "C" fn get_crash_report_path(
-    client: *const CrashHelperClient,
-) -> *mut BreakpadChar {
+pub unsafe extern "C" fn get_crash_report_path(client: *const CrashHelperClient) -> *mut c_char {
     let client = client.as_ref().unwrap();
     let path = client
         .get_path(messages::PathType::CrashReports)
@@ -213,7 +190,7 @@ pub unsafe extern "C" fn get_crash_report_path(
 /// The `path` argument must be a pointer returned by the
 /// [`get_crash_report_path()`] function.
 #[no_mangle]
-pub unsafe extern "C" fn release_path(path: *mut BreakpadChar) {
+pub unsafe extern "C" fn release_path(path: *mut c_char) {
     let _string = CString::from_raw(path);
 }
 
@@ -296,15 +273,14 @@ pub unsafe extern "C" fn release_crash_report(crash_report: *mut CrashReport) {
 ///
 /// The `client` parameter must be a valid pointer to the crash helper client
 /// object returned by [`crash_helper_launch()`]. The `target_thread` parameter must be
-/// a valid platform-specific thread handle.
+/// a valid Linux thread ID.
 #[no_mangle]
 pub unsafe extern "C" fn generate_crash_report(
     client: *mut CrashHelperClient,
     id: GeckoChildId,
-    target_thread: RawThreadHandle,
+    target_thread: Pid,
 ) -> *mut CrashReport {
     let client = client.as_mut().unwrap();
-    let target_thread = ThreadHandle::from_raw_handle(target_thread);
     if let Ok(crash_report) = client.generate_crash_report(id, target_thread) {
         // The object will be owned by the C++ code from now on, until it is
         // passed back in `release_crash_report`.
@@ -312,47 +288,6 @@ pub unsafe extern "C" fn generate_crash_report(
     } else {
         null_mut()
     }
-}
-
-/// Send the auxiliary vector information for the process identified by `id`
-/// to the crash helper.
-///
-/// # Safety
-///
-/// The `client` parameter must be a valid pointer to the crash helper client
-/// object returned by [`crash_helper_launch()`]. The `auxv_info` pointer must be
-/// non-null and point to a properly populated `DirectAuxvDumpInfo` structure.
-#[no_mangle]
-pub unsafe extern "C" fn register_child_auxv_info(
-    client: *mut CrashHelperClient,
-    id: GeckoChildId,
-    auxv_info_ptr: *const rust_minidump_writer_linux::DirectAuxvDumpInfo,
-) -> bool {
-    let client = client.as_mut().unwrap();
-    let auxv_info = DirectAuxvDumpInfo {
-        program_header_count: (*auxv_info_ptr).program_header_count as AuxvType,
-        program_header_address: (*auxv_info_ptr).program_header_address as AuxvType,
-        linux_gate_address: (*auxv_info_ptr).linux_gate_address as AuxvType,
-        entry_address: (*auxv_info_ptr).entry_address as AuxvType,
-    };
-
-    client.register_auxv_info(id, auxv_info).is_ok()
-}
-
-/// Deregister previously sent auxiliary vector information for the process
-/// identified by `id`.
-///
-/// # Safety
-///
-/// The `client` parameter must be a valid pointer to the crash helper client
-/// object returned by [`crash_helper_launch()`].
-#[no_mangle]
-pub unsafe extern "C" fn unregister_child_auxv_info(
-    client: *mut CrashHelperClient,
-    id: GeckoChildId,
-) -> bool {
-    let client = client.as_mut().unwrap();
-    client.unregister_auxv_info(id).is_ok()
 }
 
 /// Return the installation time of the current running executable. Note that this

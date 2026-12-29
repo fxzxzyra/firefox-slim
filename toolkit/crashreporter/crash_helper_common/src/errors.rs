@@ -13,18 +13,12 @@ use crate::{
 pub enum IPCError {
     #[error("Message error")]
     BadMessage(#[from] MessageError),
-    #[error("Could not connect to the server: {0}")]
-    ConnectionFailure(PlatformError),
     #[error("Failed to create a connector: {0}")]
     CreationFailure(PlatformError),
-    #[error("Failed to deserialize connector: {0}")]
-    Deserialize(PlatformError),
     #[error("Invalid ancillary data was provided")]
     InvalidAncillary,
     #[error("Could not receive data: {0}")]
     ReceptionFailure(PlatformError),
-    #[error("Could not serialize connector for use in another process: {0}")]
-    Serialize(PlatformError),
     #[error("An operation timed out")]
     Timeout,
     #[error("Could not send data: {0}")]

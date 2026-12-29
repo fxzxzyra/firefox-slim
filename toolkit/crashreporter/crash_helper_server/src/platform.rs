@@ -2,17 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+use crash_helper_common::ignore_eintr;
 use nix::{
     libc::_exit,
-    unistd::{fork, getpid, setsid, write, ForkResult},
+    unistd::{fork, setsid, write, ForkResult},
 };
 use std::{io::stdout, os::fd::AsFd};
 
 // The client waits for the spawned process to exit and reads the helper's
 // PID from the pipe. Fork here so the helper can outlive Firefox.
-//
-// Note that if this fails for some reason, the crash helper will still launch,
-// but not as a daemon. Not ideal but still better to have a fallback.
 //
 // # Safety
 //
@@ -31,22 +29,13 @@ pub(crate) unsafe fn daemonize() {
     // handle one in this context.
     let _ = setsid();
 
-    let pid = if let Ok(res) = fork() {
-        match res {
-            ForkResult::Child => {
-                return;
-            }
-            ForkResult::Parent { child } => child,
+    match fork() {
+        Ok(ForkResult::Child) => {}
+        Ok(ForkResult::Parent { child }) => {
+            let bytes = child.as_raw().to_ne_bytes();
+            let written = ignore_eintr!(write(stdout().as_fd(), &bytes));
+            _exit(if written == Ok(bytes.len()) { 0 } else { 1 });
         }
-    } else {
-        getpid()
-    };
-
-    // We're done, write the daemonized process pid to standard output if
-    // forking succeeded, or write the current process pid if it failed.
-    let raw_pid = pid.as_raw();
-    let raw_pid_bytes: [u8; 4] = raw_pid.to_ne_bytes();
-    let rv = write(stdout().as_fd(), &raw_pid_bytes);
-
-    _exit(if rv.is_ok_and(|rv| rv == 4) { 0 } else { 1 });
+        Err(_) => _exit(1),
+    }
 }

@@ -2,21 +2,17 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+#include <cstdio>
 #include <string>
+#include <sys/signalfd.h>
+#include <sys/ucontext.h>
 
-#include "mozilla/ProcessType.h"
+#include "linux/crash_generation/client_info.h"
+#include "linux/crash_generation/crash_generation_server.h"
+#include "linux/handler/exception_handler.h"
+#include "linux/handler/minidump_descriptor.h"
 
-#  include <sys/signalfd.h>
-#  include <sys/ucontext.h>
-#  include "linux/crash_generation/client_info.h"
-#  include "linux/crash_generation/crash_generation_server.h"
-#  include "linux/handler/exception_handler.h"
-#  include "linux/handler/minidump_descriptor.h"
-#  include "mozilla/toolkit/crashreporter/rust_minidump_writer_linux_ffi_generated.h"
-using breakpad_char = char;
-using breakpad_string = std::string;
-using breakpad_init_type = int;
-using breakpad_pid = pid_t;
+struct DirectAuxvDumpInfo;
 
 #ifdef MOZ_PHC
 
@@ -36,59 +32,31 @@ using google_breakpad::ClientInfo;
 using google_breakpad::CrashGenerationServer;
 using google_breakpad::ExceptionHandler;
 
-// These structs and the callback below must be kept in sync with the
-// corresponding Rust code in crash_helper_server/src/crash_generation.rs.
-struct BreakpadProcessId {
-  breakpad_pid pid;
-};
+// Keep these signatures in sync with
+// crash_helper_server/src/breakpad_crash_generator.rs.
+using RustDumpCallback = void (*)(const void*, pid_t, const ExtraCrashData*,
+                                  const char*);
+using RustAuxvCallback = bool (*)(const void*, pid_t, DirectAuxvDumpInfo*);
 
-using RustDumpCallback = void (*)(const void*, BreakpadProcessId,
-                                  const ExtraCrashData*, const breakpad_char*);
-
-struct BreakpadContext {
-  RustDumpCallback callback;
-  const void* generator;
-};
-
-using RustAuxvCallback = bool (*)(breakpad_pid, DirectAuxvDumpInfo*);
-
-void onClientDumpRequestCallback(void* context, const ClientInfo& client_info,
-                                 const breakpad_string& file_path) {
-  BreakpadContext* breakpad_context = static_cast<BreakpadContext*>(context);
-  RustDumpCallback callback = breakpad_context->callback;
-  BreakpadProcessId process_id = {
-      .pid = client_info.pid(),
-  };
-  const ExtraCrashData* extra_data = client_info.extra_data();
-
-  callback(breakpad_context->generator, process_id, extra_data,
-           file_path.c_str());
-}
-
-bool getAuxvDumpInfo(RustAuxvCallback callback, GeckoChildID aId,
-                     DirectAuxvDumpInfo* aAuxvInfo) {
-  return callback(aId, aAuxvInfo);
-}
-
-
-extern "C" void* CrashGenerationServer_init(breakpad_init_type aBreakpadData,
-                                            const breakpad_char* aMinidumpPath,
-                                            BreakpadContext* aContext,
+extern "C" void* CrashGenerationServer_init(int aSocket,
+                                            const char* aMinidumpPath,
+                                            const void* aGenerator,
+                                            RustDumpCallback aDumpCallback,
                                             RustAuxvCallback aAuxvCallback) {
-  breakpad_string minidumpPath(aMinidumpPath);
-  breakpad_init_type breakpadData = aBreakpadData;
-
-  CrashGenerationServer* server = new CrashGenerationServer(
-      breakpadData,
-      [aAuxvCallback](GeckoChildID aId, DirectAuxvDumpInfo* aAuxvInfo) {
-        return getAuxvDumpInfo(aAuxvCallback, aId, aAuxvInfo);
+  std::string minidumpPath(aMinidumpPath);
+  auto* server = new CrashGenerationServer(
+      aSocket,
+#ifdef MOZ_OXIDIZED_BREAKPAD
+      [aGenerator, aAuxvCallback](pid_t aPid, DirectAuxvDumpInfo* aInfo) {
+        return aAuxvCallback(aGenerator, aPid, aInfo);
       },
-      [aContext]([[maybe_unused]] void* dump_context,
-                 const ClientInfo& aClientInfo,
-                 const breakpad_string& aFilePath) {
-        onClientDumpRequestCallback(aContext, aClientInfo, aFilePath);
+#endif
+      [aGenerator, aDumpCallback](void*, const ClientInfo& aClient,
+                                  const std::string& aPath) {
+        aDumpCallback(aGenerator, aClient.pid(), aClient.extra_data(),
+                      aPath.c_str());
       },
-      /* dump_context */ nullptr, &minidumpPath);
+      nullptr, &minidumpPath);
 
   if (!server->Start()) {
     delete server;
@@ -98,59 +66,45 @@ extern "C" void* CrashGenerationServer_init(breakpad_init_type aBreakpadData,
   return server;
 }
 
-
 extern "C" void CrashGenerationServer_shutdown(void* aServer) {
-  CrashGenerationServer* server = static_cast<CrashGenerationServer*>(aServer);
-  delete server;
+  delete static_cast<CrashGenerationServer*>(aServer);
 }
 
-extern "C" void CrashGenerationServer_set_path(
-    void* aServer, const breakpad_char* aMinidumpPath) {
+extern "C" void CrashGenerationServer_set_path(void* aServer,
+                                               const char* aMinidumpPath) {
   CrashGenerationServer* server = static_cast<CrashGenerationServer*>(aServer);
   server->SetPath(aMinidumpPath);
 }
 
 struct MinidumpCallbackResult {
-  breakpad_char* path;
+  char* path;
   const size_t len;
 };
 
-
 using google_breakpad::MinidumpDescriptor;
 
-bool WriteMinidumpCallback(const MinidumpDescriptor& aDescriptor,
-                           void* aContext,
-                           const mozilla::phc::AddrInfo* /*aAddrInfo*/,
-                           bool aSucceeded) {
-  if (aSucceeded) {
-    MinidumpCallbackResult* result =
-        reinterpret_cast<MinidumpCallbackResult*>(aContext);
-
-    snprintf(result->path, result->len, "%s", aDescriptor.path());
+static bool WriteMinidumpCallback(const MinidumpDescriptor& aDescriptor,
+                                  void* aContext, const mozilla::phc::AddrInfo*,
+                                  bool aSucceeded) {
+  if (!aSucceeded) {
+    return false;
   }
 
-  return aSucceeded;
+  auto* result = static_cast<MinidumpCallbackResult*>(aContext);
+  int len = snprintf(result->path, result->len, "%s", aDescriptor.path());
+  return len >= 0 && static_cast<size_t>(len) < result->len;
 }
 
-extern "C" bool WriteMinidumpForProcess(GeckoChildID aId, pid_t aProcess,
-                                        pid_t aThread,
-                                        RustAuxvCallback aAuxvCallback,
-                                        const breakpad_char* aDumpPath,
-                                        breakpad_char* aResultPath,
+extern "C" bool WriteMinidumpForProcess(pid_t aProcess, pid_t aThread,
+                                        const DirectAuxvDumpInfo* aAuxv,
+                                        const char* aDumpPath,
+                                        char* aResultPath,
                                         size_t aResultPathLen) {
   MinidumpCallbackResult result{aResultPath, aResultPathLen};
-  DirectAuxvDumpInfo auxv_info = {};
-  DirectAuxvDumpInfo* auxv_info_ptr = &auxv_info;
-
-  if (!getAuxvDumpInfo(aAuxvCallback, aId, auxv_info_ptr)) {
-    auxv_info_ptr = nullptr;
-  }
-
-  breakpad_string dump_path(aDumpPath);
-
-  bool res = ExceptionHandler::WriteMinidumpForChild(
-      aProcess, aThread, auxv_info_ptr, dump_path, WriteMinidumpCallback,
-      &result);
-
-  return res;
+  return ExceptionHandler::WriteMinidumpForChild(
+      aProcess, aThread,
+#ifdef MOZ_OXIDIZED_BREAKPAD
+      aAuxv,
+#endif
+      aDumpPath, WriteMinidumpCallback, &result);
 }
