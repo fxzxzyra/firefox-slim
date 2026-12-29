@@ -5,6 +5,8 @@
 #ifndef mozilla_toolkit_system_commonproxy_ProxyUtils_h
 #define mozilla_toolkit_system_commonproxy_ProxyUtils_h
 
+#include <string_view>
+
 #include "nsString.h"
 
 namespace mozilla {
@@ -14,10 +16,12 @@ namespace system {
 nsresult GetProxyFromEnvironment(const nsACString& aScheme,
                                  const nsACString& aHost, int32_t aPort,
                                  nsACString& aResult);
-bool IsHostProxyEntry(const nsACString& aHost, const nsACString& aOverride);
+bool IsInNoProxyList(std::string_view aScheme, std::string_view aHost,
+                     int32_t aPort, std::string_view aList);
 
 // Returns true if any proxy-related environment variable is set
-// (http_proxy, https_proxy, all_proxy, or uppercase equivalents).
+// (http_proxy, https_proxy, ws_proxy, wss_proxy, all_proxy, or uppercase
+// equivalents).
 bool HasProxyEnvVars();
 }  // namespace system
 }  // namespace toolkit

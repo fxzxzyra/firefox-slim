@@ -2,44 +2,47 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-#include "gtest/gtest.h"
 #include "ProxyUtils.h"
+#include "gtest/gtest.h"
 
 using namespace mozilla::toolkit::system;
 
-TEST(CommonProxy, TestProxyBypassRules)
+TEST(CommonProxy, Domains)
 {
-  EXPECT_TRUE(IsHostProxyEntry("mozilla.org"_ns, "mozilla.org"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("mozilla.org"_ns, "*mozilla.org"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("mozilla.org"_ns, "*.mozilla.org"_ns));
-  EXPECT_FALSE(IsHostProxyEntry("notmozilla.org"_ns, "*.mozilla.org"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("www.mozilla.org"_ns, "*mozilla.org"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("www.mozilla.org"_ns, "*.mozilla.org"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("www.mozilla.com"_ns, "*.mozilla.*"_ns));
+  EXPECT_TRUE(IsInNoProxyList("http", "mozilla.org", -1, " , .Mozilla.org, "));
+  EXPECT_TRUE(
+      IsInNoProxyList("http", "www.mozilla.org", -1, "other,mozilla.org"));
+  EXPECT_TRUE(IsInNoProxyList("https", "mozilla.org", -1, "*.mozilla.org"));
+  EXPECT_FALSE(IsInNoProxyList("http", "notmozilla.org", -1, "mozilla.org"));
+  EXPECT_FALSE(IsInNoProxyList("http", "mozilla.org.evil", -1, "mozilla.org"));
+  EXPECT_FALSE(IsInNoProxyList("http", "mozilla.org", -1, " , , "));
+  EXPECT_TRUE(IsInNoProxyList("http", "mozilla.org", -1, " * "));
 }
 
-TEST(CommonProxy, TestProxyBypassRulesIPv4)
+TEST(CommonProxy, Ports)
 {
-  EXPECT_TRUE(IsHostProxyEntry("192.168.1.1"_ns, "192.168.1.*"_ns));
-  EXPECT_FALSE(IsHostProxyEntry("192.168.1.1"_ns, "192.168.2.*"_ns));
-
-  EXPECT_TRUE(IsHostProxyEntry("10.1.2.3"_ns, "10.0.0.0/8"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("192.168.192.1"_ns, "192.168/16"_ns));
-  EXPECT_FALSE(IsHostProxyEntry("192.168.192.1"_ns, "192.168/17"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("192.168.192.1"_ns, "192.168.128/17"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("192.168.1.1"_ns, "192.168.1.1/32"_ns));
+  EXPECT_TRUE(IsInNoProxyList("ws", "mozilla.org", -1, "mozilla.org:80"));
+  EXPECT_TRUE(IsInNoProxyList("wss", "mozilla.org", -1, "mozilla.org:443"));
+  EXPECT_FALSE(
+      IsInNoProxyList("https", "mozilla.org", 8443, "mozilla.org:443"));
+  EXPECT_TRUE(
+      IsInNoProxyList("https", "mozilla.org", 8443, "mozilla.org:8443"));
+  EXPECT_FALSE(IsInNoProxyList("http", "mozilla.org", -1, "mozilla.org:80x"));
 }
 
-TEST(CommonProxy, TestProxyBypassRulesIPv6)
+TEST(CommonProxy, Addresses)
 {
-  EXPECT_TRUE(IsHostProxyEntry("2001:0DB8:ABCD:0012:0123:4567:89AB:CDEF"_ns,
-                               "2001:db8:abcd:0012::0/64"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("2001:0DB8:ABCD:0012:0000:4567:89AB:CDEF"_ns,
-                               "2001:db8:abcd:0012::0/80"_ns));
-  EXPECT_FALSE(IsHostProxyEntry("2001:0DB8:ABCD:0012:0123:4567:89AB:CDEF"_ns,
-                                "2001:db8:abcd:0012::0/80"_ns));
-  EXPECT_TRUE(IsHostProxyEntry("2001:0DB8:ABCD:0012:0000:0000:89AB:CDEF"_ns,
-                               "2001:db8:abcd:0012::0/96"_ns));
-  EXPECT_FALSE(IsHostProxyEntry("2001:0DB8:ABCD:0012:0123:4567:89AB:CDEF"_ns,
-                                "2001:db8:abcd:0012::0/96"_ns));
+  EXPECT_FALSE(IsInNoProxyList("http", "192.168.1.1", -1, "1.1"));
+  EXPECT_TRUE(IsInNoProxyList("http", "192.168.1.1", -1, "192.168.1.1/32"));
+  EXPECT_TRUE(IsInNoProxyList("http", "192.168.192.1", -1, "192.168.128.0/17"));
+  EXPECT_FALSE(IsInNoProxyList("http", "192.168.192.1", -1, "192.168.0.0/17"));
+  EXPECT_FALSE(IsInNoProxyList("http", "192.168.1.1", -1, "192.168.1.1/33"));
+  EXPECT_TRUE(IsInNoProxyList("http", "2001:db8::1", -1, "2001:DB8:0::1"));
+  EXPECT_TRUE(IsInNoProxyList("https", "::1", -1, "[::1]:443"));
+  EXPECT_FALSE(IsInNoProxyList("http", "::1", -1, "[::1]:443"));
+  EXPECT_TRUE(IsInNoProxyList("http", "2001:db8::1", -1, "2001:db8::/64"));
+  EXPECT_FALSE(IsInNoProxyList("http", "2001:db8::1", -1, "2001:db8::/128"));
+  EXPECT_FALSE(IsInNoProxyList("http", "::1", -1, "::/129"));
+  EXPECT_FALSE(IsInNoProxyList("http", "::1", -1, "0.0.0.0/0"));
+  EXPECT_TRUE(IsInNoProxyList("http", "::1", -1, "::/0"));
 }

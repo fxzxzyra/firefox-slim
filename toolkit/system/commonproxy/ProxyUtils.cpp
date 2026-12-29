@@ -4,157 +4,127 @@
 
 #include "ProxyUtils.h"
 
+#include <arpa/inet.h>
+#include <charconv>
+#include <cstring>
+#include <string>
+#include <string_view>
+#include <strings.h>
+
 #include "mozilla/Atomics.h"
-#include "mozilla/IntegerRange.h"
-#include "nsReadableUtils.h"
-#include "nsTArray.h"
-#include "prnetdb.h"
-#include "prtypes.h"
-#include "prenv.h"
 #include "nsCOMPtr.h"
-#include "nsNetUtil.h"
 #include "nsIURI.h"
+#include "nsNetUtil.h"
+#include "nsReadableUtils.h"
+#include "prenv.h"
 
 namespace mozilla {
 namespace toolkit {
 namespace system {
 
-/**
- * Normalize the short IP form into the complete form.
- * For example, it converts "192.168" into "192.168.0.0"
- */
-static void NormalizeAddr(const nsACString& aAddr, nsCString& aNormalized) {
-  nsTArray<nsCString> addr;
-  ParseString(aAddr, '.', addr);
-  aNormalized =
-      StringJoin("."_ns, IntegerRange(4), [&addr](nsACString& dst, size_t i) {
-        if (i < addr.Length()) {
-          dst.Append(addr[i]);
-        } else {
-          dst.Append('0');
-        }
-      });
-}
-
-static PRUint32 MaskIPv4Addr(PRUint32 aAddr, uint16_t aMaskLen) {
-  if (aMaskLen == 32) {
-    return aAddr;
-  }
-  return PR_htonl(PR_ntohl(aAddr) & (~0L << (32 - aMaskLen)));
-}
-
-static void MaskIPv6Addr(PRIPv6Addr& aAddr, uint16_t aMaskLen) {
-  if (aMaskLen == 128) {
-    return;
-  }
-
-  if (aMaskLen > 96) {
-    aAddr.pr_s6_addr32[3] =
-        PR_htonl(PR_ntohl(aAddr.pr_s6_addr32[3]) & (~0L << (128 - aMaskLen)));
-  } else if (aMaskLen > 64) {
-    aAddr.pr_s6_addr32[3] = 0;
-    aAddr.pr_s6_addr32[2] =
-        PR_htonl(PR_ntohl(aAddr.pr_s6_addr32[2]) & (~0L << (96 - aMaskLen)));
-  } else if (aMaskLen > 32) {
-    aAddr.pr_s6_addr32[3] = 0;
-    aAddr.pr_s6_addr32[2] = 0;
-    aAddr.pr_s6_addr32[1] =
-        PR_htonl(PR_ntohl(aAddr.pr_s6_addr32[1]) & (~0L << (64 - aMaskLen)));
-  } else {
-    aAddr.pr_s6_addr32[3] = 0;
-    aAddr.pr_s6_addr32[2] = 0;
-    aAddr.pr_s6_addr32[1] = 0;
-    aAddr.pr_s6_addr32[0] =
-        PR_htonl(PR_ntohl(aAddr.pr_s6_addr32[0]) & (~0L << (32 - aMaskLen)));
-  }
-
-  return;
-}
-
-static bool IsMatchMask(const nsACString& aHost, const nsACString& aOverride) {
-  nsresult rv;
-
-  auto tokenEnd = aOverride.FindChar('/');
-  if (tokenEnd == -1) {
+static bool ParseNumber(std::string_view aText, unsigned& aValue) {
+  if (aText.empty()) {
     return false;
   }
-
-  nsAutoCString prefixStr(
-      Substring(aOverride, tokenEnd + 1, aOverride.Length() - tokenEnd - 1));
-  auto maskLen = prefixStr.ToInteger(&rv);
-  if (NS_WARN_IF(NS_FAILED(rv))) {
-    return false;
-  }
-
-  nsAutoCString override(aOverride);
-  NormalizeAddr(Substring(aOverride, 0, tokenEnd), override);
-
-  PRNetAddr prAddrHost;
-  PRNetAddr prAddrOverride;
-  if (PR_SUCCESS !=
-          PR_StringToNetAddr(PromiseFlatCString(aHost).get(), &prAddrHost) ||
-      PR_SUCCESS != PR_StringToNetAddr(override.get(), &prAddrOverride)) {
-    return false;
-  }
-
-  if (prAddrHost.raw.family == PR_AF_INET &&
-      prAddrOverride.raw.family == PR_AF_INET) {
-    return MaskIPv4Addr(prAddrHost.inet.ip, maskLen) ==
-           MaskIPv4Addr(prAddrOverride.inet.ip, maskLen);
-  } else if (prAddrHost.raw.family == PR_AF_INET6 &&
-             prAddrOverride.raw.family == PR_AF_INET6) {
-    MaskIPv6Addr(prAddrHost.ipv6.ip, maskLen);
-    MaskIPv6Addr(prAddrOverride.ipv6.ip, maskLen);
-
-    return memcmp(&prAddrHost.ipv6.ip, &prAddrOverride.ipv6.ip,
-                  sizeof(PRIPv6Addr)) == 0;
-  }
-
-  return false;
+  auto end = aText.data() + aText.size();
+  auto result = std::from_chars(aText.data(), end, aValue);
+  return result.ec == std::errc() && result.ptr == end;
 }
 
-static bool IsMatchWildcard(const nsACString& aHost,
-                            const nsACString& aOverride) {
-  nsAutoCString host(aHost);
-  nsAutoCString override(aOverride);
+static bool MatchesNoProxyEntry(std::string_view aHost, int32_t aPort,
+                                int aFamily, const uint8_t* aAddress,
+                                std::string_view aEntry) {
+  if (aEntry == "*") {
+    return true;
+  }
 
-  int32_t overrideLength = override.Length();
-  int32_t tokenStart = 0;
-  int32_t offset = 0;
-  bool star = false;
+  // Only bracketed IPv6 literals can carry a port.
+  auto colon = aEntry.rfind(':');
+  if (colon != aEntry.npos &&
+      (colon == aEntry.find(':') || (colon && aEntry[colon - 1] == ']'))) {
+    unsigned port;
+    if (!ParseNumber(aEntry.substr(colon + 1), port) || port > 65535 ||
+        int32_t(port) != aPort) {
+      return false;
+    }
+    aEntry = aEntry.substr(0, colon);
+  }
 
-  while (tokenStart < overrideLength) {
-    int32_t tokenEnd = override.FindChar('*', tokenStart);
-    if (tokenEnd == tokenStart) {
-      // Star is the first character in the token.
-      star = true;
-      tokenStart++;
-      // If the character following the '*' is a '.' character then skip
-      // it so that "*.foo.com" allows "foo.com".
-      if (override.FindChar('.', tokenStart) == tokenStart) {
-        nsAutoCString token(Substring(override, tokenStart + 1,
-                                      overrideLength - tokenStart - 1));
-        if (host.Equals(token)) {
-          return true;
-        }
-      }
-    } else {
-      if (tokenEnd == -1) {
-        tokenEnd = overrideLength;  // no '*' char, match rest of string
-      }
-      nsAutoCString token(
-          Substring(override, tokenStart, tokenEnd - tokenStart));
-      offset = host.Find(token, offset);
-      if (offset == -1 || (!star && offset)) {
-        return false;
-      }
-      star = false;
-      tokenStart = tokenEnd;
-      offset += token.Length();
+  auto slash = aEntry.find('/');
+  auto name = aEntry.substr(0, slash);
+  if (name.starts_with('[') && name.ends_with(']')) {
+    name = name.substr(1, name.size() - 2);
+    if (name.find(':') == name.npos) {
+      return false;
     }
   }
 
-  return (star || (offset == static_cast<int32_t>(host.Length())));
+  if (aFamily != AF_UNSPEC) {
+    uint8_t network[16];
+    unsigned width = aFamily == AF_INET ? 32 : 128;
+    unsigned bits = width;
+    if (slash != aEntry.npos &&
+        (!ParseNumber(aEntry.substr(slash + 1), bits) || bits > width)) {
+      return false;
+    }
+    if (inet_pton(aFamily, std::string(name).c_str(), network) != 1) {
+      return false;
+    }
+    unsigned bytes = bits / 8;
+    unsigned tail = bits % 8;
+    return !memcmp(aAddress, network, bytes) &&
+           (!tail ||
+            (aAddress[bytes] >> (8 - tail)) == (network[bytes] >> (8 - tail)));
+  }
+
+  if (slash != aEntry.npos) {
+    return false;
+  }
+  if (name.starts_with("*.")) {
+    name.remove_prefix(2);
+  } else if (name.starts_with('.')) {
+    name.remove_prefix(1);
+  }
+  if (name.empty() || name.size() > aHost.size()) {
+    return false;
+  }
+  auto offset = aHost.size() - name.size();
+  return (!offset || aHost[offset - 1] == '.') &&
+         !strncasecmp(aHost.data() + offset, name.data(), name.size());
+}
+
+bool IsInNoProxyList(std::string_view aScheme, std::string_view aHost,
+                     int32_t aPort, std::string_view aList) {
+  if (aPort == -1) {
+    if (aScheme == "http" || aScheme == "ws") {
+      aPort = 80;
+    } else if (aScheme == "https" || aScheme == "wss") {
+      aPort = 443;
+    } else if (aScheme == "ftp") {
+      aPort = 21;
+    }
+  }
+
+  uint8_t address[16];
+  int family = aHost.find(':') == aHost.npos ? AF_INET : AF_INET6;
+  if (inet_pton(family, std::string(aHost).c_str(), address) != 1) {
+    family = AF_UNSPEC;
+  }
+
+  constexpr auto separators = ", \t\r\n";
+  while (!aList.empty()) {
+    auto start = aList.find_first_not_of(separators);
+    if (start == aList.npos) {
+      break;
+    }
+    aList.remove_prefix(start);
+    auto entry = aList.substr(0, aList.find_first_of(separators));
+    if (MatchesNoProxyEntry(aHost, aPort, family, address, entry)) {
+      return true;
+    }
+    aList.remove_prefix(entry.size());
+  }
+  return false;
 }
 
 static const char* GetEnvRetryUppercase(const nsCString& aEnv) {
@@ -166,72 +136,6 @@ static const char* GetEnvRetryUppercase(const nsCString& aEnv) {
   ToUpperCase(env);
   proxyVal = PR_GetEnv(env.get());
   return proxyVal;
-}
-
-static bool IsInNoProxyList(const nsACString& aScheme, const nsACString& aHost,
-                            int32_t aPort, const char* noProxyVal) {
-  NS_ASSERTION(aPort >= -1, "Invalid port");
-
-  int32_t effectivePort = aPort;
-  if (aPort == -1) {
-    if (aScheme.EqualsLiteral("http") || aScheme.EqualsLiteral("ws")) {
-      effectivePort = 80;
-    } else if (aScheme.EqualsLiteral("https") || aScheme.EqualsLiteral("wss")) {
-      effectivePort = 443;
-    } else if (aScheme.EqualsLiteral("ftp")) {
-      effectivePort = 21;
-    }
-  }
-
-  nsAutoCString noProxy(noProxyVal);
-  if (noProxy.EqualsLiteral("*")) return true;
-
-  noProxy.StripWhitespace();
-
-  nsReadingIterator<char> pos;
-  nsReadingIterator<char> end;
-  noProxy.BeginReading(pos);
-  noProxy.EndReading(end);
-  while (pos != end) {
-    nsReadingIterator<char> last = pos;
-    nsReadingIterator<char> nextPos;
-    if (FindCharInReadable(',', last, end)) {
-      nextPos = last;
-      ++nextPos;
-    } else {
-      last = end;
-      nextPos = end;
-    }
-
-    nsReadingIterator<char> colon = pos;
-    int32_t port = -1;
-    if (FindCharInReadable(':', colon, last)) {
-      ++colon;
-      nsDependentCSubstring portStr(colon, last);
-      nsAutoCString portStr2(
-          portStr);  // We need this for ToInteger. String API's suck.
-      nsresult err;
-      port = portStr2.ToInteger(&err);
-      if (NS_FAILED(err)) {
-        port = -2;  // don't match any port, so we ignore this pattern
-      }
-      --colon;
-    } else {
-      colon = last;
-    }
-
-    if (port == -1 || port == aPort || (aPort == -1 && port == effectivePort)) {
-      nsDependentCSubstring hostStr(pos, colon);
-      // By using StringEndsWith instead of an equality comparator, we can
-      // include sub-domains
-      if (StringEndsWith(aHost, hostStr, nsCaseInsensitiveCStringComparator))
-        return true;
-    }
-
-    pos = nextPos;
-  }
-
-  return false;
 }
 
 static void SetProxyResultDirect(nsACString& aResult) {
@@ -299,10 +203,6 @@ nsresult GetProxyFromEnvironment(const nsACString& aScheme,
   return NS_OK;
 }
 
-bool IsHostProxyEntry(const nsACString& aHost, const nsACString& aOverride) {
-  return IsMatchMask(aHost, aOverride) || IsMatchWildcard(aHost, aOverride);
-}
-
 bool HasProxyEnvVars() {
   // Environment variables don't change after process start, so cache the
   // result to avoid repeated PR_GetEnv calls on every proxy resolution.
@@ -313,7 +213,8 @@ bool HasProxyEnvVars() {
     return !!sCached;
   }
   bool result = false;
-  for (const auto& var : {"http_proxy"_ns, "https_proxy"_ns, "all_proxy"_ns}) {
+  for (const auto& var : {"http_proxy"_ns, "https_proxy"_ns, "ws_proxy"_ns,
+                          "wss_proxy"_ns, "all_proxy"_ns}) {
     const char* val = GetEnvRetryUppercase(var);
     if (val && val[0]) {
       result = true;
