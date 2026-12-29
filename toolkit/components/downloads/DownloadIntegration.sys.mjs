@@ -331,38 +331,17 @@ export var DownloadIntegration = {
    *   Resolves to the screenshots directory path.
    */
   async getPreferredScreenshotsDirectory() {
-    let directoryPath = null;
-    let prefValue = Services.prefs.getIntPref(
-      "browser.screenshots.folderList",
-      4
-    );
-
-    switch (prefValue) {
-      case 0: // Desktop
-        directoryPath = this._getDirectory("Desk");
-        break;
-      case 1: // Downloads
-        directoryPath = await this.getSystemDownloadsDirectory();
-        break;
-      case 2: // Custom
-        directoryPath = await this._getCustomDirectoryOrDownloads(
-          "browser.screenshots.dir"
-        );
-        break;
-      case 3: // Default OS screenshots directory
-        try {
-          directoryPath = this._getDirectory("Scrnshts");
-        } catch {
-          directoryPath = await this.getSystemDownloadsDirectory();
-        }
-        break;
-      case 4: // Fallback to preferred downloads
-        directoryPath = this.getPreferredDownloadsDirectory();
-        break;
+    switch (Services.prefs.getIntPref("browser.screenshots.folderList", 4)) {
+      case 0:
+        return this._getDirectory("Desk");
+      case 2:
+        return this._getCustomDirectoryOrDownloads("browser.screenshots.dir");
+      case 4:
+        return this.getPreferredDownloadsDirectory();
+      case 1:
       default:
-        directoryPath = await this.getSystemDownloadsDirectory();
+        return this.getSystemDownloadsDirectory();
     }
-    return directoryPath;
   },
 
   /**

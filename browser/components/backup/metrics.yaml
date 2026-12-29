@@ -500,10 +500,7 @@ browser.backup:
       location:
         type: string
         description: >
-          The location of the backup. This can be either "onedrive",
-          "documents", or "other". "other" will be sent if the parent directory
-          of the backup doesn't match the default "documents" or "onedrive"
-          save paths.
+          "documents" if the backup folder is in Documents, otherwise "other".
 
   toggle_off:
     type: event
@@ -545,10 +542,7 @@ browser.backup:
       location:
         type: string
         description: >
-          The location of the backup. This can be either "onedrive",
-          "documents", or "other". "other" will be sent if the parent directory
-          of the backup doesn't match the default "documents" or "onedrive"
-          save paths.
+          "documents" if the backup folder is in Documents, otherwise "other".
       size:
         type: quantity
         description: >
@@ -738,10 +732,8 @@ browser.backup:
       location:
         type: string
         description: >
-          The location of the restore file. This can be either "onedrive",
-          "documents", or "other". "other" will be sent if the file's parent
-          directory doesn't match the default "documents" or "onedrive" save
-          paths.
+          The location of the restore file. Reports "documents" if the backup
+          folder is in Documents, otherwise "other".
       valid:
         type: boolean
         description: >
@@ -941,10 +933,8 @@ browser.backup:
         type: string
         description: >
           If one or more backups are detected, the location of the backup with
-          the most recent timestamp. This can be either "onedrive",
-          "documents", or "other". "other" will be sent if the file's parent
-          directory doesn't match the default "documents" or "onedrive" save
-          paths.
+          the most recent timestamp. Reports "documents" if the backup
+          folder is in Documents, otherwise "other".
       source:
         type: string
         description: >

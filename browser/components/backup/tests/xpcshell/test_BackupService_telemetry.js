@@ -11,11 +11,6 @@ const BACKUP_DIR_PREF_NAME = "browser.backup.location";
 
 const TEST_PASSWORD = "correcthorsebatterystaple";
 
-const kKnownMappings = Object.freeze({
-  OneDrPD: "onedrive",
-  Docs: "documents",
-});
-
 const gDirectoryServiceProvider = {
   getFile(prop, persistent) {
     persistent.value = false;
@@ -26,7 +21,7 @@ const gDirectoryServiceProvider = {
       return folder;
     }
 
-    if (prop in kKnownMappings) {
+    if (prop === "Docs") {
       folder.append("dirsvc");
       folder.append(prop + "-dir");
       return folder;
@@ -313,38 +308,17 @@ add_task(async function test_schedulerToggleSource() {
 });
 
 add_task(async function test_classifyLocationForTelemetry() {
-  // classifyLocationForTelemetry takes the grandparent of the given path
-  // (file -> "Restore Firefox" subfolder -> known location), so we need
-  // paths that are two levels deep under the known directory to match.
-  let bs = new BackupService();
-  for (const prop of Object.keys(kKnownMappings)) {
-    let file = Services.dirsvc.get(prop, Ci.nsIFile);
-
-    // The known dir itself (0 levels deep) should not match.
-    Assert.equal(
-      bs.classifyLocationForTelemetry(file.path),
-      "other",
-      `'${file.path}' (known dir itself) was correctly classified as other.`
-    );
-
-    // One level deep (e.g. Documents/child) should not match either,
-    // since grandparent would be above the known dir.
-    file.append("child");
-    Assert.equal(
-      bs.classifyLocationForTelemetry(file.path),
-      "other",
-      `'${file.path}' (one level deep) was correctly classified as other.`
-    );
-
-    // Two levels deep (e.g. Documents/Restore Firefox/backup.html) should
-    // match, since the grandparent is the known dir.
-    file.append("grandchild");
-    Assert.equal(
-      bs.classifyLocationForTelemetry(file.path),
-      kKnownMappings[prop],
-      `'${file.path}' (two levels deep) was correctly classified.`
-    );
-  }
+  const bs = new BackupService();
+  const file = Services.dirsvc.get("Docs", Ci.nsIFile);
+  Assert.equal(bs.classifyLocationForTelemetry(file.path), "other");
+  file.append("Restore Firefox");
+  Assert.equal(bs.classifyLocationForTelemetry(file.path), "documents");
+  file.append("backup.html");
+  Assert.equal(bs.classifyLocationForTelemetry(file.path), "other");
+  Assert.equal(
+    bs.classifyLocationForTelemetry(file.path, { isArchive: true }),
+    "documents"
+  );
 
   Assert.equal(
     bs.classifyLocationForTelemetry(gBase.path),

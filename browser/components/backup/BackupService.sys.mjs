@@ -998,11 +998,7 @@ export class BackupService extends EventTarget {
    * @returns {string} The path of the default parent directory
    */
   static get DEFAULT_PARENT_DIR_PATH() {
-    return (
-      BackupService.oneDriveFolderPath?.path ||
-      BackupService.docsDirFolderPath?.path ||
-      ""
-    );
+    return BackupService.docsDirFolderPath?.path || "";
   }
 
   /**
@@ -1218,22 +1214,6 @@ export class BackupService extends EventTarget {
    */
   static get REGENERATION_DEBOUNCE_RATE_MS() {
     return 10000;
-  }
-
-  /**
-   * The user's personal OneDrive folder, or null if none exists.
-   *
-   * @returns {nsIFile|null} The OneDrive folder or null
-   */
-  static get oneDriveFolderPath() {
-    try {
-      let oneDriveDir = Services.dirsvc.get("OneDrPD", Ci.nsIFile);
-      // This check should be redundant -- the OneDrive folder should exist.
-      return oneDriveDir.exists() ? oneDriveDir : null;
-    } catch {
-      // Ignore exceptions.  The OneDrive folder not existing is an exception.
-    }
-    return null;
   }
 
   /**
@@ -1908,46 +1888,22 @@ export class BackupService extends EventTarget {
    * Creates a coarse name corresponding to the location where the backup will
    * be stored. This is sent by telemetry, and aims to anonymize the data.
    *
-   * Normally, the path should end in 'Restore Firefox'; if it doesn't, you
-   * might be passing the wrong path and will get the wrong result.
-   *
-   * This isn't private so it can be used by the tests; avoid relying on this
-   * code from elsewhere.
-   *
-   * @param {string} path The absolute path that contains the backup file.
+   * @param {string} path The backup directory or archive path.
+   * @param {object} [options]
+   * @param {boolean} [options.isArchive] Whether path includes the filename.
    * @returns {string} A coarse location to send with the telemetry.
    */
-  classifyLocationForTelemetry(path) {
-    let knownLocations = {
-      onedrive: "OneDrPD",
-      documents: "Docs",
-    };
-
-    let location;
+  classifyLocationForTelemetry(path, { isArchive = false } = {}) {
     try {
-      // Backup files live inside a subfolder (e.g. "Restore Firefox") under
-      // the actual save location (Documents, OneDrive, etc.), so we need the
-      // grandparent of the file.
-      location = lazy.nsLocalFile(path).parent?.parent;
+      // Backups live one directory below their configured parent.
+      const entry = lazy.nsLocalFile(path);
+      const location = isArchive ? entry.parent?.parent : entry.parent;
+      return location && BackupService.docsDirFolderPath?.equals(location)
+        ? "documents"
+        : "other";
     } catch (e) {
-      // initWithPath (at least on Windows) is _really_ picky; e.g.
-      // "C:/Windows/system32" will fail. Bail out if something went wrong so
-      // this doesn't affect the backup.
       return `Error: ${e.name ?? "Unknown error"}`;
     }
-
-    for (let label of Object.keys(knownLocations)) {
-      try {
-        let candidate = Services.dirsvc.get(knownLocations[label], Ci.nsIFile);
-        if (candidate.equals(location)) {
-          return label;
-        }
-      } catch (e) {
-        // ignore (maybe it wasn't found?)
-      }
-    }
-
-    return "other";
   }
 
   /**
@@ -5038,7 +4994,7 @@ export class BackupService extends EventTarget {
     this.#_state.restoreID = Services.uuid.generateUUID().toString();
     this.#_state.backupFileInfo = null;
     this.#_state.backupFileCoarseLocation =
-      this.classifyLocationForTelemetry(backupFilePath);
+      this.classifyLocationForTelemetry(backupFilePath, { isArchive: true });
 
     try {
       let { archiveJSON, isEncrypted } =
@@ -5151,15 +5107,9 @@ export class BackupService extends EventTarget {
         backupPaths.add(this.#_state.backupDirPath);
       }
 
-      for (let dirPath of [
-        BackupService.docsDirFolderPath?.path,
-        BackupService.oneDriveFolderPath?.path,
-      ]) {
-        if (dirPath) {
-          backupPaths.add(
-            PathUtils.join(dirPath, BackupService.BACKUP_DIR_NAME)
-          );
-        }
+      const docsPath = BackupService.DEFAULT_PARENT_DIR_PATH;
+      if (docsPath) {
+        backupPaths.add(PathUtils.join(docsPath, BackupService.BACKUP_DIR_NAME));
       }
 
       let files = [];

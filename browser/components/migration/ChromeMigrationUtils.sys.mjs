@@ -12,250 +12,92 @@ const S100NS_FROM1601TO1970 = 0x19db1ded53e8000;
 const S100NS_PER_MS = 10;
 const CHROME_PAGE_TRANSITION_CORE_MASK = 0xff;
 
-export var ChromeMigrationUtils = {
-  _extensionVersionDirectoryNames: {},
-
-  // The cache for the locale strings.
-  // For example, the data could be:
-  // {
-  //   "profile-id-1": {
-  //     "extension-id-1": {
-  //       "name": {
-  //         "message": "Fake App 1"
-  //       }
-  //   },
-  // }
-  _extensionLocaleStrings: {},
-
-  /**
-   * Get all extensions installed in a specific profile.
-   *
-   * @param {string} profileId - A Chrome user profile ID. For example, "Profile 1".
-   * @returns {Array} All installed Chrome extensions information.
-   */
-  async getExtensionList(profileId) {
-    if (profileId === undefined) {
-      profileId = await this.getLastUsedProfileId();
+async function readExtension(directory) {
+  const versions = [];
+  for (const child of await IOUtils.getChildren(directory)) {
+    if ((await IOUtils.stat(child)).type == "directory") {
+      versions.push(PathUtils.filename(child));
     }
-    let path = await this.getExtensionPath(profileId);
-    let extensionList = [];
-    try {
-      for (const child of await IOUtils.getChildren(path)) {
-        const info = await IOUtils.stat(child);
-        if (info.type === "directory") {
-          const name = PathUtils.filename(child);
-          let extensionInformation = await this.getExtensionInformation(
-            name,
-            profileId
-          );
-          if (extensionInformation) {
-            extensionList.push(extensionInformation);
-          }
-        }
-      }
-    } catch (ex) {
-      console.error(ex);
-    }
-    return extensionList;
-  },
+  }
+  if (!versions.length) {
+    return null;
+  }
 
-  /**
-   * Get information of a specific Chrome extension.
-   *
-   * @param {string} extensionId - The extension ID.
-   * @param {string} profileId - The user profile's ID.
-   * @returns {object} The Chrome extension information.
-   */
-  async getExtensionInformation(extensionId, profileId) {
-    if (profileId === undefined) {
-      profileId = await this.getLastUsedProfileId();
-    }
-    let extensionInformation = null;
-    try {
-      let manifestPath = await this.getExtensionPath(profileId);
-      manifestPath = PathUtils.join(manifestPath, extensionId);
-      // If there are multiple sub-directories in the extension directory,
-      // read the files in the latest directory.
-      let directories =
-        await this._getSortedByVersionSubDirectoryNames(manifestPath);
-      if (!directories[0]) {
-        return null;
-      }
+  // Chrome can leave several versions of one extension on disk.
+  versions.sort((a, b) => Services.vc.compare(b, a));
+  const root = PathUtils.join(directory, versions[0]);
+  const manifest = await IOUtils.readJSON(PathUtils.join(root, "manifest.json"));
+  if (manifest.app) {
+    return null;
+  }
 
-      manifestPath = PathUtils.join(
-        manifestPath,
-        directories[0],
-        "manifest.json"
-      );
-      let manifest = await IOUtils.readJSON(manifestPath);
-      // No app attribute means this is a Chrome extension not a Chrome app.
-      if (!manifest.app) {
-        const DEFAULT_LOCALE = manifest.default_locale;
-        let name = await this._getLocaleString(
-          manifest.name,
-          DEFAULT_LOCALE,
-          extensionId,
-          profileId
-        );
-        let description = await this._getLocaleString(
-          manifest.description,
-          DEFAULT_LOCALE,
-          extensionId,
-          profileId
-        );
-        if (name) {
-          extensionInformation = {
-            id: extensionId,
-            name,
-            description,
-          };
-        } else {
-          throw new Error("Cannot read the Chrome extension's name property.");
-        }
-      }
-    } catch (ex) {
-      console.error(ex);
-    }
-    return extensionInformation;
-  },
-
-  /**
-   * Get the manifest's locale string.
-   *
-   * @param {string} key - The key of a locale string, for example __MSG_name__.
-   * @param {string} locale - The specific language of locale string.
-   * @param {string} extensionId - The extension ID.
-   * @param {string} profileId - The user profile's ID.
-   * @returns {string|null} The locale string.
-   */
-  async _getLocaleString(key, locale, extensionId, profileId) {
-    if (typeof key !== "string") {
-      console.debug("invalid manifest key");
+  let messages;
+  async function localize(value) {
+    if (typeof value != "string") {
       return null;
     }
-    // Return the key string if it is not a locale key.
-    // The key string starts with "__MSG_" and ends with "__".
-    // For example, "__MSG_name__".
-    // https://developer.chrome.com/apps/i18n
-    if (!key.startsWith("__MSG_") || !key.endsWith("__")) {
-      return key;
+    if (!value.startsWith("__MSG_") || !value.endsWith("__")) {
+      return value;
     }
-
-    let localeString = null;
-    try {
-      let localeFile;
-      if (
-        this._extensionLocaleStrings[profileId] &&
-        this._extensionLocaleStrings[profileId][extensionId]
-      ) {
-        localeFile = this._extensionLocaleStrings[profileId][extensionId];
-      } else {
-        if (!this._extensionLocaleStrings[profileId]) {
-          this._extensionLocaleStrings[profileId] = {};
-        }
-        let localeFilePath = await this.getExtensionPath(profileId);
-        localeFilePath = PathUtils.join(localeFilePath, extensionId);
-        let directories =
-          await this._getSortedByVersionSubDirectoryNames(localeFilePath);
-        // If there are multiple sub-directories in the extension directory,
-        // read the files in the latest directory.
-        localeFilePath = PathUtils.join(
-          localeFilePath,
-          directories[0],
-          "_locales",
-          locale,
-          "messages.json"
+    if (!messages) {
+      const locale = manifest.default_locale;
+      if (!locale || !/^[a-zA-Z0-9_-]+$/.test(locale)) {
+        return null;
+      }
+      try {
+        messages = await IOUtils.readJSON(
+          PathUtils.join(root, "_locales", locale, "messages.json")
         );
-        localeFile = await IOUtils.readJSON(localeFilePath);
-        this._extensionLocaleStrings[profileId][extensionId] = localeFile;
+      } catch (error) {
+        // A missing localized description does not invalidate a literal name.
+        console.error(error);
+        return null;
       }
-      const PREFIX_LENGTH = 6;
-      const SUFFIX_LENGTH = 2;
-      // Get the locale key from the string with locale prefix and suffix.
-      // For example, it will get the "name" sub-string from the "__MSG_name__" string.
-      key = key.substring(PREFIX_LENGTH, key.length - SUFFIX_LENGTH);
-      if (localeFile[key] && localeFile[key].message) {
-        localeString = localeFile[key].message;
-      }
-    } catch (ex) {
-      console.error(ex);
     }
-    return localeString;
-  },
+    return messages[value.slice(6, -2)]?.message ?? null;
+  }
 
-  /**
-   * Check that a specific extension is installed or not.
-   *
-   * @param {string} extensionId - The extension ID.
-   * @param {string} profileId - The user profile's ID.
-   * @returns {boolean} Return true if the extension is installed otherwise return false.
-   */
-  async isExtensionInstalled(extensionId, profileId) {
-    if (profileId === undefined) {
-      profileId = await this.getLastUsedProfileId();
-    }
-    let extensionPath = await this.getExtensionPath(profileId);
-    let isInstalled = await IOUtils.exists(
-      PathUtils.join(extensionPath, extensionId)
-    );
-    return isInstalled;
-  },
+  const name = await localize(manifest.name);
+  if (!name) {
+    return null;
+  }
+  return {
+    id: PathUtils.filename(directory),
+    name,
+    description: await localize(manifest.description),
+  };
+}
 
+export var ChromeMigrationUtils = {
   /**
-   * Get the last used user profile's ID.
+   * Read extensions from the selected profile, including a directory
+   * granted through the file picker.
    *
-   * @returns {string} The last used user profile's ID.
+   * @param {string} profilePath Absolute path to the Chrome profile.
+   * @returns {Promise<object[]>} Installed extensions, excluding Chrome apps.
    */
-  async getLastUsedProfileId() {
-    let localState = await this.getLocalState();
-    return localState ? localState.profile.last_used : "Default";
-  },
-
-  /**
-   * Get the local state file content.
-   *
-   * @param {string} chromeProjectName
-   *   The type of Chrome data we're looking for (Chromium, Canary, etc.)
-   * @param {string} [dataPath=undefined]
-   *   The data path that should be used as the parent directory when getting
-   *   the local state. If not supplied, the data path is calculated using
-   *   getDataPath and the chromeProjectName.
-   * @returns {object} The JSON-based content.
-   */
-  async getLocalState(chromeProjectName = "Chrome", dataPath) {
-    let localState = null;
-    try {
-      if (!dataPath) {
-        dataPath = await this.getDataPath(chromeProjectName);
+  async getExtensionList(profilePath) {
+    const extensions = [];
+    const path = PathUtils.join(profilePath, "Extensions");
+    for (const child of await IOUtils.getChildren(path, { ignoreAbsent: true })) {
+      try {
+        if ((await IOUtils.stat(child)).type == "directory") {
+          const extension = await readExtension(child);
+          if (extension) {
+            extensions.push(extension);
+          }
+        }
+      } catch (error) {
+        // An incomplete installation must not hide the other extensions.
+        console.error(error);
       }
-      let localStatePath = PathUtils.join(dataPath, "Local State");
-      localState = JSON.parse(await IOUtils.readUTF8(localStatePath));
-    } catch (ex) {
-      // Don't report the error if it's just a file not existing.
-      if (ex.name != "NotFoundError") {
-        console.error(ex);
-      }
-      throw ex;
     }
-    return localState;
+    return extensions;
   },
 
   /**
-   * Get the path of Chrome extension directory.
-   *
-   * @param {string} profileId - The user profile's ID.
-   * @returns {string} The path of Chrome extension directory.
-   */
-  async getExtensionPath(profileId) {
-    return PathUtils.join(await this.getDataPath(), profileId, "Extensions");
-  },
-
-  /**
-   * Get the path of an application data directory.
-   *
-   * @param {string} chromeProjectName - The Chrome project name, e.g. "Chrome", "Canary", etc.
-   *                                     Defaults to "Chrome".
-   * @returns {string} The path of application data directory.
+   * @param {string} chromeProjectName Name of the Chromium-based browser.
+   * @returns {Promise<string|null>} First existing data directory.
    */
   async getDataPath(chromeProjectName = "Chrome") {
     const SNAP_REAL_HOME = "SNAP_REAL_HOME";
@@ -310,44 +152,7 @@ export var ChromeMigrationUtils = {
   },
 
   /**
-   * Get the directory objects sorted by version number.
-   *
-   * @param {string} path - The path to the extension directory.
-   * otherwise return all file/directory object.
-   * @returns {Array} The file/directory object array.
-   */
-  async _getSortedByVersionSubDirectoryNames(path) {
-    if (this._extensionVersionDirectoryNames[path]) {
-      return this._extensionVersionDirectoryNames[path];
-    }
-
-    let entries = [];
-    try {
-      for (const child of await IOUtils.getChildren(path)) {
-        const info = await IOUtils.stat(child);
-        if (info.type === "directory") {
-          const name = PathUtils.filename(child);
-          entries.push(name);
-        }
-      }
-    } catch (ex) {
-      console.error(ex);
-      entries = [];
-    }
-
-    // The directory name is the version number string of the extension.
-    // For example, it could be "1.0_0", "1.0_1", "1.0_2", 1.1_0, 1.1_1, or 1.1_2.
-    // The "1.0_1" strings mean that the "1.0_0" directory is existed and you install the version 1.0 again.
-    // https://chromium.googlesource.com/chromium/src/+/0b58a813992b539a6b555ad7959adfad744b095a/chrome/common/extensions/extension_file_util_unittest.cc
-    entries.sort((a, b) => Services.vc.compare(b, a));
-
-    this._extensionVersionDirectoryNames[path] = entries;
-    return entries;
-  },
-
-  /**
-   * Convert Chrome time format to Date object. Google Chrome uses FILETIME / 10 as time.
-   * FILETIME is based on the same structure of Windows.
+   * Chrome stores timestamps in microseconds since January 1, 1601.
    *
    * @param {number} aTime Chrome time
    * @param {string|number|Date} aFallbackValue a date or timestamp (valid argument

@@ -8,18 +8,8 @@ const { PlacesUIUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs"
 );
 
-let rootDir = do_get_tempdir();
-
 add_task(async function setup_fakePaths() {
-  let pathId;
-  if (AppConstants.platform == "macosx") {
-    pathId = "ULibDir";
-  } else if (AppConstants.platform == "win") {
-    pathId = "LocalAppData";
-  } else {
-    pathId = "Home";
-  }
-  registerFakePath(pathId, rootDir);
+  registerFakePath("Home", do_get_tempdir());
 });
 
 add_task(async function setup_initialBookmarks() {
@@ -41,38 +31,13 @@ add_task(async function setup_initialBookmarks() {
 
 async function testBookmarks(
   migratorKey,
-  subDirs,
+  directory,
   bookmarksFileName = "Bookmarks"
 ) {
-  if (AppConstants.platform == "macosx") {
-    subDirs.unshift("Application Support");
-  } else if (AppConstants.platform == "win") {
-    subDirs.push("User Data");
-  } else {
-    subDirs.unshift(".config");
-  }
-
-  let target = rootDir.clone();
-
-  // Pretend this is the default profile
-  while (subDirs.length) {
-    target.append(subDirs.shift());
-  }
-
-  let localStatePath = PathUtils.join(target.path, "Local State");
-  await IOUtils.writeJSON(localStatePath, []);
-
-  target.append("Default");
-
-  await IOUtils.makeDirectory(target.path, {
-    createAncestor: true,
-    ignoreExisting: true,
-  });
+  const target = await createChromeProfile(directory);
 
   // Copy Favicons database into Default profile
-  const sourcePath = do_get_file(
-    "AppData/Local/Google/Chrome/User Data/Default/Favicons"
-  ).path;
+  const sourcePath = do_get_file("chrome/Default/Favicons").path;
   await IOUtils.copy(sourcePath, target.path);
 
   // Get page url and the image data for each favicon
@@ -123,7 +88,7 @@ async function testBookmarks(
     name: "Default",
   };
   let observerNotified = false;
-  Services.obs.addObserver((aSubject, aTopic, aData) => {
+  function onVisibility(aSubject, aTopic, aData) {
     let [toolbar, visibility] = JSON.parse(aData);
     Assert.equal(
       toolbar,
@@ -136,7 +101,8 @@ async function testBookmarks(
       "Notification should say to reveal the bookmarks toolbar"
     );
     observerNotified = true;
-  }, "browser-set-toolbar-visibility");
+  }
+  Services.obs.addObserver(onVisibility, "browser-set-toolbar-visibility");
   const initialToolbarCount = await getFolderItemCount(
     PlacesUtils.bookmarks.toolbarGuid
   );
@@ -178,6 +144,7 @@ async function testBookmarks(
     "Should have seen 0 items in menu toolbar"
   );
 
+  Services.obs.removeObserver(onVisibility, "browser-set-toolbar-visibility");
   PlacesUtils.observers.removeListener(["bookmark-added"], listener);
 
   Assert.equal(itemsSeen.bookmarks, 300, "Should have seen 300 bookmarks.");
@@ -206,9 +173,7 @@ async function testBookmarks(
 add_task(async function test_Chrome() {
   // Expire all favicons before the test to make sure favicons are imported
   PlacesUtils.favicons.expireAllFavicons();
-  let subDirs =
-    AppConstants.platform == "linux" ? ["google-chrome"] : ["Google", "Chrome"];
-  await testBookmarks("chrome", subDirs);
+  await testBookmarks("chrome", "google-chrome");
 });
 
 add_task(async function test_Chrome_account_bookmarks() {
@@ -216,22 +181,12 @@ add_task(async function test_Chrome_account_bookmarks() {
   // "AccountBookmarks" file instead of "Bookmarks". Ensure we still import
   // them. See bug 2071625.
   PlacesUtils.favicons.expireAllFavicons();
-  let subDirs =
-    AppConstants.platform == "linux" ? ["google-chrome"] : ["Google", "Chrome"];
-  await testBookmarks("chrome", subDirs, "AccountBookmarks");
+  await testBookmarks("chrome", "google-chrome", "AccountBookmarks");
 });
 
 add_task(async function test_ChromiumEdge() {
   PlacesUtils.favicons.expireAllFavicons();
-  if (AppConstants.platform == "linux") {
-    // Edge isn't available on Linux.
-    return;
-  }
-  let subDirs =
-    AppConstants.platform == "macosx"
-      ? ["Microsoft Edge"]
-      : ["Microsoft", "Edge"];
-  await testBookmarks("chromium-edge", subDirs);
+  await testBookmarks("chromium-edge", "microsoft-edge");
 });
 
 add_task(async function test_Chrome_both_bookmark_files() {
@@ -239,28 +194,7 @@ add_task(async function test_Chrome_both_bookmark_files() {
   // are present, bookmarks from both should be imported. See bug 2071625.
   PlacesUtils.favicons.expireAllFavicons();
 
-  let subDirs =
-    AppConstants.platform == "linux" ? ["google-chrome"] : ["Google", "Chrome"];
-  if (AppConstants.platform == "macosx") {
-    subDirs.unshift("Application Support");
-  } else if (AppConstants.platform == "win") {
-    subDirs.push("User Data");
-  } else {
-    subDirs.unshift(".config");
-  }
-
-  let target = rootDir.clone();
-  while (subDirs.length) {
-    target.append(subDirs.shift());
-  }
-  let localStatePath = PathUtils.join(target.path, "Local State");
-  await IOUtils.writeJSON(localStatePath, []);
-
-  target.append("Default");
-  await IOUtils.makeDirectory(target.path, {
-    createAncestor: true,
-    ignoreExisting: true,
-  });
+  const target = await createChromeProfile();
 
   const LOCAL_URL = "https://local-bookmarks-only.example.com/";
   const ACCOUNT_URL = "https://account-bookmarks-only.example.com/";
@@ -316,28 +250,7 @@ add_task(async function test_Chrome_merges_same_named_toolbar_subfolders() {
   // subfolder rather than creating a duplicate folder. See bug 2071625.
   PlacesUtils.favicons.expireAllFavicons();
 
-  let subDirs =
-    AppConstants.platform == "linux" ? ["google-chrome"] : ["Google", "Chrome"];
-  if (AppConstants.platform == "macosx") {
-    subDirs.unshift("Application Support");
-  } else if (AppConstants.platform == "win") {
-    subDirs.push("User Data");
-  } else {
-    subDirs.unshift(".config");
-  }
-
-  let target = rootDir.clone();
-  while (subDirs.length) {
-    target.append(subDirs.shift());
-  }
-  let localStatePath = PathUtils.join(target.path, "Local State");
-  await IOUtils.writeJSON(localStatePath, []);
-
-  target.append("Default");
-  await IOUtils.makeDirectory(target.path, {
-    createAncestor: true,
-    ignoreExisting: true,
-  });
+  const target = await createChromeProfile();
 
   // Remove any bookmark files left over from previous tests.
   for (let leafName of ["Bookmarks", "AccountBookmarks"]) {

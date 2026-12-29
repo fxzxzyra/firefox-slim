@@ -87,8 +87,8 @@ export class MigrationWizard extends HTMLElement {
                 <label id="select-all">
                   <input type="checkbox" class="select-all-checkbox"/><span data-l10n-id="migration-select-all-option-label"></span>
                 </label>
-                <label id="bookmarks" class="resource-type-label" data-resource-type="BOOKMARKS"/>
-                  <input type="checkbox"/><span default-data-l10n-id="migration-bookmarks-option-label" ie-edge-data-l10n-id="migration-favorites-option-label"></span>
+                <label id="bookmarks" class="resource-type-label" data-resource-type="BOOKMARKS">
+                  <input type="checkbox"/><span class="bookmarks-label" data-l10n-id="migration-bookmarks-option-label"></span>
                 </label>
                 <label id="history" class="resource-type-label" data-resource-type="HISTORY">
                   <input type="checkbox"/><span data-l10n-id="migration-history-option-label"></span>
@@ -120,7 +120,7 @@ export class MigrationWizard extends HTMLElement {
             <div class="resource-progress">
               <div data-resource-type="BOOKMARKS" class="resource-progress-group">
                 <span class="progress-icon-parent"><span class="progress-icon" role="img"></span></span>
-                <span default-data-l10n-id="migration-bookmarks-option-label" ie-edge-data-l10n-id="migration-favorites-option-label"></span>
+                <span class="bookmarks-label" data-l10n-id="migration-bookmarks-option-label"></span>
                 <span class="message-text text-deemphasized">&nbsp;</span>
                 <a class="support-text text-deemphasized"></a>
               </div>
@@ -368,6 +368,15 @@ export class MigrationWizard extends HTMLElement {
     }
   }
 
+  #setBookmarksLabel(container, key) {
+    document.l10n.setAttributes(
+      container.querySelector(".bookmarks-label"),
+      MigrationWizardConstants.USES_FAVORITES.includes(key)
+        ? "migration-favorites-option-label"
+        : "migration-bookmarks-option-label"
+    );
+  }
+
   /**
    * Reacts to changes to the browser / profile selector dropdown. This
    * should update the list of resource types to match what's supported
@@ -420,21 +429,11 @@ export class MigrationWizard extends HTMLElement {
         resourceLabel.hidden = false;
         resourceLabel.control.checked = true;
 
-        let labelSpan = resourceLabel.querySelector(
-          "span[default-data-l10n-id]"
-        );
-        if (labelSpan) {
-          if (MigrationWizardConstants.USES_FAVORITES.includes(key)) {
-            document.l10n.setAttributes(
-              labelSpan,
-              labelSpan.getAttribute("ie-edge-data-l10n-id")
-            );
-          } else {
-            document.l10n.setAttributes(
-              labelSpan,
-              labelSpan.getAttribute("default-data-l10n-id")
-            );
-          }
+        if (
+          resourceType ==
+            MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
+        ) {
+          this.#setBookmarksLabel(resourceLabel, key);
         }
       }
     }
@@ -677,19 +676,11 @@ export class MigrationWizard extends HTMLElement {
       let messageText = group.querySelector("span.message-text");
       let supportLink = group.querySelector(".support-text");
 
-      let labelSpan = group.querySelector("span[default-data-l10n-id]");
-      if (labelSpan) {
-        if (MigrationWizardConstants.USES_FAVORITES.includes(state.key)) {
-          document.l10n.setAttributes(
-            labelSpan,
-            labelSpan.getAttribute("ie-edge-data-l10n-id")
-          );
-        } else {
-          document.l10n.setAttributes(
-            labelSpan,
-            labelSpan.getAttribute("default-data-l10n-id")
-          );
-        }
+      if (
+        resourceType ==
+          MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
+      ) {
+        this.#setBookmarksLabel(group, state.key);
       }
       messageText.textContent = "";
 

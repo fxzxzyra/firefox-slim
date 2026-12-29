@@ -34,40 +34,15 @@
 
 #define NS_OS_DEFAULT_DOWNLOAD_DIR "DfltDwnld"
 
-/* Property returns the directory in which the procces was started from.
- */
+/* The current process directory can be overridden by NS_InitXPCOM. */
 #define NS_OS_CURRENT_PROCESS_DIR "CurProcD"
-
-/* This location is similar to NS_OS_CURRENT_PROCESS_DIR, however,
- * NS_XPCOM_CURRENT_PROCESS_DIR can be overriden by passing a "bin
- * directory" to NS_InitXPCOM().
- */
 #define NS_XPCOM_CURRENT_PROCESS_DIR "XCurProcD"
-
-/* Property will return the location of the the XPCOM Shared Library.
- */
 #define NS_XPCOM_LIBRARY_FILE "XpcomLib"
 
-/* Property will return the current location of the GRE directory.
- * On OSX, this typically points to Contents/Resources in the app bundle.
- * If no GRE is used, this propery will behave like
- * NS_XPCOM_CURRENT_PROCESS_DIR.
- */
+/* Both keys resolve to the loaded runtime directory. */
 #define NS_GRE_DIR "GreD"
-
-/* Property will return the current location of the GRE-binaries directory.
- * On OSX, this typically points to Contents/MacOS in the app bundle. On
- * all other platforms, this will be identical to NS_GRE_DIR.
- * Since this property is based on the NS_GRE_DIR, if no GRE is used, this
- * propery will behave like NS_XPCOM_CURRENT_PROCESS_DIR.
- */
 #define NS_GRE_BIN_DIR "GreBinD"
 
-/* Platform Specific Locations */
-
-
-#  define NS_UNIX_HOME_DIR NS_OS_HOME_DIR
-
-#  define NS_OS_SYSTEM_CONFIG_DIR "SysConfD"
+#define NS_OS_SYSTEM_CONFIG_DIR "SysConfD"
 
 #endif

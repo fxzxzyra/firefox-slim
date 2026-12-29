@@ -128,7 +128,7 @@ export class MigrationWizardParent extends JSWindowActorParent {
           lazy.MigrationWizardConstants.MIGRATOR_TYPES.BROWSER
         ) {
           let migrator = await MigrationUtils.getMigrator(message.data.key);
-          return migrator.hasPermissions();
+          return migrator?.hasPermissions() ?? false;
         }
         return true;
       }
@@ -146,7 +146,9 @@ export class MigrationWizardParent extends JSWindowActorParent {
 
       case "GetPermissions": {
         let migrator = await MigrationUtils.getMigrator(message.data.key);
-        return migrator.getPermissions(this.browsingContext.topChromeWindow);
+        return (
+          migrator?.getPermissions(this.browsingContext.topChromeWindow) ?? false
+        );
       }
     }
 

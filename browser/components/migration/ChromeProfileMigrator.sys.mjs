@@ -81,22 +81,11 @@ function countBookmarks(items) {
  * migrators for browsers that are variants of Chrome.
  */
 export class ChromeProfileMigrator extends MigratorBase {
-  /**
-   * On Ubuntu Linux, when the browser is installed as a Snap package,
-   * we must request permission to read data from other browsers. We
-   * make that request by opening up a native file picker in folder
-   * selection mode and instructing the user to navigate to the folder
-   * that the other browser's user data resides in.
-   *
-   * For Snap packages, this gives the browser read access - but it does
-   * so through a temporary symlink that does not match the original user
-   * data path. Effectively, the user data directory is remapped to a
-   * temporary location on the file system. We record these remaps here,
-   * keyed on the original data directory.
-   *
-   * @type {Map<string, string>}
-   */
-  #dataPathRemappings = new Map();
+  // A Snap file picker may grant access through a different path. Keep
+  // the original directory for subsequent picker requests.
+  #originalDataPath = null;
+  #grantedDataPath = null;
+  #sourceProfiles = null;
 
   static get key() {
     return "chrome";
@@ -115,7 +104,7 @@ export class ChromeProfileMigrator extends MigratorBase {
   }
 
   async hasPermissions() {
-    let dataPath = await this._getChromeUserDataPathIfExists();
+    let dataPath = await this.#getDataPath();
     if (!dataPath) {
       return true;
     }
@@ -133,12 +122,7 @@ export class ChromeProfileMigrator extends MigratorBase {
   }
 
   async getPermissions(win) {
-    // Get the original path to the user data and ignore any existing remapping.
-    // This allows us to set a new remapping if the user navigates the platforms
-    // filepicker to a different directory on a second permission request attempt.
-    let originalDataPath = await this._getChromeUserDataPathIfExists(
-      true /* noRemapping */
-    );
+    const originalDataPath = await this.#getOriginalDataPath();
     // Keep prompting the user until they pick something that grants us access
     // to Chrome's local state directory.
     while (!(await this.hasPermissions())) {
@@ -149,22 +133,15 @@ export class ChromeProfileMigrator extends MigratorBase {
       if (originalDataPath) {
         fp.displayDirectory = new lazy.FileUtils.File(originalDataPath);
       }
-      // Now wait for the filepicker to open and close. If the user picks
-      // the local state folder, the OS should grant us read access to everything
-      // inside, so we don't need to check or do anything else with what's
-      // returned by the filepicker.
       let result = await new Promise(resolve => fp.open(resolve));
       // Bail if the user cancels the dialog:
       if (result == Ci.nsIFilePicker.returnCancel) {
         return false;
       }
 
-      // Resources looked up before the folder was selected may be empty.
+      this.#grantedDataPath = fp.file?.path ?? null;
+      this.#sourceProfiles = null;
       this._resourcesByProfile = null;
-      let file = fp.file;
-      if (file && file.path != originalDataPath) {
-        this.#dataPathRemappings.set(originalDataPath, file.path);
-      }
     }
     return true;
   }
@@ -179,7 +156,7 @@ export class ChromeProfileMigrator extends MigratorBase {
     }
 
     if (await MigrationUtils.canGetPermissionsOnPlatform()) {
-      let dataPath = await this._getChromeUserDataPathIfExists();
+      let dataPath = await this.#getDataPath();
       if (dataPath) {
         let localStatePath = PathUtils.join(dataPath, "Local State");
         if (await IOUtils.exists(localStatePath)) {
@@ -190,39 +167,15 @@ export class ChromeProfileMigrator extends MigratorBase {
     return false;
   }
 
-  /**
-   * Returns a Promise that resolves to the data path containing the
-   * Local State and profile directories for this browser.
-   *
-   * @param {boolean} [noRemapping=false]
-   *   Set to true to bypass any remapping that might have occurred on
-   *   platforms where the data path changes once permission has been
-   *   granted.
-   * @returns {Promise<string>}
-   */
-  async _getChromeUserDataPathIfExists(noRemapping = false) {
-    if (this._chromeUserDataPath) {
-      // Skip looking up any remapping if `noRemapping` was passed. This is
-      // helpful if the caller needs create a new remapping and overwrite
-      // an old remapping, as "real" user data path is used as a key for
-      // the remapping.
-      if (noRemapping) {
-        return this._chromeUserDataPath;
-      }
-
-      let remappedPath = this.#dataPathRemappings.get(this._chromeUserDataPath);
-      return remappedPath || this._chromeUserDataPath;
-    }
-    let path = await lazy.ChromeMigrationUtils.getDataPath(
+  async #getOriginalDataPath() {
+    this.#originalDataPath ??= await lazy.ChromeMigrationUtils.getDataPath(
       this._chromeUserDataPathSuffix
     );
-    let exists = path && (await IOUtils.exists(path));
-    if (exists) {
-      this._chromeUserDataPath = path;
-    } else {
-      this._chromeUserDataPath = null;
-    }
-    return this._chromeUserDataPath;
+    return this.#originalDataPath;
+  }
+
+  async #getDataPath() {
+    return this.#grantedDataPath ?? this.#getOriginalDataPath();
   }
 
   async getResources(aProfile) {
@@ -230,7 +183,7 @@ export class ChromeProfileMigrator extends MigratorBase {
       return [];
     }
 
-    let chromeUserDataPath = await this._getChromeUserDataPathIfExists();
+    let chromeUserDataPath = await this.#getDataPath();
     if (chromeUserDataPath) {
       let profileFolder = chromeUserDataPath;
       if (aProfile) {
@@ -241,8 +194,10 @@ export class ChromeProfileMigrator extends MigratorBase {
           GetBookmarksResource(profileFolder),
           GetHistoryResource(profileFolder),
           GetFormdataResource(profileFolder),
-          GetExtensionsResource(aProfile.id, this.constructor.key),
         ];
+        if (this.constructor.key == "chrome") {
+          possibleResourcePromises.push(GetExtensionsResource(profileFolder));
+        }
 
         // Some of these Promises might reject due to things like database
         // corruptions. We absorb those rejections here and filter them
@@ -266,7 +221,7 @@ export class ChromeProfileMigrator extends MigratorBase {
     if (!sourceProfiles) {
       return new Date(0);
     }
-    let chromeUserDataPath = await this._getChromeUserDataPathIfExists();
+    let chromeUserDataPath = await this.#getDataPath();
     if (!chromeUserDataPath) {
       return new Date(0);
     }
@@ -291,11 +246,11 @@ export class ChromeProfileMigrator extends MigratorBase {
   }
 
   async getSourceProfiles() {
-    if ("__sourceProfiles" in this) {
-      return this.__sourceProfiles;
+    if (this.#sourceProfiles) {
+      return this.#sourceProfiles;
     }
 
-    let chromeUserDataPath = await this._getChromeUserDataPathIfExists();
+    let chromeUserDataPath = await this.#getDataPath();
     if (!chromeUserDataPath) {
       return [];
     }
@@ -303,9 +258,8 @@ export class ChromeProfileMigrator extends MigratorBase {
     let localState;
     let profiles = [];
     try {
-      localState = await lazy.ChromeMigrationUtils.getLocalState(
-        this._chromeUserDataPathSuffix,
-        chromeUserDataPath
+      localState = await IOUtils.readJSON(
+        PathUtils.join(chromeUserDataPath, "Local State")
       );
       let info_cache = localState.profile.info_cache;
       for (let profileFolderName in info_cache) {
@@ -347,12 +301,10 @@ export class ChromeProfileMigrator extends MigratorBase {
     );
 
     // Only list profiles from which any data can be imported
-    this.__sourceProfiles = profileResources
-      .filter(({ resources }) => {
-        return resources && !!resources.length;
-      }, this)
+    this.#sourceProfiles = profileResources
+      .filter(({ resources }) => resources?.length)
       .map(({ profile }) => profile);
-    return this.__sourceProfiles;
+    return this.#sourceProfiles;
   }
 }
 
@@ -726,7 +678,7 @@ async function GetFormdataResource(aProfileFolder) {
   };
 }
 
-async function GetExtensionsResource(aProfileId, aBrowserKey = "chrome") {
+async function GetExtensionsResource(profileFolder) {
   if (
     !Services.prefs.getBoolPref(
       "browser.migrate.chrome.extensions.enabled",
@@ -735,8 +687,9 @@ async function GetExtensionsResource(aProfileId, aBrowserKey = "chrome") {
   ) {
     return null;
   }
-  let extensions = await lazy.ChromeMigrationUtils.getExtensionList(aProfileId);
-  if (!extensions.length || aBrowserKey !== "chrome") {
+  const extensions =
+    await lazy.ChromeMigrationUtils.getExtensionList(profileFolder);
+  if (!extensions.length) {
     return null;
   }
 
@@ -746,7 +699,7 @@ async function GetExtensionsResource(aProfileId, aBrowserKey = "chrome") {
     async migrate(callback) {
       let ids = extensions.map(extension => extension.id);
       let [progressValue, importedExtensions] =
-        await MigrationUtils.installExtensionsWrapper(aBrowserKey, ids);
+        await MigrationUtils.installExtensionsWrapper("chrome", ids);
       let details = {
         progressValue,
         totalExtensions: extensions,
@@ -784,7 +737,7 @@ export class ChromiumProfileMigrator extends ChromeProfileMigrator {
 }
 
 /**
- * Chrome Dev - Linux only (not available in Mac and Windows)
+ * Chrome Dev
  */
 export class ChromeDevMigrator extends ChromeProfileMigrator {
   static get key() {

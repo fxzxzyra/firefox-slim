@@ -382,13 +382,10 @@ class MigrationUtils {
     }
 
     try {
-      if (!migrator) {
-        return null;
-      }
-
       if (
         (await migrator.isSourceAvailable()) ||
-        (!(await migrator.hasPermissions()) && migrator.canGetPermissions())
+        (!(await migrator.hasPermissions()) &&
+          (await migrator.canGetPermissions()))
       ) {
         return migrator;
       }
@@ -915,7 +912,7 @@ class MigrationUtils {
 
   /**
    * Enum for the numeric value written to the FX_MIGRATION_SOURCE_BROWSER.
-   * histogram
+   * histogram. Keep the IDs stable when removing a source.
    *
    * @see getSourceIdForTelemetry
    * @readonly
@@ -924,20 +921,13 @@ class MigrationUtils {
   #SOURCE_NAME_TO_ID_MAPPING_ENUM = Object.freeze({
     nothing: 1,
     firefox: 2,
-    edge: 3,
-    ie: 4,
     chrome: 5,
     "chrome-beta": 5,
     "chrome-dev": 5,
     chromium: 6,
-    canary: 7,
-    safari: 8,
-    "chromium-360se": 9,
     "chromium-edge": 10,
-    "chromium-edge-beta": 10,
     brave: 11,
     opera: 12,
-    "opera-gx": 14,
     vivaldi: 13,
   });
 

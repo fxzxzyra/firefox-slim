@@ -112,9 +112,6 @@ export class MigrationWizardChild extends JSWindowActorChild {
       }
 
       case "MigrationWizard:PermissionsNeeded": {
-        // In theory, the migrator permissions might be requested on any
-        // platform - but in practice, this only happens on Linux, so that's
-        // why the event is named linux_perms.
         this.#sendTelemetryEvent("linuxPerms", {
           migrator_key: event.detail.key,
         });

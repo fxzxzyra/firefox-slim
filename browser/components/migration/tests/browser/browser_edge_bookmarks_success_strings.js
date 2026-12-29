@@ -48,11 +48,8 @@ add_task(async function test_edge_bookmarks_success_strings() {
       let dialog = prefsWin.document.querySelector("#migrationWizardDialog");
       let shadow = wizard.openOrClosedShadowRoot;
 
-      // If we were using Edge (EdgeHTLM), then the success message should
-      // include the word "favorites". Otherwise, we expect it to include
-      // the word "bookmarks".
       let bookmarksProgressGroup = shadow.querySelector(
-        `.resource-progress-group[data-resource-type="${MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS}"`
+        `.resource-progress-group[data-resource-type="${MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS}"]`
       );
       let messageTextElement =
         bookmarksProgressGroup.querySelector(".message-text");

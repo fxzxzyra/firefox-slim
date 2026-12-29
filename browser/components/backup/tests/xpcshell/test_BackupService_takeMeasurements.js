@@ -138,15 +138,13 @@ add_task(async function test_BackupService_location_on_device() {
   const DEFAULT_LOCATION = 1;
   const NON_DEFAULT_LOCATION = 2;
 
-  // Don't rely on the test machine actually having a OneDrive or a Documents
-  // folder - stand one up ourselves so the default location is well-defined.
+  // Use a temporary Documents folder independent of the test machine.
   let fakeDocsDirPath = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,
     "BackupService-fake-docs-dir"
   );
   let fakeDocsDir = await IOUtils.getFile(fakeDocsDirPath);
   let sandbox = sinon.createSandbox();
-  sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
   sandbox.stub(BackupService, "docsDirFolderPath").get(() => fakeDocsDir);
 
   let bs = new BackupService();
@@ -176,14 +174,12 @@ add_task(async function test_BackupService_location_on_device() {
 
 /**
  * Tests that measurements are still taken, and that no scalar is recorded for
- * the location on device, when neither a OneDrive folder nor a Documents
- * folder can be resolved.
+ * the location on device when the Documents folder cannot be resolved.
  */
 add_task(async function test_BackupService_no_default_location() {
   Services.fog.testResetFOG();
 
   let sandbox = sinon.createSandbox();
-  sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
   sandbox.stub(BackupService, "docsDirFolderPath").get(() => null);
   Assert.equal(
     BackupService.DEFAULT_PARENT_DIR_PATH,

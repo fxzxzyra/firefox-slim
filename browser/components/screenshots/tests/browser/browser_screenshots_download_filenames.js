@@ -78,7 +78,7 @@ add_task(async function filename_has_doublebyte_chars() {
   );
 });
 
-add_task(async function file_saved_to_screenshots_folder() {
+add_task(async function legacy_screenshots_folder_uses_system_downloads() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.screenshots.folderList", 3]],
   });

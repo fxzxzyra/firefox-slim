@@ -12,9 +12,6 @@ const { AddonTestUtils } = ChromeUtils.importESModule(
 const { ChromeMigrationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/ChromeMigrationUtils.sys.mjs"
 );
-const { ChromeProfileMigrator } = ChromeUtils.importESModule(
-  "moz-src:///browser/components/migration/ChromeProfileMigrator.sys.mjs"
-);
 
 AddonTestUtils.init(this);
 AddonTestUtils.overrideCertDB();
@@ -36,13 +33,6 @@ const IMPORTED_ADDON_1 = {
   name: "A Firefox extension",
   version: "1.0",
   browser_specific_settings: { gecko: { id: "some-ff@extension" } },
-};
-
-// Setup chrome user data path for all platforms.
-ChromeMigrationUtils.getDataPath = () => {
-  return Promise.resolve(
-    do_get_file("Library/Application Support/Google/Chrome/").path
-  );
 };
 
 const mockAddonRepository = ({ addons = [] } = {}) => {
@@ -67,6 +57,22 @@ const mockAddonRepository = ({ addons = [] } = {}) => {
 
 add_setup(async function setup() {
   await AddonTestUtils.promiseStartupManager();
+
+  // Use the same data for every browser. Bookmarks keep sources that
+  // cannot import extensions visible to getMigrator.
+  registerFakePath("Home", do_get_tempdir());
+  const profile = await createChromeProfile();
+  await IOUtils.copy(
+    do_get_file("chrome/Default/Extensions").path,
+    PathUtils.join(profile.path, "Extensions"),
+    { recursive: true }
+  );
+  await IOUtils.copy(do_get_file("chrome/Default/Favicons").path, profile.path);
+  await IOUtils.writeJSON(
+    PathUtils.join(profile.path, "Bookmarks"),
+    createChromeBookmarkStructure(1)
+  );
+  ChromeMigrationUtils.getDataPath = async () => profile.parent.path;
 
   // Create a Firefox XPI that we can use during the import.
   const xpi = AddonTestUtils.createTempWebExtensionFile({
@@ -138,28 +144,29 @@ add_task(
   }
 );
 
-/**
- * Test that, for now at least, the extension resource type is only made
- * available for Chrome and none of the derivitive browsers.
- */
 add_task(
   { pref_set: [["browser.migrate.chrome.extensions.enabled", true]] },
   async function test_only_chrome_migrates_extensions() {
-    for (const key of MigrationUtils.availableMigratorKeys) {
-      let migrator = await MigrationUtils.getMigrator(key);
-
-      if (migrator instanceof ChromeProfileMigrator && key != "chrome") {
-        info("Testing migrator with key " + key);
-        Assert.ok(
-          await migrator.isSourceAvailable(),
-          "First check the source exists"
-        );
-        let resourceTypes = await migrator.getMigrateData(PROFILE);
-        Assert.ok(
-          !(resourceTypes & MigrationUtils.resourceTypes.EXTENSIONS),
-          "Should not offer the extension resource type"
-        );
-      }
+    for (const key of [
+      "brave",
+      "chrome-beta",
+      "chrome-dev",
+      "chromium",
+      "chromium-edge",
+      "opera",
+      "vivaldi",
+    ]) {
+      const migrator = await MigrationUtils.getMigrator(key);
+      Assert.ok(migrator, key + " should be available");
+      const types = await migrator.getMigrateData(PROFILE);
+      Assert.ok(
+        types & MigrationUtils.resourceTypes.BOOKMARKS,
+        key + " has bookmarks"
+      );
+      Assert.ok(
+        !(types & MigrationUtils.resourceTypes.EXTENSIONS),
+        key + " should not offer extensions"
+      );
     }
   }
 );

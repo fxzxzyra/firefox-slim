@@ -298,7 +298,7 @@ browser.migration:
       migrator_key:
         description: >
           The key of the migrator that performed the migration, for example
-          "chrome" or "safari".
+          "chrome" or "chromium".
         type: string
       entrypoint:
         description: >

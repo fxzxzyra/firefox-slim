@@ -38,20 +38,11 @@ migration-wizard-migrator-display-name-chromium-edge = Microsoft Edge
 migration-wizard-migrator-display-name-self = { -brand-product-name }
 
 migration-wizard-migrator-display-name-file-bookmarks = Bookmarks from HTML file
-migration-wizard-migrator-display-name-ie = Microsoft Internet Explorer
 migration-wizard-migrator-display-name-opera = Opera
 
 migration-wizard-migrator-display-name-vivaldi = Vivaldi
 
-migration-source-name-ie = Internet Explorer
-migration-source-name-edge = Microsoft Edge
-migration-source-name-chrome = Google Chrome
-
-migration-imported-edge-reading-list = Reading List (From Edge)
-
 ## These strings are shown if the selected browser data directory is unreadable.
-## In practice, this tends to only occur on Linux when Firefox
-## is installed as a Snap, and on macOS 27 and later.
 
 migration-no-permissions-message = { -brand-short-name } does not have access to other browsers’ profiles installed on this device.
 
@@ -59,17 +50,9 @@ migration-no-permissions-instructions = To continue importing data from another 
 
 migration-no-permissions-instructions-step1 = Select “Continue”
 
-# The second step in getting permissions to read data for the selected
-# browser type. On macOS, the file picker already opens in the folder that
-# needs to be selected.
-#
 # Variables:
 #  $permissionsPath (String): the file system path that the user will need to grant read permission to.
-migration-no-permissions-instructions-step2-2 =
-  { PLATFORM() ->
-      [macos] In the file picker, choose “Open”
-     *[other] In the file picker, navigate to <code>{ $permissionsPath }</code> and choose “Select”
-  }
+migration-no-permissions-instructions-step2-2 = In the file picker, navigate to <code>{ $permissionsPath }</code> and choose "Select"
 
 ## These strings will be displayed based on how many resources are selected to import
 
@@ -82,8 +65,7 @@ migration-selected-data-label = Import selected data
 migration-select-all-option-label = Select all
 migration-bookmarks-option-label = Bookmarks
 
-# Favorites is used for Bookmarks when importing from Internet Explorer or
-# Edge, as this is the terminology for bookmarks on those browsers.
+# Edge calls bookmarks "favorites".
 migration-favorites-option-label = Favorites
 
 migration-history-option-label = Browsing history
@@ -102,11 +84,7 @@ migration-bookmarks-from-file-no-valid-data = The file doesn’t include any boo
 
 # A description for the .html file format that may be shown as the file type
 # filter by the operating system.
-migration-bookmarks-from-file-html-filter-title =
-  { PLATFORM() ->
-      [macos] HTML Document
-     *[other] HTML File
-  }
+migration-bookmarks-from-file-html-filter-title = HTML File
 
 # A description for the .json file format that may be shown as the file type
 # filter by the operating system.
@@ -168,12 +146,6 @@ migration-wizard-progress-icon-in-progress =
 migration-wizard-progress-icon-completed =
   .aria-label = Completed
 
-## These instructions only appear and are applicable on versions of macOS before
-## Sequoia (macOS 15). They can be removed once importing on pre-Sequoia macOS
-## is no longer supported.
-
-##
-
 # Shown in the migration wizard after importing bookmarks from another
 # browser has completed.
 #
@@ -185,8 +157,7 @@ migration-wizard-progress-success-bookmarks =
        *[other] { $quantity } bookmarks
     }
 
-# Shown in the migration wizard after importing bookmarks from either
-# Internet Explorer or Edge.
+# Shown after importing bookmarks from Edge.
 #
 # Use the same terminology if the browser is available in your language.
 #

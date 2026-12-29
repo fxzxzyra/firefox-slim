@@ -1470,13 +1470,12 @@ pref("screenshots.browser.component.last-saved-method", "download");
 pref("screenshots.browser.component.preventContentEvents", true);
 
 // Determines the default save location for screenshots
-// Valid values are 0, 1, 2, 3 and 4.
+// Valid values are 0, 1, 2 and 4.
 //   0 - Use the desktop as the default save location.
 //   1 - Use the system's downloads folder as the default save location.
 //   2 - Use the folder set in browser.screenshots.dir as the default save location.
-//   3 - Use system's screenshot folder as the default save location.
 //   4 - Use browser.download.folderList
-// Options 2 and 3 will fallback to the system downloads folder if their specified folder is not found.
+// Missing custom directories and unsupported values use the system downloads folder.
 pref("browser.screenshots.folderList", 4);
 pref("browser.screenshots.dir", "");
 

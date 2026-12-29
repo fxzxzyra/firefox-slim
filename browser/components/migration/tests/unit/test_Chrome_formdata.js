@@ -7,58 +7,17 @@ const { FormHistory } = ChromeUtils.importESModule(
   "resource://gre/modules/FormHistory.sys.mjs"
 );
 
-let rootDir = do_get_tempdir();
-
 add_setup(async function setup_fakePaths() {
-  let pathId;
-  if (AppConstants.platform == "macosx") {
-    pathId = "ULibDir";
-  } else if (AppConstants.platform == "win") {
-    pathId = "LocalAppData";
-  } else {
-    pathId = "Home";
-  }
-  registerFakePath(pathId, rootDir);
+  registerFakePath("Home", do_get_tempdir());
 });
 
 /**
  * This function creates a testing database in the default profile,
- * populates it with 10 example data entries,migrates the database,
+ * populates it with 10 example data entries, migrates the database,
  * and then searches for each entry to ensure it exists in the FormHistory.
- *
- * @async
- * @param {string} migratorKey
- *    A string that identifies the type of migrator object to be retrieved.
- * @param {Array<string>} subDirs
- *    An array of strings that specifies the subdirectories for the target profile directory.
- * @returns {Promise<undefined>}
- *    A Promise that resolves when the migration is completed.
  */
-async function testFormdata(migratorKey, subDirs) {
-  if (AppConstants.platform == "macosx") {
-    subDirs.unshift("Application Support");
-  } else if (AppConstants.platform == "win") {
-    subDirs.push("User Data");
-  } else {
-    subDirs.unshift(".config");
-  }
-
-  let target = rootDir.clone();
-  // Pretend this is the default profile
-  subDirs.push("Default");
-  while (subDirs.length) {
-    target.append(subDirs.shift());
-  }
-
-  await IOUtils.makeDirectory(target.path, {
-    createAncestor: true,
-    ignoreExisting: true,
-  });
-  await IOUtils.writeJSON(
-    PathUtils.join(target.parent.path, "Local State"),
-    []
-  );
-
+async function testFormdata(migratorKey, directory) {
+  const target = await createChromeProfile(directory);
   target.append("Web Data");
   await IOUtils.remove(target.path, { ignoreAbsent: true });
 
@@ -114,19 +73,9 @@ async function testFormdata(migratorKey, subDirs) {
 }
 
 add_task(async function test_Chrome() {
-  let subDirs =
-    AppConstants.platform == "linux" ? ["google-chrome"] : ["Google", "Chrome"];
-  await testFormdata("chrome", subDirs);
+  await testFormdata("chrome", "google-chrome");
 });
 
 add_task(async function test_ChromiumEdge() {
-  if (AppConstants.platform == "linux") {
-    // Edge isn't available on Linux.
-    return;
-  }
-  let subDirs =
-    AppConstants.platform == "macosx"
-      ? ["Microsoft Edge"]
-      : ["Microsoft", "Edge"];
-  await testFormdata("chromium-edge", subDirs);
+  await testFormdata("chromium-edge", "microsoft-edge");
 });

@@ -200,29 +200,11 @@ async function setupHistoryFile() {
 }
 
 add_setup(async function setup() {
-  let rootDir = do_get_tempdir();
-  let pathId;
-  let dataSubDirs;
-  if (AppConstants.platform === "macosx") {
-    pathId = "ULibDir";
-    dataSubDirs = ["Application Support", "Google", "Chrome"];
-  } else if (AppConstants.platform === "win") {
-    pathId = "LocalAppData";
-    dataSubDirs = ["Google", "Chrome", "User Data"];
-  } else {
-    pathId = "Home";
-    dataSubDirs = [".config", "google-chrome"];
-  }
-  registerFakePath(pathId, rootDir);
+  registerFakePath("Home", do_get_tempdir());
 
-  let dataPath = PathUtils.join(rootDir.path, ...dataSubDirs);
-  gSourceProfilePath = PathUtils.join(dataPath, PROFILE.id);
-  await IOUtils.makeDirectory(gSourceProfilePath, { createAncestors: true });
-  await IOUtils.writeJSON(PathUtils.join(dataPath, "Local State"), []);
+  gSourceProfilePath = (await createChromeProfile()).path;
   await IOUtils.copy(
-    do_get_file(
-      "Library/Application Support/Google/Chrome/Default/HistoryMaster"
-    ).path,
+    do_get_file("chrome/Default/HistoryMaster").path,
     PathUtils.join(gSourceProfilePath, "HistoryMaster")
   );
 

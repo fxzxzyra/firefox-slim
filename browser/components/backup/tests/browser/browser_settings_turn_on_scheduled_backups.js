@@ -28,16 +28,13 @@ async function setup_mockFilePicker(mockParentDir) {
 add_setup(async () => {
   MockFilePicker.init();
 
-  // The default backup location comes from the machine's OneDrive or Documents
-  // folder. Point it somewhere we control so no task depends on what the
-  // machine has.
+  // Use a temporary Documents folder independent of the test machine.
   let defaultParentPath = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,
     "turn-on-scheduled-backups-default-parent"
   );
   let defaultParent = await IOUtils.getFile(defaultParentPath);
   let sandbox = sinon.createSandbox();
-  sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
   sandbox.stub(BackupService, "docsDirFolderPath").get(() => defaultParent);
   getAndMaybeInitBackupService().resetDefaultParentInternalState();
 

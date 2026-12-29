@@ -5,7 +5,6 @@
 
 const FAKE_DATE = "2024-12-01T12:00:00+00:00";
 const docsDirName = "Documents";
-const oneDriveDirName = "OneDrive";
 const backupDirName = "Restore Firefox";
 const backupFilename = "FirefoxBackup_.html";
 
@@ -37,7 +36,6 @@ add_task(
     // what happens when a valid backup file's validity is checked
     sandbox.stub(bs, "loadBackupFileInfo").callsFake(async _filePath => {});
     sandbox.stub(BackupService, "docsDirFolderPath").get(() => null);
-    sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
 
     Assert.ok(await IOUtils.exists(BACKUP_DIR), "Backup directory exists");
     Assert.equal(
@@ -117,71 +115,28 @@ add_task(
   }
 );
 
-add_task(async function test_findBackupInDocsAfterSignInToOneDrive() {
-  const testRoot = await IOUtils.createUniqueDirectory(
-    PathUtils.tempDir,
-    test_findBackupInDocsAfterSignInToOneDrive.name
-  );
-
-  const docsDir = PathUtils.join(testRoot, docsDirName);
-  const backupDir = PathUtils.join(docsDir, backupDirName);
-  await IOUtils.makeDirectory(backupDir, { createAncestors: true });
-  await touchBackupFile(backupDir, backupFilename);
-
-  const oneDriveDir = PathUtils.join(testRoot, oneDriveDirName);
-  await IOUtils.makeDirectory(oneDriveDir, { createAncestors: true });
-
-  let backupService = new BackupService();
-  let sandbox = sinon.createSandbox();
-  sandbox.stub(BackupService, "docsDirFolderPath").get(() => ({
-    path: docsDir,
-  }));
-  sandbox.stub(BackupService, "oneDriveFolderPath").get(() => ({
-    path: oneDriveDir,
-  }));
-
-  const result = await backupService.findBackupsInWellKnownLocations({
-    validateFile: false,
-  });
-  Assert.ok(result.found, "Backup found in Documents");
-
-  sandbox.restore();
-  await IOUtils.remove(testRoot, { recursive: true });
-});
-
-add_task(async function test_findBackupInOneDriveDocsAfterSignInToOneDrive() {
+add_task(async function test_findBackupInRedirectedDocuments() {
   Services.prefs.clearUserPref("browser.backup.location");
 
   const testRoot = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,
-    test_findBackupInOneDriveDocsAfterSignInToOneDrive.name
+    test_findBackupInRedirectedDocuments.name
   );
 
-  const docsDir = PathUtils.join(testRoot, docsDirName);
-  await IOUtils.makeDirectory(docsDir, { createAncestors: true });
-
-  const oneDriveDir = PathUtils.join(testRoot, oneDriveDirName);
-  const oneDriveDocsDir = PathUtils.join(oneDriveDir, docsDirName);
-  const backupDir = PathUtils.join(oneDriveDocsDir, backupDirName);
+  const docsDir = PathUtils.join(testRoot, "redirected", docsDirName);
+  const backupDir = PathUtils.join(docsDir, backupDirName);
   await IOUtils.makeDirectory(backupDir, { createAncestors: true });
   await touchBackupFile(backupDir, backupFilename);
 
   let backupService = new BackupService();
   let sandbox = sinon.createSandbox();
 
-  // If Documents backup is enabled in OneDrive, the default Documents
-  // directory is OneDrive/Documents
-  sandbox.stub(BackupService, "docsDirFolderPath").get(() => ({
-    path: oneDriveDocsDir,
-  }));
-  sandbox.stub(BackupService, "oneDriveFolderPath").get(() => ({
-    path: oneDriveDir,
-  }));
-
+  const docs = await IOUtils.getFile(docsDir);
+  sandbox.stub(BackupService, "docsDirFolderPath").get(() => docs);
   const result = await backupService.findBackupsInWellKnownLocations({
     validateFile: false,
   });
-  Assert.ok(result.found, "Backup found in OneDrive/Documents");
+  Assert.ok(result.found, "Backup found in redirected Documents");
 
   sandbox.restore();
   await IOUtils.remove(testRoot, { recursive: true });
@@ -203,7 +158,6 @@ add_task(async function test_backupDetectionComplete_telemetry() {
     let sandbox = sinon.createSandbox();
     sandbox.stub(bs, "loadBackupFileInfo").callsFake(async _filePath => {});
     sandbox.stub(BackupService, "docsDirFolderPath").get(() => null);
-    sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
 
     await touchBackupFile(dir, "FirefoxBackup_test_20241201-1200.html");
     await bs.findBackupsInWellKnownLocations();
@@ -229,7 +183,6 @@ add_task(async function test_backupDetectionComplete_telemetry() {
     });
     sandbox.stub(bs, "classifyLocationForTelemetry").returns("documents");
     sandbox.stub(BackupService, "docsDirFolderPath").get(() => null);
-    sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
 
     const FILE = "FirefoxBackup_test_20241201-1200.html";
     await touchBackupFile(dir, FILE);
@@ -265,7 +218,6 @@ add_task(async function test_backupDetectionComplete_telemetry() {
     let bs = new BackupService();
     let sandbox = sinon.createSandbox();
     sandbox.stub(BackupService, "docsDirFolderPath").get(() => null);
-    sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
 
     await bs.findBackupsInWellKnownLocations({
       validateFile: true,

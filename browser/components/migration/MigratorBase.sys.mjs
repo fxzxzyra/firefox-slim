@@ -97,8 +97,7 @@ export class MigratorBase {
    * Only profiles from which data can be imported should be listed.  Otherwise
    * the behavior of the migration wizard isn't well-defined.
    *
-   * For a single-profile source (e.g. safari, ie), this returns null,
-   * and not an empty array.  That is the default implementation.
+   * Single-profile sources return null by default.
    *
    * @abstract
    * @returns {Promise<object[]|null>}
@@ -134,9 +133,7 @@ export class MigratorBase {
    *
    * For each migration type listed in MigrationUtils.resourceTypes, multiple
    * migration resources may be provided.  This practice is useful when the
-   * data for a certain migration type is independently stored in few
-   * locations.  For example, the mac version of Safari stores its "reading list"
-   * bookmarks in a separate property list.
+   * data for a migration type is stored in multiple locations.
    *
    * Note that the importation of a particular migration type is reported as
    * successful if _any_ of its resources succeeded to import (that is, called,
@@ -146,7 +143,7 @@ export class MigratorBase {
    *
    * NOTE: The returned array should only include resources from which data
    * can be imported.  So, for example, before adding a resource for the
-   * BOOKMARKS migration type, you should check if you should check that the
+   * BOOKMARKS migration type, check that the
    * bookmarks file exists.
    *
    * @abstract

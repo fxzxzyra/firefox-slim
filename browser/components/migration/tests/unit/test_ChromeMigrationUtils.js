@@ -4,15 +4,9 @@ const { ChromeMigrationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/ChromeMigrationUtils.sys.mjs"
 );
 
-// Setup chrome user data path for all platforms.
-ChromeMigrationUtils.getDataPath = () => {
-  return Promise.resolve(
-    do_get_file("Library/Application Support/Google/Chrome/").path
-  );
-};
-
 add_task(async function test_getExtensionList_function() {
-  let extensionList = await ChromeMigrationUtils.getExtensionList("Default");
+  const profile = do_get_file("chrome/Default");
+  const extensionList = await ChromeMigrationUtils.getExtensionList(profile.path);
   Assert.equal(
     extensionList.length,
     2,
@@ -39,51 +33,19 @@ add_task(async function test_getExtensionList_function() {
   );
 });
 
-add_task(async function test_getExtensionInformation_function() {
-  let extension = await ChromeMigrationUtils.getExtensionInformation(
-    "fake-extension-1",
-    "Default"
-  );
-  Assert.deepEqual(
-    extension,
-    {
-      id: "fake-extension-1",
-      name: "Fake Extension 1",
-      description: "It is the description of fake extension 1.",
-    },
-    "Should get the extension information correctly."
-  );
-});
-
-add_task(async function test_getLocaleString_function() {
-  let name = await ChromeMigrationUtils._getLocaleString(
-    "__MSG_name__",
-    "en_US",
-    "fake-extension-1",
-    "Default"
-  );
-  Assert.deepEqual(
-    name,
-    "Fake Extension 1",
-    "The value of __MSG_name__ locale key is Fake Extension 1."
-  );
-});
-
-add_task(async function test_isExtensionInstalled_function() {
-  let isInstalled = await ChromeMigrationUtils.isExtensionInstalled(
-    "fake-extension-1",
-    "Default"
-  );
-  Assert.ok(isInstalled, "The fake-extension-1 extension should be installed.");
-});
-
-add_task(async function test_getLastUsedProfileId_function() {
-  let profileId = await ChromeMigrationUtils.getLastUsedProfileId();
-  Assert.equal(
-    profileId,
-    "Default",
-    "The last used profile ID should be Default."
-  );
+add_task(async function test_extension_versions() {
+  const profile = do_get_tempdir();
+  const directory = PathUtils.join(profile.path, "Extensions", "example");
+  for (const version of ["1.9", "1.10"]) {
+    const path = PathUtils.join(directory, version);
+    await IOUtils.makeDirectory(path, { createAncestors: true });
+    await IOUtils.writeJSON(PathUtils.join(path, "manifest.json"), {
+      name: "Version " + version,
+    });
+  }
+  Assert.deepEqual(await ChromeMigrationUtils.getExtensionList(profile.path), [
+    { id: "example", name: "Version 1.10", description: null },
+  ]);
 });
 
 add_task(function test_mergeBookmarkChildren_empty() {

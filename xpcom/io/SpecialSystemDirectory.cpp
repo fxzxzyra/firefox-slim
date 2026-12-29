@@ -4,37 +4,22 @@
 
 #include "SpecialSystemDirectory.h"
 
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
 #include "mozilla/Try.h"
-#include "nsComponentManagerUtils.h"
+#include "mozilla/WidgetUtilsGtk.h"
+#include "nsCOMPtr.h"
 #include "nsDependentString.h"
 #include "nsIXULAppInfo.h"
+#include "nsServiceManagerUtils.h"
 #include "nsString.h"
-
-
-#  include <limits.h>
-#  include <stdlib.h>
-#  include <sys/param.h>
-#  include <unistd.h>
-
-#  include "prenv.h"
-#  include "xpcpublic.h"
-#    include "mozilla/WidgetUtilsGtk.h"
-
-
-#ifndef MAXPATHLEN
-#  ifdef PATH_MAX
-#    define MAXPATHLEN PATH_MAX
-#  elif defined(MAX_PATH)
-#    define MAXPATHLEN MAX_PATH
-#  elif defined(_MAX_PATH)
-#    define MAXPATHLEN _MAX_PATH
-#  elif defined(CCHMAXPATH)
-#    define MAXPATHLEN CCHMAXPATH
-#else
-#    define MAXPATHLEN 1024
-#  endif
-#endif
-
+#include "nsXPCOM.h"
+#include "prenv.h"
+#include "xpcpublic.h"
 
 static nsresult GetUnixHomeDir(nsIFile** aFile) {
   return NS_NewNativeLocalFile(nsDependentCString(PR_GetEnv("HOME")), aFile);
@@ -229,99 +214,49 @@ error:
   return nullptr;
 }
 
-static const char xdg_user_dirs[] =
-    "DESKTOP\0"
-    "DOCUMENTS\0"
-    "DOWNLOAD\0"
-    "MUSIC\0"
-    "PICTURES\0"
-    "PUBLICSHARE\0"
-    "TEMPLATES\0"
-    "VIDEOS";
-
-static const uint8_t xdg_user_dir_offsets[] = {0, 8, 18, 27, 33, 42, 54, 64};
-
-static nsresult GetUnixXDGUserDirectory(SystemDirectories aSystemDirectory,
-                                        nsIFile** aFile) {
-  char* dir = xdg_user_dir_lookup(
-      xdg_user_dirs +
-      xdg_user_dir_offsets[aSystemDirectory - Unix_XDG_Desktop]);
-
-  nsresult rv;
+static nsresult GetUnixXDGUserDirectory(const char* aType, nsIFile** aFile) {
   nsCOMPtr<nsIFile> file;
   bool exists;
-  if (dir) {
-    rv = NS_NewNativeLocalFile(nsDependentCString(dir), getter_AddRefs(file));
+  if (char* dir = xdg_user_dir_lookup(aType)) {
+    nsresult rv =
+        NS_NewNativeLocalFile(nsDependentCString(dir), getter_AddRefs(file));
     free(dir);
-
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    rv = file->Exists(&exists);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
+    MOZ_TRY(rv);
+    MOZ_TRY(file->Exists(&exists));
     if (!exists) {
-      rv = file->Create(nsIFile::DIRECTORY_TYPE, 0755);
-      if (NS_FAILED(rv)) {
-        return rv;
-      }
+      MOZ_TRY(file->Create(nsIFile::DIRECTORY_TYPE, 0755));
     }
-  } else if (Unix_XDG_Desktop == aSystemDirectory) {
-    // for the XDG desktop dir, fall back to HOME/Desktop
-    // (for historical compatibility)
+  } else if (!strcmp(aType, "DESKTOP")) {
+    // Without an XDG setting, use ~/Desktop if it exists, otherwise HOME.
     nsCOMPtr<nsIFile> home;
-    rv = GetUnixHomeDir(getter_AddRefs(home));
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    rv = home->Clone(getter_AddRefs(file));
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    rv = file->AppendNative("Desktop"_ns);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    rv = file->Exists(&exists);
-    if (NS_FAILED(rv)) {
-      return rv;
-    }
-
-    // fallback to HOME only if HOME/Desktop doesn't exist
+    MOZ_TRY(GetUnixHomeDir(getter_AddRefs(home)));
+    MOZ_TRY(home->Clone(getter_AddRefs(file)));
+    MOZ_TRY(file->AppendNative("Desktop"_ns));
+    MOZ_TRY(file->Exists(&exists));
     if (!exists) {
       file = std::move(home);
     }
   } else {
-    // no fallback for the other XDG dirs
     return NS_ERROR_FAILURE;
   }
 
-  *aFile = nullptr;
-  file.swap(*aFile);
-
+  file.forget(aFile);
   return NS_OK;
 }
 
-nsresult GetSpecialSystemDirectory(SystemDirectories aSystemSystemDirectory,
+nsresult GetSpecialSystemDirectory(SystemDirectories aSystemDirectory,
                                    nsIFile** aFile) {
-  char path[MAXPATHLEN];
-
-  switch (aSystemSystemDirectory) {
-    case OS_CurrentWorkingDirectory:
-      if (!getcwd(path, MAXPATHLEN)) {
+  switch (aSystemDirectory) {
+    case OS_CurrentWorkingDirectory: {
+      char path[PATH_MAX];
+      if (!getcwd(path, sizeof(path))) {
         return NS_ERROR_FAILURE;
       }
 
       return NS_NewNativeLocalFile(nsDependentCString(path), aFile);
+    }
 
-    case OS_TemporaryDirectory:
-    {
+    case OS_TemporaryDirectory: {
       static const char* tPath = nullptr;
       if (!tPath) {
         tPath = PR_GetEnv("TMPDIR");
@@ -342,25 +277,14 @@ nsresult GetSpecialSystemDirectory(SystemDirectories aSystemSystemDirectory,
       return GetUnixHomeDir(aFile);
 
     case Unix_XDG_Desktop:
+      return GetUnixXDGUserDirectory("DESKTOP", aFile);
     case Unix_XDG_Documents:
+      return GetUnixXDGUserDirectory("DOCUMENTS", aFile);
     case Unix_XDG_Download:
-      return GetUnixXDGUserDirectory(aSystemSystemDirectory, aFile);
+      return GetUnixXDGUserDirectory("DOWNLOAD", aFile);
 
     case Unix_SystemConfigDirectory:
       return GetUnixSystemConfigDir(aFile);
-
-    default:
-      break;
-  }
-  return NS_ERROR_NOT_AVAILABLE;
-}
-
-nsresult GetSpecialSystemDirectoryList(
-    SystemDirectoryLists aSystemDirectoryLists,
-    nsCOMArray<nsIFile>& aDirectories) {
-  switch (aSystemDirectoryLists) {
-    default:
-      break;
   }
   return NS_ERROR_NOT_AVAILABLE;
 }

@@ -3,34 +3,21 @@
 var { MigrationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/MigrationUtils.sys.mjs"
 );
-var { NetUtil } = ChromeUtils.importESModule(
-  "resource://gre/modules/NetUtil.sys.mjs"
-);
 var { PlacesUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/PlacesUtils.sys.mjs"
-);
-var { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 var { TestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/TestUtils.sys.mjs"
 );
-var { PlacesTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PlacesTestUtils.sys.mjs"
-);
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 ChromeUtils.defineESModuleGetters(this, {
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });
 
 // Initialize profile.
-var gProfD = do_get_profile();
+do_get_profile();
 
-var { getAppInfo, newAppInfo, updateAppInfo } = ChromeUtils.importESModule(
+var { updateAppInfo } = ChromeUtils.importESModule(
   "resource://testing-common/AppInfo.sys.mjs"
 );
 updateAppInfo();
@@ -48,10 +35,7 @@ updateAppInfo();
  *   migrated.
  * @param {boolean} succeeds
  *   True if this migration is expected to succeed.
- * @returns {Promise<Array<string[]>>}
- *   An array of the results from each nsIObserver topics being observed to
- *   verify if the migration succeeded or failed. Those results are 2-element
- *   arrays of [subject, data].
+ * @returns {Promise<number|undefined>} Available items reported for the resource.
  */
 async function promiseMigration(
   migrator,
@@ -96,18 +80,6 @@ async function promiseMigration(
 }
 
 /**
- * Takes an array of page URIs and checks that the favicon was imported for each page URI
- *
- * @param {Array} pageURIs An array of page URIs
- */
-async function assertFavicons(pageURIs) {
-  for (let uri of pageURIs) {
-    let favicon = await PlacesUtils.favicons.getFaviconForPage(uri);
-    Assert.ok(favicon, `Got favicon for ${favicon.uri.spec}`);
-  }
-}
-
-/**
  * Check the image data for favicon of given page uri.
  *
  * @param {string} pageURI
@@ -135,7 +107,7 @@ async function assertFavicon(pageURI, expectedImageData, expectedMimeType) {
  *
  * @param {string} key
  *   The nsIDirectoryService directory key to register a fake path for.
- *   For example: "AppData", "ULibDir".
+ *   For example: "Home".
  * @param {nsIFile} file
  *   The nsIFile to map the key to. Note that this nsIFile should represent
  *   a directory and not an individual file.
@@ -166,51 +138,21 @@ function registerFakePath(key, file) {
   });
 }
 
-/**
- * Copies a fixture directory into the test's temporary directory, so that
- * tests can modify it without touching the test directory, which is shared
- * with tests running in parallel.
- *
- * @param {string} relativePath
- *   The path of the fixture directory, relative to the test directory.
- *   For example: "Library/".
- * @returns {Promise<nsIFile>}
- *   The copy.
- */
-async function copyFixtureDir(relativePath) {
-  let source = do_get_file(relativePath);
-  let target = do_get_tempdir();
-  target.append(source.leafName);
-  await IOUtils.copy(source.path, target.path, { recursive: true });
-  return target;
+async function createChromeProfile(directory = "google-chrome") {
+  const profile = Services.dirsvc.get("Home", Ci.nsIFile).clone();
+  profile.append(".config");
+  profile.append(directory);
+  profile.append("Default");
+  await IOUtils.makeDirectory(profile.path, { createAncestors: true });
+  await IOUtils.copy(
+    do_get_file("chrome/Local State").path,
+    PathUtils.join(profile.parent.path, "Local State")
+  );
+  return profile;
 }
 
 function getRootPath() {
   return Services.dirsvc.get("Home", Ci.nsIFile).path;
-}
-
-/**
- * Returns a PRTime value for the current date minus daysAgo number
- * of days.
- *
- * @param {number} daysAgo
- *   How many days in the past from now the returned date should be.
- * @returns {number}
- */
-function PRTimeDaysAgo(daysAgo) {
-  return PlacesUtils.toPRTime(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
-}
-
-/**
- * Returns a Date value for the current date minus daysAgo number
- * of days.
- *
- * @param {number} daysAgo
- *   How many days in the past from now the returned date should be.
- * @returns {Date}
- */
-function dateDaysAgo(daysAgo) {
-  return new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000);
 }
 
 /**

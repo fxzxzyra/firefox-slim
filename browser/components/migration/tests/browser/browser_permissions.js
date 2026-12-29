@@ -96,27 +96,11 @@ add_task(async function test_permissions() {
     );
     // The instructions are first translated without the path, and again once
     // the selected browser's path is set.
-    let isMacOS = AppConstants.platform == "macosx";
     await BrowserTestUtils.waitForMutationCondition(
       step2,
       { childList: true, subtree: true, characterData: true },
-      () =>
-        isMacOS
-          ? step2.textContent.includes("file picker")
-          : step2.textContent.includes("/some/path")
+      () => step2.textContent.includes("/some/path")
     );
-    if (isMacOS) {
-      Assert.equal(
-        step2.textContent.trim(),
-        "In the file picker, choose “Open”",
-        "Tells macOS users to choose Open."
-      );
-    } else {
-      Assert.ok(
-        step2.textContent.includes("/some/path"),
-        "Shows the path to navigate to."
-      );
-    }
     let getPermissionButton = shadow.querySelector("#get-permissions");
     Assert.ok(
       BrowserTestUtils.isVisible(getPermissionButton),

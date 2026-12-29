@@ -966,13 +966,7 @@
         );
       });
 
-      /**
-       * Internet Explorer and Edge refer to bookmarks as "favorites",
-       * and we change our labels to suit when either of those browsers are
-       * selected as the migration source. This test tests that behavior in the
-       * selection page.
-       */
-      add_task(async function test_ie_edge_favorites_selection() {
+      add_task(async function test_edge_favorites_selection() {
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.SELECTION,
           migrators: MIGRATOR_PROFILE_INSTANCES,
@@ -980,11 +974,11 @@
         });
 
         let bookmarksCheckboxLabel = gShadowRoot.querySelector("#bookmarks");
-        let span = bookmarksCheckboxLabel.querySelector("span[default-data-l10n-id]");
-        ok(span, "The bookmarks selection span has a default-data-l10n-id attribute");
+        let span = bookmarksCheckboxLabel.querySelector(".bookmarks-label");
+        ok(span, "Found the bookmarks selection label");
         is(
           span.getAttribute("data-l10n-id"),
-          span.getAttribute("default-data-l10n-id"),
+          "migration-bookmarks-option-label",
           "Should be showing the default string for bookmarks"
         );
 
@@ -1013,7 +1007,7 @@
             page: MigrationWizardConstants.PAGES.SELECTION,
             migrators: [{
               key,
-              displayName: "Legacy Microsoft Browser",
+              displayName: "Microsoft Edge",
               resourceTypes: ["BOOKMARKS"],
               profile: null,
               hasPermissions: true,
@@ -1023,8 +1017,8 @@
 
           is(
             span.getAttribute("data-l10n-id"),
-            span.getAttribute("ie-edge-data-l10n-id"),
-            "Should be showing the IE/Edge string for bookmarks"
+            "migration-favorites-option-label",
+            "Should be showing the Edge string for bookmarks"
           );
 
           // Now test when in Variant 2, for the string in the <summary>.
@@ -1037,7 +1031,7 @@
             page: MigrationWizardConstants.PAGES.SELECTION,
             migrators: [{
               key,
-              displayName: "Legacy Microsoft Browser",
+              displayName: "Microsoft Edge",
               resourceTypes: ["BOOKMARKS"],
               profile: null,
               hasPermissions: true,
@@ -1054,13 +1048,7 @@
         }
       });
 
-      /**
-       * Internet Explorer and Edge refer to bookmarks as "favorites",
-       * and we change our labels to suit when either of those browsers are
-       * selected as the migration source. This test tests that behavior in the
-       * progress page
-       */
-      add_task(async function test_ie_edge_favorites_progress() {
+      add_task(async function test_edge_favorites_progress() {
         gWiz.setState({
           page: MigrationWizardConstants.PAGES.PROGRESS,
           key: "chrome",
@@ -1075,11 +1063,11 @@
         let bookmarksGroup = getResourceGroup(
           MigrationWizardConstants.DISPLAYED_RESOURCE_TYPES.BOOKMARKS
         );
-        let span = bookmarksGroup.querySelector("span[default-data-l10n-id]");
-        ok(span, "Should have found a span with default-data-l10n-id");
+        let span = bookmarksGroup.querySelector(".bookmarks-label");
+        ok(span, "Found the bookmarks progress label");
         is(
           span.getAttribute("data-l10n-id"),
-          span.getAttribute("default-data-l10n-id"),
+          "migration-bookmarks-option-label",
           "Should be using the default string."
         );
 
@@ -1097,8 +1085,8 @@
 
           is(
             span.getAttribute("data-l10n-id"),
-            span.getAttribute("ie-edge-data-l10n-id"),
-            "Should be showing the IE/Edge string for bookmarks"
+            "migration-favorites-option-label",
+            "Should be showing the Edge string for bookmarks"
           );
         }
       });

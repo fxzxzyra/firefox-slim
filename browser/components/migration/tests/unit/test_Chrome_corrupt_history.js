@@ -3,53 +3,16 @@ http://creativecommons.org/publicdomain/zero/1.0/ */
 
 "use strict";
 
-let rootDir = do_get_tempdir();
-
-const SOURCE_PROFILE_DIR = "Library/Application Support/Google/Chrome/Default/";
 const PROFILE = {
   id: "Default",
   name: "Person 1",
 };
 
 add_setup(async function setup_fake_paths() {
-  let pathId;
-  if (AppConstants.platform == "macosx") {
-    pathId = "ULibDir";
-  } else if (AppConstants.platform == "win") {
-    pathId = "LocalAppData";
-  } else {
-    pathId = "Home";
-  }
-  registerFakePath(pathId, rootDir);
+  registerFakePath("Home", do_get_tempdir());
 
-  let subDirs =
-    AppConstants.platform == "linux" ? ["google-chrome"] : ["Google", "Chrome"];
-
-  if (AppConstants.platform == "macosx") {
-    subDirs.unshift("Application Support");
-  } else if (AppConstants.platform == "win") {
-    subDirs.push("User Data");
-  } else {
-    subDirs.unshift(".config");
-  }
-
-  let target = rootDir.clone();
-  // Pretend this is the default profile
-  subDirs.push("Default");
-  while (subDirs.length) {
-    target.append(subDirs.shift());
-  }
-
-  await IOUtils.makeDirectory(target.path, {
-    createAncestor: true,
-    ignoreExisting: true,
-  });
-  await IOUtils.writeJSON(
-    PathUtils.join(target.parent.path, "Local State"),
-    []
-  );
-
-  do_get_file(`${SOURCE_PROFILE_DIR}HistoryCorrupt`).copyTo(target, "History");
+  const target = await createChromeProfile();
+  do_get_file("chrome/Default/HistoryCorrupt").copyTo(target, "History");
 
   target.append("Bookmarks");
 

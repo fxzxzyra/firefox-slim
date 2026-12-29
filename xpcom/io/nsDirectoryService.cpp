@@ -6,8 +6,6 @@
 
 #include "mozilla/ProfilerMarkers.h"
 #include "mozilla/SimpleEnumerator.h"
-#include "nsArrayEnumerator.h"
-#include "nsCOMArray.h"
 #include "nsCOMPtr.h"
 #include "nsDebug.h"
 #include "nsEnumeratorUtils.h"
@@ -15,13 +13,10 @@
 #include "nsICategoryManager.h"
 #include "nsISimpleEnumerator.h"
 #include "nsLocalFile.h"
+#include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
 
-#  include <stdlib.h>
-#  include <sys/param.h>
-#  include <unistd.h>
-
-#  include "prenv.h"
+#include <string.h>
 
 #include "BinaryPath.h"
 #include "nsXULAppAPI.h"
@@ -173,7 +168,6 @@ nsDirectoryService::Get(const char* aProp, const nsIID& aUuid, void** aResult) {
     return cloneFile->QueryInterface(aUuid, aResult);
   }
 
-  // it is not one of our defaults, lets check any providers
   FileData fileData(aProp, aUuid);
 
   for (int32_t i = mProviders.Length() - 1; i >= 0; i--) {
@@ -181,26 +175,17 @@ nsDirectoryService::Get(const char* aProp, const nsIID& aUuid, void** aResult) {
       break;
     }
   }
-  if (fileData.data) {
-    if (fileData.persistent) {
-      Set(aProp, static_cast<nsIFile*>(fileData.data.get()));
-    }
-    nsresult rv = (fileData.data)->QueryInterface(aUuid, aResult);
-    fileData.data = nullptr;  // AddRef occurs in FindProviderFile()
-    return rv;
+  if (!fileData.data) {
+    FindProviderFile(static_cast<nsIDirectoryServiceProvider*>(this),
+                     &fileData);
   }
-
-  FindProviderFile(static_cast<nsIDirectoryServiceProvider*>(this), &fileData);
-  if (fileData.data) {
-    if (fileData.persistent) {
-      Set(aProp, static_cast<nsIFile*>(fileData.data.get()));
-    }
-    nsresult rv = (fileData.data)->QueryInterface(aUuid, aResult);
-    fileData.data = nullptr;  // AddRef occurs in FindProviderFile()
-    return rv;
+  if (!fileData.data) {
+    return NS_ERROR_FAILURE;
   }
-
-  return NS_ERROR_FAILURE;
+  if (fileData.persistent) {
+    Set(aProp, static_cast<nsIFile*>(fileData.data.get()));
+  }
+  return fileData.data->QueryInterface(aUuid, aResult);
 }
 
 NS_IMETHODIMP

@@ -7,49 +7,24 @@ const { ChromeMigrationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/ChromeMigrationUtils.sys.mjs"
 );
 
-const SUB_DIRECTORIES = {
-  linux: {
-    Chromium: [".config", "chromium"],
-    SnapChromium: ["snap", "chromium", "common", "chromium"],
-  },
-};
-
-add_task(async function setup_fakePaths() {
-  let pathId;
-  if (AppConstants.platform == "macosx") {
-    pathId = "ULibDir";
-  } else if (AppConstants.platform == "win") {
-    pathId = "LocalAppData";
-  } else {
-    pathId = "Home";
-  }
-
-  registerFakePath(pathId, do_get_tempdir());
+add_setup(function setup_fakePaths() {
+  registerFakePath("Home", do_get_tempdir());
 });
 
 add_task(async function test_getDataPath_function() {
-  let rootPath = getRootPath();
-  let chromiumSubFolders = SUB_DIRECTORIES[AppConstants.platform].Chromium;
-  // must remove normal chromium path
-  await IOUtils.remove(PathUtils.join(rootPath, ...chromiumSubFolders), {
+  const root = getRootPath();
+  await IOUtils.remove(PathUtils.join(root, ".config", "chromium"), {
     ignoreAbsent: true,
+    recursive: true,
   });
 
-  let snapChromiumSubFolders =
-    SUB_DIRECTORIES[AppConstants.platform].SnapChromium;
-  // must create snap chromium path
-  await IOUtils.makeDirectory(
-    PathUtils.join(rootPath, ...snapChromiumSubFolders),
-    {
-      createAncestor: true,
-      ignoreExisting: true,
-    }
-  );
+  const snapPath = PathUtils.join(root, "snap", "chromium", "common", "chromium");
+  await IOUtils.makeDirectory(snapPath, { createAncestors: true });
 
   let chromiumUserDataPath = await ChromeMigrationUtils.getDataPath("Chromium");
   Assert.equal(
     chromiumUserDataPath,
-    PathUtils.join(getRootPath(), ...snapChromiumSubFolders),
+    snapPath,
     "Should get the path of Snap Chromium data directory."
   );
 });

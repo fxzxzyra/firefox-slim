@@ -24,22 +24,16 @@ add_setup(async () => {
     ],
   });
 
-  // The default backup location comes from the machine's OneDrive or Documents
-  // folder. Point it somewhere we control so no task depends on what the
-  // machine has. docsDirFolderPath is stubbed per-task rather than here,
-  // because test_no_default_folder stubs it itself.
+  // Use a temporary Documents folder independent of the test machine.
   gDefaultParentDir = await IOUtils.getFile(
     await IOUtils.createUniqueDirectory(
       PathUtils.tempDir,
       "testBackupDefaultParent"
     )
   );
-  let sandbox = sinon.createSandbox();
-  sandbox.stub(BackupService, "oneDriveFolderPath").get(() => null);
   getAndMaybeInitBackupService().resetDefaultParentInternalState();
 
   registerCleanupFunction(async () => {
-    sandbox.restore();
     getAndMaybeInitBackupService().resetDefaultParentInternalState();
     await IOUtils.remove(gDefaultParentDir.path, { recursive: true });
     // we'll make sure to clean this whole dir up after the test

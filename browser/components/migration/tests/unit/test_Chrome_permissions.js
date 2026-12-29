@@ -62,6 +62,14 @@ add_task(async function test_canGetPermissions() {
     "Should not be able to get permissions."
   );
 
+  sandbox.stub(ChromeProfileMigrator.prototype, "isSourceAvailable").resolves(false);
+  sandbox.stub(ChromeProfileMigrator.prototype, "hasPermissions").resolves(false);
+  Assert.equal(
+    await MigrationUtils.getMigrator("chrome"),
+    null,
+    "An inaccessible profile cannot be offered without folder selection"
+  );
+
   canGetPermissionsStub.resolves(true);
 
   Assert.equal(
@@ -157,8 +165,16 @@ add_task(async function test_remapDirectories() {
       "test-chrome-migration"
     )
   );
-  let localStatePath = PathUtils.join(remapDir.path, "Local State");
-  await IOUtils.writeJSON(localStatePath, []);
+  await IOUtils.copy(
+    do_get_file("chrome/Local State").path,
+    PathUtils.join(remapDir.path, "Local State")
+  );
+  await IOUtils.makeDirectory(PathUtils.join(remapDir.path, "Default"));
+  await IOUtils.copy(
+    do_get_file("chrome/Default/Extensions").path,
+    PathUtils.join(remapDir.path, "Default", "Extensions"),
+    { recursive: true }
+  );
 
   let sandbox = sinon.createSandbox();
   registerCleanupFunction(() => {
@@ -197,6 +213,11 @@ add_task(async function test_remapDirectories() {
     PathUtils.normalize(remapDir.path),
     "Should be able to get the remapped permissions path."
   );
+  const resources = await migrator.getResources({ id: "Default" });
+  const extensions = resources.find(
+    resource => resource.type == MigrationUtils.resourceTypes.EXTENSIONS
+  );
+  Assert.equal(extensions?.available, 2, "Read extensions from the granted path");
 
   await filePickerShownPromise;
 
