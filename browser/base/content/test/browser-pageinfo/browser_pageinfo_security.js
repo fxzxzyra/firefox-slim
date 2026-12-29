@@ -149,47 +149,56 @@ add_task(async function test_ViewQWAC() {
   BrowserTestUtils.removeTab(tab);
 });
 
-// Test displaying website identity information when loading images.
+async function checkIdentity(url, hasValidCert) {
+  const browser = gBrowser.selectedBrowser;
+  const pageInfo = BrowserCommands.pageInfo(url, "securityTab");
+  try {
+    await BrowserTestUtils.waitForEvent(pageInfo, "load");
+    const doc = pageInfo.document;
+    const domain = doc.getElementById("security-identity-domain-value");
+    await TestUtils.waitForCondition(
+      () => domain.value,
+      "Waiting for page identity"
+    );
+    is(
+      domain.value,
+      browser.currentURI.displayHost,
+      "Identity belongs to the loaded host"
+    );
+    ok(
+      BrowserTestUtils.isVisible(doc.getElementById("securityTab")),
+      "Security tab is visible"
+    );
+    const validity = doc.getElementById("security-identity-validity-row");
+    is(
+      !validity.hidden,
+      hasValidCert,
+      "Only a valid certificate supplies an expiry date"
+    );
+    const verifier = doc.getElementById("security-identity-verifier-value");
+    if (hasValidCert) {
+      is(
+        verifier.value,
+        "Mozilla Testing",
+        "The issuer matches the test certificate"
+      );
+      ok(
+        doc.getElementById("security-identity-validity-value").value,
+        "The expiration date is populated"
+      );
+    } else {
+      isnot(verifier.value, "Mozilla Testing", "No trusted issuer is shown");
+    }
+  } finally {
+    pageInfo.close();
+  }
+}
+
 add_task(async function test_image() {
-  let url = TEST_PATH + "moz.png";
-  await BrowserTestUtils.openNewForegroundTab(gBrowser, url);
-
-  let pageInfo = BrowserCommands.pageInfo(url, "securityTab");
-  await BrowserTestUtils.waitForEvent(pageInfo, "load");
-  let pageInfoDoc = pageInfo.document;
-  let securityTab = pageInfoDoc.getElementById("securityTab");
-
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isVisible(securityTab),
-    "Security tab should be visible."
-  );
-
-  let owner = pageInfoDoc.getElementById("security-identity-owner-value");
-  let verifier = pageInfoDoc.getElementById("security-identity-verifier-value");
-  let domain = pageInfoDoc.getElementById("security-identity-domain-value");
-
-  await TestUtils.waitForCondition(
-    () => owner.value === "This website does not supply ownership information.",
-    `Value of owner should be should be "This website does not supply ownership information." instead got "${owner.value}".`
-  );
-
-  await TestUtils.waitForCondition(
-    () => verifier.value === "Mozilla Testing",
-    `Value of verifier should be "Mozilla Testing", instead got "${verifier.value}".`
-  );
-
-  let browser = gBrowser.selectedBrowser;
-
-  await TestUtils.waitForCondition(
-    () => domain.value === browser.currentURI.displayHost,
-    `Value of domain should be ${browser.currentURI.displayHost}, instead got "${domain.value}".`
-  );
-
-  pageInfo.close();
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  const url = TEST_PATH + "moz.png";
+  await BrowserTestUtils.withNewTab(url, () => checkIdentity(url, true));
 });
 
-// Test displaying website identity information on certificate error pages.
 add_task(async function test_CertificateError() {
   let browser;
   let pageLoaded;
@@ -208,112 +217,23 @@ add_task(async function test_CertificateError() {
 
   await pageLoaded;
 
-  let pageInfo = BrowserCommands.pageInfo(
-    TEST_ORIGIN_CERT_ERROR,
-    "securityTab"
-  );
-  await BrowserTestUtils.waitForEvent(pageInfo, "load");
-  let pageInfoDoc = pageInfo.document;
-  let securityTab = pageInfoDoc.getElementById("securityTab");
-
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isVisible(securityTab),
-    "Security tab should be visible."
-  );
-
-  let owner = pageInfoDoc.getElementById("security-identity-owner-value");
-  let verifier = pageInfoDoc.getElementById("security-identity-verifier-value");
-  let domain = pageInfoDoc.getElementById("security-identity-domain-value");
-
-  await TestUtils.waitForCondition(
-    () => owner.value === "This website does not supply ownership information.",
-    `Value of owner should be should be "This website does not supply ownership information." instead got "${owner.value}".`
-  );
-
-  await TestUtils.waitForCondition(
-    () => verifier.value === "Not specified",
-    `Value of verifier should be "Not specified", instead got "${verifier.value}".`
-  );
-
-  await TestUtils.waitForCondition(
-    () => domain.value === browser.currentURI.displayHost,
-    `Value of domain should be ${browser.currentURI.displayHost}, instead got "${domain.value}".`
-  );
-
-  pageInfo.close();
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  try {
+    await checkIdentity(TEST_ORIGIN_CERT_ERROR, false);
+  } finally {
+    BrowserTestUtils.removeTab(gBrowser.getTabForBrowser(browser));
+  }
 });
 
-// Test displaying website identity information on http pages.
 add_task(async function test_SecurityHTTP() {
-  await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_HTTP_ORIGIN);
-
-  let pageInfo = BrowserCommands.pageInfo(TEST_HTTP_ORIGIN, "securityTab");
-  await BrowserTestUtils.waitForEvent(pageInfo, "load");
-  let pageInfoDoc = pageInfo.document;
-  let securityTab = pageInfoDoc.getElementById("securityTab");
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isVisible(securityTab),
-    "Security tab should be visible."
+  await BrowserTestUtils.withNewTab(TEST_HTTP_ORIGIN, () =>
+    checkIdentity(TEST_HTTP_ORIGIN, false)
   );
-
-  let owner = pageInfoDoc.getElementById("security-identity-owner-value");
-  let verifier = pageInfoDoc.getElementById("security-identity-verifier-value");
-  let domain = pageInfoDoc.getElementById("security-identity-domain-value");
-
-  await TestUtils.waitForCondition(
-    () => owner.value === "This website does not supply ownership information.",
-    `Value of owner should be should be "This website does not supply ownership information." instead got "${owner.value}".`
-  );
-
-  await TestUtils.waitForCondition(
-    () => verifier.value === "Not specified",
-    `Value of verifier should be "Not specified", instead got "${verifier.value}".`
-  );
-
-  await TestUtils.waitForCondition(
-    () => domain.value === gBrowser.selectedBrowser.currentURI.displayHost,
-    `Value of domain should be ${gBrowser.selectedBrowser.currentURI.displayHost}, instead got "${domain.value}".`
-  );
-
-  pageInfo.close();
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
 
-// Test displaying valid certificate information in page info.
 add_task(async function test_ValidCert() {
-  await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_ORIGIN);
-
-  let pageInfo = BrowserCommands.pageInfo(TEST_ORIGIN, "securityTab");
-  await BrowserTestUtils.waitForEvent(pageInfo, "load");
-  let pageInfoDoc = pageInfo.document;
-  let securityTab = pageInfoDoc.getElementById("securityTab");
-  await TestUtils.waitForCondition(
-    () => BrowserTestUtils.isVisible(securityTab),
-    "Security tab should be visible."
+  await BrowserTestUtils.withNewTab(TEST_ORIGIN, () =>
+    checkIdentity(TEST_ORIGIN, true)
   );
-
-  let owner = pageInfoDoc.getElementById("security-identity-owner-value");
-  let verifier = pageInfoDoc.getElementById("security-identity-verifier-value");
-  let domain = pageInfoDoc.getElementById("security-identity-domain-value");
-
-  await TestUtils.waitForCondition(
-    () => owner.value === "This website does not supply ownership information.",
-    `Value of owner should be "This website does not supply ownership information.", got "${owner.value}".`
-  );
-
-  await TestUtils.waitForCondition(
-    () => verifier.value === "Mozilla Testing",
-    `Value of verifier should be "Mozilla Testing", got "${verifier.value}".`
-  );
-
-  await TestUtils.waitForCondition(
-    () => domain.value === gBrowser.selectedBrowser.currentURI.displayHost,
-    `Value of domain should be ${gBrowser.selectedBrowser.currentURI.displayHost}, instead got "${domain.value}".`
-  );
-
-  pageInfo.close();
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
 
 // Test displaying and removing quota managed data.

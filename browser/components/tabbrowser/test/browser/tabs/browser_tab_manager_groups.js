@@ -69,21 +69,27 @@ async function closeTabsMenu(win = window) {
   await hidden;
 }
 
-async function assertTabMenuContains(expectedLabels) {
-  let allTabsMenu = await openTabsMenu();
-  let tabButtons = allTabsMenu.querySelectorAll(
-    "#allTabsMenu-allTabsView-tabs .all-tabs-button"
-  );
-
-  tabButtons.forEach((button, i) => {
-    Assert.equal(
-      button.label,
-      expectedLabels[i],
-      `Expected: ${expectedLabels[i]}`
+async function assertTabMenuOrder(expected) {
+  const menu = await openTabsMenu();
+  try {
+    const buttons = menu.querySelectorAll(
+      "#allTabsMenu-allTabsView-tabs .all-tabs-button"
     );
-  });
-
-  await closeTabsMenu();
+    Assert.equal(
+      buttons.length,
+      expected.length,
+      "The menu has the expected number of rows"
+    );
+    buttons.forEach((button, i) => {
+      Assert.equal(
+        button.tab ?? button.dataset.tabGroupId,
+        expected[i],
+        `Menu row ${i} targets the expected tab or group`
+      );
+    });
+  } finally {
+    await closeTabsMenu();
+  }
 }
 
 /**
@@ -91,6 +97,7 @@ async function assertTabMenuContains(expectedLabels) {
  * a group indicator
  */
 add_task(async function test_allTabsView() {
+  const initialTab = gBrowser.selectedTab;
   let tabs = [];
   for (let i = 1; i <= 5; i++) {
     tabs.push(
@@ -102,40 +109,40 @@ add_task(async function test_allTabsView() {
   let testGroup = gBrowser.addTabGroup([tabs[0], tabs[1]], {
     label: "Test Group",
   });
-  gBrowser.addTabGroup([tabs[2], tabs[3]]);
+  const secondGroup = gBrowser.addTabGroup([tabs[2], tabs[3]]);
 
-  await assertTabMenuContains([
-    "New Tab",
-    "data:text/plain,tab5",
-    "Test Group",
-    "data:text/plain,tab1",
-    "data:text/plain,tab2",
-    "Unnamed Group",
-    "data:text/plain,tab3",
-    "data:text/plain,tab4",
+  await assertTabMenuOrder([
+    initialTab,
+    tabs[4],
+    testGroup.id,
+    tabs[0],
+    tabs[1],
+    secondGroup.id,
+    tabs[2],
+    tabs[3],
   ]);
 
   testGroup.collapsed = true;
-  await assertTabMenuContains([
-    "New Tab",
-    "data:text/plain,tab5",
-    "Test Group",
+  await assertTabMenuOrder([
+    initialTab,
+    tabs[4],
+    testGroup.id,
     // tab1 and tab2 rows should be hidden when Test Group is collapsed
-    "Unnamed Group",
-    "data:text/plain,tab3",
-    "data:text/plain,tab4",
+    secondGroup.id,
+    tabs[2],
+    tabs[3],
   ]);
 
   gBrowser.selectedTab = tabs[0]; // tab1 selected
-  await assertTabMenuContains([
-    "New Tab",
-    "data:text/plain,tab5",
-    "Test Group",
-    "data:text/plain,tab1", // tab1 shows because it is the active tab
+  await assertTabMenuOrder([
+    initialTab,
+    tabs[4],
+    testGroup.id,
+    tabs[0], // tab1 shows because it is the active tab
     // tab2 row should be hidden because it's in the collapsed group
-    "Unnamed Group",
-    "data:text/plain,tab3",
-    "data:text/plain,tab4",
+    secondGroup.id,
+    tabs[2],
+    tabs[3],
   ]);
 
   for (let tab of tabs) {
@@ -654,6 +661,7 @@ add_task(async function test_tabGroupsIsolatedByPrivateness() {
  * all tabs list will correctly update the all tabs list when it is next opened.
  */
 add_task(async function test_createGroupFromTabContextMenu() {
+  const initialTab = gBrowser.selectedTab;
   let tabs = [];
   for (let i = 1; i <= 2; i++) {
     tabs.push(
@@ -662,20 +670,14 @@ add_task(async function test_createGroupFromTabContextMenu() {
       })
     );
   }
-  await assertTabMenuContains([
-    "New Tab",
-    "data:text/plain,tab1",
-    "data:text/plain,tab2",
-  ]);
+  await assertTabMenuOrder([initialTab, tabs[0], tabs[1]]);
   let allTabsMenu = await openTabsMenu();
   let tabsButtons = Array.from(
     allTabsMenu.querySelectorAll(
       "#allTabsMenu-allTabsView-tabs .all-tabs-button"
     )
   );
-  let tab1Button = tabsButtons.find(
-    button => button.label == "data:text/plain,tab1"
-  );
+  let tab1Button = tabsButtons.find(button => button.tab === tabs[0]);
   Assert.ok(tab1Button, "tab1 is present in the all tabs menu");
   info("open tab1's tab context menu and create a new tab group from it");
   let tabContextMenu = await getContextMenu(tab1Button, "tabContextMenu");
@@ -690,12 +692,7 @@ add_task(async function test_createGroupFromTabContextMenu() {
   await tabGroupCreatePromise;
   await closeContextMenu(tabContextMenu);
 
-  await assertTabMenuContains([
-    "New Tab",
-    "Unnamed Group",
-    "data:text/plain,tab1",
-    "data:text/plain,tab2",
-  ]);
+  await assertTabMenuOrder([initialTab, tabs[0].group.id, tabs[0], tabs[1]]);
 
   for (let tab of tabs) {
     BrowserTestUtils.removeTab(tab);

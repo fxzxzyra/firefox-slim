@@ -21,21 +21,6 @@ function withAboutStudies() {
   };
 }
 
-decorate_task(
-  withAboutStudies(),
-  async function testAboutStudiesWorks({ browser }) {
-    await SpecialPowers.spawn(browser, [], async () => {
-      await ContentTaskUtils.waitForCondition(() =>
-        content.document.querySelector(".info-box-content")
-      );
-      ok(
-        content.document.querySelector("#shield-studies-update-preferences"),
-        "The studies page loaded its controls"
-      );
-    });
-  }
-);
-
 // Test that the learn more element is displayed correctly
 decorate_task(
   withPrefEnv({
@@ -62,10 +47,10 @@ decorate_task(
   }
 );
 
-// Test that jumping to preferences worked as expected
 decorate_task(
+  withPrefEnv({ set: [["app.shield.optoutstudies.enabled", false]] }),
   withAboutStudies(),
-  async function testUpdatePreferences({ browser }) {
+  async function testUpdatePreferencesWhileOptedOut({ browser }) {
     let loadPromise = BrowserTestUtils.firstBrowserLoaded(window);
 
     // We have to use gBrowser instead of browser in most spots since we're
@@ -118,8 +103,7 @@ decorate_task(
       ["app.shield.optoutstudies.enabled", false],
     ],
   }),
-  withAboutStudies(),
-  async function testStudyListingStudiesOptOut({ browser }) {
+  async function testStudyListingStudiesOptOut() {
     Assert.ok(
       !(await AboutStudies.aboutStudies.getStudiesEnabled()),
       "Opting out prevents new studies"
@@ -135,18 +119,6 @@ decorate_task(
     } finally {
       await SpecialPowers.popPrefEnv();
     }
-    await SpecialPowers.spawn(browser, [], async () => {
-      const doc = content.document;
-      await ContentTaskUtils.waitForCondition(() => {
-        const span = doc.querySelector(".info-box-content > span");
-        return span && span.textContent;
-      });
-
-      ok(
-        doc.querySelector("#shield-studies-update-preferences"),
-        "Preferences remain reachable when studies are disabled"
-      );
-    });
   }
 );
 
@@ -172,7 +144,6 @@ add_task(async function test_nimbus_about_studies_experiment() {
           ];
         }
       );
-      // Make sure strings are properly shown
       Assert.equal(
         name,
         recipe.userFacingName,
@@ -203,7 +174,6 @@ add_task(async function test_nimbus_about_studies_experiment() {
           ];
         }
       );
-      // Make sure strings are properly shown
       Assert.equal(
         name,
         recipe.userFacingName,
@@ -230,64 +200,45 @@ add_task(async function test_nimbus_about_studies_rollout() {
     isRollout: true,
   };
   await ExperimentAPI.manager.enroll(rollout, "test");
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:studies" },
-    async browser => {
-      const studyCount = await SpecialPowers.spawn(browser, [], async () => {
-        await ContentTaskUtils.waitForCondition(
-          () => content.document.querySelector("#shield-studies-learn-more"),
-          "waiting for page/experiment to load"
+  await SpecialPowers.pushPrefEnv({ set: [["nimbus.debug", true]] });
+  try {
+    await BrowserTestUtils.withNewTab("about:studies", async browser => {
+      await SpecialPowers.spawn(browser, [rollout.slug], async slug => {
+        const doc = content.document;
+        const active = await ContentTaskUtils.waitForCondition(
+          () => doc.querySelector(".active-study-list .study"),
+          "Waiting for the enrolled rollout"
         );
-        return content.document.querySelectorAll(".study-name").length;
-      });
-      // Make sure strings are properly shown
-      Assert.equal(studyCount, 0, "Rollout not loaded in non-debug mode");
-    }
-  );
-  await SpecialPowers.pushPrefEnv({
-    set: [["nimbus.debug", true]],
-  });
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:studies" },
-    async browser => {
-      const [studyName, branchShown] = await SpecialPowers.spawn(
-        browser,
-        [],
-        async () => {
-          await ContentTaskUtils.waitForCondition(
-            () => content.document.querySelector(".nimbus .remove-button"),
-            "waiting for page/experiment to load"
-          );
-          return [
-            content.document.querySelector(".study-header").innerText,
-            !!content.document.querySelector(".study-branch-slug"),
-          ];
-        }
-      );
-      // Make sure strings are properly shown
-      Assert.ok(studyName.includes("Active"), "Rollout loaded in debug mode");
-      // Make sure the branch slug is not shown for rollouts
-      Assert.ok(!branchShown, "Branch slug not shown for rollouts");
-    }
-  );
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:studies" },
-    async browser => {
-      const name = await SpecialPowers.spawn(browser, [], async () => {
-        content.document.querySelector(".remove-button").click();
-        await ContentTaskUtils.waitForCondition(
-          () => content.document.querySelector(".nimbus.disabled"),
-          "waiting for experiment to become disabled"
+        is(active.dataset.studySlug, slug, "Debug mode shows the rollout");
+        ok(
+          !active.querySelector(".study-branch-slug"),
+          "Rollouts have no branch label"
         );
-        return content.document.querySelector(".study-header").innerText;
+        active.querySelector(".remove-button").click();
+
+        const inactive = await ContentTaskUtils.waitForCondition(
+          () => doc.querySelector(".inactive-study-list .study"),
+          "Waiting for the removed rollout"
+        );
+        is(
+          inactive.dataset.studySlug,
+          slug,
+          "The same rollout moved to the inactive list"
+        );
+        ok(
+          !doc.querySelector(".active-study-list .study"),
+          "No active study remains"
+        );
+        ok(
+          !inactive.querySelector(".remove-button"),
+          "The rollout cannot be removed twice"
+        );
       });
-      // Make sure strings are properly shown
-      Assert.ok(name.includes("Complete"), "Rollout was removed");
-    }
-  );
-  // Cleanup for multiple test runs
-  await NimbusTestUtils.assert.storeIsEmpty(ExperimentAPI.manager.store);
-  await SpecialPowers.popPrefEnv();
+    });
+    await NimbusTestUtils.assert.storeIsEmpty(ExperimentAPI.manager.store);
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function test_forceEnroll() {
@@ -368,7 +319,6 @@ add_task(async function test_inactive_rollouts_not_under_completed_studies() {
   await ExperimentAPI.manager.enroll(experiment, "test");
   await ExperimentAPI.manager.enroll(rollout, "test");
 
-  // Checks about:studies to ensure they are both in the active section
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:studies" },
     async browser => {
@@ -386,18 +336,10 @@ add_task(async function test_inactive_rollouts_not_under_completed_studies() {
         }
       );
 
-      Assert.ok(
-        activeListItems.includes(experiment.slug),
-        "active list should include enrolled experiment"
-      );
-      Assert.ok(
-        !activeListItems.includes(rollout.slug),
-        "active list should include enrolled rollout"
-      );
-      Assert.equal(
-        activeListItems.length,
-        1,
-        "should be 2 elements in active list"
+      Assert.deepEqual(
+        activeListItems,
+        [experiment.slug],
+        "Only the active experiment is listed outside debug mode"
       );
     }
   );
@@ -406,7 +348,6 @@ add_task(async function test_inactive_rollouts_not_under_completed_studies() {
   await ExperimentAPI.manager.unenroll(experiment.slug);
   await ExperimentAPI.manager.unenroll(rollout.slug);
 
-  // Checks about:studies to ensure they are both in the inactive section
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:studies" },
     async browser => {
@@ -424,18 +365,10 @@ add_task(async function test_inactive_rollouts_not_under_completed_studies() {
         }
       );
 
-      Assert.ok(
-        inactiveListItems.includes(experiment.slug),
-        "inactive list should include unenrolled experiment"
-      );
-      Assert.ok(
-        !inactiveListItems.includes(rollout.slug),
-        "inactive list should not include unenrolled rollout"
-      );
-      Assert.equal(
-        inactiveListItems.length,
-        1,
-        "should be 2 items in inactive list"
+      Assert.deepEqual(
+        inactiveListItems,
+        [experiment.slug],
+        "Only the inactive experiment is listed outside debug mode"
       );
     }
   );

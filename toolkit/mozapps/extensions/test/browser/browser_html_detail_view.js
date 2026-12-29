@@ -767,9 +767,15 @@ add_task(async function testDefaultTheme() {
 
   // Last updated.
   let lastUpdated = rows.shift();
-  let dateText = lastUpdated.lastChild.textContent;
-  ok(dateText, "There is a date set");
-  ok(!dateText.includes("Invalid Date"), `"${dateText}" should be a date`);
+  is(
+    lastUpdated.lastChild.textContent,
+    addonInfo.updateDate.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    }),
+    "The date matches the installed theme's last update"
+  );
 
   is(rows.length, 0, "There are no more rows");
 

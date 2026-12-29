@@ -68,33 +68,7 @@ add_task(async function test_smartblock_embed_replaced() {
   let blockedEmbedToggle = tab.ownerDocument.querySelector(
     "#trustpanel-smartblock-toggle-container moz-toggle"
   );
-  ok(blockedEmbedToggle, "Toggle exists in container");
-  ok(BrowserTestUtils.isVisible(blockedEmbedToggle), "Toggle is visible");
-  ok(!blockedEmbedToggle.pressed, "Unblock toggle should be off");
-
-  // Check toggle disabled by clickjacking protections
-  ok(blockedEmbedToggle.disabled, "Unblock toggle should be disabled");
-
-  // Wait for clickjacking protections to timeout
-  let delayTime = Services.prefs.getIntPref(SEC_DELAY_PREF);
-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  await new Promise(resolve => setTimeout(resolve, delayTime + 100));
-
-  // Setup promise on custom event to wait for placeholders to finish replacing
-  let embedScriptFinished = BrowserTestUtils.waitForContentEvent(
-    tab.linkedBrowser,
-    "testEmbedScriptFinished",
-    false,
-    null,
-    true
-  );
-
-  // Click to toggle to unblock embed and wait for script to finish
-  EventUtils.synthesizeMouseAtCenter(blockedEmbedToggle.buttonEl, {});
-
-  await embedScriptFinished;
-
-  ok(blockedEmbedToggle.pressed, "Unblock toggle should be on");
+  await unblockEmbedAndCheckRestoration(tab, blockedEmbedToggle);
 
   // Check toggle telemetry is triggered
   let smartblockToggledEvents =
@@ -119,16 +93,6 @@ add_task(async function test_smartblock_embed_replaced() {
     "embedPlaceholderButton",
     "Smartblock toggle telemetry has correct opening reason"
   );
-
-  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
-    let unloadedEmbed = content.document.querySelector(".broken-embed-content");
-    ok(!unloadedEmbed, "Unloaded embeds should not be on the page");
-
-    // Check embed was put back on the page
-    let loadedEmbed = content.document.querySelector(".loaded-embed-content");
-    ok(loadedEmbed, "Embed should now be on the page");
-  });
-
   await openProtectionsPanel(window);
 
   EventUtils.synthesizeMouseAtCenter(

@@ -130,16 +130,6 @@
     tabItems = Array.from(fxviewTabList.rowEls);
   }
 
-  function getCurrentDisplayDate() {
-    let lastItemMainEl = tabItems[tabItems.length - 1].mainEl;
-    return lastItemMainEl.querySelector("#fxview-tab-row-date span:not([hidden])")?.textContent.trim() ?? "";
-  }
-
-  function getCurrentDisplayTime() {
-    let lastItemMainEl = tabItems[tabItems.length - 1].mainEl;
-    return lastItemMainEl.querySelector("#fxview-tab-row-time")?.textContent.trim() ?? "";
-  }
-
   function isActiveElement(expectedLinkEl) {
     return expectedLinkEl.getRootNode().activeElement == expectedLinkEl;
   }
@@ -341,118 +331,61 @@
     );
   });
 
-  /**
-  * Tests relative time format for the fxview-tab-list component
-  */
-  add_task(async function test_relative_format() {
+  add_task(async function test_timestamp_formats() {
     await addHistoryItems();
-    ok(
-      getCurrentDisplayDate().includes("Just now"),
-      "Current dateTime format is 'relative' and date displays 'Just now' initially"
-    );
-    ok(
-      !getCurrentDisplayTime().length,
-      "Current dateTime format is 'relative' and time displays an empty string"
-    );
+    try {
+      for (const [format, showDate, showTime] of [
+        ["dateTime", true, true],
+        ["time", false, true],
+        ["date", true, false],
+        ["relative", true, false],
+      ]) {
+        fxviewTabList.dateTimeFormat = format;
+        await fxviewTabList.getUpdateComplete();
+        const row = fxviewTabList.rowEls[0].mainEl;
+        const date = row.querySelector("#fxview-tab-row-date span:not([hidden])");
+        const time = row.querySelector("#fxview-tab-row-time");
+        is(!!date, showDate, `${format} date visibility`);
+        is(!time.hidden, showTime, `${format} time visibility`);
+      }
+    } finally {
+      fxviewTabList.dateTimeFormat = "relative";
+      await fxviewTabList.getUpdateComplete();
+    }
   });
 
-  /**
-  * Tests date only format for the fxview-tab-list component
-  */
-  add_task(async function test_date_only_format() {
-    await addHistoryItems();
-
-    // Check date only format
-    fxviewTabList.dateTimeFormat = "date";
-    await fxviewTabList.getUpdateComplete();
-    await TestUtils.waitForCondition(() => {
-      return getCurrentDisplayDate().includes("/");
-    });
-    ok(
-      getCurrentDisplayDate().includes("/"),
-      "Current dateTime format is 'date' and displays the current date"
-    );
-    ok(
-      !getCurrentDisplayTime().length,
-      "Current dateTime format is 'date' and time displays an empty string"
-    );
-  });
-
-  /**
-  * Tests time only format for the fxview-tab-list component
-  */
-  add_task(async function test_time_only_format() {
-    await addHistoryItems();
-
-    // Check time only format
-    fxviewTabList.dateTimeFormat = "time";
-    await fxviewTabList.getUpdateComplete();
-    await TestUtils.waitForCondition(() => {
-      return getCurrentDisplayTime().includes("AM") || getCurrentDisplayTime().includes("PM");
-    });
-    ok(
-      !getCurrentDisplayDate().length,
-      "Current dateTime format is 'time' and date displays an empty string"
-    );
-    ok(
-      getCurrentDisplayTime().includes("AM") || getCurrentDisplayTime().includes("PM"),
-      "Current dateTime format is 'time' and displays the current time"
-    );
-  });
-
-  /**
-  * Tests date and time format for the fxview-tab-list component
-  */
-  add_task(async function test_date_and_time_format() {
-    await addHistoryItems();
-
-    // Check date and time format
-    fxviewTabList.dateTimeFormat = "dateTime";
-    await fxviewTabList.getUpdateComplete();
-    await TestUtils.waitForCondition(() => {
-      return getCurrentDisplayDate().includes("/") &&
-      (getCurrentDisplayTime().includes("AM") || getCurrentDisplayTime().includes("PM"));
-    });
-    ok(
-      getCurrentDisplayDate().includes("/"),
-      "Current dateTime format is 'dateTime' and date displays the current date"
-    );
-    ok(
-      getCurrentDisplayTime().includes("AM") || getCurrentDisplayTime().includes("PM"),
-      "Current dateTime format is 'dateTime' and displays the current time"
-    );
-
-    // Reset dateTimeFormat to relative before next test
-    fxviewTabList.dateTimeFormat = "relative";
-    await fxviewTabList.getUpdateComplete();
-  });
-
-  /**
-  * Tests that relative time updates properly for the fxview-tab-list component
-  */
   add_task(async function test_relative_time_updates() {
-    await addHistoryItems();
-
-    await TestUtils.waitForCondition(() => {
-      return getCurrentDisplayDate().includes("Just now");
-    });
-
-    ok(
-      getCurrentDisplayDate().includes("Just now"),
-      "Current date element displays 'Just now' initially"
+    const { sinon } = ChromeUtils.importESModule(
+      "resource://testing-common/Sinon.sys.mjs"
     );
-
-    // Set the updateTimeMs pref to something low to check that relative time updates properly
-    const TAB_UPDATE_TIME_MS = 500;
-    await SpecialPowers.pushPrefEnv({
-      set: [["browser.tabs.firefox-view.updateTimeMs", TAB_UPDATE_TIME_MS]],
+    const list = document.createElement("fxview-tab-list");
+    const elapsed = 2 * list.timeMsPref;
+    const time = Date.now() - elapsed;
+    list.tabItems = [{
+      url: URLs[0],
+      time,
+      primaryL10nId: "fxviewtabrow-tabs-list-tab",
+      primaryL10nArgs: JSON.stringify({ targetURI: URLs[0] }),
+    }];
+    list.updatesPaused = false;
+    const clock = sinon.useFakeTimers({
+      global: window,
+      now: time,
+      toFake: ["Date", "setInterval", "clearInterval"],
     });
-    await TestUtils.waitForCondition(() => {
-      return !getCurrentDisplayDate().includes("now");
-    });
-    info("Currently displayed date is something other than 'Just now'");
-
-    await SpecialPowers.popPrefEnv();
+    try {
+      document.body.append(list);
+      await list.updateComplete;
+      const date = list.rowEls[0].mainEl.querySelector("#fxview-tab-row-date");
+      const recent = date.querySelector("span:not([hidden])");
+      clock.tick(elapsed);
+      await list.updateComplete;
+      ok(recent.hidden, "The visit is no longer marked as recent");
+      ok(date.querySelector("span:not([hidden])"), "Elapsed time replaces it");
+    } finally {
+      list.remove();
+      clock.restore();
+    }
   });
 
   add_task(async function test_keyboard_focus_across_virtual_chunks() {

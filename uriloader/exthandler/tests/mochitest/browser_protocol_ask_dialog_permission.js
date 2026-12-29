@@ -205,13 +205,11 @@ async function testOpenProto(
   if (permDialogOpenPromise) {
     let dialog = await permDialogOpenPromise;
     let dialogEl = getDialogElementFromSubDialog(dialog);
-    let dialogType = getDialogType(dialog);
 
     let {
       hasCheckbox,
       checkboxOrigin,
       hasChangeApp,
-      chooserIsNext,
       actionCheckbox,
       actionConfirm,
       actionChangeApp,
@@ -254,25 +252,11 @@ async function testOpenProto(
       );
     }
 
-    await testCheckbox(dialogEl, dialogType, {
+    testCheckbox(dialogEl, {
       hasCheckbox,
       actionCheckbox,
       checkboxOrigin,
     });
-
-    // Check the button label depending on whether we would show the chooser
-    // dialog next or directly open the handler.
-    let acceptBtnLabel = dialogEl.getButton("accept")?.label;
-
-    if (chooserIsNext) {
-      is(
-        acceptBtnLabel,
-        "Choose Application",
-        "Accept button has choose app label"
-      );
-    } else {
-      is(acceptBtnLabel, "Open Link", "Accept button has open link label");
-    }
 
     let changeAppLink = dialogEl.ownerDocument.getElementById("change-app");
     if (typeof hasChangeApp == "boolean") {
@@ -300,11 +284,10 @@ async function testOpenProto(
   if (chooserDialogOpenPromise) {
     let dialog = await chooserDialogOpenPromise;
     let dialogEl = getDialogElementFromSubDialog(dialog);
-    let dialogType = getDialogType(dialog);
 
     let { hasCheckbox, actionCheckbox, actionConfirm } = chooserDialogOptions;
 
-    await testCheckbox(dialogEl, dialogType, {
+    testCheckbox(dialogEl, {
       hasCheckbox,
       actionCheckbox,
     });
@@ -324,8 +307,6 @@ async function testOpenProto(
  * Inspects the checkbox state and interacts with it.
  *
  * @param {dialog} dialogEl
- * @param {string} dialogType - String identifier of dialog type.
- * Either "permission" or "chooser".
  * @param {object} options - Test Options.
  * @param {boolean} [options.hasCheckbox] - Whether the dialog is expected to
  * have a visible checkbox.
@@ -334,9 +315,8 @@ async function testOpenProto(
  * @param {boolean} [options.actionCheckbox] - The state to set on the checkbox.
  * true = checked, false = unchecked.
  */
-async function testCheckbox(
+function testCheckbox(
   dialogEl,
-  dialogType,
   { hasCheckbox, hasCheckboxState = false, actionCheckbox, checkboxOrigin }
 ) {
   let checkbox = dialogEl.ownerDocument.getElementById("remember");
@@ -407,24 +387,6 @@ function testPermission(principal, scheme, hasPerm) {
     principal.origin
   }.`;
   is(result == Services.perms.ALLOW_ACTION, hasPerm, message);
-}
-
-/**
- * Get the checkbox element of the dialog used to remember the handler choice or
- * store the permission.
- *
- * @param {SubDialog} dialog - Protocol handler dialog embedded in a SubDialog.
- * @param {string} dialogType - Type of the dialog which holds the checkbox.
- * @returns {HTMLInputElement} - Checkbox of the dialog.
- */
-function getDialogCheckbox(dialog, dialogType) {
-  let id;
-  if (dialogType == "permission") {
-    id = "remember-permission";
-  } else {
-    id = "remember";
-  }
-  return dialog._frame.contentDocument.getElementById(id);
 }
 
 function getDialogType(dialog) {
@@ -501,7 +463,6 @@ add_task(async function test_permission_allow_once() {
         permDialogOptions: {
           hasCheckbox: true,
           hasChangeApp: false,
-          chooserIsNext: true,
           actionConfirm: true,
         },
         chooserDialogOptions: { hasCheckbox: true, actionConfirm: true },
@@ -521,7 +482,6 @@ add_task(async function test_permission_allow_once() {
         permDialogOptions: {
           hasCheckbox: true,
           hasChangeApp: false,
-          chooserIsNext: true,
           actionConfirm: false,
         },
       });
@@ -557,7 +517,6 @@ add_task(async function test_permission_allow_persist() {
           permDialogOptions: {
             hasCheckbox: true,
             hasChangeApp: false,
-            chooserIsNext: true,
             actionCheckbox: true,
             actionConfirm: true,
           },
@@ -589,7 +548,6 @@ add_task(async function test_permission_allow_persist() {
           permDialogOptions: {
             hasCheckbox: true,
             hasChangeApp: false,
-            chooserIsNext: true,
             actionConfirm: false,
           },
         });
@@ -603,7 +561,7 @@ add_task(async function test_permission_allow_persist() {
 
 /**
  * Tests that if a preferred protocol handler is set, the permission dialog
- * shows the application name and a link which leads to the app chooser.
+ * lets the user switch applications via the chooser.
  */
 add_task(async function test_permission_application_set() {
   let scheme = TEST_PROTOS[0];
@@ -613,7 +571,6 @@ add_task(async function test_permission_application_set() {
       permDialogOptions: {
         hasCheckbox: true,
         hasChangeApp: true,
-        chooserIsNext: false,
         actionChangeApp: true,
       },
       chooserDialogOptions: { hasCheckbox: true, actionConfirm: true },
@@ -636,9 +593,9 @@ add_task(async function test_permission_system_principal() {
       permDialogOptions: {
         hasCheckbox: false,
         hasChangeApp: false,
-        chooserIsNext: true,
-        actionChangeApp: false,
+        actionConfirm: true,
       },
+      chooserDialogOptions: { actionConfirm: false },
       triggerLoad: useTriggeringPrincipal(
         Services.scriptSecurityManager.getSystemPrincipal()
       ),
@@ -678,7 +635,6 @@ async function checkDefaultHandlerPrompt(principal, external = false) {
       permDialogOptions: {
         hasCheckbox: !principal.isSystemPrincipal,
         hasChangeApp: !principal.isSystemPrincipal,
-        chooserIsNext: false,
         actionConfirm: false,
       },
     });
@@ -730,7 +686,6 @@ add_task(async function test_change_app_checkbox_cancel() {
     await testOpenProto(browser, scheme, {
       permDialogOptions: {
         hasCheckbox: true,
-        chooserIsNext: true,
         hasChangeApp: false,
         actionConfirm: true,
       },
@@ -767,7 +722,6 @@ add_task(async function test_null_principal() {
       },
       permDialogOptions: {
         hasCheckbox: false,
-        chooserIsNext: true,
         hasChangeApp: false,
         actionConfirm: true,
       },
@@ -806,7 +760,6 @@ add_task(async function test_no_principal() {
       },
       permDialogOptions: {
         hasCheckbox: false,
-        chooserIsNext: true,
         hasChangeApp: false,
         actionConfirm: true,
       },
@@ -871,7 +824,6 @@ add_task(async function test_extension_content_script_permission() {
       },
       permDialogOptions: {
         hasCheckbox: true,
-        chooserIsNext: true,
         hasChangeApp: false,
         actionCheckbox: true,
         actionConfirm: true,
@@ -978,7 +930,6 @@ add_task(async function test_extension_private_content_script_permission() {
         },
         permDialogOptions: {
           hasCheckbox: true,
-          chooserIsNext: true,
           hasChangeApp: false,
           actionCheckbox: true,
           actionConfirm: true,
@@ -1196,7 +1147,6 @@ add_task(async function test_extension_principal() {
       },
       permDialogOptions: {
         hasCheckbox: true,
-        chooserIsNext: true,
         hasChangeApp: false,
         actionCheckbox: true,
         actionConfirm: true,
@@ -1240,7 +1190,6 @@ add_task(async function test_redirect_principal() {
       triggerLoad: useServerRedirect("location"),
       permDialogOptions: {
         checkboxOrigin: ORIGIN1,
-        chooserIsNext: true,
         hasCheckbox: true,
         actionConfirm: false, // Cancel dialog
       },
@@ -1258,7 +1207,6 @@ add_task(async function test_redirect_principal_refresh_header() {
       triggerLoad: useServerRedirect("refresh"),
       permDialogOptions: {
         checkboxOrigin: ORIGIN1,
-        chooserIsNext: true,
         hasCheckbox: true,
         actionConfirm: false, // Cancel dialog
       },
@@ -1276,7 +1224,6 @@ add_task(async function test_redirect_principal_meta() {
       triggerLoad: useServerRedirect("meta-refresh"),
       permDialogOptions: {
         checkboxOrigin: ORIGIN1,
-        chooserIsNext: true,
         hasCheckbox: true,
         actionConfirm: false, // Cancel dialog
       },
@@ -1313,7 +1260,6 @@ add_task(async function test_redirect_principal_js() {
       },
       permDialogOptions: {
         checkboxOrigin: ORIGIN1,
-        chooserIsNext: true,
         hasCheckbox: true,
         actionConfirm: false, // Cancel dialog
       },
@@ -1350,7 +1296,6 @@ add_task(async function test_redirect_principal_links() {
       },
       permDialogOptions: {
         checkboxOrigin: ORIGIN1,
-        chooserIsNext: true,
         hasCheckbox: true,
         actionConfirm: false, // Cancel dialog
       },
@@ -1382,7 +1327,6 @@ add_task(async function test_unloaded_iframe() {
       },
       permDialogOptions: {
         checkboxOrigin: ORIGIN1,
-        chooserIsNext: true,
         hasCheckbox: true,
         actionConfirm: false, // Cancel dialog
       },
@@ -1400,7 +1344,6 @@ add_task(async function test_prompt_warning_for_wallet_scheme() {
       permDialogOptions: {
         hasCheckbox: true,
         hasChangeApp: false,
-        chooserIsNext: true,
         actionConfirm: true,
         hasWalletWarning: true,
       },
@@ -1423,7 +1366,6 @@ add_task(async function test_prompt_warning_for_wallet_scheme() {
       },
       permDialogOptions: {
         hasCheckbox: false,
-        chooserIsNext: true,
         hasChangeApp: false,
         actionConfirm: true,
         hasWalletWarning: true,
@@ -1441,7 +1383,6 @@ add_task(async function test_prompt_warning_for_wallet_scheme() {
       permDialogOptions: {
         hasCheckbox: false,
         hasChangeApp: false,
-        chooserIsNext: true,
         actionChangeApp: false,
         hasWalletWarning: true,
       },
@@ -1457,7 +1398,6 @@ add_task(async function test_prompt_warning_for_wallet_scheme() {
       permDialogOptions: {
         hasCheckbox: true,
         hasChangeApp: false,
-        chooserIsNext: true,
         actionConfirm: true,
         hasWalletWarning: false,
       },

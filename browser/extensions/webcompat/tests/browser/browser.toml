@@ -49,10 +49,6 @@ https_first_disabled = true
 https_first_disabled = true
 
 ["browser_smartblockembeds.js"]
-skip-if = [
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # Bug 1945222
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && opt", # Bug 1945222
-]
 
 ["browser_smartblockembeds_iframe.js"]
 
@@ -64,10 +60,6 @@ skip-if = [
 ] # Bug 1858919, 1960066
 
 ["browser_smartblockembeds_trustpanel.js"]
-skip-if = [
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # Bug 1945222
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && opt", # Bug 1945222
-]
 
 ["browser_special_content_scripts.js"]
 

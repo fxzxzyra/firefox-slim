@@ -1461,7 +1461,7 @@ add_task(async function noPreviewInBackgroundWindowTests() {
   await openTabPreview(fgTab, fgWindow);
   Assert.equal(
     fgWindowPreviewContainer.querySelector(".tab-preview-title").innerText,
-    "New Tab",
+    fgTab.label,
     "Preview of foreground tab shows correct title"
   );
   await closeTabPreviews(fgWindow);

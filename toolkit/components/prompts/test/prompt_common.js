@@ -192,6 +192,10 @@ function checkPromptState(promptState, expectedState) {
   info(`checkPromptState: Expected: ${expectedState.msg}`);
   is(promptState.msg, expectedState.msg, "Checking expected message");
 
+  checkPromptControls(promptState, expectedState);
+}
+
+function checkPromptControls(promptState, expectedState) {
   if (promptState.isSubDialogPrompt || promptState.showCallerOrigin) {
     ok(
       !promptState.titleHidden,

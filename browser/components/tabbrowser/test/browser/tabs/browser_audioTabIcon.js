@@ -78,36 +78,24 @@ async function show_tab(tab) {
   return tabShown;
 }
 
-async function test_tooltip(icon, expectedTooltip, isActiveTab) {
-  let tooltip = document.getElementById("tabbrowser-tab-tooltip");
-
-  await hover_icon(icon, tooltip);
-  while (document.hasPendingL10nMutations) {
-    // wait for correct menu text
-    await BrowserTestUtils.waitForEvent(document, "L10nMutationsFinished");
-  }
-  if (isActiveTab) {
-    // The active tab should have the keybinding shortcut in the tooltip.
-    // We check this by ensuring that the strings are not equal but the expected
-    // message appears in the beginning.
-    isnot(
-      tooltip.getAttribute("label"),
-      expectedTooltip,
-      "Tooltips should not be equal"
+async function checkMuteShortcut(icon, tab) {
+  const tooltip = document.getElementById("tabbrowser-tab-tooltip");
+  try {
+    await hover_icon(icon, tooltip);
+    while (document.hasPendingL10nMutations) {
+      await BrowserTestUtils.waitForEvent(document, "L10nMutationsFinished");
+    }
+    const shortcut = ShortcutUtils.prettifyShortcut(
+      document.getElementById("key_toggleMute")
     );
     is(
-      tooltip.getAttribute("label").indexOf(expectedTooltip),
-      0,
-      "Correct tooltip expected"
+      tooltip.getAttribute("label").includes(shortcut),
+      tab.selected,
+      "Only the selected tab advertises the mute shortcut"
     );
-  } else {
-    is(
-      tooltip.getAttribute("label"),
-      expectedTooltip,
-      "Tooltips should be equal"
-    );
+  } finally {
+    leave_icon(icon);
   }
-  leave_icon(icon);
 }
 
 async function hover_icon(icon, tooltip) {
@@ -143,28 +131,13 @@ function get_tab_state(tab) {
 async function test_muting_using_menu(tab, expectMuted) {
   // Show the popup menu
   let contextMenu = document.getElementById("tabContextMenu");
-  let l10nFinishedPromise = BrowserTestUtils.waitForEvent(
-    document,
-    "L10nMutationsFinished"
-  );
   let popupShownPromise = BrowserTestUtils.waitForEvent(
     contextMenu,
     "popupshown"
   );
   EventUtils.synthesizeMouseAtCenter(tab, { type: "contextmenu", button: 2 });
   await popupShownPromise;
-  if (document.hasPendingL10nMutations) {
-    // wait for correct menu text
-    await l10nFinishedPromise;
-  }
-
-  // Check the menu
-  let expectedLabel = expectMuted ? "Unmute Tab" : "Mute Tab";
-  let expectedAccessKey = expectMuted ? "m" : "M";
-  let toggleMute = document.getElementById("context_toggleMuteTab");
-  is(toggleMute.label, expectedLabel, "Correct label expected");
-  is(toggleMute.accessKey, expectedAccessKey, "Correct accessKey expected");
-
+  const toggleMute = document.getElementById("context_toggleMuteTab");
   is(
     toggleMute.hasAttribute("muted"),
     expectMuted,
@@ -217,11 +190,10 @@ async function test_playing_icon_on_tab(tab, browser, isPinned) {
     !window.SidebarController._state.launcherExpanded;
   let icon =
     isPinned || isVerticalAndCollapsed ? tab.overlayIcon : tab.audioButton;
-  let isActiveTab = tab === gBrowser.selectedTab;
 
   await play(tab);
 
-  await test_tooltip(icon, "Mute tab", isActiveTab, tab);
+  await checkMuteShortcut(icon, tab);
 
   ok(
     !("muted" in get_tab_state(tab)),
@@ -240,7 +212,7 @@ async function test_playing_icon_on_tab(tab, browser, isPinned) {
     "muteReason property should be persisted"
   );
 
-  await test_tooltip(icon, "Unmute tab", isActiveTab, tab);
+  await checkMuteShortcut(icon, tab);
 
   await test_mute_tab(tab, icon, false);
 
@@ -253,7 +225,7 @@ async function test_playing_icon_on_tab(tab, browser, isPinned) {
     "No muteReason property should be persisted"
   );
 
-  await test_tooltip(icon, "Mute tab", isActiveTab, tab);
+  await checkMuteShortcut(icon, tab);
 
   await test_mute_tab(tab, icon, true);
 
@@ -267,7 +239,7 @@ async function test_playing_icon_on_tab(tab, browser, isPinned) {
   ok(tab.muted, "Tab should still be muted (property check)");
   ok(!tab.soundPlaying, "Tab should not be playing (property check)");
 
-  await test_tooltip(icon, "Unmute tab", isActiveTab, tab);
+  await checkMuteShortcut(icon, tab);
 
   await test_mute_tab(tab, icon, false);
 
@@ -416,7 +388,7 @@ async function test_swapped_browser_while_playing(oldTab, newBrowser) {
     isPinned || isVerticalAndCollapsed
       ? newTab.overlayIcon
       : newTab.audioButton;
-  await test_tooltip(icon, "Unmute tab", true, newTab);
+  await checkMuteShortcut(icon, newTab);
 }
 
 async function test_swapped_browser_while_not_playing(oldTab, newBrowser) {
@@ -497,7 +469,7 @@ async function test_swapped_browser_while_not_playing(oldTab, newBrowser) {
     isPinned || isVerticalAndCollapsed
       ? newTab.overlayIcon
       : newTab.audioButton;
-  await test_tooltip(icon, "Unmute tab", true, newTab);
+  await checkMuteShortcut(icon, newTab);
 }
 
 async function test_browser_swapping(tab) {

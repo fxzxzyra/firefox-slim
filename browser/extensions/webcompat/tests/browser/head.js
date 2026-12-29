@@ -433,6 +433,40 @@ async function clickOnPagePlaceholder(tab) {
   return popupShownPromise;
 }
 
+async function unblockEmbedAndCheckRestoration(tab, toggle) {
+  ok(BrowserTestUtils.isVisible(toggle), "The unblock toggle is visible");
+  ok(!toggle.pressed, "The embed starts blocked");
+  ok(toggle.disabled, "The initial clickjacking delay prevents interaction");
+  await TestUtils.waitForCondition(
+    () => !toggle.disabled,
+    "Waiting for the unblock toggle to become enabled"
+  );
+
+  const loaded = BrowserTestUtils.waitForContentEvent(
+    tab.linkedBrowser,
+    "testEmbedScriptFinished",
+    false,
+    null,
+    true
+  );
+  EventUtils.synthesizeMouseAtCenter(toggle.buttonEl, {});
+  await loaded;
+  ok(toggle.pressed, "The toggle reflects the unblocked state");
+
+  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
+    const doc = content.document;
+    ok(doc.querySelector(".loaded-embed-content"), "The original embed loaded");
+    ok(
+      !doc.querySelector(".broken-embed-content"),
+      "The original fallback is gone"
+    );
+    ok(
+      !doc.querySelector(".shimmed-embedded-content"),
+      "The placeholder was removed"
+    );
+  });
+}
+
 async function enableContentClassifierBlockList(blockListUrl) {
   let wasEnabled = Services.prefs.getBoolPref(
     CONTENT_CLASSIFIER_PROTECTION_ENABLED_PREF,

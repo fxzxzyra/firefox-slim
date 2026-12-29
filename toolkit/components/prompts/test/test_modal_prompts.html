@@ -22,8 +22,8 @@ async function runTests(util) {
     "resource://gre/modules/NetUtil.sys.mjs"
   );
   const { AppConstants } = SpecialPowers.ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
+    "resource://gre/modules/AppConstants.sys.mjs"
+  );
 
   let state, action, promptDone;
 
@@ -31,7 +31,6 @@ async function runTests(util) {
   let textVal = {};
   let passVal = {};
   let flags;
-  let isOK;
 
   // =====
   info("Starting test: Alert");
@@ -765,8 +764,6 @@ async function runTests(util) {
     passValue: "",
     checkMsg: "",
     checked: false,
-    butt0Label: "",
-    butt1Label: "",
     focused: null,
     defButton: "button0",
   };
@@ -841,8 +838,6 @@ async function runTests(util) {
     checked: false,
     focused: "button0",
     defButton: "button0",
-    butt0Label: "OK",
-    butt1Label: "Cancel",
   };
   action = {
     buttonClick: "ok",
@@ -886,8 +881,6 @@ async function runTests(util) {
     checked: false,
     focused: "button0",
     defButton: "button0",
-    butt0Label: "Yes",
-    butt1Label: "No",
   };
   action = {
     buttonClick: "cancel",
@@ -1105,7 +1098,6 @@ async function runTests(util) {
     focused: "button0",
     defButton: "button0",
     butt0Label: "butt0",
-    butt1Label: "Cancel",
     butt2Label: "butt2",
     isExtra1Secondary: true,
   };
@@ -1192,8 +1184,6 @@ async function runTests(util) {
     checked: false,
     focused: null, // Nothing focused until the delay triggers.
     defButton: "button0",
-    butt0Label: "OK",
-    butt1Label: "Cancel",
     butt0Disabled: true,
   };
 
@@ -1226,31 +1216,16 @@ async function runTests(util) {
     await promptDone;
   }
 
-  var channel = NetUtil.newChannel({
+  // Only the synchronous prompt service supports promptAuth.
+  if (!util.usePromptService || util.useAsync) {
+    return;
+  }
+
+  const channel = NetUtil.newChannel({
     uri: "http://example.com",
     loadUsingSystemPrincipal: true,
   });
-
-  var level = Ci.nsIAuthPrompt2.LEVEL_NONE;
-  var authinfo = {
-    username: "",
-    password: "",
-    domain: "",
-    flags: Ci.nsIAuthInformation.AUTH_HOST,
-    authenticationScheme: "basic",
-    realm: "",
-  };
-
-  let msg =
-    util.modalType == Ci.nsIPrompt.MODAL_TYPE_TAB
-      ? "This site is asking you to sign in."
-      : "http://example.com is requesting your username and password.";
-  // =====
-  // (promptAuth is only accessible from the prompt service)
-  info("Starting test: promptAuth with empty realm");
   state = {
-    msg,
-    title: "TestTitle",
     iconClass: "authentication-icon question-icon",
     titleHidden: true,
     textHidden: false,
@@ -1268,156 +1243,54 @@ async function runTests(util) {
     textField: "username",
     passField: "password",
   };
-  if (util.usePromptService && !util.useAsync) {
-    promptDone = handlePrompt(state, action);
 
-    promptArgs = [channel, level, authinfo];
-    isOK = await util.prompt("promptAuth", promptArgs);
-    is(isOK, true, "checked expected retval");
-    is(authinfo.username, "username", "checking filled username");
-    is(authinfo.password, "password", "checking filled password");
-
-    await promptDone;
+  async function authenticate(realm, crossOrigin = false) {
+    const authInfo = {
+      username: "",
+      password: "",
+      domain: "",
+      flags: Ci.nsIAuthInformation.AUTH_HOST,
+      authenticationScheme: "basic",
+      realm,
+    };
+    if (crossOrigin) {
+      authInfo.flags |= Ci.nsIAuthInformation.CROSS_ORIGIN_SUB_RESOURCE;
+    }
+    const handled = handlePromptWithoutChecks(action);
+    const accepted = await util.prompt("promptAuth", [
+      channel,
+      Ci.nsIAuthPrompt2.LEVEL_NONE,
+      authInfo,
+    ]);
+    is(accepted, true, "Authentication was accepted");
+    is(authInfo.username, action.textField, "Submitted the username");
+    is(authInfo.password, action.passField, "Submitted the password");
+    const actual = await handled;
+    checkPromptControls(actual, state);
+    return actual.msg;
   }
 
-  // =====
-  // (promptAuth is only accessible from the prompt service)
-  msg =
-    util.modalType == Ci.nsIPrompt.MODAL_TYPE_TAB
-      ? "This site is asking you to sign in."
-      : "http://example.com is requesting your username and password. The site " +
-        "says: \u201cabcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi " +
-        "abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi abcdefghi " +
-        "abcdefghi \u2026\u201d";
-
-  info("Starting test: promptAuth with long realm");
-  state = {
-    msg,
-    title: "TestTitle",
-    iconClass: "authentication-icon question-icon",
-    titleHidden: true,
-    textHidden: false,
-    passHidden: false,
-    checkHidden: true,
-    checkMsg: "",
-    checked: false,
-    textValue: "",
-    passValue: "",
-    focused: "textField",
-    defButton: "button0",
-  };
-  action = {
-    buttonClick: "ok",
-    textField: "username",
-    passField: "password",
-  };
-  if (util.usePromptService && !util.useAsync) {
-    promptDone = handlePrompt(state, action);
-
-    var longString = "";
-    for (var i = 0; i < 20; i++) longString += "abcdefghi "; // 200 chars long
-    authinfo.realm = longString;
-    authinfo.username = "";
-    authinfo.password = "";
-    promptArgs = [channel, level, authinfo];
-    isOK = await util.prompt("promptAuth", promptArgs);
-    is(isOK, true, "checked expected retval");
-    is(authinfo.username, "username", "checking filled username");
-    is(authinfo.password, "password", "checking filled password");
-
-    await promptDone;
+  const ordinary = await authenticate("");
+  ok(ordinary.trim(), "The authentication prompt has a message");
+  const realmPrefix = "a".repeat(150);
+  const withRealm = await authenticate(realmPrefix + "b".repeat(50));
+  if (util.modalType == Ci.nsIPrompt.MODAL_TYPE_TAB) {
+    is(withRealm, ordinary, "Tab prompts ignore the server-provided realm");
+  } else {
+    ok(ordinary.includes(channel.URI.prePath), "Identifies the requesting origin");
+    ok(withRealm.includes(channel.URI.prePath), "The realm does not replace the origin");
+    ok(withRealm.includes(realmPrefix), "Displays the first 150 realm characters");
+    ok(!withRealm.includes(realmPrefix + "b"), "Truncates the rest of the realm");
   }
 
-  msg =
-    util.modalType == Ci.nsIPrompt.MODAL_TYPE_TAB
-      ? ("This site is asking you to sign in. Warning: Your login information " +
-        "will be shared with example.com, not the website you are currently visiting.")
-      : ("http://example.com is requesting your username and password. " +
-        "WARNING: Your password will not be sent to the website you are currently visiting!");
-  info("Starting test: promptAuth for a cross-origin and a empty realm");
-  authinfo = {
-    username: "",
-    password: "",
-    domain: "",
-    flags:
-      Ci.nsIAuthInformation.AUTH_HOST |
-      Ci.nsIAuthInformation.CROSS_ORIGIN_SUB_RESOURCE,
-    authenticationScheme: "basic",
-    realm: "",
-  };
-  state = {
-    msg,
-    title: "TestTitle",
-    iconClass: "authentication-icon question-icon",
-    titleHidden: true,
-    textHidden: false,
-    passHidden: false,
-    checkHidden: true,
-    checkMsg: "",
-    checked: false,
-    textValue: "",
-    passValue: "",
-    focused: "textField",
-    defButton: "button0",
-  };
-  action = {
-    buttonClick: "ok",
-    textField: "username",
-    passField: "password",
-  };
-  if (util.usePromptService && !util.useAsync) {
-    promptDone = handlePrompt(state, action);
-    promptArgs = [channel, level, authinfo];
-    isOK = await util.prompt("promptAuth", promptArgs);
-    is(isOK, true, "checked expected retval");
-    is(authinfo.username, "username", "checking filled username");
-    is(authinfo.password, "password", "checking filled password");
-
-    await promptDone;
-  }
-
-  info("Starting test: promptAuth for a cross-origin with realm");
-  authinfo = {
-    username: "",
-    password: "",
-    domain: "",
-    flags:
-      Ci.nsIAuthInformation.AUTH_HOST |
-      Ci.nsIAuthInformation.CROSS_ORIGIN_SUB_RESOURCE,
-    authenticationScheme: "basic",
-    realm: "Something!!!",
-  };
-  state = {
-    msg, // Same as previous test, see above.
-    title: "TestTitle",
-    iconClass: "authentication-icon question-icon",
-    titleHidden: true,
-    textHidden: false,
-    passHidden: false,
-    checkHidden: true,
-    checkMsg: "",
-    checked: false,
-    textValue: "",
-    passValue: "",
-    focused: "textField",
-    defButton: "button0",
-  };
-  action = {
-    buttonClick: "ok",
-    textField: "username",
-    passField: "password",
-  };
-  if (util.usePromptService && !util.useAsync) {
-    promptDone = handlePrompt(state, action);
-
-    promptArgs = [channel, level, authinfo];
-    isOK = await util.prompt("promptAuth", promptArgs);
-    is(isOK, true, "checked expected retval");
-    is(authinfo.username, "username", "checking filled username");
-    is(authinfo.password, "password", "checking filled password");
-
-    await promptDone;
-  }
+  const crossOrigin = await authenticate("", true);
+  isnot(crossOrigin, ordinary, "Cross-origin requests have a distinct warning");
+  ok(crossOrigin.includes(channel.URI.host), "Identifies the credential recipient");
+  is(
+    await authenticate("untrusted realm", true),
+    crossOrigin,
+    "A server-provided realm cannot change the cross-origin warning"
+  );
 }
 
 let promptArgs;

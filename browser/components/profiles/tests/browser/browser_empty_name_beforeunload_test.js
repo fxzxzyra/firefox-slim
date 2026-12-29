@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { PromptTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/PromptTestUtils.sys.mjs"
+);
+
 add_setup(async () => {
   await SpecialPowers.pushPrefEnv({
     set: [["dom.require_user_interaction_for_beforeunload", false]],
@@ -27,198 +31,78 @@ add_setup(async () => {
   });
 });
 
-const resetGlean = async () => {
+async function checkEmptyNamePrompt(url, method, leave) {
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
   Services.telemetry.clearEvents();
-};
 
-const launchDialog = async tab => {
-  // Wait for the profile card to be displayed before unloading so that
-  // the beforeunload listener is already attached.
-  info("Awaiting profile card initialization");
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    let profileCard =
-      content.document.querySelector("new-profile-card") ||
-      content.document.querySelector("edit-profile-card");
-    let profileCardObject = profileCard.wrappedJSObject;
-
-    await ContentTaskUtils.waitForCondition(
-      () => profileCardObject.initialized,
-      "Waiting for new-profile-card to be initialized"
-    );
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.profiles.profile-name.updated", false]],
   });
+  try {
+    await BrowserTestUtils.withNewTab(url, async browser => {
+      await SpecialPowers.spawn(browser, [], async () => {
+        const card = content.document.querySelector(
+          "new-profile-card, edit-profile-card"
+        ).wrappedJSObject;
+        await ContentTaskUtils.waitForCondition(() => card.initialized);
+        await card.updateComplete;
+        card.nameInput.value = "";
+      });
 
-  // Note: we manually trigger the dialog, rather than using PromptTestUtils,
-  // because we want to assert on the contents of the dialog.
-  tab.linkedBrowser.asyncPermitUnload();
-  info("Issued asyncPermitUnload");
-
-  let dialogMgr = gBrowser
-    .getTabDialogBox(tab.linkedBrowser)
-    .getContentDialogManager();
-  await TestUtils.waitForCondition(
-    () => dialogMgr._dialogs.length,
-    "Waiting for the beforeunload dialog to be displayed"
-  );
-  let dialog = dialogMgr._dialogs[0];
-  await dialog._dialogReady;
-  return dialog;
-};
-
-const assertDialogContents = dialog => {
-  let doc = dialog.frameContentWindow.document;
-  let titleText = doc.querySelector("#titleText").textContent;
-  Assert.equal("Leave without naming this profile?", titleText);
-  let acceptButton = doc
-    .getElementById("commonDialog")
-    .shadowRoot.querySelector('button[dlgtype="accept"]');
-  Assert.equal("Leave", acceptButton.label);
-  let cancelLabel = doc
-    .getElementById("commonDialog")
-    .shadowRoot.querySelector('button[dlgtype="cancel"]').label;
-  Assert.equal("Cancel", cancelLabel);
-};
-
-// The shouldAccept boolean determines if the accept or cancel button is
-// clicked.
-const dismissDialog = async (tab, dialog, shouldAccept) => {
-  let doc = dialog.frameContentWindow.document;
-  let acceptButton = doc
-    .getElementById("commonDialog")
-    .shadowRoot.querySelector('button[dlgtype="accept"]');
-  let cancelButton = doc
-    .getElementById("commonDialog")
-    .shadowRoot.querySelector('button[dlgtype="cancel"]');
-  let dialogMgr = gBrowser
-    .getTabDialogBox(tab.linkedBrowser)
-    .getContentDialogManager();
-
-  if (shouldAccept) {
-    acceptButton.click();
-  } else {
-    cancelButton.click();
+      try {
+        const prompt = PromptTestUtils.handleNextPrompt(
+          browser,
+          {
+            modalType: Services.prompt.MODAL_TYPE_CONTENT,
+            promptType: "confirmEx",
+          },
+          { buttonNumClick: leave ? 0 : 1 }
+        );
+        const { permitUnload } = await browser.asyncPermitUnload();
+        await prompt;
+        Assert.equal(
+          permitUnload,
+          leave,
+          "The choice controls whether the page can unload"
+        );
+        Assert.equal(
+          Services.prefs.getBoolPref("browser.profiles.profile-name.updated"),
+          leave,
+          "Only leaving accepts the default profile name"
+        );
+        await assertGlean(
+          "profiles",
+          method,
+          "alert",
+          leave ? "leave" : "cancel"
+        );
+      } finally {
+        await SpecialPowers.spawn(browser, [], () => {
+          const card = content.document.querySelector(
+            "new-profile-card, edit-profile-card"
+          );
+          content.removeEventListener("beforeunload", card);
+        });
+      }
+    });
+  } finally {
+    await SpecialPowers.popPrefEnv();
   }
-
-  await TestUtils.waitForCondition(
-    () => !dialogMgr.dialogs.length,
-    "Waiting for the beforeunload dialog to be removed"
-  );
-};
-
-const cleanup = async (tab, cardSelector) => {
-  // Instead of manually inserting text into the input in the content document,
-  // just disconnect the beforeunload listener and close the tab.
-  await tab.linkedBrowser.documentGlobal.SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [cardSelector],
-    async selector => {
-      let card = content.document.querySelector(selector);
-      content.removeEventListener("beforeunload", card);
-    }
-  );
-  BrowserTestUtils.removeTab(tab);
-  tab = null;
-};
+}
 
 add_task(async function test_newprofile_page_beforeunload_empty_name_accept() {
-  let profile = SelectableProfileService.currentProfile;
-  Assert.ok(profile, "Should have a profile now");
-
-  await resetGlean();
-  is(
-    null,
-    Glean.profilesNew.alert.testGetValue(),
-    "We have not recorded any Glean data yet"
-  );
-
-  // Set an empty name so we can trigger the beforeunload handler without
-  // needing to do anything in the page.
-  profile.name = "";
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:newprofile"
-  );
-  let dialog = await launchDialog(tab);
-  assertDialogContents(dialog);
-  await dismissDialog(tab, dialog, true);
-  await assertGlean("profiles", "new", "alert", "leave");
-
-  await cleanup(tab, "new-profile-card");
-  await resetGlean();
+  await checkEmptyNamePrompt("about:newprofile", "new", true);
 });
 
 add_task(async function test_newprofile_page_beforeunload_empty_name_cancel() {
-  let profile = SelectableProfileService.currentProfile;
-  Assert.ok(profile, "Should have a profile now");
-
-  await resetGlean();
-  is(
-    null,
-    Glean.profilesNew.alert.testGetValue(),
-    "We have not recorded any Glean data yet"
-  );
-
-  profile.name = "";
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:newprofile"
-  );
-  let dialog = await launchDialog(tab);
-  assertDialogContents(dialog);
-  await dismissDialog(tab, dialog, false);
-  await assertGlean("profiles", "new", "alert", "cancel");
-
-  await cleanup(tab, "new-profile-card");
-  await resetGlean();
+  await checkEmptyNamePrompt("about:newprofile", "new", false);
 });
 
 add_task(async function test_editprofile_page_beforeunload_empty_name_accept() {
-  let profile = SelectableProfileService.currentProfile;
-  Assert.ok(profile, "Should have a profile now");
-
-  await resetGlean();
-  is(
-    null,
-    Glean.profilesExisting.alert.testGetValue(),
-    "We have not recorded any Glean data yet"
-  );
-
-  profile.name = "";
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:editprofile"
-  );
-  let dialog = await launchDialog(tab);
-  assertDialogContents(dialog);
-  await dismissDialog(tab, dialog, true);
-  await assertGlean("profiles", "existing", "alert", "leave");
-
-  await cleanup(tab, "edit-profile-card");
-  await resetGlean();
+  await checkEmptyNamePrompt("about:editprofile", "existing", true);
 });
 
 add_task(async function test_editprofile_page_beforeunload_empty_name_cancel() {
-  let profile = SelectableProfileService.currentProfile;
-  Assert.ok(profile, "Should have a profile now");
-
-  await resetGlean();
-  is(
-    null,
-    Glean.profilesExisting.alert.testGetValue(),
-    "We have not recorded any Glean data yet"
-  );
-
-  profile.name = "";
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:editprofile"
-  );
-  let dialog = await launchDialog(tab);
-  assertDialogContents(dialog);
-  await dismissDialog(tab, dialog, false);
-  await assertGlean("profiles", "existing", "alert", "cancel");
-
-  await cleanup(tab, "edit-profile-card");
-  await resetGlean();
+  await checkEmptyNamePrompt("about:editprofile", "existing", false);
 });
