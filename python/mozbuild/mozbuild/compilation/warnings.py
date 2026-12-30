@@ -8,7 +8,6 @@ import json
 import os
 import re
 
-import mozpack.path as mozpath
 
 from mozbuild.util import hash_file
 
@@ -163,9 +162,7 @@ class WarningsDatabase:
         types = {}
         for value in self._files.values():
             for warning in value["warnings"]:
-                if dirpath and not mozpath.normsep(warning["filename"]).startswith(
-                    dirpath
-                ):
+                if dirpath and not warning["filename"].startswith(dirpath):
                     continue
                 flag = warning["flag"]
                 count = types.get(flag, 0)

@@ -557,9 +557,8 @@ def _expand_wildcard_jar_source(
     for match in sorted(glob(full_pattern, recursive=True)):
         if not Path(match).is_file():
             continue
-        match_norm = mozpath.normsep(match)
-        rel = mozpath.relpath(match_norm, pattern_base)
-        yield match_norm, rel
+        rel = mozpath.relpath(match, pattern_base)
+        yield match, rel
 
 
 def _resolve_wildcard_output(output_template: str, match_rel: str) -> str:

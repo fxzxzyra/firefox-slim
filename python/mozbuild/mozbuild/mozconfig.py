@@ -123,8 +123,6 @@ class MozconfigLoader:
                 result["topobjdir"] = os.environ["MOZ_OBJDIR"]
             return result
 
-        path = mozpath.normsep(path)
-
         result["configure_args"] = []
         result["make_extra"] = []
         result["make_flags"] = []
@@ -134,10 +132,10 @@ class MozconfigLoader:
 
         command = [
             "sh",
-            mozpath.normsep(self._loader_script),
-            mozpath.normsep(self.topsrcdir),
-            mozpath.normsep(path),
-            mozpath.normsep(sys.executable),
+            self._loader_script,
+            self.topsrcdir,
+            path,
+            sys.executable,
             mozpath.join(mozpath.dirname(self._loader_script), "action", "dump_env.py"),
         ]
 

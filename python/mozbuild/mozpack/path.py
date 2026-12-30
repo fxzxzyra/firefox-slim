@@ -2,36 +2,20 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-"""
-Like :py:mod:`os.path`, with a reduced set of functions, and with normalized path
-separators (always use forward slashes).
-Also contains a few additional utilities not found in :py:mod:`os.path`.
-"""
+"""Path utilities for build and packaging tools."""
 
 import functools
 import os
-import posixpath
 import re
-
-
-def normsep(path):
-    """
-    Normalize path separators, by using forward slashes instead of whatever
-    :py:const:`os.sep` is.
-    """
-    if os.sep != "/":
-        # Python 2 is happy to do things like byte_string.replace(u'foo',
-        # u'bar'), but not Python 3.
-        if isinstance(path, bytes):
-            path = path.replace(os.sep.encode("ascii"), b"/")
-        else:
-            path = path.replace(os.sep, "/")
-    if os.altsep and os.altsep != "/":
-        if isinstance(path, bytes):
-            path = path.replace(os.altsep.encode("ascii"), b"/")
-        else:
-            path = path.replace(os.altsep, "/")
-    return path
+from os.path import (
+    abspath as abspath,
+    basename as basename,
+    dirname as dirname,
+    join as join,
+    normpath as normpath,
+    realpath as realpath,
+    splitext as splitext,
+)
 
 
 @functools.cache
@@ -42,36 +26,8 @@ def relpath(path, start):
     return "" if rel == "." else rel
 
 
-def realpath(path):
-    return normsep(os.path.realpath(path))
-
-
-def abspath(path):
-    return normsep(os.path.abspath(path))
-
-
-def join(*paths):
-    return normsep(os.path.join(*paths))
-
-
-def normpath(path):
-    return posixpath.normpath(normsep(path))
-
-
-def dirname(path):
-    return posixpath.dirname(normsep(path))
-
-
 def commonprefix(paths):
-    return posixpath.commonprefix([normsep(path) for path in paths])
-
-
-def basename(path):
-    return os.path.basename(path)
-
-
-def splitext(path):
-    return posixpath.splitext(normsep(path))
+    return os.path.commonprefix(list(paths))
 
 
 def split(path):
@@ -80,7 +36,7 @@ def split(path):
 
         ``split('foo/bar/baz')`` returns ``['foo', 'bar', 'baz']``
     """
-    return normsep(path).split("/")
+    return path.split("/")
 
 
 def basedir(path, bases):
@@ -91,8 +47,7 @@ def basedir(path, bases):
         ``basedir('foo/bar/baz', ['foo', 'baz', 'foo/bar'])`` returns ``'foo/bar'``
         (`'foo'` and `'foo/bar'` both match, but `'foo/bar'` is the deepest match)
     """
-    path = normsep(path)
-    bases = [normsep(b) for b in bases]
+    bases = list(bases)
     if path in bases:
         return path
     for b in sorted(bases, reverse=True):

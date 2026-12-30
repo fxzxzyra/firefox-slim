@@ -61,9 +61,7 @@ def _effective_tags(rel_path, meta_root):
 
 def lint(paths, config, fix=None, **lintargs):
     results = []
-    # expand_exclusions yields forward-slash-normalized paths (via mozpath.normsep),
-    # so all path matching below is done in forward-slash form to work on Windows too.
-    root = mozpath.normsep(lintargs["root"])
+    root = lintargs["root"]
 
     for path in expand_exclusions(paths, config, lintargs["root"]):
         for tests_root, meta_root in _TESTS_META_PAIRS:

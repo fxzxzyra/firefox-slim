@@ -11,7 +11,6 @@ from tempfile import mkdtemp
 
 import buildconfig
 import mozpack.path as mozpath
-from mach.util import get_state_dir
 from mozfile import which
 from mozpack.files import FileFinder
 from mozunit import main
@@ -26,24 +25,11 @@ from mozbuild.frontend.emitter import TreeMetadataEmitter
 from mozbuild.frontend.reader import BuildReader
 
 
-def make_path():
-    try:
-        return buildconfig.substs["GMAKE"]
-    except KeyError:
-        toolchains_dir = os.environ.get("MOZ_FETCHES_DIR") or get_state_dir()
-        extra_search_dirs = (os.path.join(toolchains_dir, "mozmake"),)
-        # Fallback for when running the test without an objdir.
-        for name in ("gmake", "make", "mozmake", "gnumake", "mingw32-make"):
-            path = which(name, extra_search_dirs=extra_search_dirs)
-            if path:
-                return path
-
-
 BASE_SUBSTS = [
-    ("PYTHON", mozpath.normsep(sys.executable)),
-    ("PYTHON3", mozpath.normsep(sys.executable)),
+    ("PYTHON", sys.executable),
+    ("PYTHON3", sys.executable),
     ("MOZ_UI_LOCALE", "en-US"),
-    ("GMAKE", make_path()),
+    ("GMAKE", buildconfig.substs.get("GMAKE") or which("gmake") or which("make")),
 ]
 
 
@@ -60,8 +46,6 @@ class TestBuild(unittest.TestCase):
 
     @contextmanager
     def do_test_backend(self, *backends, **kwargs):
-        # Create the objdir in the srcdir to ensure that they share
-        # the same drive on Windows.
         topobjdir = mkdtemp(dir=buildconfig.topsrcdir)
         try:
             config = ConfigEnvironment(buildconfig.topsrcdir, topobjdir, **kwargs)

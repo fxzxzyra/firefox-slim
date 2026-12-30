@@ -139,7 +139,7 @@ def suggest_watchman_setup():
     if proc.returncode != 0 or WATCHMAN_TRIGGER_NAME in proc.stdout:
         return
 
-    watchman_json = mozpath.normsep(os.path.join(here, "watchman.json"))
+    watchman_json = os.path.join(here, "watchman.json")
     powershell = ""
     if sys.platform == "win32":
         powershell = WATCHMAN_HINT_POWERSHELL.format(watchman_json=watchman_json)

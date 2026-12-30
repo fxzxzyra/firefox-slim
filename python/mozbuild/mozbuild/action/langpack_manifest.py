@@ -21,7 +21,6 @@ import sys
 import time
 
 import fluent.syntax.ast as FTL
-import mozpack.path as mozpath
 import mozversioncontrol
 import requests
 from fluent.syntax.parser import FluentParser
@@ -275,8 +274,8 @@ def chrome_resources(base_path):
                     raise ValueError(f"Unexpected locale flags in {path}: {entry.flags}")
                 if entry.name in resources:
                     raise ValueError(f"Duplicate locale alias in {path}: {entry.name}")
-                resources[entry.name] = mozpath.normsep(
-                    os.path.join(os.path.relpath(directory, base_path), entry.relpath)
+                resources[entry.name] = os.path.join(
+                    os.path.relpath(directory, base_path), entry.relpath
                 )
             else:
                 raise ValueError(f"Unexpected language pack entry in {path}: {entry}")

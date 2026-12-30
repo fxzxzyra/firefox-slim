@@ -862,7 +862,6 @@ def list_warnings(command_context, directory=None, flags=None, report=None):
     topsrcdir = mozpath.normpath(command_context.topsrcdir)
 
     if directory:
-        directory = mozpath.normsep(directory)
         dirpath = join_ensure_dir(topsrcdir, directory)
         if not dirpath:
             return 1
@@ -872,7 +871,7 @@ def list_warnings(command_context, directory=None, flags=None, report=None):
         flags = set(itertools.chain(*[flaglist.split(",") for flaglist in flags]))
 
     for warning in by_name:
-        filename = mozpath.normsep(warning["filename"])
+        filename = warning["filename"]
 
         if filename.startswith(topsrcdir):
             filename = filename[len(topsrcdir) + 1 :]
@@ -903,7 +902,6 @@ def list_warnings(command_context, directory=None, flags=None, report=None):
 
 def join_ensure_dir(dir1, dir2):
     dir1 = mozpath.normpath(dir1)
-    dir2 = mozpath.normsep(dir2)
     joined_path = mozpath.join(dir1, dir2)
     if os.path.isdir(joined_path):
         return joined_path

@@ -36,7 +36,7 @@ class TestParseJarManifest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.tmpdir = mozpath.normsep(self._tmp.name)
+        self.tmpdir = self._tmp.name
 
     def _parse(self, body=MANIFEST, defines=None, includes=None):
         for name, included in (includes or {}).items():
@@ -88,7 +88,7 @@ class TestParseJarManifest(unittest.TestCase):
 
         self.assertIn(
             mozpath.join(self.tmpdir, "jar.mn"),
-            [mozpath.normsep(path) for path in inputs],
+            inputs,
         )
 
     def test_an_included_file_is_reported_as_a_read_input(self):
@@ -101,7 +101,7 @@ class TestParseJarManifest(unittest.TestCase):
 
         self.assertIn(
             mozpath.join(self.tmpdir, "included.inc"),
-            [mozpath.normsep(path) for path in inputs],
+            inputs,
         )
 
     def test_a_define_from_an_included_file_reaches_the_preprocessor(self):

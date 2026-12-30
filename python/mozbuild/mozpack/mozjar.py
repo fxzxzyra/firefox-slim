@@ -9,7 +9,6 @@ import zlib
 from io import BytesIO, UnsupportedOperation
 from zipfile import ZIP_DEFLATED, ZIP_STORED
 
-import mozpack.path as mozpath
 from mozbuild.util import ensure_bytes
 
 JAR_STORED = ZIP_STORED
@@ -637,7 +636,6 @@ class JarWriter:
         """
         if isinstance(name, bytes):
             name = name.decode()
-        name = mozpath.normsep(name)
 
         if name in self._contents and not skip_duplicates:
             raise JarWriterError("File %s already in JarWriter" % name)

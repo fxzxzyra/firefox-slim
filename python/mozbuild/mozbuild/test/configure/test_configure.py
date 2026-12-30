@@ -1458,7 +1458,7 @@ class TestConfigure(unittest.TestCase):
             "Cannot include `%s` because it is not in a subdirectory of `%s`"
             % (
                 mozpath.normpath(mozpath.join(test_data_path, "..", "foo.configure")),
-                mozpath.normsep(test_data_path),
+                test_data_path,
             ),
         )
 

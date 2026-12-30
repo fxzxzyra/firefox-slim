@@ -16,7 +16,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Optional, Union
 
-import mozpack.path as mozpath
 from mozfile import which
 from mozpack.files import FileListFinder
 from packaging.version import Version
@@ -330,7 +329,7 @@ class JujutsuRepository(Repository):
         for line in lines:
             op, file = line.split(" ", 1)
             if op.upper() in diff_filter:
-                outgoing.append(mozpath.normsep(file))
+                outgoing.append(file)
         return outgoing
 
     def add_remove_files(self, *paths: Union[str, Path], force: bool = False):
@@ -348,13 +347,13 @@ class JujutsuRepository(Repository):
         self._run('file', 'untrack', *relative_paths)
 
     def get_tracked_files_finder(self, path=None):
-        files = [mozpath.normsep(p) for p in self._run("file", "list").splitlines()]
+        files = self._run("file", "list").splitlines()
         return FileListFinder(files)
 
     def _get_tracked_files(self, patterns):
         fileset = " | ".join(f'root-glob:"{pattern}"' for pattern in patterns)
         files = self._run("file", "list", fileset).splitlines()
-        return sorted(mozpath.normsep(p) for p in files)
+        return sorted(files)
 
     def get_ignored_files_finder(self):
         raise Exception("unimplemented")

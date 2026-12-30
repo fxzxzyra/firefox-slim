@@ -13,7 +13,6 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any, Optional
 
-import mozpack.path as mozpath
 from mozfile import which
 from mozlint import result
 from mozlint.pathutils import expand_exclusions
@@ -296,7 +295,6 @@ def setup(root, log, **lintargs) -> int:
 
         installed_version = False
         if binary and os.path.exists(binary):
-            binary = mozpath.normsep(binary)
             installed_version = get_audit_version()
 
         if not installed_version or installed_version != desired_version:

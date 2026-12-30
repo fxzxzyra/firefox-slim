@@ -1058,8 +1058,7 @@ class TestRecursiveMakeBackend(BackendTester):
         manifest_path = mozpath.join(ipdl_root, "ipdlsrcs.mk")
         lines = [l.strip() for l in open(manifest_path).readlines()]
 
-        # Handle Windows paths correctly
-        topsrcdir = mozpath.normsep(env.topsrcdir)
+        topsrcdir = env.topsrcdir
         ipdlsrcs_file_path = mozpath.join(ipdl_root, "ipdlsrcs.txt")
 
         ipdlsrcs = ["bar1.ipdl", "foo1.ipdl"]
@@ -1275,7 +1274,7 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertEqual(edge["cargo_profile_suffix"], "")
         self.assertEqual(edge["cargo_crate_type"], "")
         self.assertTrue(edge["manifest_path"].endswith("Cargo.toml"))
-        self.assertEqual(edge["working_directory"], mozpath.normsep(env.topobjdir))
+        self.assertEqual(edge["working_directory"], env.topobjdir)
         self.assertIs(edge["lto"], True)
 
     def test_rust_library_no_lto_command_spec(self):
@@ -1657,9 +1656,9 @@ class TestRecursiveMakeBackend(BackendTester):
     def test_pp_depfile(self):
         env, reg = self._dist_bin_registry("pp-defines")
 
-        depfile = mozpath.normsep(reg["script.js"].depfile)
+        depfile = reg["script.js"].depfile
         self.assertTrue(depfile.endswith("/.deps/dist/bin/script.js.pp"), depfile)
-        self.assertTrue(depfile.startswith(mozpath.normsep(env.topobjdir)), depfile)
+        self.assertTrue(depfile.startswith(env.topobjdir), depfile)
 
     def test_pp_css_marker(self):
         _, reg = self._dist_bin_registry("pp-defines")
@@ -1798,7 +1797,7 @@ class TestRecursiveMakeBackend(BackendTester):
         m.populate_registry(reg)
 
         for dest in ("bar.ini", "foo.js"):
-            path = mozpath.normsep(reg[dest].path)
+            path = reg[dest].path
             self.assertTrue(path.endswith(f"/en-US/{dest}"), path)
 
     def test_localized_pp_files(self):

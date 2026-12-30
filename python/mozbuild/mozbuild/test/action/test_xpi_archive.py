@@ -28,7 +28,7 @@ class TestStagedMembers(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
-        self.tmp = mozpath.normsep(self._tmp.name)
+        self.tmp = self._tmp.name
 
     def _track(self, destinations):
         manifest = InstallManifest()
@@ -66,12 +66,12 @@ class TestStagedMembers(unittest.TestCase):
 
         with open(mozpath.join(self.tmp, "deps", "out.pp"), encoding="utf-8") as fh:
             deps = fh.read()
-        self.assertIn(mozpath.join(stage, "a.js"), mozpath.normsep(deps))
-        self.assertIn(mozpath.join(stage, "deep/c.js"), mozpath.normsep(deps))
+        self.assertIn(mozpath.join(stage, "a.js"), deps)
+        self.assertIn(mozpath.join(stage, "deep/c.js"), deps)
 
     def _deps(self):
         with open(mozpath.join(self.tmp, "deps", "out.pp"), encoding="utf-8") as fh:
-            return mozpath.normsep(fh.read())
+            return fh.read()
 
     def test_dep_file_sources(self):
         track = self._track(["one/a.js", "one/deep/c.js"])

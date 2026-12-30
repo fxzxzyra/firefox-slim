@@ -942,8 +942,8 @@ license file's hash.
         replace_name = replaces.pop()
         replace = config["source"].pop(replace_name)
         replace["directory"] = mozpath.relpath(
-            mozpath.normsep(os.path.normcase(replace["directory"])),
-            mozpath.normsep(os.path.normcase(self.topsrcdir)),
+            replace["directory"],
+            self.topsrcdir,
         )
 
         cargo_config = os.path.join(self.topsrcdir, ".cargo", "config.toml.in")
@@ -1006,9 +1006,7 @@ license file's hash.
                                 try:
                                     to_unlink.unlink()
                                     unlinked.append(
-                                        mozpath.normsep(
-                                            str(to_unlink.relative_to(package_dir))
-                                        )
+                                        str(to_unlink.relative_to(package_dir))
                                     )
                                 except FileNotFoundError:
                                     pass
@@ -1021,7 +1019,7 @@ license file's hash.
                         try:
                             path.unlink()
                             unlinked.append(
-                                mozpath.normsep(str(path.relative_to(package_dir)))
+                                str(path.relative_to(package_dir))
                             )
                         except FileNotFoundError:
                             pass

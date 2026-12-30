@@ -124,7 +124,7 @@ def unwrap_rustup(prog, name):
                 # we'll catch invalid versions later.
                 prog = from_rustup_which()
 
-        return normsep(prog)
+        return prog
 
     return unwrap
 
@@ -1196,7 +1196,7 @@ def cargo_wrapper(name):
     @depends(build_environment)
     @imports("os")
     def cargo_wrapper(build_environment):
-        return normsep(os.path.join(build_environment.topsrcdir, "build", name))
+        return os.path.join(build_environment.topsrcdir, "build", name)
 
     return cargo_wrapper
 

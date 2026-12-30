@@ -7,7 +7,6 @@ import textwrap
 import unittest
 from io import StringIO
 
-import mozpack.path as mozpath
 from buildconfig import topsrcdir
 from mozunit import main
 from test_toolchain_helpers import FakeCompiler
@@ -120,7 +119,7 @@ class BaseCompileChecks(unittest.TestCase):
                     language='C++',
                 )
         """
-            % mozpath.normsep(base_dir)
+            % base_dir
         )
 
         config = {}

@@ -1415,8 +1415,7 @@ class Schemas:
                 full_path = os.path.join(schema_dir_path, file_name)
                 rel_path = os.path.relpath(full_path, buildconfig.topsrcdir)
 
-                normalized_rel_path = mozpath.normsep(rel_path)
-                if normalized_rel_path in WEBEXT_IGNORED_SCHEMA_FILES:
+                if rel_path in WEBEXT_IGNORED_SCHEMA_FILES:
                     logging.debug("Ignoring schema file %s", rel_path)
                     continue
 

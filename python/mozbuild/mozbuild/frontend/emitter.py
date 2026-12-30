@@ -129,7 +129,7 @@ class TreeMetadataEmitter(LoggingMixin):
         paths = []
         if os.path.exists(subconfigures):
             paths = open(subconfigures).read().splitlines()
-        self._external_paths = set(mozpath.normsep(d) for d in paths)
+        self._external_paths = set(paths)
 
         self._emitter_time = 0.0
         self._object_count = 0
@@ -2072,7 +2072,7 @@ class TreeMetadataEmitter(LoggingMixin):
         # A manifest with no section yields nothing that would record it, so
         # the paths it read are recorded on the context itself.
         for read in inputs:
-            context.add_source(mozpath.normsep(read))
+            context.add_source(read)
 
         for jarinfo in sections:
             yield from self._expand_jar_section(context, path, jarinfo, ab_cd)

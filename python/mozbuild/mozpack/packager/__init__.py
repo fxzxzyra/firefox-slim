@@ -313,7 +313,7 @@ class SimplePackager:
         base = ""
         if hasattr(file, "path"):
             # Find the directory the given path is relative to.
-            b = mozpath.normsep(file.path)
+            b = file.path
             if b.endswith("/" + path) or b == path:
                 base = os.path.normpath(b[: -len(path)])
         for e in parse_manifest(base, path, codecs.getreader("utf-8")(file.open())):

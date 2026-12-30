@@ -193,7 +193,7 @@ def update_sources(topsrcdir):
         unicode_dir = mozpath.join(base_path, "unicode")
         if os.path.exists(unicode_dir):
             headers = [
-                mozpath.normsep(os.path.relpath(s, topsrcdir))
+                os.path.relpath(s, topsrcdir)
                 for s in list_headers(unicode_dir)
             ]
         else:

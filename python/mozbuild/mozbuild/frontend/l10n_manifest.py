@@ -323,7 +323,7 @@ def _extract_jar_sections(context, path) -> Iterator[JarSection]:
     # Reading the manifest happens outside the sandbox, so the paths it read
     # are recorded on the context the l10n object is derived from.
     for read in inputs:
-        context.add_source(mozpath.normsep(read))
+        context.add_source(read)
 
     for jarinfo in sections:
         has_locale_aware_entry = any(_is_locale_aware(e) for e in jarinfo.entries)

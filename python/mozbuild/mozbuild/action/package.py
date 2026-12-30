@@ -9,7 +9,6 @@ import os
 import subprocess
 import sys
 
-import mozpack.path as mozpath
 
 _TAR_FLAGS = (
     "--owner=0",
@@ -71,12 +70,9 @@ def main(argv):
     parser.add_argument("--strong-compression", action="store_true")
     args = parser.parse_args(argv)
 
-    cwd = mozpath.normsep(os.path.abspath(args.cwd))
+    cwd = os.path.abspath(args.cwd)
     filename = args.basename + FORMAT_SUFFIX[args.format]
-    if os.path.isabs(args.output_dir):
-        output = mozpath.normsep(os.path.join(args.output_dir, filename))
-    else:
-        output = mozpath.normsep(os.path.join(cwd, args.output_dir, filename))
+    output = os.path.join(cwd, args.output_dir, filename)
 
     os.makedirs(os.path.dirname(output), exist_ok=True)
 

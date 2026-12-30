@@ -28,18 +28,7 @@ import re
 import sys
 from optparse import OptionParser
 
-from mozpack.path import normsep
-
 from mozbuild.makeutil import Makefile
-
-# hack around win32 mangling our line endings
-# http://aspn.activestate.com/ASPN/Cookbook/Python/Recipe/65443
-if sys.platform == "win32":
-    import msvcrt
-
-    msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
-    os.linesep = "\n"
-
 
 __all__ = ["Context", "Expression", "Preprocessor", "preprocess"]
 
@@ -53,15 +42,6 @@ def _to_text(a):
     if isinstance(a, str):
         return a
     return str(a)
-
-
-def path_starts_with(path, prefix):
-    if os.altsep:
-        prefix = prefix.replace(os.altsep, os.sep)
-        path = path.replace(os.altsep, os.sep)
-    prefix = [os.path.normcase(p) for p in prefix.split(os.sep)]
-    path = [os.path.normcase(p) for p in path.split(os.sep)]
-    return path[: len(prefix)] == prefix
 
 
 class Expression:
@@ -891,10 +871,13 @@ class Preprocessor:
             abspath = os.path.abspath(args.name)
             self.curdir = os.path.dirname(abspath)
             self.includes.add(abspath)
-            if self.topobjdir and path_starts_with(abspath, self.topobjdir):
-                abspath = "$OBJDIR" + normsep(abspath[len(self.topobjdir) :])
-            elif self.topsrcdir and path_starts_with(abspath, self.topsrcdir):
-                abspath = "$SRCDIR" + normsep(abspath[len(self.topsrcdir) :])
+            for root, marker in (
+                (self.topobjdir, "$OBJDIR"),
+                (self.topsrcdir, "$SRCDIR"),
+            ):
+                if root and (abspath == root or abspath.startswith(root + "/")):
+                    abspath = marker + abspath[len(root) :]
+                    break
             self.context["FILE"] = abspath
             self.context["DIRECTORY"] = os.path.dirname(abspath)
         self.context["LINE"] = 0

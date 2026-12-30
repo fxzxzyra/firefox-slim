@@ -106,7 +106,7 @@ class TestMozbuildObject(unittest.TestCase):
 
             obj = MozbuildObject.from_environment(detect_virtualenv_mozinfo=False)
 
-            self.assertEqual(obj.topobjdir, mozpath.normsep(topobjdir))
+            self.assertEqual(obj.topobjdir, topobjdir)
         finally:
             os.chdir(self._old_cwd)
             shutil.rmtree(d)
@@ -226,8 +226,8 @@ class TestMozbuildObject(unittest.TestCase):
 
             o = MachCommandBase(context, None)
 
-            self.assertEqual(o.topobjdir, mozpath.normsep(context.cwd))
-            self.assertEqual(o.topsrcdir, mozpath.normsep(context.topdir))
+            self.assertEqual(o.topobjdir, context.cwd)
+            self.assertEqual(o.topsrcdir, context.topdir)
 
         finally:
             os.chdir(self._old_cwd)
@@ -348,7 +348,7 @@ class TestMozbuildObject(unittest.TestCase):
             with open(os.path.join(d, "config.status"), "w") as fh:
                 fh.write("# coding=utf-8\n")
                 fh.write("from __future__ import unicode_literals\n")
-                fh.write("topobjdir = '%s'\n" % mozpath.normsep(d))
+                fh.write("topobjdir = '%s'\n" % d)
                 fh.write("topsrcdir = '%s'\n" % topsrcdir)
                 fh.write("mozconfig = None\n")
                 fh.write("defines = { 'FOO': 'foo' }\n")

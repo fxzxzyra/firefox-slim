@@ -865,7 +865,7 @@ class BaseFinder:
         if minify_js and not minify:
             raise ValueError("minify_js requires minify.")
 
-        self.base = mozpath.normsep(base)
+        self.base = base
         self._minify = minify
         self._minify_js = minify_js
 
@@ -933,10 +933,9 @@ class BaseFinder:
             return MinifiedCommentStripped(file)
 
         if path.endswith((".js", ".mjs")):
-            file_path = mozpath.normsep(path)
-            filename = mozpath.basename(file_path)
+            filename = mozpath.basename(path)
             # Don't minify prefs files because they use a custom parser that's stricter than JS
-            if filename.endswith("prefs.js") or "/defaults/pref" in file_path:
+            if filename.endswith("prefs.js") or "/defaults/pref" in path:
                 return file
             if self._minify_js:
                 return MinifiedJavaScript(file, path)
@@ -1001,7 +1000,7 @@ class FileFinder(BaseFinder):
         BaseFinder.__init__(self, base, **kargs)
         self.find_dotfiles = find_dotfiles
         self.find_executables = find_executables
-        self.ignore = tuple(mozpath.normsep(path) for path in ignore)
+        self.ignore = tuple(ignore)
         # Matching a path against hundreds of patterns dominates a walk of the
         # tree, so the ones without a glob are looked up instead.
         self._ignore_paths = frozenset(p for p in self.ignore if p and "*" not in p)

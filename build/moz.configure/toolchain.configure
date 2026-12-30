@@ -2771,7 +2771,7 @@ def path_remappings(build_env, sysroot_path):
     ]
 
     path_remappings = [
-        (normsep(old).rstrip("/") + "/", new) for old, new in path_remappings
+        (old.rstrip("/") + "/", new) for old, new in path_remappings
     ]
 
     # It is tempting to sort these, but we want the order to be the same across

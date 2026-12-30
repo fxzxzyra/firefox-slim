@@ -232,7 +232,7 @@ class MozbuildObject(ProcessExecutionMixin):
         if not os.path.isabs(topobjdir):
             topobjdir = os.path.abspath(os.path.join(self.topsrcdir, topobjdir))
 
-        return mozpath.normsep(os.path.normpath(topobjdir))
+        return os.path.normpath(topobjdir)
 
     def build_out_of_date(self, output, dep_file):
         if not os.path.isfile(output):
@@ -1132,7 +1132,7 @@ class PathArgument:
             if abspath.startswith(os.path.abspath(base_dir)):
                 return mozpath.relpath(abspath, base_dir)
 
-        return mozpath.normsep(self.arg)
+        return self.arg
 
     def srcdir_path(self):
         return mozpath.join(self.topsrcdir, self.relpath())

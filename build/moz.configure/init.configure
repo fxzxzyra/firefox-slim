@@ -143,7 +143,7 @@ def virtualenv_python3():
     return namespace(
         # sys.executable is currently not updated for in-process activations. However,
         # sys.prefix is, so we can calculate the python executable's path from there.
-        path=normsep(PythonVirtualenv(realpath(sys.prefix)).python_path),
+        path=PythonVirtualenv(realpath(sys.prefix)).python_path,
         str_version=".".join(str(i) for i in sys.version_info[0:3]),
     )
 
@@ -935,8 +935,8 @@ option(
 @imports("os")
 def mozbuild_state_path(path, _):
     if path:
-        return normsep(path[0])
-    return normsep(os.path.expanduser(os.path.join("~", ".mozbuild")))
+        return path[0]
+    return os.path.expanduser(os.path.join("~", ".mozbuild"))
 
 
 # Check if we need the 32-bit Linux SSE2 error dialog

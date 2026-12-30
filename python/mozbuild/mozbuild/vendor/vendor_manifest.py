@@ -470,10 +470,7 @@ class VendorManifest(MozbuildObject):
                 paths.extend(sorted(iglob_hidden(pattern_full_path, recursive=True)))
         # Remove folder names from list of paths in order to avoid prematurely
         # truncating directories elsewhere
-        final_paths = [
-            mozpath.normsep(path) for path in paths if not os.path.isdir(path)
-        ]
-        return final_paths
+        return [path for path in paths if not os.path.isdir(path)]
 
     def fetch_and_unpack(self, revision):
         """Fetch and unpack upstream source"""
@@ -500,9 +497,7 @@ class VendorManifest(MozbuildObject):
                         tmptarfile.write(data)
                 tmptarfile.seek(0)
 
-                vendor_dir = mozpath.normsep(
-                    self.manifest["vendoring"]["vendor-directory"]
-                )
+                vendor_dir = self.manifest["vendoring"]["vendor-directory"]
                 if self.should_perform_step("keep"):
                     self.logInfo({}, "Retaining wanted in-tree files.")
                     to_keep = self.convert_patterns_to_paths(
@@ -518,9 +513,8 @@ class VendorManifest(MozbuildObject):
                 self.logInfo({"vd": vendor_dir}, "Cleaning {vd} to import changes.")
                 # We use double asterisk wildcard here to get complete list of recursive contents
                 for path in self.convert_patterns_to_paths(vendor_dir, ["**"]):
-                    norm_path = mozpath.normsep(path)
-                    if norm_path not in to_keep:
-                        mozfile.remove(norm_path)
+                    if path not in to_keep:
+                        mozfile.remove(path)
 
                 self.logInfo({"vd": vendor_dir}, "Unpacking upstream files for {vd}.")
 

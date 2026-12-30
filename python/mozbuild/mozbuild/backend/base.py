@@ -111,9 +111,7 @@ class BuildBackend(LoggingMixin):
         backend_output_list = set()
         if os.path.exists(list_file):
             with open(list_file, encoding="utf-8") as fh:
-                backend_output_list.update(
-                    mozpath.normsep(p) for p in fh.read().splitlines()
-                )
+                backend_output_list.update(fh.read().splitlines())
 
         for obj in objs:
             obj_start = time.monotonic()
@@ -171,9 +169,7 @@ class BuildBackend(LoggingMixin):
 
         # Write out the list of input files for the backend
         with self._write_file("%s.in" % list_file) as fh:
-            fh.write(
-                "\n".join(sorted(mozpath.normsep(f) for f in self.backend_input_files))
-            )
+            fh.write("\n".join(sorted(self.backend_input_files)))
 
     @abstractmethod
     def consume_object(self, obj):

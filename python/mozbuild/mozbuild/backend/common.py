@@ -244,7 +244,7 @@ class CommonBackend(BuildBackend):
         is_host = isinstance(lib, HostRustLibrary)
         return CargoCommand(
             kind="host-library" if is_host else "library",
-            manifest_path=mozpath.normsep(lib.cargo_file),
+            manifest_path=lib.cargo_file,
             names=(lib.lib_name,),
             outputs=(
                 mozpath.relpath(lib.import_path.full_path, self.environment.topobjdir),
@@ -253,19 +253,19 @@ class CommonBackend(BuildBackend):
             cargo_profile_suffix=profile_suffix,
             cargo_crate_type=lib.cargo_crate_type,
             lto=not lib.no_lto,
-            working_directory=mozpath.normsep(lib.objdir),
+            working_directory=lib.objdir,
             **self._rust_computed_flags(lib.relobjdir),
         )
 
     def _rust_program_command(self, programs, kind, profile_suffix):
         """Build one Cargo command for all Rust programs of one kind in a directory."""
         first = programs[0]
-        objdir = mozpath.normsep(first.objdir)
+        objdir = first.objdir
         return CargoCommand(
             kind=kind,
-            manifest_path=mozpath.normsep(first.cargo_file),
+            manifest_path=first.cargo_file,
             names=tuple(program.name for program in programs),
-            outputs=tuple(mozpath.normsep(program.location) for program in programs),
+            outputs=tuple(program.location for program in programs),
             features=first.features or (),
             cargo_profile_suffix=profile_suffix,
             working_directory=objdir,
@@ -278,11 +278,11 @@ class CommonBackend(BuildBackend):
         rustflags = ("-C", f"link-arg=-Wl,-rpath,{dist_bin}")
         return CargoCommand(
             kind="test",
-            manifest_path=mozpath.normsep(mozpath.join(tests.srcdir, "Cargo.toml")),
+            manifest_path=mozpath.join(tests.srcdir, "Cargo.toml"),
             names=tests.names,
             features=tests.features or (),
             cargo_profile_suffix=profile_suffix,
-            working_directory=mozpath.normsep(tests.objdir),
+            working_directory=tests.objdir,
             rustflags=rustflags,
             **self._rust_computed_flags(tests.relobjdir),
         )

@@ -1217,8 +1217,8 @@ class TestEmitterBasic(unittest.TestCase):
         sources = [f for _, entries in files[0].files.walk() for f in entries]
         self.assertEqual(len(sources), 1)
         self.assertEqual(
-            mozpath.normsep(sources[0].full_path),
-            mozpath.join(mozpath.normsep(reader.config.topsrcdir), "sub/assets/**"),
+            sources[0].full_path,
+            mozpath.join(reader.config.topsrcdir, "sub/assets/**"),
         )
 
     def test_jar_manifests_empty(self):
@@ -1228,9 +1228,9 @@ class TestEmitterBasic(unittest.TestCase):
 
         recorded = set()
         for obj in objs:
-            recorded |= {mozpath.normsep(p) for p in obj.context_all_paths}
+            recorded.update(obj.context_all_paths)
         self.assertIn(
-            mozpath.join(mozpath.normsep(reader.config.topsrcdir), "jar.mn"), recorded
+            mozpath.join(reader.config.topsrcdir, "jar.mn"), recorded
         )
 
     def test_jar_manifests_multiple_files(self):

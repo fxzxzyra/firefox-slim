@@ -9,8 +9,6 @@ import sys
 from mozpack import path as mozpath
 from mozpack.files import FileFinder
 
-_is_windows = sys.platform == "cygwin" or (sys.platform == "win32" and os.sep == "\\")
-
 
 class FilterPath:
     """Helper class to make comparing and matching file paths easier."""
@@ -23,7 +21,7 @@ class FilterPath:
     def finder(self):
         if self._finder:
             return self._finder
-        self._finder = FileFinder(mozpath.normsep(self.path))
+        self._finder = FileFinder(self.path)
         return self._finder
 
     @property
@@ -46,12 +44,10 @@ class FilterPath:
         return FilterPath(os.path.join(self.path, *args))
 
     def match(self, patterns):
-        a = mozpath.normsep(self.path)
         for p in patterns:
             if isinstance(p, FilterPath):
                 p = p.path
-            p = mozpath.normsep(p)
-            if mozpath.match(a, p):
+            if mozpath.match(self.path, p):
                 return True
         return False
 
@@ -60,25 +56,9 @@ class FilterPath:
         if isinstance(other, FilterPath):
             other = other.path
         a = os.path.abspath(self.path)
-        b = os.path.normpath(os.path.abspath(other))
+        b = os.path.abspath(other)
 
-        parts_a = a.split(os.sep)
-        parts_b = b.split(os.sep)
-
-        if len(parts_a) > len(parts_b):
-            return False
-
-        if _is_windows and parts_a:
-            # Normalize case of drive letters, without invoking the file system.
-            if parts_a[0].endswith(":"):
-                parts_a[0] = parts_a[0].upper()
-            if parts_b[0].endswith(":"):
-                parts_b[0] = parts_b[0].upper()
-
-        for i, part in enumerate(parts_a):
-            if part != parts_b[i]:
-                return False
-        return True
+        return os.path.commonpath((a, b)) == a
 
     def __repr__(self):
         return repr(self.path)
@@ -375,7 +355,6 @@ def expand_exclusions(paths, config, root):
     base_ignore = [f"**/*.{ext}" for ext in exclude_extensions]
     exclude += base_ignore
     for path in paths:
-        path = mozpath.normsep(path)
         if os.path.isfile(path):
             if any(path.startswith(e) for e in exclude if "*" not in e):
                 continue

@@ -655,8 +655,7 @@ class BuildOutputManager(OutputManager):
             self._suppressed_flags_cache = self._load_suppressed_flags()
         return self._suppressed_flags_cache
 
-    def _is_third_party_path(self, filepath):
-        path = mozpath.normsep(filepath)
+    def _is_third_party_path(self, path):
         # Handle the case where we have relative path from Unified build
         if not os.path.isabs(path):
             stripped = re.sub(r"^([./\\])*[/\\]", "", path)
@@ -761,12 +760,7 @@ class BuildOutputManager(OutputManager):
                             )
                         elif match.group("gcc_include_continuation"):
                             path = match.group("gcc_from_path")
-                            normed = mozpath.normsep(path)
-                            is_relative = (
-                                not normed.startswith(self.monitor.topsrcdir)
-                                and not os.path.isabs(normed)
-                                and not normed.startswith("/")
-                            )
+                            is_relative = not os.path.isabs(path)
                             if is_relative:
                                 # Relative paths are generated files, preserve current level
                                 log_level = self._active_log_level or logging.WARNING
@@ -1250,7 +1244,6 @@ class BuildDriver(MozbuildObject):
                 return 1
 
             if directory is not None:
-                directory = mozpath.normsep(directory)
                 if directory.startswith("/"):
                     directory = directory[1:]
 
@@ -1563,7 +1556,7 @@ class BuildDriver(MozbuildObject):
             )
             warnings = []
             for warning in sorted(monitor.instance_warnings):
-                path = mozpath.normsep(warning["filename"])
+                path = warning["filename"]
                 if path.startswith(self.topsrcdir):
                     path = path[len(self.topsrcdir) + 1 :]
 
@@ -1956,13 +1949,13 @@ class BuildDriver(MozbuildObject):
             mozconfig_make_lines.append(
                 "MOZ_MAKE_FLAGS=%s" % " ".join(mozconfig["make_flags"])
             )
-        objdir = mozpath.normsep(self.topobjdir)
+        objdir = self.topobjdir
         mozconfig_make_lines.append("MOZ_OBJDIR=%s" % objdir)
         mozconfig_make_lines.append("OBJDIR=%s" % objdir)
 
         if mozconfig["path"]:
             mozconfig_make_lines.append(
-                "FOUND_MOZCONFIG=%s" % mozpath.normsep(mozconfig["path"])
+                "FOUND_MOZCONFIG=%s" % mozconfig["path"]
             )
             mozconfig_make_lines.append("export FOUND_MOZCONFIG")
 
@@ -2008,7 +2001,7 @@ class BuildDriver(MozbuildObject):
                 "Adding make options from {path}\n    {content}",
             )
 
-        append_env["OBJDIR"] = mozpath.normsep(self.topobjdir)
+        append_env["OBJDIR"] = self.topobjdir
 
         return self._run_make(
             srcdir=True,

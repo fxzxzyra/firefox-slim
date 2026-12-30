@@ -105,8 +105,8 @@ def _purl(package):
 
 def member_directory(metadata, package):
     """A workspace member's directory, relative to the workspace root."""
-    root = mozpath.normsep(metadata.get("workspace_root") or "")
-    directory = mozpath.dirname(mozpath.normsep(package.get("manifest_path") or ""))
+    root = metadata.get("workspace_root") or ""
+    directory = mozpath.dirname(package.get("manifest_path") or "")
     return mozpath.relpath(directory, root) if root else directory
 
 

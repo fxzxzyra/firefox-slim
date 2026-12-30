@@ -68,21 +68,12 @@ def check_cmd_output(*args, **kwargs):
         die("Command `%s` failed with exit status %d." % (quote(*args), retcode))
 
 
-@imports("os")
 def is_absolute_or_relative(path):
-    if os.altsep and os.altsep in path:
-        return True
-    return os.sep in path
-
-
-@imports(_import="mozpack.path", _as="mozpath")
-def normsep(path):
-    return mozpath.normsep(path)
+    return "/" in path
 
 
 def normalize_path_list_entry(path):
-    """Normalize a path: forward slashes and trailing slash."""
-    path = normsep(path)
+    """Ensure a nonempty path has a trailing slash."""
     if path and not path.endswith("/"):
         path += "/"
     return path
@@ -117,14 +108,8 @@ create_temporary_file = make_create_temporary_file()
 @imports(_from="os", _import="pathsep")
 @imports(_from="mozfile", _import="which")
 def find_program(file, paths=None):
-    def which_normalize(file, path):
-        path = which(file, path=path)
-        if not path:
-            return None
-        return normsep(path)
-
     if is_absolute_or_relative(file):
-        return which_normalize(os.path.basename(file), path=os.path.dirname(file))
+        return which(os.path.basename(file), path=os.path.dirname(file))
 
     if paths:
         if not isinstance(paths, (list, tuple)):
@@ -134,7 +119,7 @@ def find_program(file, paths=None):
             )
         paths = pathsep.join(paths)
 
-    return which_normalize(file, path=paths)
+    return which(file, path=paths)
 
 
 @imports("os")

@@ -5,7 +5,6 @@
 import string
 
 import buildconfig
-import mozpack.path as mozpath
 
 
 def generate_bool(name):
@@ -27,10 +26,10 @@ def generate_string_array_literal(name, values):
 
 def generate_objdir_flags(name):
     """Like generate_string_array, but with the objdir resolved at runtime from MOZ_TOPOBJDIR."""
-    topobjdir = mozpath.normsep(buildconfig.topobjdir)
+    topobjdir = buildconfig.topobjdir
 
     def flag_expr(flag):
-        prefix, sep, suffix = mozpath.normsep(flag).partition(topobjdir)
+        prefix, sep, suffix = flag.partition(topobjdir)
         if not sep or suffix[:1] not in ("", "/"):
             return escape_rust_string(flag)
         return f"crate::objdir_flag({escape_rust_string(prefix)}, {escape_rust_string(suffix)})"
