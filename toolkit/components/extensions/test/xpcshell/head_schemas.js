@@ -1,14 +1,6 @@
 "use strict";
 
-/* exported Schemas, LocalAPIImplementation, SchemaAPIInterface, getContextWrapper */
-
-const { Schemas } = ChromeUtils.importESModule(
-  "resource://gre/modules/Schemas.sys.mjs"
-);
-
-const { ExtensionCommon } = ChromeUtils.importESModule(
-  "resource://gre/modules/ExtensionCommon.sys.mjs"
-);
+/* exported LocalAPIImplementation, SchemaAPIInterface, getContextWrapper */
 
 let { LocalAPIImplementation, SchemaAPIInterface } = ExtensionCommon;
 

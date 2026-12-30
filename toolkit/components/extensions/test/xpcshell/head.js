@@ -29,6 +29,7 @@ var { AddonTestUtils, MockAsyncShutdown } = ChromeUtils.importESModule(
 ChromeUtils.defineESModuleGetters(this, {
   ContentTask: "resource://testing-common/ContentTask.sys.mjs",
   Extension: "resource://gre/modules/Extension.sys.mjs",
+  ExtensionCommon: "resource://gre/modules/ExtensionCommon.sys.mjs",
   ExtensionData: "resource://gre/modules/Extension.sys.mjs",
   ExtensionParent: "resource://gre/modules/ExtensionParent.sys.mjs",
   ExtensionTestUtils:

@@ -2,10 +2,6 @@
 
 /* exported TestWorkerWatcher */
 
-ChromeUtils.defineESModuleGetters(this, {
-  ExtensionCommon: "resource://gre/modules/ExtensionCommon.sys.mjs",
-});
-
 // Ensure that the profile-after-change message has been notified,
 // so that ServiceWokerRegistrar is going to be initialized,
 // otherwise tests using a background service worker will fail.
