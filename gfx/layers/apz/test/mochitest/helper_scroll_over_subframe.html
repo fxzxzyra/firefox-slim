@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html>
-  <title>A scroll over an iframe should not terminate the wheel transaction</title>
+<head>
+  <title>Scrolling over an iframe keeps the original gesture target</title>
   <script type="application/javascript" src="apz_test_utils.js"></script>
   <script type="application/javascript" src="apz_test_native_event_utils.js"></script>
   <script src="/tests/SimpleTest/paint_listener.js"></script>
-<head>
 <style>
 body {
   height: 250vh;
@@ -20,6 +20,7 @@ body {
 }
 
 #subframe {
+  border: 0;
   width: 80vw;
   height: 100vh;
 }
@@ -33,87 +34,59 @@ body {
 <script>
 const searchParams = new URLSearchParams(location.search);
 
+const GESTURE_X = 150;
 const GESTURE_Y = 120;
 
-async function scrollWithPan() {
-  let transformEndPromise = promiseTransformEnd();
-
-  await NativePanHandler.promiseNativePanEvent(
-    window,
-    150,
-    GESTURE_Y,
-    0,
-    NativePanHandler.delta * 0.5,
-    NativePanHandler.beginPhase,
+async function scrollOverSubframe(input) {
+  const transformEnd = promiseTransformEnd();
+  const pan = (phase, delta) => NativePanHandler.promiseNativePanEvent(
+    window, GESTURE_X, GESTURE_Y, 0, delta, phase
   );
+  const step = NativePanHandler.delta / 2;
+  if (input == "pan") {
+    await pan(NativePanHandler.beginPhase, step);
+  } else {
+    await promiseMoveMouseAndScrollWheelOver(window, GESTURE_X, GESTURE_Y, false, 20);
+  }
 
-  // The iframe we need to scroll over is 30 CSS pixels lower than the original
-  // gesture location. We need to perform at least one pan gesture update after
-  // we have scrolled at least 30 CSS pixels.
-  await SimpleTest.promiseWaitForCondition(async () => {
-    let scrollOffset = window.scrollY;
-
-    await NativePanHandler.promiseNativePanEvent(
-      window,
-      150,
-      GESTURE_Y,
-      0,
-      NativePanHandler.delta * 0.5,
-      NativePanHandler.updatePhase,
-    );
-
-    await promiseFrame();
-    await promiseApzFlushedRepaints();
-
-    return scrollOffset > 50;
-  }, "Scroll at least once over the iframe");
-
-  await NativePanHandler.promiseNativePanEvent(
-    window,
-    150,
-    GESTURE_Y,
-    0,
-    NativePanHandler.delta,
-    NativePanHandler.endPhase,
-  );
-
-  await transformEndPromise;
-}
-
-async function scrollWithWheel() {
-  let transformEndPromise = promiseTransformEnd();
-
-  await promiseMoveMouseAndScrollWheelOver(window, 150, GESTURE_Y, false, 20);
-
-  // The iframe we need to scroll over is 30 CSS pixels lower than the original
-  // gesture location. We need to perform at least one mousewheel scroll after
-  // we have scrolled at least 30 CSS pixels.
-  await SimpleTest.promiseWaitForCondition(async () => {
-    let scrollOffset = window.scrollY;
-
-    // While promiseMoveMouseAndScrollWheelOver uses a positive value to scroll
-    // down, synthesizeNativeWheel uses a negative value to scroll down.
-    await synthesizeNativeWheel(window, 150, GESTURE_Y, 0, -20, null);
-
-    await promiseFrame();
-    await promiseApzFlushedRepaints();
-
-    return scrollOffset > 50;
-  }, "Scroll at least once over the iframe");
-
-  await transformEndPromise;
+  try {
+    // The opener's timers are throttled. Drive the gesture from this window
+    // and send one more update after the iframe moves under the pointer.
+    const deadline = performance.now() + 3000;
+    while (true) {
+      await promiseFrame();
+      await promiseApzFlushedRepaints();
+      const overFrame = document.elementFromPoint(GESTURE_X, GESTURE_Y) == subframe;
+      if (input == "pan") {
+        await pan(NativePanHandler.updatePhase, step);
+      } else {
+        await synthesizeNativeWheel(window, GESTURE_X, GESTURE_Y, 0, -20);
+      }
+      if (overFrame) {
+        break;
+      }
+      if (performance.now() >= deadline) {
+        throw new Error("The iframe never moved under the pointer");
+      }
+    }
+  } finally {
+    if (input == "pan") {
+      await pan(NativePanHandler.endPhase, 0);
+    }
+  }
+  await promiseFrame();
+  await promiseApzFlushedRepaints();
+  await transformEnd;
 }
 
 async function test() {
-  let iframeURL =
-       SimpleTest.getTestFileURL("helper_scroll_over_subframe_child.html");
-
-  switch (searchParams.get("oop")) {
-    case "true":
-      iframeURL = iframeURL.replace(window.location.origin, "https://example.com/");
-      break;
-    default:
-      break;
+  const input = searchParams.get("scroll");
+  if (input != "wheel" && input != "pan") {
+    throw new Error("Unsupported scroll input: " + input);
+  }
+  let iframeURL = SimpleTest.getTestFileURL("helper_scroll_over_subframe_child.html");
+  if (searchParams.get("oop") == "true") {
+    iframeURL = iframeURL.replace(window.location.origin, "https://example.com");
   }
 
   const iframeLoadPromise = promiseOneEvent(subframe, "load", null);
@@ -128,51 +101,35 @@ async function test() {
   let childWindowReceivedWheelEvent = false;
 
   window.addEventListener("message", e => {
-    if (e.data == "child-received-wheel-event") {
+    if (e.source == subframe.contentWindow && e.data == "child-received-wheel-event") {
       childWindowReceivedWheelEvent = true;
     }
   });
 
   await SpecialPowers.spawn(subframe, [], () => {
-    let target = content.document.getElementById("target")
-    target.style.backgroundColor = "green";
-    content.getComputedStyle(target).backgroundColor;
+    const target = content.document.getElementById("target");
     target.addEventListener("wheel", () => {
-      target.style.backgroundColor = "red";
-      content.getComputedStyle(target).backgroundColor;
+      target.dataset.receivedWheel = "true";
     });
-    return new Promise(resolve => resolve());
   });
 
   await promiseFrame();
 
-  // Scroll over the iframe
-  switch (searchParams.get("scroll")) {
-    case "wheel":
-      await scrollWithWheel();
-      break;
-    case "pan":
-      await scrollWithPan();
-      break;
-    default:
-      ok(false, "Unsupported scroll value: " + searchParams.get("scroll"));
-      break;
-  }
+  await scrollOverSubframe(input);
 
   // Wait an extra frame to ensure any message from the child has
   // extra time to be sent to the parent.
   await promiseFrame();
 
-  let res = await SpecialPowers.spawn(subframe, [], () => {
-    let target = content.document.getElementById("target")
-    return target.style.backgroundColor;
-  });
+  const targetReceivedWheel = await SpecialPowers.spawn(subframe, [], () =>
+    content.document.getElementById("target").hasAttribute("data-received-wheel")
+  );
 
   await promiseFrame();
 
   // We should not have fired a wheel event to the element in the iframe
   ok(!childWindowReceivedWheelEvent, "Child window should not receive wheel events");
-  is(res, "green", "OOP iframe does not halt user scroll of parent");
+  ok(!targetReceivedWheel, "The child scroller should not receive wheel events");
 }
 waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 </script>

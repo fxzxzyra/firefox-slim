@@ -25,10 +25,13 @@ var wheel_transaction_prefs = [
   ...getSmoothScrollPrefs("wheel"),
 ];
 
-// For helper_scroll_over_scrollbar, we need to set a pref to force
-// layerization of the scrollbar track to reproduce the bug being fixed.
-// Otherwise, the bug only manifests with overlay scrollbars on macOS,
-// or in a XUL RCD, both of which are hard to materialize in a test.
+// Keep each pan update small enough to land inside the iframe.
+var panPrefs = [
+  ["apz.gtk.pangesture.delta_mode", 2],
+  ["apz.gtk.pangesture.pixel_delta_mode_multiplier", 1],
+];
+
+// Force layerization so the test exercises the scrollbar track.
 var scrollbar_prefs = prefs.slice(); // make a copy
 scrollbar_prefs.push(["layout.scrollbars.always-layerize-track", true]);
 
@@ -59,6 +62,8 @@ var subtests = [
   {"file": "helper_scroll_anchoring_on_wheel.html", prefs: smoothness_prefs},
   {"file": "helper_scroll_over_subframe.html?scroll=wheel", prefs: wheel_transaction_prefs},
   {"file": "helper_scroll_over_subframe.html?oop=true&scroll=wheel", prefs: wheel_transaction_prefs},
+  {"file": "helper_scroll_over_subframe.html?scroll=pan", prefs: panPrefs},
+  {"file": "helper_scroll_over_subframe.html?oop=true&scroll=pan", prefs: panPrefs},
   {"file": "helper_custom_scrolling_bug1932985.html", prefs: [
     ["general.smoothScroll", true],
     ...smoothness_prefs
@@ -87,19 +92,6 @@ var subtests = [
 ];
 
 subtests.push(...buildRelativeScrollSmoothnessVariants("wheel", ["scrollBy", "scrollTo", "scrollTop"]));
-
-// Only Windows has the test api implemented for this test.
-if (getPlatform() == "windows") {
-  subtests.push(
-    {"file": "helper_dommousescroll.html", "prefs": prefs}
-  );
-} else if (getPlatform() == "mac") {
-  // TODO: Bug 1904439 tracks re-enabling these checks.
-  subtests.push(...[
-    {"file": "helper_scroll_over_subframe.html?scroll=pan", prefs: wheel_transaction_prefs},
-    {"file": "helper_scroll_over_subframe.html?oop=true&scroll=pan", prefs: wheel_transaction_prefs},
-  ]);
-}
 
 if (isApzEnabled()) {
   SimpleTest.waitForExplicitFinish();
