@@ -5,7 +5,6 @@
 export class InputPickerPanelCommon {
   #element;
   #filename;
-  #pickerState;
   #type;
   #detail;
   /** @type {AbortController} */
@@ -33,7 +32,6 @@ export class InputPickerPanelCommon {
 
   openPicker(type, rect, detail, isDarkBackground) {
     const impl = this.openPickerImpl(type);
-    this.#pickerState = {};
     // TODO: Resize picker according to content zoom level
     this.#element.style.fontSize = "10px";
     // The color scheme is inherited by the popup frame's document, so the
@@ -79,7 +77,6 @@ export class InputPickerPanelCommon {
     if (clear) {
       this.#element.dispatchEvent(new CustomEvent(`InputPickerValueCleared`));
     }
-    this.#pickerState = {};
     this.#type = undefined;
     this.#abortController.abort();
     this.#popupFrame.setAttribute("src", "");
@@ -105,8 +102,8 @@ export class InputPickerPanelCommon {
     throw new Error("Not implemented");
   }
 
-  sendPickerValueChanged() {
-    let detail = this.sendPickerValueChangedImpl(this.#type, this.#pickerState);
+  sendPickerValueChanged(value) {
+    let detail = this.sendPickerValueChangedImpl(this.#type, value);
     this.#element.dispatchEvent(
       new CustomEvent(`InputPickerValueChanged`, {
         detail,
@@ -147,8 +144,7 @@ export class InputPickerPanelCommon {
 
     switch (aEvent.data.name) {
       case "PickerPopupChanged": {
-        this.#pickerState = aEvent.data.detail;
-        this.sendPickerValueChanged();
+        this.sendPickerValueChanged(aEvent.data.detail);
         break;
       }
       case "ClosePopup": {

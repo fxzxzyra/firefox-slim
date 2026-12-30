@@ -61,15 +61,6 @@ export class InputPickerChildCommon extends JSWindowActorChild {
   }
 
   /**
-   * Helper function that returns the CSS direction property of the element.
-   */
-  getComputedDirection(aElement) {
-    return aElement.documentGlobal
-      .getComputedStyle(aElement)
-      .getPropertyValue("direction");
-  }
-
-  /**
    * Helper function that returns the rect of the element, which is the position
    * relative to the left/top of the content area.
    */
@@ -145,7 +136,6 @@ export class InputPickerChildCommon extends JSWindowActorChild {
 
         this.sendAsyncMessage(`InputPicker:Open`, {
           rect: this.getBoundingContentRect(inputElement),
-          dir: this.getComputedDirection(inputElement),
           isDarkBackground: ChromeUtils.isDarkBackground(inputElement),
           type: inputElement.type,
           detail: openPickerDetail,
