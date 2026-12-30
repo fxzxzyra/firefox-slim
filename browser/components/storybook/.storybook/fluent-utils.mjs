@@ -66,7 +66,6 @@ export async function insertFTLIfNeeded(fileName) {
     return;
   }
 
-  // This should be browser, locales-preview or toolkit.
   let [root, ...rest] = fileName.split("/");
   let ftlContents;
 
@@ -86,25 +85,11 @@ export async function insertFTLIfNeeded(fileName) {
       `browser/locales/en-US/${fileName}`
     );
     ftlContents = imported.default;
-  } else if (root == "locales-preview") {
-    // eslint-disable-next-line no-unsanitized/method
-    let imported = await import(
-      /* webpackInclude: /\.ftl$/ */
-      `toolkit/locales-preview/${rest}`
-    );
-    ftlContents = imported.default;
   } else if (root == "branding") {
     // eslint-disable-next-line no-unsanitized/method
     let imported = await import(
       /* webpackInclude: /\.ftl$/ */
       `browser/branding/nightly/locales/en-US/${rest}`
-    );
-    ftlContents = imported.default;
-  } else if (root == "preview") {
-    // eslint-disable-next-line no-unsanitized/method
-    let imported = await import(
-      /* webpackInclude: /\.ftl$/ */
-      `toolkit/components/satchel/megalist/content/${rest}`
     );
     ftlContents = imported.default;
   }

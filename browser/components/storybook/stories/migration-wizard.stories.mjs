@@ -16,6 +16,15 @@ export default {
   component: "migration-wizard",
 };
 
+const BOOKMARKS_FILE_MIGRATOR = {
+  type: MigrationWizardConstants.MIGRATOR_TYPES.FILE,
+  key: "file-bookmarks",
+  displayName: "Bookmarks from file",
+  brandImage: "chrome://branding/content/document.ico",
+  resourceTypes: [],
+  hasPermissions: true,
+};
+
 const FAKE_MIGRATOR_LIST = [
   {
     type: MigrationWizardConstants.MIGRATOR_TYPES.BROWSER,
@@ -92,14 +101,7 @@ const FAKE_MIGRATOR_LIST = [
     hasPermissions: true,
   },
 
-  {
-    type: MigrationWizardConstants.MIGRATOR_TYPES.FILE,
-    key: "file-bookmarks",
-    displayName: "Bookmarks from file",
-    brandImage: "chrome://branding/content/document.ico",
-    resourceTypes: [],
-    hasPermissions: true,
-  },
+  BOOKMARKS_FILE_MIGRATOR,
 ];
 
 const Template = ({
@@ -238,14 +240,7 @@ NoPermissionMessage.args = {
         hasPermissions: true,
       },
 
-      {
-        type: MigrationWizardConstants.MIGRATOR_TYPES.FILE,
-        key: "file-bookmarks",
-        displayName: "Bookmarks from file",
-        brandImage: "chrome://branding/content/document.ico",
-        resourceTypes: [],
-        hasPermissions: true,
-      },
+      BOOKMARKS_FILE_MIGRATOR,
     ],
     showImportAll: false,
   },
@@ -465,7 +460,7 @@ FileImportError.args = {
     page: MigrationWizardConstants.PAGES.SELECTION,
     migrators: FAKE_MIGRATOR_LIST,
     showImportAll: false,
-    migratorKey: "file-password-csv",
+    migratorKey: BOOKMARKS_FILE_MIGRATOR.key,
     fileImportErrorMessage: "Some file import error message",
   },
 };
