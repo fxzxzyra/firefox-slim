@@ -361,9 +361,7 @@ add_task(async function contextMenu_copyMultipleLinks() {
   );
 
   let clicked = BrowserTestUtils.waitForEvent(tab1, "click");
-  let multiSelectKey =
-    AppConstants.platform == "macosx" ? { metaKey: true } : { ctrlKey: true };
-  EventUtils.synthesizeMouseAtCenter(tab1, multiSelectKey, window);
+  EventUtils.synthesizeMouseAtCenter(tab1, { ctrlKey: true }, window);
   await clicked;
 
   resetGleanEvents();
@@ -914,11 +912,6 @@ add_task(async function webextension() {
 });
 
 add_task(async function mainMenu() {
-  // macOS does not use the menu bar.
-  if (AppConstants.platform == "macosx") {
-    return;
-  }
-
   BrowserUsageTelemetry._resetAddonIds();
 
   await BrowserTestUtils.withNewTab("https://example.com", async () => {

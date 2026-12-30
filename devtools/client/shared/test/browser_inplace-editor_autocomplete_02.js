@@ -48,18 +48,7 @@ add_task(async function () {
     [{ key: "VK_HOME", shiftKey: true }, "inline", -1, [], null, false, true],
     [{ key: "VK_END", shiftKey: true }, "inline", -1, [], null, false, true],
     // "Select All" keyboard shortcut shouldn't trigger autocomplete
-    [
-      {
-        key: "a",
-        [AppConstants.platform == "macosx" ? "metaKey" : "ctrlKey"]: true,
-      },
-      "inline",
-      -1,
-      [],
-      null,
-      false,
-      true,
-    ],
+    [{ key: "a", ctrlKey: true }, "inline", -1, [], null, false, true],
   ]);
 
   info("Test for css property completion after css comment");

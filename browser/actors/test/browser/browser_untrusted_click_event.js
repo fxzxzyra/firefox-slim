@@ -20,9 +20,11 @@ add_task(async function test_untrusted_click_opens_tab() {
       true
     );
     info("clicking link with modifier pressed.");
-    let eventObj = {};
-    eventObj[AppConstants.platform == "macosx" ? "metaKey" : "ctrlKey"] = true;
-    await BrowserTestUtils.synthesizeMouseAtCenter("#test", eventObj, browser);
+    await BrowserTestUtils.synthesizeMouseAtCenter(
+      "#test",
+      { ctrlKey: true },
+      browser
+    );
     info(
       "Waiting for new tab to open from frontend; if we timeout the test is broken."
     );

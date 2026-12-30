@@ -50,12 +50,10 @@ add_task(async function test_pinned_content_click() {
   gBrowser.removeTab(newtab2);
 
   // Second test new background tabs open in order.
-  let modifiers =
-    AppConstants.platform == "macosx" ? { metaKey: true } : { ctrlKey: true };
   await BrowserTestUtils.switchTab(gBrowser, tabs[1]);
 
-  newtab1 = await testNewTabPosition(2, modifiers);
-  newtab2 = await testNewTabPosition(3, modifiers);
+  newtab1 = await testNewTabPosition(2, { ctrlKey: true });
+  newtab2 = await testNewTabPosition(3, { ctrlKey: true });
 
   gBrowser.removeTab(tabs[1]);
   gBrowser.removeTab(tabs[2]);

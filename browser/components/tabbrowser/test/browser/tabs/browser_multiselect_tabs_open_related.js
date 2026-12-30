@@ -19,15 +19,12 @@ add_task(async function test() {
   ok(tab2.multiselected, "Tab2 is multi-selected");
   ok(!tab3.multiselected, "Tab3 is not multi-selected");
 
-  let metaKeyEvent =
-    AppConstants.platform == "macosx" ? { metaKey: true } : { ctrlKey: true };
-
   let newTabButton = gBrowser.tabContainer.newTabButton;
   let promiseTabOpened = BrowserTestUtils.waitForEvent(
     gBrowser.tabContainer,
     "TabOpen"
   );
-  EventUtils.synthesizeMouseAtCenter(newTabButton, metaKeyEvent);
+  EventUtils.synthesizeMouseAtCenter(newTabButton, { ctrlKey: true });
   let openEvent = await promiseTabOpened;
   let newTab = openEvent.target;
 
@@ -52,7 +49,7 @@ add_task(async function test() {
     gBrowser.tabContainer,
     "TabOpen"
   );
-  EventUtils.synthesizeMouseAtCenter(newTabButton, metaKeyEvent);
+  EventUtils.synthesizeMouseAtCenter(newTabButton, { ctrlKey: true });
   openEvent = await promiseTabOpened;
   newTab = openEvent.target;
   is(
@@ -77,7 +74,7 @@ add_task(async function test() {
     gBrowser.tabContainer,
     "TabOpen"
   );
-  EventUtils.synthesizeMouseAtCenter(newTabButton, metaKeyEvent);
+  EventUtils.synthesizeMouseAtCenter(newTabButton, { ctrlKey: true });
   openEvent = await promiseTabOpened;
   newTab = openEvent.target;
   let previous = gBrowser.tabContainer.findNextTab(newTab, { direction: -1 });

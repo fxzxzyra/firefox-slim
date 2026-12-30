@@ -10,22 +10,20 @@ requestLongerTimeout(6);
 const TEST_URL =
   "https://example.com/browser/browser/components/tabbrowser/test/browser/tabs/file_window_open.html";
 
-const metaKey = AppConstants.platform == "macosx" ? "metaKey" : "ctrlKey";
-
 const normalEvent = {};
 const shiftEvent = { shiftKey: true };
-const metaEvent = { [metaKey]: true };
-const metaShiftEvent = { [metaKey]: true, shiftKey: true };
+const ctrlEvent = { ctrlKey: true };
+const ctrlShiftEvent = { ctrlKey: true, shiftKey: true };
 
 const altEvent = { altKey: true };
 const altShiftEvent = { altKey: true, shiftKey: true };
-const altMetaEvent = { altKey: true, [metaKey]: true };
-const altMetaShiftEvent = { altKey: true, [metaKey]: true, shiftKey: true };
+const altCtrlEvent = { altKey: true, ctrlKey: true };
+const altCtrlShiftEvent = { altKey: true, ctrlKey: true, shiftKey: true };
 
 const middleEvent = { button: 1 };
 const middleShiftEvent = { button: 1, shiftKey: true };
-const middleMetaEvent = { button: 1, [metaKey]: true };
-const middleMetaShiftEvent = { button: 1, [metaKey]: true, shiftKey: true };
+const middleCtrlEvent = { button: 1, ctrlKey: true };
+const middleCtrlShiftEvent = { button: 1, ctrlKey: true, shiftKey: true };
 
 add_task(async function testMouse() {
   await BrowserTestUtils.withNewTab(TEST_URL, async function (browser) {
@@ -33,23 +31,23 @@ add_task(async function testMouse() {
       // type, id, options, result
       ["mouse", "#instant", normalEvent, "tab"],
       ["mouse", "#instant", shiftEvent, "window"],
-      ["mouse", "#instant", metaEvent, "tab-bg"],
-      ["mouse", "#instant", metaShiftEvent, "tab"],
+      ["mouse", "#instant", ctrlEvent, "tab-bg"],
+      ["mouse", "#instant", ctrlShiftEvent, "tab"],
 
       ["mouse", "#instant-popup", normalEvent, "popup"],
       ["mouse", "#instant-popup", shiftEvent, "popup"],
-      ["mouse", "#instant-popup", metaEvent, "tab-bg"],
-      ["mouse", "#instant-popup", metaShiftEvent, "tab"],
+      ["mouse", "#instant-popup", ctrlEvent, "tab-bg"],
+      ["mouse", "#instant-popup", ctrlShiftEvent, "tab"],
 
       ["mouse", "#delayed", normalEvent, "tab"],
       ["mouse", "#delayed", shiftEvent, "window"],
-      ["mouse", "#delayed", metaEvent, "tab-bg"],
-      ["mouse", "#delayed", metaShiftEvent, "tab"],
+      ["mouse", "#delayed", ctrlEvent, "tab-bg"],
+      ["mouse", "#delayed", ctrlShiftEvent, "tab"],
 
       ["mouse", "#delayed-popup", normalEvent, "popup"],
       ["mouse", "#delayed-popup", shiftEvent, "popup"],
-      ["mouse", "#delayed-popup", metaEvent, "tab-bg"],
-      ["mouse", "#delayed-popup", metaShiftEvent, "tab"],
+      ["mouse", "#delayed-popup", ctrlEvent, "tab-bg"],
+      ["mouse", "#delayed-popup", ctrlShiftEvent, "tab"],
     ];
     await runWindowOpenTests(browser, tests);
   });
@@ -61,51 +59,51 @@ add_task(async function testAlt() {
     const tests = [
       ["mouse", "#instant", altEvent, "tab"],
       ["mouse", "#instant", altShiftEvent, "window"],
-      ["mouse", "#instant", altMetaEvent, "tab-bg"],
-      ["mouse", "#instant", altMetaShiftEvent, "tab"],
+      ["mouse", "#instant", altCtrlEvent, "tab-bg"],
+      ["mouse", "#instant", altCtrlShiftEvent, "tab"],
 
       ["mouse", "#instant-popup", altEvent, "popup"],
       ["mouse", "#instant-popup", altShiftEvent, "popup"],
-      ["mouse", "#instant-popup", altMetaEvent, "tab-bg"],
-      ["mouse", "#instant-popup", altMetaShiftEvent, "tab"],
+      ["mouse", "#instant-popup", altCtrlEvent, "tab-bg"],
+      ["mouse", "#instant-popup", altCtrlShiftEvent, "tab"],
 
       ["mouse", "#delayed", altEvent, "tab"],
       ["mouse", "#delayed", altShiftEvent, "window"],
-      ["mouse", "#delayed", altMetaEvent, "tab-bg"],
-      ["mouse", "#delayed", altMetaShiftEvent, "tab"],
+      ["mouse", "#delayed", altCtrlEvent, "tab-bg"],
+      ["mouse", "#delayed", altCtrlShiftEvent, "tab"],
 
       ["mouse", "#delayed-popup", altEvent, "popup"],
       ["mouse", "#delayed-popup", altShiftEvent, "popup"],
-      ["mouse", "#delayed-popup", altMetaEvent, "tab-bg"],
-      ["mouse", "#delayed-popup", altMetaShiftEvent, "tab"],
+      ["mouse", "#delayed-popup", altCtrlEvent, "tab-bg"],
+      ["mouse", "#delayed-popup", altCtrlShiftEvent, "tab"],
     ];
     await runWindowOpenTests(browser, tests);
   });
 });
 
 add_task(async function testMiddleMouse() {
-  // Middle click is equivalent to meta key.
+  // Middle click is equivalent to ctrl key.
   await BrowserTestUtils.withNewTab(TEST_URL, async function (browser) {
     const tests = [
       ["mouse", "#instant", middleEvent, "tab-bg"],
       ["mouse", "#instant", middleShiftEvent, "tab"],
-      ["mouse", "#instant", middleMetaEvent, "tab-bg"],
-      ["mouse", "#instant", middleMetaShiftEvent, "tab"],
+      ["mouse", "#instant", middleCtrlEvent, "tab-bg"],
+      ["mouse", "#instant", middleCtrlShiftEvent, "tab"],
 
       ["mouse", "#instant-popup", middleEvent, "tab-bg"],
       ["mouse", "#instant-popup", middleShiftEvent, "tab"],
-      ["mouse", "#instant-popup", middleMetaEvent, "tab-bg"],
-      ["mouse", "#instant-popup", middleMetaShiftEvent, "tab"],
+      ["mouse", "#instant-popup", middleCtrlEvent, "tab-bg"],
+      ["mouse", "#instant-popup", middleCtrlShiftEvent, "tab"],
 
       ["mouse", "#delayed", middleEvent, "tab-bg"],
       ["mouse", "#delayed", middleShiftEvent, "tab"],
-      ["mouse", "#delayed", middleMetaEvent, "tab-bg"],
-      ["mouse", "#delayed", middleMetaShiftEvent, "tab"],
+      ["mouse", "#delayed", middleCtrlEvent, "tab-bg"],
+      ["mouse", "#delayed", middleCtrlShiftEvent, "tab"],
 
       ["mouse", "#delayed-popup", middleEvent, "tab-bg"],
       ["mouse", "#delayed-popup", middleShiftEvent, "tab"],
-      ["mouse", "#delayed-popup", middleMetaEvent, "tab-bg"],
-      ["mouse", "#delayed-popup", middleMetaShiftEvent, "tab"],
+      ["mouse", "#delayed-popup", middleCtrlEvent, "tab-bg"],
+      ["mouse", "#delayed-popup", middleCtrlShiftEvent, "tab"],
     ];
     await runWindowOpenTests(browser, tests);
   });
@@ -118,8 +116,8 @@ add_task(async function testBackgroundPrefTests() {
 
   await BrowserTestUtils.withNewTab(TEST_URL, async function (browser) {
     const tests = [
-      ["mouse", "#instant", metaEvent, "tab"],
-      ["mouse", "#instant", metaShiftEvent, "tab-bg"],
+      ["mouse", "#instant", ctrlEvent, "tab"],
+      ["mouse", "#instant", ctrlShiftEvent, "tab-bg"],
     ];
     await runWindowOpenTests(browser, tests);
   });
@@ -130,7 +128,7 @@ add_task(async function testBackgroundPrefTests() {
 add_task(async function testSpaceKey() {
   await BrowserTestUtils.withNewTab(TEST_URL, async function (browser) {
     const tests = [
-      // NOTE: meta+keyboard doesn't activate.
+      // Ctrl+Space does not activate the button.
 
       ["VK_SPACE", "#instant", normalEvent, "tab"],
       ["VK_SPACE", "#instant", shiftEvent, "window"],
@@ -174,13 +172,13 @@ add_task(async function testUserDefinedShortcut() {
 
       ["x", "#instant", normalEvent, "tab"],
       ["x", "#instant", shiftEvent, "tab"],
-      ["x", "#instant", metaEvent, "tab"],
-      ["x", "#instant", metaShiftEvent, "tab"],
+      ["x", "#instant", ctrlEvent, "tab"],
+      ["x", "#instant", ctrlShiftEvent, "tab"],
 
       ["y", "#instant", normalEvent, "popup"],
       ["y", "#instant", shiftEvent, "popup"],
-      ["y", "#instant", metaEvent, "popup"],
-      ["y", "#instant", metaShiftEvent, "popup"],
+      ["y", "#instant", ctrlEvent, "popup"],
+      ["y", "#instant", ctrlShiftEvent, "popup"],
     ];
     await runWindowOpenTests(browser, tests);
   });

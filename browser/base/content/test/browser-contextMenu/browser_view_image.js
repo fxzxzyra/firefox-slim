@@ -17,10 +17,9 @@ const http_base = chrome_base.replace(
 
 async function test_view_image_works({ page, selector, urlChecker }) {
   let mainURL = http_base + page;
-  let accel = AppConstants.platform == "macosx" ? "metaKey" : "ctrlKey";
   let tests = {
     tab: {
-      modifiers: { [accel]: true },
+      modifiers: { ctrlKey: true },
       async loadedPromise() {
         return BrowserTestUtils.waitForNewTab(gBrowser, urlChecker, true).then(
           t => t.linkedBrowser
