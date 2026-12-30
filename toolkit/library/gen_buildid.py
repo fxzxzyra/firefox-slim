@@ -5,7 +5,6 @@
 
 import os
 
-import buildconfig
 from variables import get_buildid
 
 
@@ -28,36 +27,20 @@ def tests(output, buildid):
 
 def write_file(output, maybe_buildid):
     buildid = maybe_buildid or get_buildid()
-    keyword_extern = "extern" if maybe_buildid is None else ""
-    attribute_used = "__attribute__((used))" if maybe_buildid is not None else ""
+    keyword_extern = "extern " if maybe_buildid is None else ""
+    attribute_used = " __attribute__((used))" if maybe_buildid is not None else ""
 
     output.write(
         f"""
 #include "buildid_section.h"
 
-#if defined(XP_DARWIN) || defined(XP_WIN)
-#define SECTION_NAME_ATTRIBUTE __attribute__((section(MOZ_BUILDID_SECTION_NAME)))
-#else
-#define SECTION_NAME_ATTRIBUTE
-#endif
-
-{keyword_extern} const char gToolkitBuildID[] SECTION_NAME_ATTRIBUTE {attribute_used} = "{buildid}";
-"""
-    )
-
-    if buildconfig.substs.get("TARGET_KERNEL") not in (
-        "Darwin",
-        "WINNT",
-    ):
-        elf_note = """
 #include <elf.h>
+
+{keyword_extern}const char gToolkitBuildID[]{attribute_used} = "{buildid}";
 
 #define note_name "mzbldid"
 #define note_desc "{buildid}"
 
-// This is not defined on Android?
-// Android also hardcodes "1"
-// https://android.googlesource.com/platform/ndk/+/refs/tags/ndk-r26c/sources/crt/crtbrand.S#35
 #ifndef NT_VERSION
 #define NT_VERSION 1
 #endif
@@ -75,18 +58,10 @@ struct note {{
     char desc[(sizeof(note_desc) + 3) / 4 * 4];
 }};
 
-{extern} const struct note gNoteToolkitBuildID NO_SANITIZE_ADDRESS __attribute__((section(MOZ_BUILDID_SECTION_NAME), aligned(4), used)) = {{
+{keyword_extern}const struct note gNoteToolkitBuildID NO_SANITIZE_ADDRESS __attribute__((section(MOZ_BUILDID_SECTION_NAME), aligned(4), used)) = {{
     {{ sizeof(note_name), sizeof(note_desc), NT_VERSION }},
     note_name,
     note_desc
 }};
-
 """
-        output.write(
-            "{}".format(
-                elf_note.format(
-                    extern=keyword_extern,
-                    buildid=buildid,
-                )
-            )
-        )
+    )
