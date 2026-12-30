@@ -17,8 +17,6 @@
 
 const searchParams = new URLSearchParams(location.search);
 
-const isAndroid = getPlatform() == "android";
-
 async function test() {
   // Setup a touchmove event listener where we do preventDefault() to prevent
   // scrolling.
@@ -85,16 +83,7 @@ async function test() {
   }
 }
 
-if (getPlatform() == "windows") {
-  // On Windows every context menu on touch screens opens __after__ lifting the
-  // finger.
-  ok(true, "Test doesn't need to run on Windows");
-  subtestDone();
-} else {
-  waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
-}
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 
 </script>
 </html>

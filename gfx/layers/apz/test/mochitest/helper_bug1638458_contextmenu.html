@@ -38,7 +38,7 @@ async function test() {
 
   // Simulate a long-tap on the target. We do this by simply synthesizing
   // a touch-start event; eventually, the long-tap timeout will be triggered
-  // and the "contextmenu" will be fired (on non-Windows platforms).
+  // and the "contextmenu" will be fired.
   let target = document.getElementById("target");
   let contextmenuEvent = null;
   let contextmenuPromise = new Promise(resolve => {
@@ -69,19 +69,8 @@ async function test() {
   });
 }
 
-if (getPlatform() == "windows") {
-  // On Windows, contextmenu events work differently (e.g. they are fired
-  // after the touch-end) which makes them more involved to synthesize.
-  // We don't gain much value in terms of extra test coverage from running
-  // this subtest on windows, so just skip it.
-  ok(true, "Skipping this subtest on windows");
-  subtestDone();
-} else {
-  SpecialPowers.getDOMWindowUtils(window).setResolutionAndScaleTo(2.0);
-  waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
-}
+SpecialPowers.getDOMWindowUtils(window).setResolutionAndScaleTo(2.0);
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 
   </script>
 </body>

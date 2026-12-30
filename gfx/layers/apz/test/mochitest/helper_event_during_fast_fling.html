@@ -80,19 +80,6 @@ async function test() {
   await scrollEventPromise;
 }
 
-if (getPlatform() == "windows") {
-  ok(true, "Test doesn't run on Windows since it frequently fais probably " +
-           "due to the difference of contextmenu event");
-  subtestDone();
-} else if (getPlatform() == "android" && SpecialPowers.isDebugBuild) {
-  ok(true, "Test doesn't run on Android debug builds since processing each " +
-           "touch event sometimes takes over AssumePointerMoveStoppedTime in " +
-           "AndroidVelocityTracker.cpp");
-  subtestDone();
-} else {
-  waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
-}
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 </script>
 </html>

@@ -89,28 +89,13 @@ add_task(async () => {
     SpecialPowers.DOMWindowUtils.TOUCH_CONTACT
   );
 
-  const isWindows = getPlatform() == "windows";
-  let contextmenuEvent;
-  if (isWindows) {
-    // On Windows contextmenu opens after the user lifted their finger from the touchscreen.
-    // Wait a frame to give a chance to trigger a long-tap event.
-    await promiseFrame();
-    await synthesizeNativeTouch(
-      panel,
-      10,
-      10,
-      SpecialPowers.DOMWindowUtils.TOUCH_REMOVE
-    );
-    contextmenuEvent = await contextmenuPromise;
-  } else {
-    contextmenuEvent = await contextmenuPromise;
-    await synthesizeNativeTouch(
-      panel,
-      10,
-      10,
-      SpecialPowers.DOMWindowUtils.TOUCH_REMOVE
-    );
-  }
+  const contextmenuEvent = await contextmenuPromise;
+  await synthesizeNativeTouch(
+    panel,
+    10,
+    10,
+    SpecialPowers.DOMWindowUtils.TOUCH_REMOVE
+  );
 
   // The contextmenu event should be inside the popup panel.
   ok(

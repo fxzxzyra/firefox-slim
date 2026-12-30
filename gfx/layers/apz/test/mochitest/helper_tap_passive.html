@@ -7,74 +7,49 @@
   <script type="application/javascript" src="apz_test_native_event_utils.js"></script>
   <script type="application/javascript" src="apz_test_utils.js"></script>
   <script src="/tests/SimpleTest/paint_listener.js"></script>
-  <script type="application/javascript">
-
-var touchdownTime;
-
-async function longPressLink() {
-  await synthesizeNativeTouch(document.getElementById("b"), 5, 5, SpecialPowers.DOMWindowUtils.TOUCH_CONTACT, function() {
-    dump("Finished synthesizing touch-start, waiting for events...\n");
-  });
-}
-
-var touchstartReceived = false;
-function recordEvent(e) {
-  if (!touchstartReceived) {
-    touchstartReceived = true;
-    is(e.type, "touchstart", "Got a touchstart");
-    e.preventDefault(); // should be a no-op because it's a passive listener
-    return;
-  }
-
-  // If APZ decides to wait for the content response on a particular input block,
-  // it needs to wait until both the touchstart and touchmove event are handled
-  // by the main thread. In this case there is no touchmove at all, so APZ would
-  // end up waiting indefinitely and time out the test. The fact that we get this
-  // contextmenu event (mouselongtap on Windows) at all means that APZ decided
-  // not to wait for the content response, which is the desired behaviour, since
-  // the touchstart listener was registered as a passive listener.
-  if (getPlatform() == "windows") {
-    is(e.type, "mouselongtap", "Got a mouselongtap");
-  } else {
-    is(e.type, "contextmenu", "Got a contextmenu");
-  }
-  e.preventDefault();
-
-  setTimeout(async () => {
-    // On Windows below TOUCH_REMOVE event triggers opening a context menu, we
-    // need to prevent it.
-    const contextmenuPromise = promiseOneEvent(window, "contextmenu", event => {
-      event.preventDefault();
-      return true;
-    });
-    const touchendPromise = promiseOneEvent(window, "touchend", () => {
-      return true;
-    });
-    await synthesizeNativeTouch(document.getElementById("b"), 5, 5, SpecialPowers.DOMWindowUtils.TOUCH_REMOVE, function() {
-      dump("Finished synthesizing touch-end to clear state; finishing test...\n");
-    });
-
-    await touchendPromise;
-    if (getPlatform() == "windows") {
-      await contextmenuPromise;
-    }
-    subtestDone();
-  }, 0);
-}
-
-window.addEventListener("touchstart", recordEvent, { passive: true, capture: true });
-if (getPlatform() == "windows") {
-  SpecialPowers.addChromeEventListener("mouselongtap", recordEvent, true);
-} else {
-  window.addEventListener("contextmenu", recordEvent, true);
-}
-
-waitUntilApzStable()
-.then(longPressLink);
-
-  </script>
 </head>
 <body>
- <a id="b" href="#">Link to nowhere</a>
+  <a id="b" href="#">Link to nowhere</a>
+  <script>
+async function test() {
+  const target = document.getElementById("b");
+  let touchstartReceived = false;
+  function onTouchStart(event) {
+    touchstartReceived = true;
+    event.preventDefault();
+    ok(!event.defaultPrevented, "A passive listener cannot cancel touchstart");
+  }
+
+  if (getQueryArgs().defaultPassive) {
+    // Omit passive on each target where touch listeners default to passive.
+    window.addEventListener("touchstart", onTouchStart, { capture: true });
+    const preventDefault = event => event.preventDefault();
+    window.ontouchstart = preventDefault;
+    for (const node of [document, document.documentElement, document.body]) {
+      node.addEventListener("touchstart", preventDefault, { capture: true });
+      node.ontouchstart = preventDefault;
+    }
+    document.body.setAttribute("ontouchstart", "event.preventDefault()");
+  } else {
+    window.addEventListener("touchstart", onTouchStart, { passive: true, capture: true });
+  }
+
+  // No touchmove follows the touchstart. Waiting for a content response
+  // would prevent the long press from opening the context menu.
+  const menu = promiseOneEvent(window, "contextmenu", event => {
+    event.preventDefault();
+    ok(touchstartReceived, "The touch starts before the context menu");
+    return true;
+  });
+  await synthesizeNativeTouch(target, 5, 5, SpecialPowers.DOMWindowUtils.TOUCH_CONTACT);
+  await menu;
+
+  const touchend = promiseOneEvent(window, "touchend");
+  await synthesizeNativeTouch(target, 5, 5, SpecialPowers.DOMWindowUtils.TOUCH_REMOVE);
+  await touchend;
+}
+
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
+  </script>
 </body>
 </html>

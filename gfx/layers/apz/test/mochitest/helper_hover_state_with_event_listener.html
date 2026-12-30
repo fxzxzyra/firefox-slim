@@ -45,15 +45,6 @@ async function test() {
   ok(target.matches(":hover"), "should be still hover");
 }
 
-if (getPlatform() == "windows") {
-  // Bug 1875916. On Windows synthesizeNativeTouch(TOUCH_REMOVE) causes
-  // `InjectTouchInput failure` with ERROR_TIMEOUT.
-  ok(true, "Test doesn't need to run on Windows");
-  subtestDone();
-} else {
-  waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
-}
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 </script>
 </html>

@@ -62,13 +62,6 @@ async function test() {
   is(visualViewportScrollEndCounter.count, 1, "a visualViewport.scrollend event should have fired");
 }
 
-if (getPlatform() == "windows") {
-  ok(true, "Skipping test because synthesized touch events do not work on windows (bug 1495580)")
-  subtestDone();
-} else {
-  waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
-}
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 </script>
 </html>

@@ -59,16 +59,7 @@ async function test() {
   is(scrollendCount, 1, "There should be only one scrollend event");
 }
 
-if (getPlatform() == "windows") {
-  // On Windows every context menu on touch screens opens __after__ lifting the
-  // finger.
-  ok(true, "Test doesn't need to run on Windows");
-  subtestDone();
-} else {
-  waitUntilApzStable()
-  .then(test)
-  .then(subtestDone, subtestFailed);
-}
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 
 </script>
 </html>
