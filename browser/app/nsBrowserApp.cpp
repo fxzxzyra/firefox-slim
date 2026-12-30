@@ -9,8 +9,7 @@
 #include "ApplicationData.h"
 #include "mozilla/Bootstrap.h"
 #include "mozilla/ProcessType.h"
-#include "BrowserDefines.h"
-#include <sys/resource.h>
+#include "mozilla/CmdLineAndEnvUtils.h"
 #include <unistd.h>
 #include <fcntl.h>
 
@@ -18,7 +17,7 @@
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
+#include <strings.h>
 
 #include "BinaryPath.h"
 #include "mozilla/UniquePtrExtensions.h"
@@ -34,6 +33,7 @@
 
 #ifdef MOZ_LINUX_32_SSE2_STARTUP_ERROR
 #  include <cpuid.h>
+#  include <iterator>
 
 static bool IsSSE2Available() {
   // The rest of the app has been compiled to assume that SSE2 is present
@@ -152,7 +152,8 @@ static int do_main(int argc, char* argv[], char* envp[]) {
     gBootstrap->XRE_LibFuzzerSetDriver(fuzzer::FuzzerDriver);
 #endif
 
-  EnsureBrowserCommandlineSafe(argc, argv);
+  static constexpr const char* kRequiredArguments[] = {"url", "private-window"};
+  EnsureCommandlineSafe(argc, argv, kRequiredArguments);
 
   return gBootstrap->XRE_main(argc, argv, config);
 }
@@ -277,10 +278,7 @@ int main(int argc, char* argv[], char* envp[]) {
   AUTO_BASE_PROFILER_INIT;
   AUTO_BASE_PROFILER_LABEL("nsBrowserApp main", OTHER);
 
-  // We are launching as a content process, delegate to the appropriate
-  // main
   if (GetGeckoProcessType() != GeckoProcessType_Default) {
-
     nsresult rv = InitXPCOMGlue(LibLoadingStrategy::NoReadAhead);
     if (NS_FAILED(rv)) {
       return 255;

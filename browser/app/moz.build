@@ -7,10 +7,6 @@ with Files("**"):
 
 with Files("moz.build"):
     BUG_COMPONENT = ("Firefox Build System", "General")
-with Files("Makefile.in"):
-    BUG_COMPONENT = ("Firefox Build System", "General")
-with Files("generate_channel_prefs.py"):
-    BUG_COMPONENT = ("Firefox Build System", "General")
 
 with Files("profile/channel-prefs.js"):
     BUG_COMPONENT = ("Firefox", "Installer")
@@ -22,13 +18,7 @@ DIRS += ["distribution"]
 # Install channel-prefs.js and the launcher at the root of dist/bin.
 DIST_SUBDIR = ""
 
-GeneratedFile(
-    "channel-prefs.js",
-    script="generate_channel_prefs.py",
-    inputs=["profile/channel-prefs.js"],
-)
-FINAL_TARGET_FILES.defaults.pref += ["!channel-prefs.js"]
-
+JS_PREFERENCE_PP_FILES += ["profile/channel-prefs.js"]
 
 browser_linkage = "standalone"
 if CONFIG["FUZZING_SNAPSHOT"] or CONFIG["AFLFUZZ"]:
@@ -72,9 +62,6 @@ if CONFIG["LIBFUZZER"]:
 elif CONFIG["FUZZING_INTERFACES"]:
     USE_LIBS += ["fuzzer-interface"]
 
-if CONFIG["MOZ_GECKODRIVER"]:
-    DEFINES["MOZ_GECKODRIVER"] = True
-
 DisableStlWrapping()
 
 if CONFIG["HAVE_CLOCK_MONOTONIC"]:
@@ -97,7 +84,6 @@ if CONFIG["MOZ_LINUX_32_SSE2_STARTUP_ERROR"]:
 
 SOURCE_HEADERS += [
     "ApplicationData.h",
-    "BrowserDefines.h",
 ]
 
 OS_LIBS += [
