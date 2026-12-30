@@ -146,7 +146,7 @@ class SharePageActionClass {
         break;
       }
       case QR_CODE_BUTTON_ID: {
-        this.#showQRCode(panel);
+        lazy.SharingUtils.showQRCode(panel);
         break;
       }
 
@@ -183,23 +183,6 @@ class SharePageActionClass {
     lazy.SharingUtils.copyLink(panel);
 
     return "confirmation-hint-link-copied";
-  }
-
-  /**
-   * Open the QR code panel for a given url
-   *
-   * @param {Element} panel The share panel
-   */
-  #showQRCode(panel) {
-    let { urlToShare } = lazy.SharingUtils.getLinkToShare(panel);
-    if (!urlToShare) {
-      return;
-    }
-
-    let window = panel.documentGlobal;
-    let browser = panel.contextBrowserToShare?.get();
-
-    lazy.SharingUtils.showQRCodePanel(window, browser, urlToShare);
   }
 
   /**

@@ -112,15 +112,14 @@ class SharingUtilsCls {
    *
    * @param {Node} node Carries contextBrowserToShare.
    */
-  showQRCode(node) {
-    let { urlToShare } = this.getLinkToShare(node);
+  async showQRCode(node) {
+    let { urlToShare: url } = this.getLinkToShare(node);
     let browser = node.contextBrowserToShare?.get();
-    if (urlToShare && browser) {
-      this.showQRCodePanel(node.documentGlobal, browser, urlToShare);
+    if (!url || !browser) {
+      return;
     }
-  }
 
-  async showQRCodePanel(win, browser, url) {
+    let win = node.documentGlobal;
     let tab = win.gBrowser.getTabForBrowser(browser);
     if (tab && win.gBrowser.selectedTab !== tab) {
       let wait = null;

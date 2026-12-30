@@ -110,4 +110,5 @@ async function waitForQrCodeDialog(browser) {
     "qrcode-dialog",
     "The QR code button opens the QR code dialog"
   );
+  return dialog;
 }

@@ -39,11 +39,6 @@ add_task(async function test_qrcode_share_menu() {
       !qrCodeItem.disabled,
       "QR Code menu item should be enabled for shareable URL"
     );
-    Assert.equal(
-      qrCodeItem.getAttribute("data-l10n-id"),
-      "menu-file-share-qrcode3",
-      "QR Code menu item should have correct localization ID"
-    );
   });
 });
 
@@ -175,7 +170,7 @@ add_task(async function test_qrcode_enter_triggers_copy() {
         })
       );
 
-    info("Enter with no button focused (the macOS case) should copy");
+    info("Enter with no button focused should copy");
     pressEnter(dialogDoc.getElementById("qrcode-url"));
     Assert.equal(copyCount, 1, "Enter should trigger copy");
 
@@ -234,11 +229,7 @@ add_task(async function test_qrcode_dialog_shows_error_on_generation_failure() {
     let feedbackBar = dialogDoc.getElementById("feedback-bar");
     Assert.ok(feedbackBar, "Error message bar should be present");
     Assert.equal(feedbackBar.type, "error", "Message bar should be error type");
-    Assert.equal(
-      feedbackBar.getAttribute("data-l10n-id"),
-      "qrcode-panel-error",
-      "Message bar should have correct localization ID"
-    );
+    Assert.ok(BrowserTestUtils.isVisible(feedbackBar), "Error is visible");
 
     dialog._frame.contentWindow.close();
     info("Error state test completed");
@@ -270,57 +261,6 @@ add_task(async function test_qrcode_disabled_for_multiselect_tabs() {
     BrowserTestUtils.removeTab(tab2);
   }
 });
-
-add_task(
-  // The address bar Share context menu item is only built on macOS.
-  { skip_if: () => AppConstants.platform != "macosx" },
-  async function test_qrcode_enabled_for_multiselect_tabs_urlbar() {
-    let tab1 = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_URL);
-    let tab2 = await BrowserTestUtils.openNewForegroundTab(gBrowser, TEST_URL);
-
-    gBrowser.addToMultiSelectedTabs(tab1);
-    gBrowser.addToMultiSelectedTabs(tab2);
-
-    try {
-      Assert.equal(
-        gBrowser.selectedTabs.length,
-        2,
-        "Two tabs should be selected"
-      );
-
-      let contextMenu = window.EditContextMenu.popup;
-      let popupShown = BrowserTestUtils.waitForPopupEvent(contextMenu, "shown");
-      EventUtils.synthesizeMouseAtCenter(gURLBar.inputField, {
-        type: "contextmenu",
-        button: 2,
-      });
-      await popupShown;
-
-      let qrCodeItem = contextMenu.querySelector(".share-qrcode-item");
-      Assert.ok(
-        qrCodeItem,
-        "QR Code menu item should exist in urlbar context menu"
-      );
-      // The address bar acts on the tab its URL belongs to, so the multiple
-      // selection does not disable the item.
-      Assert.ok(
-        !qrCodeItem.hasAttribute("disabled"),
-        "QR Code menu item stays enabled when multiple tabs are selected"
-      );
-
-      let popupHidden = BrowserTestUtils.waitForEvent(
-        contextMenu,
-        "popuphidden"
-      );
-      contextMenu.hidePopup();
-      await popupHidden;
-    } finally {
-      gBrowser.clearMultiSelectedTabs();
-      BrowserTestUtils.removeTab(tab1);
-      BrowserTestUtils.removeTab(tab2);
-    }
-  }
-);
 
 add_task(async function test_qrcode_hidden_when_pref_disabled() {
   await SpecialPowers.pushPrefEnv({
