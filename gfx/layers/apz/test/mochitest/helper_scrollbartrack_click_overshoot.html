@@ -72,14 +72,7 @@ async function test() {
 // is enabled, this test will not exercise the codepath it intends
 // to test (the thumb will jump immediately under the cursor, causing
 // the test to pass trivially). However, the test should still not fail.
-if (getPlatform() == "mac") {
-  ok(true, "Skipping test on Mac (bug 1851423)");
-  subtestDone();
-} else {
-waitUntilApzStable()
- .then(test)
- .then(subtestDone, subtestFailed);
-}
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 
   </script>
 </head>

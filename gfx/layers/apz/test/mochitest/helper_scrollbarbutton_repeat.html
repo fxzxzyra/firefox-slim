@@ -8,82 +8,42 @@
   <script type="application/javascript" src="apz_test_utils.js"></script>
   <script src="/tests/SimpleTest/paint_listener.js"></script>
   <script type="text/javascript">
-
-
 async function test() {
-  let utils = SpecialPowers.getDOMWindowUtils(window);
-  let scroller = document.getElementById('scroller');
-  let w = {}, h = {};
-  utils.getScrollbarSizes(scroller, w, h);
-  let verticalScrollbarWidth = w.value;
-  if (verticalScrollbarWidth == 0) {
-    ok(false, "No scrollbar, test will fail");
-  }
-  let downArrowHeight = verticalScrollbarWidth; // assume square scrollbar buttons
-  var mouseX = scroller.clientWidth + verticalScrollbarWidth / 2;
-  let mouseY = scroller.clientHeight - (downArrowHeight / 2);
-
-  let waitForScroll = waitForScrollEvent(scroller);
-
-  info("Synthesizing click at (" + mouseX + ", " + mouseY);
-  await promiseNativeMouseEventWithAPZ({
-    type: "click",
-    target: scroller,
-    offsetX: mouseX,
-    offsetY: mouseY,
-  });
-
-  await waitForScroll;
-
-  // Sanity-check: we should have scrolled.
-  ok(scroller.scrollTop > 0, "Should have scrolled by clicking the scrollbar button");
-
-  let startPos = scroller.scrollTop;
-
-  info("scroller.scrollTop " + scroller.scrollTop);
-
-  // mouse move over the scrollbar button
-  await promiseNativeMouseEventWithAPZ({
-    type: "mousemove",
-    target: scroller,
-    offsetX: mouseX,
-    offsetY: mouseY,
-  });
-  // mouse down
-  await promiseNativeMouseEventWithAPZ({
-    type: "mousedown",
-    target: scroller,
-    offsetX: mouseX,
-    offsetY: mouseY,
-  });
-
-  info("sent mouse down");
-
-  info("scroller.scrollTop " + scroller.scrollTop);
-
-  // mouse down on the scrollbar button and then wait until
-  // we scroll more 2x the distance of one click.
-  while ((scroller.scrollTop - startPos) < 2*startPos) {
-    let waitForScroll2 = waitForScrollEvent(scroller);
-    // Wait a bit
-    await SpecialPowers.promiseTimeout(50);
-    await waitForScroll2;
-    info("loop scroller.scrollTop " + scroller.scrollTop);
+  const scroller = document.getElementById("scroller");
+  const width = scroller.offsetWidth - scroller.clientWidth;
+  if (!width) {
+    throw new Error("Expected a non-overlay scrollbar");
   }
 
-  await promiseNativeMouseEventWithAPZ({
-    type: "mouseup",
+  // The GTK button is square and flush with the bottom of the scrollbar.
+  const sendMouse = type => promiseNativeMouseEventWithAPZ({
+    type,
     target: scroller,
-    offsetX: mouseX,
-    offsetY: mouseY,
+    offsetX: scroller.clientWidth + width / 2,
+    offsetY: scroller.clientHeight - width / 2,
   });
 
-  ok(true, "got enough scroll");
+  await sendMouse("mousemove");
+  await sendMouse("click");
+  await SimpleTest.promiseWaitForCondition(
+    () => scroller.scrollTop > 0,
+    "Clicking the down arrow should scroll"
+  );
+  const step = scroller.scrollTop;
+  ok(step > 0 && step < scroller.clientHeight / 2, "One click scrolls less than half a page");
+
+  await sendMouse("mousedown");
+  try {
+    await SimpleTest.promiseWaitForCondition(
+      () => scroller.scrollTop >= 3 * step,
+      "Holding the down arrow should scroll at least two more steps"
+    );
+  } finally {
+    await sendMouse("mouseup");
+  }
 }
 
-waitUntilApzStable()
-.then(test)
-.then(subtestDone, subtestFailed);
+waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
 
   </script>
   <style>

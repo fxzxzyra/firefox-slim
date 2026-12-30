@@ -77,15 +77,13 @@ async function test() {
 
 window.onload = async () => {
   const windowProtocol = await getWindowProtocol();
-  if (getPlatform() == "linux" && windowProtocol == "wayland") {
+  if (windowProtocol == "wayland") {
     // Even on wayland this test works with --headless, but unfortunately
     // SpecialPowers.isHeadless is broken on Linux (bug 1889039).
-    ok(true, "Skipping test because this test isn't supposed to work on wayland because of bug 1857059");
+    info("Skipping mouse movement checks on Wayland (bug 1857059)");
     subtestDone();
   } else {
-    waitUntilApzStable()
-    .then(async () => test())
-    .then(subtestDone, subtestFailed);
+    waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
   }
 };
 
