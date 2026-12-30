@@ -101,9 +101,6 @@ run-if = [
 ]
 
 ["test_group_keyboard-2.html"]
-skip-if = [
-  "os == 'win' && verify-standalone",
-]
 
 ["test_group_keyboard.html"]
 
