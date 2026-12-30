@@ -13,33 +13,16 @@
 
 #include <stddef.h>
 
-#  include <signal.h>
-#  include <semaphore.h>
-#  include <sys/types.h>
-
-// Support profiling stack and native stack on these platforms.
-#  define MOZ_THREADSTACKHELPER_PROFILING_STACK
-#  define MOZ_THREADSTACKHELPER_NATIVE_STACK
-
-// There are frequent crashes on Android 32 bit ARM builds during EHABI
-// stackwalking. See bug 1969481.
-
 namespace mozilla {
 
 /**
- * ThreadStackHelper is used to retrieve the profiler's "profiling stack" of a
- * thread, as an alternative of using the profiler to take a profile.
- * The target thread first declares an ThreadStackHelper instance;
- * then another thread can call ThreadStackHelper::GetStack to retrieve
- * the profiling stack of the target thread at that instant.
- *
- * Only non-copying labels are included in the stack, which means labels
- * with custom text and markers are not included.
+ * Create the helper on the target thread. Another thread can then call
+ * GetStack to collect profiling and native frames from that thread.
  */
 class ThreadStackHelper : public ProfilerStackCollector {
  private:
   HangStack* mStackToFill;
-  Array<char, nsThread::kRunnableNameBufSize>* mRunnableNameBuffer;
+  Array<char, nsThread::kRunnableNameBufSize>* mRunnableNameBuffer = nullptr;
   size_t mMaxStackSize;
   size_t mMaxBufferSize;
   size_t mDesiredStackSize;
@@ -59,10 +42,8 @@ class ThreadStackHelper : public ProfilerStackCollector {
    *
    * @param aStack        HangStack instance to be filled.
    * @param aRunnableName The name of the current runnable on the target thread.
-   * @param aStackWalk    If true, native stack frames will be collected
-   *                      along with profiling stack frames.
    */
-  void GetStack(HangStack& aStack, nsACString& aRunnableName, bool aStackWalk);
+  void GetStack(HangStack& aStack, nsACString& aRunnableName);
 
   /**
    * Retrieve the thread's profiler thread ID.

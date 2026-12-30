@@ -40,12 +40,11 @@ TEST(ChromeScriptPath, Extensions)
 TEST(ChromeScriptPath, LeafName)
 {
   EXPECT_STREQ(GetReportableChromeScriptPath(
-                   "file:///home/user/.mozilla/firefox/p/chrome/boot.sys.mjs"),
+                   "file:///home/user/.config/firefox/p/chrome/boot.sys.mjs"),
                "boot.sys.mjs");
-  EXPECT_STREQ(GetReportableChromeScriptPath(
-                   "C:\\Program Files\\Mozilla Firefox\\defaults\\pref\\x.js"),
-               "x.js");
-  EXPECT_STREQ(GetReportableChromeScriptPath("C:\\Users/Name\\mixed.js"),
+  EXPECT_STREQ(GetReportableChromeScriptPath("private\\scripts\\boot.js"),
+               "boot.js");
+  EXPECT_STREQ(GetReportableChromeScriptPath("private/data\\mixed.js"),
                "mixed.js");
   EXPECT_STREQ(GetReportableChromeScriptPath("plain.js"), "plain.js");
   EXPECT_STREQ(GetReportableChromeScriptPath(""), "");

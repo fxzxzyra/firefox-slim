@@ -69,7 +69,7 @@ inline const char* GetReportableChromeScriptPath(const char* aFilename) {
     // Only keep the file base name for paths outside the above formats.
     path = strrchr(aFilename, '/');
     path = path ? path + 1 : aFilename;
-    // Look for Windows path separator as well.
+    // A script name can contain either separator, even on Linux.
     if (const char* leaf = strrchr(path, '\\')) {
       path = leaf + 1;
     }

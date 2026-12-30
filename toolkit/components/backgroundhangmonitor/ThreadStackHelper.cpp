@@ -8,10 +8,10 @@
 #include "nsScriptSecurityManager.h"
 #include "jsapi.h"
 #include "jsfriendapi.h"
-#ifdef MOZ_THREADSTACKHELPER_PROFILING_STACK
-#  include "js/ProfilingStack.h"
-#endif
 
+#include <string.h>
+
+#include <algorithm>
 #include <utility>
 
 #include "mozilla/Assertions.h"
@@ -22,31 +22,9 @@
 #include "mozilla/Sprintf.h"
 #include "nsThread.h"
 
-#ifdef __GNUC__
-#  pragma GCC diagnostic push
-#  pragma GCC diagnostic ignored "-Wshadow"
-#endif
-
-#if defined(MOZ_VALGRIND)
-#  include <valgrind/valgrind.h>
-#endif
-
-#include <string.h>
-
-#  include <ucontext.h>
-#  include <unistd.h>
-#  include <sys/syscall.h>
-
-#ifdef __GNUC__
-#  pragma GCC diagnostic pop  // -Wshadow
-#endif
-
-#  include <pthread.h>
-
-
 namespace mozilla {
 
-// A character which we append to any string which gets truncated as a a
+// A character which we append to any string which gets truncated as a
 // result of trying to write it into a statically allocated buffer. This just
 // makes it a little easier to know that the buffer was truncated during
 // analysis.
@@ -78,17 +56,10 @@ bool ThreadStackHelper::PrepareStackBuffer(HangStack& aStack) {
   aStack.strbuffer().ClearAndRetainStorage();
   aStack.modules().Clear();
 
-#ifdef MOZ_THREADSTACKHELPER_PROFILING_STACK
   // Ensure we have enough space in our stack and string buffers for the data we
   // want to collect.
-  if (!aStack.stack().SetCapacity(mMaxStackSize, fallible) ||
-      !aStack.strbuffer().SetCapacity(mMaxBufferSize, fallible)) {
-    return false;
-  }
-  return true;
-#else
-  return false;
-#endif
+  return aStack.stack().SetCapacity(mMaxStackSize, fallible) &&
+         aStack.strbuffer().SetCapacity(mMaxBufferSize, fallible);
 }
 
 namespace {
@@ -103,8 +74,7 @@ class ScopedSetPtr {
 };
 }  // namespace
 
-void ThreadStackHelper::GetStack(HangStack& aStack, nsACString& aRunnableName,
-                                 bool aStackWalk) {
+void ThreadStackHelper::GetStack(HangStack& aStack, nsACString& aRunnableName) {
   aRunnableName.AssignLiteral("???");
 
   if (!PrepareStackBuffer(aStack)) {
@@ -118,9 +88,7 @@ void ThreadStackHelper::GetStack(HangStack& aStack, nsACString& aRunnableName,
   ScopedSetPtr<Array<char, nsThread::kRunnableNameBufSize>> _runnableGuard(
       mRunnableNameBuffer, &runnableName);
 
-  // XXX: We don't need to pass in ProfilerFeature::StackWalk to trigger
-  // stackwalking, as that is instead controlled by the last argument.
-  profiler_suspend_and_sample_thread(mThreadId, 0, *this, aStackWalk);
+  profiler_suspend_and_sample_thread(mThreadId, 0, *this);
 
   // Copy the name buffer allocation into the output string. We explicitly set
   // the last byte to null in case we read in some corrupted data without a null

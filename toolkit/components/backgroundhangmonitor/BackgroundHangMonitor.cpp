@@ -473,7 +473,7 @@ NS_IMETHODIMP BackgroundHangThread::Notify(nsITimer* aTimer) {
 
   if (MOZ_LIKELY(!mHanging && hangTime >= mTimeout)) {
     // A hang started, collect a stack
-    mStackHelper.GetStack(mHangStack, mRunnableName, true);
+    mStackHelper.GetStack(mHangStack, mRunnableName);
 
     mHangStart = mLastActivity;
     mHanging = true;
