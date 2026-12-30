@@ -525,13 +525,7 @@ def cargo_vet(command_context, arguments, stdout=None, env=os.environ):
 @Command(
     "doctor",
     category="devenv",
-    description="Diagnose and fix common development environment issues.",
-)
-@CommandArgument(
-    "--fix",
-    default=False,
-    action="store_true",
-    help="Attempt to fix found problems.",
+    description="Diagnose common development environment issues.",
 )
 @CommandArgument(
     "--verbose",
@@ -539,7 +533,7 @@ def cargo_vet(command_context, arguments, stdout=None, env=os.environ):
     action="store_true",
     help="Print verbose information found by checks.",
 )
-def doctor(command_context, fix=False, verbose=False):
+def doctor(command_context, verbose=False):
     """Diagnose common build environment problems"""
     from mozbuild.doctor import run_doctor
 
@@ -547,7 +541,6 @@ def doctor(command_context, fix=False, verbose=False):
         topsrcdir=command_context.topsrcdir,
         topobjdir=command_context.topobjdir,
         configure_args=command_context.mozconfig["configure_args"],
-        fix=fix,
         verbose=verbose,
     )
 

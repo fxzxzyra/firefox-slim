@@ -4,22 +4,18 @@
 
 from __future__ import annotations
 
-import ctypes
 import enum
 import os
 import shutil
 import socket
-import subprocess
-import sys
 from pathlib import Path
-from typing import Callable, Optional, Union
+from typing import Callable, Optional
 
 import attr
 import mozpack.path as mozpath
 import mozversioncontrol
 import psutil
 import requests
-from packaging.version import Version
 
 # Minimum recommended logical processors in system.
 PROCESSORS_THRESHOLD = 4
@@ -29,17 +25,6 @@ MEMORY_THRESHOLD = 7.4
 
 # Minimum recommended free space on each disk, in gigabytes.
 FREESPACE_THRESHOLD = 10
-
-# Latest MozillaBuild version.
-LATEST_MOZILLABUILD_VERSION = Version("4.0")
-
-DISABLE_LASTACCESS_WIN = """
-Disable the last access time feature?
-This improves the speed of file and
-directory access by deferring Last Access Time modification on disk by up to an
-hour. Backup programs that rely on this feature may be affected.
-https://technet.microsoft.com/en-us/library/cc785435.aspx
-"""
 
 COMPILED_LANGUAGE_FILE_EXTENSIONS = [
     ".cc",
@@ -80,8 +65,6 @@ class DoctorCheck:
     display_text = attr.ib()
     # `CheckStatus` for this given check.
     status = attr.ib()
-    # Function to be called to fix the issues, if applicable.
-    fix = attr.ib(default=None)
 
 
 CHECKS = {}
@@ -219,111 +202,11 @@ def storage_freespace(topsrcdir: str, topobjdir: str, **kwargs) -> list[DoctorCh
     return checks
 
 
-def fix_lastaccess_win():
-    """Run `fsutil` to fix lastaccess behaviour."""
-    print("Disabling filesystem lastaccess")
-
-    cmd_args = ["behavior", "set", "disablelastaccess", "1"]
-    try:
-        subprocess.check_output(["fsutil"] + cmd_args, stderr=subprocess.STDOUT)
-        print("Filesystem lastaccess disabled.")
-        return
-    except subprocess.CalledProcessError as e:
-        output = e.output.decode("utf-8", errors="replace") if e.output else ""
-        is_privilege_error = (
-            "Access is denied" in output
-            or "requires elevation" in output.lower()
-            or e.returncode == 1
-        )
-
-        if not is_privilege_error:
-            print(f"Could not disable filesystem lastaccess: {output}")
-            return
-
-    print("Retrying with elevated privileges...")
-    print("Note: This will trigger a UAC prompt.")
-
-    fsutil_exe = shutil.which("fsutil")
-    if not fsutil_exe:
-        print("Could not find fsutil executable.")
-        return
-
-    ctypes.windll.shell32.ShellExecuteW(
-        None, "runas", fsutil_exe, " ".join(cmd_args), None, 0
-    )
-    print("Re-run `./mach doctor` to verify the change was applied.")
-
-
 @check
-def fs_lastaccess(
-    topsrcdir: str, topobjdir: str, **kwargs
-) -> Union[DoctorCheck, list[DoctorCheck]]:
-    """Check for the `lastaccess` behaviour on the filsystem, which can slow
-    down filesystem operations."""
-    if sys.platform.startswith("win"):
-        # See 'fsutil behavior':
-        # https://technet.microsoft.com/en-us/library/cc785435.aspx
-        try:
-            command = ["fsutil", "behavior", "query", "disablelastaccess"]
-            fsutil_output = subprocess.check_output(command, encoding="utf-8")
-            disablelastaccess = int(fsutil_output.partition("=")[2][1])
-        except subprocess.CalledProcessError:
-            return DoctorCheck(
-                name="lastaccess",
-                status=CheckStatus.WARNING,
-                display_text=["unable to check lastaccess behavior"],
-            )
-
-        if disablelastaccess in {1, 3}:
-            return DoctorCheck(
-                name="lastaccess",
-                status=CheckStatus.OK,
-                display_text=["lastaccess disabled systemwide"],
-            )
-        elif disablelastaccess in {0, 2}:
-            return DoctorCheck(
-                name="lastaccess",
-                status=CheckStatus.WARNING,
-                display_text=[
-                    "lastaccess enabled",
-                    DISABLE_LASTACCESS_WIN.strip(),
-                ],
-                fix=fix_lastaccess_win,
-            )
-
-        # `disablelastaccess` should be a value between 0-3.
-        return DoctorCheck(
-            name="lastaccess",
-            status=CheckStatus.WARNING,
-            display_text=["Could not parse `fsutil` for lastaccess behavior."],
-        )
-
-    elif any(
-        sys.platform.startswith(prefix) for prefix in ["freebsd", "linux", "openbsd"]
-    ):
-        topsrcdir_mount = get_mount_point(topsrcdir)
-        topobjdir_mount = get_mount_point(topobjdir)
-        mounts = [
-            ("topsrcdir", topsrcdir, topsrcdir_mount),
-            ("topobjdir", topobjdir, topobjdir_mount),
-        ]
-
-        common_mountpoint = topsrcdir_mount == topobjdir_mount
-
-        mount_checks = []
-        for _purpose, _path, mount in mounts:
-            mount_checks.append(check_mount_lastaccess(mount))
-            if common_mountpoint:
-                break
-
-        return mount_checks
-
-    # Return "SKIPPED" if this test is not relevant.
-    return DoctorCheck(
-        name="lastaccess",
-        display_text=["lastaccess not relevant for this platform."],
-        status=CheckStatus.SKIPPED,
-    )
+def fs_lastaccess(topsrcdir: str, topobjdir: str, **kwargs) -> list[DoctorCheck]:
+    """Check access time updates on each build filesystem."""
+    mounts = dict.fromkeys(map(get_mount_point, (topsrcdir, topobjdir)))
+    return [check_mount_lastaccess(mount) for mount in mounts]
 
 
 def check_mount_lastaccess(mount: str) -> DoctorCheck:
@@ -346,10 +229,7 @@ def check_mount_lastaccess(mount: str) -> DoctorCheck:
         desc = "%s is a tmpfs so noatime/reltime is not needed" % (mount)
     elif not option:
         status = CheckStatus.WARNING
-        if sys.platform.startswith("linux"):
-            option = "noatime/relatime"
-        else:
-            option = "noatime"
+        option = "noatime/relatime"
         desc = "%s has no explicit %s mount option" % (mount, option)
     elif option in {"atime", "norelatime"}:
         status = CheckStatus.WARNING
@@ -361,53 +241,6 @@ def check_mount_lastaccess(mount: str) -> DoctorCheck:
     return DoctorCheck(
         name="%s mount lastaccess" % mount, status=status, display_text=[desc]
     )
-
-
-@check
-def mozillabuild(**kwargs) -> DoctorCheck:
-    """Check that MozillaBuild is the latest version."""
-    if not sys.platform.startswith("win"):
-        return DoctorCheck(
-            name="mozillabuild",
-            status=CheckStatus.SKIPPED,
-            display_text=["Non-Windows platform, MozillaBuild not relevant"],
-        )
-
-    MOZILLABUILD = mozpath.normpath(os.environ.get("MOZILLABUILD", ""))
-    if not MOZILLABUILD or not os.path.exists(MOZILLABUILD):
-        return DoctorCheck(
-            name="mozillabuild",
-            status=CheckStatus.WARNING,
-            display_text=["Not running under MozillaBuild."],
-        )
-
-    try:
-        with open(mozpath.join(MOZILLABUILD, "VERSION"), encoding="utf-8") as fh:
-            local_version = fh.readline()
-
-        if not local_version:
-            return DoctorCheck(
-                name="mozillabuild",
-                status=CheckStatus.WARNING,
-                display_text=["Could not get local MozillaBuild version."],
-            )
-
-        if Version(local_version) < LATEST_MOZILLABUILD_VERSION:
-            status = CheckStatus.WARNING
-            desc = "MozillaBuild %s in use, <%s" % (
-                local_version,
-                LATEST_MOZILLABUILD_VERSION,
-            )
-
-        else:
-            status = CheckStatus.OK
-            desc = "MozillaBuild %s in use" % local_version
-
-    except (OSError, ValueError):
-        status = CheckStatus.FATAL
-        desc = "MozillaBuild version not found"
-
-    return DoctorCheck(name="mozillabuild", status=status, display_text=[desc])
 
 
 @check
@@ -464,60 +297,22 @@ def artifact_build(
     )
 
 
-def run_doctor(fix: bool = False, verbose: bool = False, **kwargs) -> int:
-    """Run the doctor checks.
-
-    If `fix` is `True`, run fixing functions for issues that can be resolved
-    automatically.
-
-    By default, only print output from checks that result in a warning or
-    fatal issue. `verbose` will cause all output to be printed to the screen.
-    """
+def run_doctor(verbose: bool = False, **kwargs) -> int:
+    """Report warnings and fatal issues, or all results in verbose mode."""
     issues_found = False
-
-    fixes = []
-    for _name, check_func in CHECKS.items():
+    for check_func in CHECKS.values():
         results = check_func(**kwargs)
 
         if isinstance(results, DoctorCheck):
             results = [results]
 
         for result in results:
-            if result.status == CheckStatus.SKIPPED and not verbose:
-                continue
-
-            if result.status != CheckStatus.OK:
-                # If we ever have a non-OK status, we shouldn't print
-                # the "No issues detected" line.
+            issue = result.status in (CheckStatus.WARNING, CheckStatus.FATAL)
+            if issue:
                 issues_found = True
-
-            if result.status != CheckStatus.OK or verbose:
+            if issue or verbose:
                 print("\n".join(result.display_text))
-
-            if result.fix:
-                fixes.append(result.fix)
 
     if not issues_found:
         print("No issues detected.")
-        return 0
-
-    # If we can fix something but the user didn't ask us to, advise
-    # them to run with `--fix`.
-    if not fix:
-        if fixes:
-            print(
-                "Some of the issues found can be fixed; run "
-                "`./mach doctor --fix` to fix them."
-            )
-        return 1
-
-    # Attempt to run the fix functions.
-    fixer_fail = 0
-    for fixer in fixes:
-        try:
-            fixer()
-        except Exception:
-            fixer_fail = 1
-            pass
-
-    return fixer_fail
+    return int(issues_found)

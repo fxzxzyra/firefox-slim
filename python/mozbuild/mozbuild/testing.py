@@ -39,7 +39,6 @@ from mozpack.manifests import InstallManifest
 TEST_MANIFESTS = dict(
     A11Y=("a11y", "testing/mochitest", "a11y", True),
     BROWSER_CHROME=("browser-chrome", "testing/mochitest", "browser", True),
-    ANDROID_INSTRUMENTATION=("instrumentation", "instrumentation", ".", False),
     FIREFOX_UI_FUNCTIONAL=("firefox-ui-functional", "firefox-ui", ".", False),
     PYTHON_UNITTEST=("python", "python", ".", False),
     TELEMETRY_TESTS_CLIENT=(
