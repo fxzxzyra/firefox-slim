@@ -221,10 +221,6 @@ nsresult GetCpuTimeSinceProcessStartInMs(uint64_t* aResult) {
   return NS_OK;
 }
 
-nsresult GetGpuTimeSinceProcessStartInMs(uint64_t* aResult) {
-  return NS_ERROR_NOT_IMPLEMENTED;
-}
-
 ProcInfoPromise::ResolveOrRejectValue GetProcInfoSync(
     nsTArray<ProcInfoRequest>&& aRequests) {
   ProcInfoPromise::ResolveOrRejectValue result;

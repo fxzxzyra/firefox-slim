@@ -79,51 +79,6 @@ power:
       - social
       - unknown
 
-  gpu_time_per_process_type_ms:
-    type: labeled_counter
-    description: >
-      GPU time used by each process type in ms.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1747138
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1747138
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - florian@mozilla.com
-    expires: never
-    labels: *per_process_type_labels
-
-  gpu_time_bogus_values:
-    type: counter
-    description: >
-      Impossibly large GPU time values that were discarded.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1755733
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1755733
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - florian@mozilla.com
-    expires: never
-
-  energy_per_process_type:
-    type: labeled_counter
-    description: >
-      How much energy (in µWh) has been used, broken down by process type.
-      Only available on Apple Silicon.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1898057
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1898057
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - florian@mozilla.com
-    expires: never
-    labels: *per_process_type_labels
-
   wakeups_per_process_type:
     type: labeled_counter
     description: >
@@ -148,25 +103,6 @@ power:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1736040
     data_reviews:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1736040
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - florian@mozilla.com
-    expires: never
-    send_in_pings:
-      - metrics
-      - events # Temporary until bug 2087139
-    no_lint:
-      - METRIC_ON_EVENTS_LIFETIME
-
-  total_gpu_time_ms:
-    type: counter
-    description: >
-      Total GPU time used by all processes in ms.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1743176
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1743176
     data_sensitivity:
       - technical
     notification_emails:

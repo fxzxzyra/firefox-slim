@@ -109,16 +109,12 @@ add_task(async () => {
   let beforeProcInfo = await ChromeUtils.requestProcInfo();
   await Services.fog.testFlushAllChildren();
 
-  let cpuTimeByType = {},
-    gpuTimeByType = {};
+  let cpuTimeByType = {};
   for (let label of kGleanProcessTypeLabels) {
     cpuTimeByType[label] =
       Glean.power.cpuTimePerProcessTypeMs[label].testGetValue();
-    gpuTimeByType[label] =
-      Glean.power.gpuTimePerProcessTypeMs[label].testGetValue();
   }
   let totalCpuTime = Glean.power.totalCpuTimeMs.testGetValue();
-  let totalGpuTime = Glean.power.totalGpuTimeMs.testGetValue();
 
   let afterProcInfo = await ChromeUtils.requestProcInfo();
 
@@ -282,28 +278,6 @@ add_task(async () => {
     cpuTimeByType.__other__,
     null,
     "no CPU time should be recorded in the __other__ label"
-  );
-
-  info("GPU time for each label:");
-  let totalGpuTimeByType = undefined;
-  for (let label of kGleanProcessTypeLabels) {
-    if (gpuTimeByType[label] !== null) {
-      totalGpuTimeByType = (totalGpuTimeByType || 0) + gpuTimeByType[label];
-    }
-    info(`  ${label} = ${gpuTimeByType[label]}`);
-  }
-
-  Assert.equal(
-    totalGpuTimeByType,
-    totalGpuTime,
-    "The sum of GPU time used by all process types should match totalGpuTimeMs"
-  );
-
-  // __other__ should be null, if it is not, we have a missing label in the metrics.yaml file.
-  Assert.strictEqual(
-    gpuTimeByType.__other__,
-    null,
-    "no GPU time should be recorded in the __other__ label"
   );
 
   // Now test per-thread CPU time.

@@ -60,7 +60,6 @@ using namespace mozilla;
 
 struct ProcessingTimeMarker : public BaseMarkerType<ProcessingTimeMarker> {
   static constexpr const char* Name = "ProcessingTime";
-  // "Process CPU Time" and "Process GPU Time" only differ by their name.
   using MS = MarkerSchema;
   static constexpr MS::Location Locations[] = {
       MS::Location::MarkerChart,
@@ -85,28 +84,7 @@ struct ProcessingTimeMarker : public BaseMarkerType<ProcessingTimeMarker> {
       aWriter.StringProperty("tracker", aTrackerType);
     }
   }
-
 };
-
-#ifdef HAS_PROCESS_ENERGY
-struct ProcessEnergyMarker : public BaseMarkerType<ProcessEnergyMarker> {
-  static constexpr const char* Name = "ProcessEnergy";
-  using MS = MarkerSchema;
-  static constexpr MS::Location Locations[] = {
-      MS::Location::MarkerChart,
-      MS::Location::MarkerTable,
-  };
-  static constexpr MS::PayloadField PayloadFields[] = {
-      {"energy", MS::InputType::Int64, "Energy (µWh)", MS::Format::Integer},
-      {"label", MS::InputType::CString, nullptr, MS::Format::String,
-       MS::PayloadFlags::Hidden},
-  };
-  static constexpr const char* TooltipLabel =
-      "{marker.name} - {marker.data.label}";
-  static constexpr const char* TableLabel =
-      "{marker.data.label}: {marker.data.energy}µWh";
-};
-#endif
 
 }  // namespace geckoprofiler::markers
 
@@ -294,52 +272,14 @@ void GetTrackerType(nsAutoCString& aTrackerType) {
   }
 }
 
-#ifdef HAS_PROCESS_ENERGY
-static int64_t GetTaskEnergy() {
-  task_power_info_v2_data_t task_power_info;
-  mach_msg_type_number_t count = TASK_POWER_INFO_V2_COUNT;
-  kern_return_t kr = task_info(mach_task_self(), TASK_POWER_INFO_V2,
-                               (task_info_t)&task_power_info, &count);
-  if (kr != KERN_SUCCESS) {
-    return 0;
-  }
-
-  // task_energy is in nanojoules. We want microwatt-hours.
-  return task_power_info.task_energy / 3.6 / 1e6;
-}
-#endif
-
 void RecordPowerMetrics() {
-  static uint64_t previousCpuTime = 0, previousGpuTime = 0;
-#ifdef HAS_PROCESS_ENERGY
-  static int64_t previousProcessEnergy = 0;
-#endif
-
-  uint64_t cpuTime, newCpuTime = 0;
-  if (NS_SUCCEEDED(GetCpuTimeSinceProcessStartInMs(&cpuTime)) &&
-      cpuTime > previousCpuTime) {
-    newCpuTime = cpuTime - previousCpuTime;
-  }
-
-  uint64_t gpuTime, newGpuTime = 0;
-  if (NS_SUCCEEDED(GetGpuTimeSinceProcessStartInMs(&gpuTime)) &&
-      gpuTime > previousGpuTime) {
-    newGpuTime = gpuTime - previousGpuTime;
-  }
-
-#ifdef HAS_PROCESS_ENERGY
-  int64_t processEnergy = GetTaskEnergy();
-  int64_t newProcessEnergy = processEnergy - previousProcessEnergy;
-#endif
-
-  if (!newCpuTime && !newGpuTime
-#ifdef HAS_PROCESS_ENERGY
-      && newProcessEnergy <= 0
-#endif
-  ) {
-    // Nothing to record.
+  static uint64_t previousCpuTime = 0;
+  uint64_t cpuTime;
+  if (NS_FAILED(GetCpuTimeSinceProcessStartInMs(&cpuTime)) ||
+      cpuTime <= previousCpuTime) {
     return;
   }
+  const uint64_t newCpuTime = cpuTime - previousCpuTime;
 
   // Compute the process type string.
   nsAutoCString type(XRE_GetProcessTypeString());
@@ -401,47 +341,23 @@ void RecordPowerMetrics() {
     gThisProcessType = ProcessType::eUnknown;
   }
 
-  if (newCpuTime) {
-    // The counters are reset at least once a day. Assuming all cores are used
-    // continuously, an int32 can hold the data for 24.85 cores.
-    // This should be fine for now, but may overflow in the future.
-    // Bug 1751277 tracks a newer, bigger counter.
-    int32_t nNewCpuTime = int32_t(newCpuTime);
-    if (newCpuTime < std::numeric_limits<int32_t>::max()) {
-      power::total_cpu_time_ms.Add(nNewCpuTime);
-      power::cpu_time_per_process_type_ms.Get(type).Add(nNewCpuTime);
-      if (!trackerType.IsEmpty()) {
-        power::cpu_time_per_tracker_type_ms.Get(trackerType).Add(nNewCpuTime);
-      }
-    } else {
-      power::cpu_time_bogus_values.Add(1);
+  // The counters are reset at least once a day. Assuming all cores are used
+  // continuously, an int32 can hold the data for 24.85 cores.
+  // This should be fine for now, but may overflow in the future.
+  // Bug 1751277 tracks a newer, bigger counter.
+  int32_t nNewCpuTime = int32_t(newCpuTime);
+  if (newCpuTime < std::numeric_limits<int32_t>::max()) {
+    power::total_cpu_time_ms.Add(nNewCpuTime);
+    power::cpu_time_per_process_type_ms.Get(type).Add(nNewCpuTime);
+    if (!trackerType.IsEmpty()) {
+      power::cpu_time_per_tracker_type_ms.Get(trackerType).Add(nNewCpuTime);
     }
-    PROFILER_MARKER("Process CPU Time", OTHER, {}, ProcessingTimeMarker,
-                    nNewCpuTime, type, trackerType);
-    previousCpuTime += newCpuTime;
+  } else {
+    power::cpu_time_bogus_values.Add(1);
   }
-
-  if (newGpuTime) {
-    int32_t nNewGpuTime = int32_t(newGpuTime);
-    if (newGpuTime < std::numeric_limits<int32_t>::max()) {
-      power::total_gpu_time_ms.Add(nNewGpuTime);
-      power::gpu_time_per_process_type_ms.Get(type).Add(nNewGpuTime);
-    } else {
-      power::gpu_time_bogus_values.Add(1);
-    }
-    PROFILER_MARKER("Process GPU Time", OTHER, {}, ProcessingTimeMarker,
-                    nNewGpuTime, type, trackerType);
-    previousGpuTime += newGpuTime;
-  }
-
-#ifdef HAS_PROCESS_ENERGY
-  if (newProcessEnergy) {
-    power::energy_per_process_type.Get(type).Add(newProcessEnergy);
-    PROFILER_MARKER("Process Energy", OTHER, {}, ProcessEnergyMarker,
-                    newProcessEnergy, type);
-    previousProcessEnergy += newProcessEnergy;
-  }
-#endif
+  PROFILER_MARKER("Process CPU Time", OTHER, {}, ProcessingTimeMarker,
+                  nNewCpuTime, type, trackerType);
+  previousCpuTime = cpuTime;
 
   profiler_record_wakeup_count(type);
 }
