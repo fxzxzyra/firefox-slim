@@ -104,11 +104,8 @@ nsresult nsWebBrowser::Create(nsIWebBrowserChrome* aContainerWindow,
   browser->SetDocShell(docShell);
   MOZ_ASSERT(browser->mDocShell == docShell);
 
-  // HACK ALERT - this registration registers the nsDocShellTreeOwner as a
-  // nsIWebBrowserListener so it can setup its MouseListener in one of the
-  // progress callbacks. If we can register the MouseListener another way, this
-  // registration can go away, and nsDocShellTreeOwner can stop implementing
-  // nsIWebProgressListener.
+  // The tree owner installs chrome listeners on progress and hides tooltips
+  // when navigation replaces the document.
   RefPtr<nsDocShellTreeOwner> docShellTreeOwner = browser->mDocShellTreeOwner;
   (void)docShell->AddProgressListener(docShellTreeOwner,
                                       nsIWebProgress::NOTIFY_ALL);

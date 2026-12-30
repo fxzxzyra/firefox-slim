@@ -13,7 +13,6 @@
 #include "mozilla/intl/Localization.h"
 #include "nsArray.h"
 #include "nsComponentManagerUtils.h"
-#include "nsEmbedCID.h"
 #include "nsHashPropertyBag.h"
 #include "nsIDialogParamBlock.h"
 #include "nsIInterfaceRequestor.h"
@@ -129,7 +128,7 @@ nsNSSDialogs::GetPKCS12FilePassword(nsIInterfaceRequestor* ctx,
   *_retval = false;
 
   nsCOMPtr<nsIPromptService> promptSvc(
-      do_GetService(NS_PROMPTSERVICE_CONTRACTID));
+      do_GetService("@mozilla.org/prompter;1"));
   if (!promptSvc) {
     return NS_ERROR_FAILURE;
   }

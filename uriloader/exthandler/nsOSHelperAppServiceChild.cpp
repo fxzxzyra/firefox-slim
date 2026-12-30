@@ -17,7 +17,6 @@
 #include "nsMIMEInfoImpl.h"
 #include "nsCExternalHandlerService.h"
 #include "nsCRT.h"
-#include "nsEmbedCID.h"
 
 #undef LOG
 #define LOG(...)                                                     \

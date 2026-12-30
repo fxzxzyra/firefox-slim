@@ -150,9 +150,6 @@ interface nsITransfer : nsIWebProgressListener2 {
  *   nsITransfer
  *   nsIWebProgressListener
  *   nsIWebProgressListener2
- *
- * XXX move this to nsEmbedCID.h once the interfaces (and the contract ID) are
- * frozen.
  */
 #define NS_TRANSFER_CONTRACTID "@mozilla.org/transfer;1"
 %}

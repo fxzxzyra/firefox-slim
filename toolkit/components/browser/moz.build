@@ -10,9 +10,6 @@ DIRS += ["build"]
 XPIDL_SOURCES += [
     "nsIWebBrowser.idl",
     "nsIWebBrowserChrome.idl",
-]
-
-XPIDL_SOURCES += [
     "nsIWebBrowserPrint.idl",
 ]
 
@@ -33,7 +30,6 @@ LOCAL_INCLUDES += [
 ]
 
 EXPORTS += [
-    "nsEmbedCID.h",
     "nsWebBrowser.h",
 ]
 

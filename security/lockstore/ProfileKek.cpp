@@ -11,7 +11,6 @@
 #include "mozilla/StaticPrefs_security.h"
 #include "nsCOMPtr.h"
 #include "nsComponentManagerUtils.h"
-#include "nsEmbedCID.h"
 #include "nsIPKCS11Token.h"
 #include "nsIPromptService.h"
 #include "nsISecretDecoderRing.h"
@@ -160,7 +159,7 @@ static bool SyncLockstoreWithPrimaryPassword() {
   const bool syncIsSkippable = SyncIsSkippable(*sync);
 
   // Every sync from here on asks the user for the primary password.
-  nsCOMPtr<nsIPromptService> ps(do_GetService(NS_PROMPTSERVICE_CONTRACTID));
+  nsCOMPtr<nsIPromptService> ps(do_GetService("@mozilla.org/prompter;1"));
   if (!ps) {
     // A locked KEK left behind holds every DEK under it hostage for the
     // session; only adoption, which no DEK depends on yet, can wait.

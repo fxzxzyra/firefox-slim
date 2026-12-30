@@ -99,7 +99,6 @@
 #include "nsCOMPtr.h"
 #include "nsDirectoryServiceDefs.h"
 #include "nsDirectoryServiceUtils.h"
-#include "nsEmbedCID.h"
 #include "nsIDUtils.h"
 #include "nsNetUtil.h"
 #include "nsReadableUtils.h"
@@ -1733,7 +1732,7 @@ static nsresult ProfileMissingDialog() {
     rv = sb->FormatStringFromName("profileMissingTitle", params, missingTitle);
     NS_ENSURE_SUCCESS(rv, NS_ERROR_ABORT);
 
-    nsCOMPtr<nsIPromptService> ps(do_GetService(NS_PROMPTSERVICE_CONTRACTID));
+    nsCOMPtr<nsIPromptService> ps(do_GetService("@mozilla.org/prompter;1"));
     NS_ENSURE_TRUE(ps, NS_ERROR_FAILURE);
 
     ps->Alert(nullptr, missingTitle.get(), missingMessage.get());
@@ -1792,7 +1791,7 @@ static nsresult ProfileEncryptionMismatchDialog(const char* aMsgKey,
     rv = sb->FormatStringFromName(aTitleKey, params, title);
     NS_ENSURE_SUCCESS(rv, NS_ERROR_ABORT);
 
-    nsCOMPtr<nsIPromptService> ps(do_GetService(NS_PROMPTSERVICE_CONTRACTID));
+    nsCOMPtr<nsIPromptService> ps(do_GetService("@mozilla.org/prompter;1"));
     NS_ENSURE_TRUE(ps, NS_ERROR_FAILURE);
 
     ps->Alert(nullptr, title.get(), msg.get());
@@ -1863,7 +1862,7 @@ static ReturnAbortOnError ProfileLockedDialog(nsIFile* aProfileDir) {
       return NS_ERROR_FAILURE;
     }
 
-    nsCOMPtr<nsIPromptService> ps(do_GetService(NS_PROMPTSERVICE_CONTRACTID));
+    nsCOMPtr<nsIPromptService> ps(do_GetService("@mozilla.org/prompter;1"));
     NS_ENSURE_TRUE(ps, NS_ERROR_FAILURE);
 
     rv = ps->Alert(nullptr, title.get(), message.get());
