@@ -17,23 +17,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
  * available at https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html
  */
 let JSPROCESSACTORS = {
-  // Miscellaneous stuff that needs to be initialized per process.
-  BrowserProcess: {
-    child: {
-      esModuleURI: "resource:///actors/BrowserProcessChild.sys.mjs",
-      observers: [
-        // WebRTC related notifications. They are here to avoid loading WebRTC
-        // components when not needed.
-        "getUserMedia:request",
-        "recording-device-stopped",
-        "PeerConnection:request",
-        "recording-device-events",
-        "recording-window-ended",
-      ],
-    },
-    safeForUntrustedWebProcess: true,
-  },
-
   RefreshBlockerObserver: {
     child: {
       esModuleURI: "resource:///actors/RefreshBlockerChild.sys.mjs",
@@ -59,6 +42,20 @@ let JSPROCESSACTORS = {
           } catch (ex) {}
         }
       });
+    },
+    safeForUntrustedWebProcess: true,
+  },
+
+  WebRTCObserver: {
+    child: {
+      esModuleURI: "resource:///actors/WebRTCChild.sys.mjs",
+      observers: [
+        "getUserMedia:request",
+        "recording-device-stopped",
+        "PeerConnection:request",
+        "recording-device-events",
+        "recording-window-ended",
+      ],
     },
     safeForUntrustedWebProcess: true,
   },

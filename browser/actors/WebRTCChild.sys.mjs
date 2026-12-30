@@ -67,6 +67,28 @@ const GlobalMuteListener = {
   },
 };
 
+export class WebRTCObserverChild extends JSProcessActorChild {
+  observe(aSubject, aTopic, aData) {
+    switch (aTopic) {
+      case "getUserMedia:request":
+        handleGUMRequest(aSubject, aTopic, aData);
+        break;
+      case "recording-device-stopped":
+        handleGUMStop(aSubject, aTopic, aData);
+        break;
+      case "PeerConnection:request":
+        handlePCRequest(aSubject, aTopic, aData);
+        break;
+      case "recording-device-events":
+        updateIndicators(aSubject, aTopic, aData);
+        break;
+      case "recording-window-ended":
+        removeBrowserSpecificIndicator(aSubject, aTopic, aData);
+        break;
+    }
+  }
+}
+
 export class WebRTCChild extends JSWindowActorChild {
   actorCreated() {
     // The user might request that DOM notifications be silenced
@@ -91,28 +113,6 @@ export class WebRTCChild extends JSWindowActorChild {
       for (let key of contentWindow.pendingPeerConnectionRequests.keys()) {
         actor.sendAsyncMessage("rtcpeer:CancelRequest", key);
       }
-    }
-  }
-
-  // This observer is called from BrowserProcessChild to avoid
-  // loading this module when WebRTC is not in use.
-  static observe(aSubject, aTopic, aData) {
-    switch (aTopic) {
-      case "getUserMedia:request":
-        handleGUMRequest(aSubject, aTopic, aData);
-        break;
-      case "recording-device-stopped":
-        handleGUMStop(aSubject, aTopic, aData);
-        break;
-      case "PeerConnection:request":
-        handlePCRequest(aSubject, aTopic, aData);
-        break;
-      case "recording-device-events":
-        updateIndicators(aSubject, aTopic, aData);
-        break;
-      case "recording-window-ended":
-        removeBrowserSpecificIndicator(aSubject, aTopic, aData);
-        break;
     }
   }
 

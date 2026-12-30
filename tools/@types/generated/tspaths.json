@@ -1000,9 +1000,6 @@
       "resource:///actors/SearchSERPTelemetryChild.sys.mjs": [
         "../../../browser/actors/SearchSERPTelemetryChild.sys.mjs"
       ],
-      "resource:///actors/WebRTCChild.sys.mjs": [
-        "../../../browser/actors/WebRTCChild.sys.mjs"
-      ],
       "resource:///modules/AboutNewTab.sys.mjs": [
         "../../../browser/modules/AboutNewTab.sys.mjs"
       ],

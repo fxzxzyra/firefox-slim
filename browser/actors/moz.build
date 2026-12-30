@@ -17,9 +17,6 @@ with Files("AboutTabCrashed*.sys.mjs"):
 with Files("BlockedSite*.sys.mjs"):
     BUG_COMPONENT = ("Toolkit", "Safe Browsing")
 
-with Files("BrowserProcessChild.sys.mjs"):
-    BUG_COMPONENT = ("Firefox", "General")
-
 with Files("BrowserTabChild.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "General")
 
@@ -97,7 +94,6 @@ FINAL_TARGET_FILES.actors += [
     "AboutTabCrashedParent.sys.mjs",
     "BlockedSiteChild.sys.mjs",
     "BlockedSiteParent.sys.mjs",
-    "BrowserProcessChild.sys.mjs",
     "BrowserTabChild.sys.mjs",
     "ClickHandlerChild.sys.mjs",
     "ClickHandlerParent.sys.mjs",

@@ -60,10 +60,8 @@ async function simulateAudioOutputRequest(options) {
         isSecure: true,
         isHandlingUserInput: true,
       };
-      const { WebRTCChild } = SpecialPowers.ChromeUtils.importESModule(
-        "resource:///actors/WebRTCChild.sys.mjs"
-      );
-      WebRTCChild.observe(req, "getUserMedia:request");
+      const observer = ChromeUtils.domProcessChild.getActor("WebRTCObserver");
+      observer.observe(req, "getUserMedia:request");
     }
   );
 }
