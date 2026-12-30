@@ -39,8 +39,7 @@ DevToolsModules(
     "$CMD_FILE_NAME",
 )
 
-if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
-    BROWSER_CHROME_MANIFESTS += ["tests/browser.toml"]
+BROWSER_CHROME_MANIFESTS += ["tests/browser.toml"]
 EOF
 
 cat > $CMD_FOLDER/$CMD_FILE_NAME <<EOF

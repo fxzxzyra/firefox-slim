@@ -6,5 +6,4 @@ DevToolsModules(
     "script-command.js",
 )
 
-if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
-    BROWSER_CHROME_MANIFESTS += ["tests/browser.toml"]
+BROWSER_CHROME_MANIFESTS += ["tests/browser.toml"]
