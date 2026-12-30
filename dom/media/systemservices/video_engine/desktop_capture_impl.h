@@ -29,9 +29,9 @@
 #include "mozilla/DataMutex.h"
 #include "mozilla/Maybe.h"
 #include "mozilla/TimeStamp.h"
-#include "mozilla/media/DesktopCaptureInterface.h"
 #include "nsCOMPtr.h"
 
+class nsISerialEventTarget;
 class nsIThread;
 class nsITimer;
 
@@ -41,13 +41,10 @@ enum class CaptureDeviceType;
 
 namespace webrtc {
 
-class VideoCaptureEncodeInterface;
-
 // Reuses the video engine pipeline for screen sharing.
 // As with video, DesktopCaptureImpl is a proxy for screen sharing
 // and follows the video pipeline design
-class DesktopCaptureImpl : public mozilla::DesktopCaptureInterface,
-                           public DesktopCapturer::Callback,
+class DesktopCaptureImpl : public DesktopCapturer::Callback,
                            public VideoCaptureModule {
  public:
   /* Create a screen capture modules object
@@ -79,7 +76,9 @@ class DesktopCaptureImpl : public mozilla::DesktopCaptureInterface,
   int32_t CaptureSettings(VideoCaptureCapability& aSettings) override;
 
   void CaptureFrameOnThread();
-  mozilla::MediaEventSource<void>* CaptureEndedEvent() override;
+  mozilla::MediaEventSource<void>& CaptureEndedEvent() {
+    return mCaptureEndedEvent;
+  }
 
   const mozilla::TrackingId mTrackingId;
   const std::string mDeviceUniqueId;

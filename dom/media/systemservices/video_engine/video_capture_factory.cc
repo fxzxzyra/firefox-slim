@@ -10,6 +10,7 @@
 #include "fake_video_capture/device_info_fake.h"
 #include "fake_video_capture/video_capture_fake.h"
 #include "mozilla/StaticPrefs_media.h"
+#include "nsThreadUtils.h"
 
 #if defined(WEBRTC_USE_PIPEWIRE)
 #  include "video_engine/placeholder_device_info.h"
@@ -98,7 +99,7 @@ VideoCaptureFactory::CreateVideoCapture(
 
   RefPtr desktopImpl =
       webrtc::DesktopCaptureImpl::Create(aCaptureId, aUniqueId, aType);
-  result.mDesktopImpl = desktopImpl;
+  result.mCaptureEndedEvent = &desktopImpl->CaptureEndedEvent();
   result.mCapturer =
       webrtc::scoped_refptr<webrtc::VideoCaptureModule>(desktopImpl);
 

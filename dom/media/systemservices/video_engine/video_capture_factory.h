@@ -5,6 +5,7 @@
 #ifndef MOZILLA_VIDEO_CAPTURE_FACTORY_H_
 #define MOZILLA_VIDEO_CAPTURE_FACTORY_H_
 
+#include "MediaEventSource.h"
 #include "modules/video_capture/video_capture.h"
 #include "modules/video_capture/video_capture_factory.h"
 #include "modules/video_capture/video_capture_options.h"
@@ -12,10 +13,6 @@
 
 namespace mozilla::camera {
 enum class CaptureDeviceType;
-}
-
-namespace webrtc {
-class DesktopCaptureImpl;
 }
 
 namespace mozilla {
@@ -35,9 +32,8 @@ class VideoCaptureFactory : webrtc::VideoCaptureOptions::Callback {
 
   struct CreateVideoCaptureResult {
     webrtc::scoped_refptr<webrtc::VideoCaptureModule> mCapturer;
-    // Pointer to the DesktopCaptureImpl instance if mCapturer is of this
-    // type. nullptr otherwise.
-    webrtc::DesktopCaptureImpl* mDesktopImpl = nullptr;
+    // Owned by mCapturer for desktop sources. Cameras have no end event.
+    MediaEventSource<void>* mCaptureEndedEvent = nullptr;
   };
 
   virtual CreateVideoCaptureResult CreateVideoCapture(

@@ -52,7 +52,6 @@ EXPORTS.mozilla += [
 
 EXPORTS.mozilla.media += [
     "CamerasTypes.h",
-    "DesktopCaptureInterface.h",
     "MediaChild.h",
     "MediaParent.h",
     "MediaUtils.h",

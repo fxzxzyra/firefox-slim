@@ -5,9 +5,7 @@
 #include "VideoEngine.h"
 
 #include "libwebrtcglue/SystemTime.h"
-#include "video_engine/desktop_capture_impl.h"
-
-
+#include "mozilla/Logging.h"
 
 namespace mozilla::camera {
 
@@ -16,7 +14,6 @@ mozilla::LazyLogModule gVideoEngineLog("VideoEngine");
   MOZ_LOG_FMT(gVideoEngineLog, mozilla::LogLevel::Debug, \
               MOZ_LOG_EXPAND_ARGS args)
 #define LOG_ENABLED() MOZ_LOG_TEST(gVideoEngineLog, mozilla::LogLevel::Debug)
-
 
 VideoCaptureFactory::CreateVideoCaptureResult VideoEngine::CreateVideoCapture(
     int32_t aCaptureId, const char* aDeviceUniqueIdUTF8) {
@@ -58,7 +55,6 @@ VideoEngine::GetOrCreateVideoCaptureDeviceInfo() {
   mExpiryTime = currentTime + webrtc::TimeDelta::Millis(kCacheExpiryPeriodMs);
   LOG(("new device cache expiration is {}", mExpiryTime.ms()));
   LOG(("creating a new VideoCaptureDeviceInfo of type {}", capDevTypeName));
-
 
   if (mDeviceInfo) {
     mDeviceInfo->DeRegisterVideoInputFeedBack(this);

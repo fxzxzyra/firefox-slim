@@ -12,6 +12,7 @@
 #include "VideoEngine.h"
 #include "VideoFrameUtils.h"
 #include "api/video/i420_buffer.h"
+#include "api/video/video_frame.h"
 #include "api/video/video_frame_buffer.h"
 #include "common/browser_logging/WebRtcLog.h"
 #include "common_video/libyuv/include/webrtc_libyuv.h"
@@ -25,16 +26,13 @@
 #include "mozilla/dom/WindowGlobalParent.h"
 #include "mozilla/ipc/BackgroundParent.h"
 #include "mozilla/ipc/PBackgroundParent.h"
-#include "mozilla/media/DesktopCaptureInterface.h"
 #include "mozilla/media/MediaUtils.h"
 #include "nsAppRunner.h"
 #include "nsIPermissionManager.h"
 #include "nsIThread.h"
 #include "nsNetUtil.h"
 #include "nsThreadUtils.h"
-#include "video_engine/desktop_capture_impl.h"
 #include "video_engine/video_capture_factory.h"
-
 
 mozilla::LazyLogModule gCamerasParentLog("CamerasParent");
 #define LOG(...) \
@@ -388,14 +386,13 @@ std::unique_ptr<AggregateCapturer> AggregateCapturer::Create(
   }
   auto aggregator = WrapUnique(new AggregateCapturer(
       aVideoCaptureThread, aCapEng, aEngine, aUniqueId, captureId,
-      result.mCapturer.get(), result.mDesktopImpl, std::move(aCapabilities)));
+      result.mCapturer.get(), std::move(aCapabilities)));
   aggregator->AddStream(aParent, captureId, aWindowId);
   aggregator->mCapturer->SetTrackingId(aggregator->mTrackingId.mUniqueInProcId);
   aggregator->mCapturer->RegisterCaptureDataCallback(aggregator.get());
-  if (auto* dc = aggregator->mDesktopCapturer) {
-    aggregator->mCaptureEndedListener =
-        dc->CaptureEndedEvent()->Connect(aVideoCaptureThread, aggregator.get(),
-                                         &AggregateCapturer::OnCaptureEnded);
+  if (result.mCaptureEndedEvent) {
+    aggregator->mCaptureEndedListener = result.mCaptureEndedEvent->Connect(
+        aVideoCaptureThread, aggregator.get(), &AggregateCapturer::OnCaptureEnded);
   }
   return aggregator;
 }
@@ -404,7 +401,6 @@ AggregateCapturer::AggregateCapturer(
     nsISerialEventTarget* aVideoCaptureThread, CaptureEngine aCapEng,
     VideoEngine* aEngine, const nsCString& aUniqueId, int aCaptureId,
     webrtc::VideoCaptureModule* aCapturer,
-    DesktopCaptureInterface* aDesktopCapturer,
     nsTArray<webrtc::VideoCaptureCapability>&& aCapabilities)
     : mVideoCaptureThread(aVideoCaptureThread),
       mCapEngine(aCapEng),
@@ -412,7 +408,6 @@ AggregateCapturer::AggregateCapturer(
       mUniqueId(aUniqueId),
       mCaptureId(aCaptureId),
       mCapturer(aCapturer),
-      mDesktopCapturer(aDesktopCapturer),
       mTrackingId(CaptureEngineToTrackingSourceStr(aCapEng), mCaptureId),
       mCapabilities(std::move(aCapabilities)),
       mStreams("CallbackHelper::mStreams") {

@@ -10,6 +10,7 @@
 
 #include "desktop_capture_impl.h"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <memory>
@@ -29,14 +30,11 @@
 #include "mozilla/StaticPrefs_media.h"
 #include "mozilla/SyncRunnable.h"
 #include "mozilla/TimeStamp.h"
+#include "nsITimer.h"
 #include "nsThreadUtils.h"
 #include "rtc_base/logging.h"
 #include "rtc_base/time_utils.h"
 #include "tab_capturer.h"
-
-#ifdef XP_MACOSX
-#  include "modules/desktop_capture/mac/screen_capturer_sck.h"
-#endif
 
 using mozilla::NewRunnableMethod;
 using mozilla::TabCapturerWebrtc;
@@ -59,7 +57,7 @@ DesktopCaptureImpl* DesktopCaptureImpl::Create(int32_t aCaptureId,
 
 static DesktopCaptureOptions CreateDesktopCaptureOptions() {
   DesktopCaptureOptions options;
-// Help avoid an X11 deadlock, see bug 1456101.
+  // Help avoid an X11 deadlock, see bug 1456101.
 #ifdef MOZ_X11
   MOZ_ALWAYS_SUCCEEDS(mozilla::SyncRunnable::DispatchToThread(
       mozilla::GetMainThreadSerialEventTarget(),
@@ -73,37 +71,6 @@ static DesktopCaptureOptions CreateDesktopCaptureOptions() {
   // Leave desktop effects enabled during WebRTC captures.
   options.set_disable_effects(false);
 
-#if defined(WEBRTC_WIN)
-  options.set_allow_directx_capturer(
-      mozilla::StaticPrefs::media_webrtc_capture_allow_directx());
-  options.set_allow_cropping_window_capturer(true);
-#  if defined(RTC_ENABLE_WIN_WGC)
-  if (mozilla::StaticPrefs::media_webrtc_capture_screen_allow_wgc()) {
-    options.set_allow_wgc_screen_capturer(true);
-    options.set_allow_wgc_zero_hertz(
-        mozilla::StaticPrefs::media_webrtc_capture_wgc_allow_zero_hertz());
-  }
-  if (mozilla::StaticPrefs::media_webrtc_capture_window_allow_wgc()) {
-    options.set_allow_wgc_window_capturer(true);
-    options.set_allow_wgc_zero_hertz(
-        mozilla::StaticPrefs::media_webrtc_capture_wgc_allow_zero_hertz());
-  }
-#  endif
-#endif
-
-#if defined(WEBRTC_MAC)
-  options.set_prefer_cursor_embedded(true);
-  options.set_allow_sck_capturer(
-      mozilla::StaticPrefs::
-          media_getdisplaymedia_screencapturekit_enabled_AtStartup());
-  options.set_allow_sck_system_picker(
-      GenericCapturerSckWithPickerAvailable() &&
-      mozilla::StaticPrefs::
-          media_getdisplaymedia_screencapturekit_picker_enabled_AtStartup());
-  options.set_allow_iosurface(
-      mozilla::StaticPrefs::media_webrtc_capture_allow_iosurface());
-#endif
-
 #if defined(WEBRTC_USE_PIPEWIRE)
   options.set_allow_pipewire(
       mozilla::StaticPrefs::media_webrtc_capture_allow_pipewire() &&
@@ -116,15 +83,8 @@ static DesktopCaptureOptions CreateDesktopCaptureOptions() {
 std::shared_ptr<VideoCaptureModule::DeviceInfo>
 DesktopCaptureImpl::CreateDeviceInfo(const CaptureDeviceType aType) {
   if (aType == CaptureDeviceType::Screen) {
-    auto options = CreateDesktopCaptureOptions();
-#ifdef XP_MACOSX
-    if (!options.allow_sck_system_picker() &&
-        !mozilla::StaticPrefs::
-            media_getdisplaymedia_screencapturekit_enumeration_enabled_AtStartup()) {
-      options.set_allow_sck_capturer(false);
-    }
-#endif
-    return CreateDesktopDeviceInfo(CreateScreenCaptureInfo(options));
+    return CreateDesktopDeviceInfo(
+        CreateScreenCaptureInfo(CreateDesktopCaptureOptions()));
   }
   if (aType == CaptureDeviceType::Window) {
     return CreateDesktopDeviceInfo(
@@ -170,58 +130,15 @@ static std::unique_ptr<DesktopCapturer> CreateDesktopCapturerAndThread(
     if (aDeviceType == CaptureDeviceType::Screen ||
         aDeviceType == CaptureDeviceType::Window) {
       auto capturer = DesktopCapturer::CreateGenericCapturer(options);
-      if (capturer) {
-#if defined(XP_MACOSX)
-        // See comment for same conditional below.
-        if (options.prefer_cursor_embedded() && options.allow_sck_capturer() &&
-            ScreenCapturerSckAvailable()) {
-          return capturer;
+      if (!capturer) {
+        capturer = aDeviceType == CaptureDeviceType::Screen
+                       ? DesktopCapturer::CreateScreenCapturer(options)
+                       : DesktopCapturer::CreateWindowCapturer(options);
+        if (!capturer) {
+          return nullptr;
         }
-#endif
-        return std::make_unique<DesktopAndCursorComposer>(std::move(capturer),
-                                                          options);
+        capturer->SelectSource(aSourceId);
       }
-    }
-
-    if (aDeviceType == CaptureDeviceType::Screen) {
-      auto capturer = DesktopCapturer::CreateScreenCapturer(options);
-      if (!capturer) {
-        return capturer;
-      }
-
-      capturer->SelectSource(aSourceId);
-
-#if defined(XP_MACOSX)
-      // The MouseCursorMonitor on macOS is rather expensive, as for every
-      // pulled frame it compares all pixels of the cursors used for the current
-      // and last frames. Getting to the pixels may also incur a conversion.
-      //
-      // Note that this comparison happens even if the backend reports it had
-      // embedded the cursor already, as the embedding only affects composing
-      // the monitored cursor into a captured frame.
-      //
-      // Avoid the composer (and monitor) if we can.
-      if (options.prefer_cursor_embedded() && options.allow_sck_capturer() &&
-          ScreenCapturerSckAvailable()) {
-        return capturer;
-      }
-#endif
-
-      return std::make_unique<DesktopAndCursorComposer>(std::move(capturer),
-                                                        options);
-    }
-
-    if (aDeviceType == CaptureDeviceType::Window) {
-#if defined(RTC_ENABLE_WIN_WGC)
-      options.set_allow_wgc_capturer_fallback(true);
-#endif
-      auto capturer = DesktopCapturer::CreateWindowCapturer(options);
-      if (!capturer) {
-        return capturer;
-      }
-
-      capturer->SelectSource(aSourceId);
-
       return std::make_unique<DesktopAndCursorComposer>(std::move(capturer),
                                                         options);
     }
@@ -454,9 +371,7 @@ void DesktopCaptureImpl::OnCaptureResult(DesktopCapturer::Result aResult,
     return;
   }
 
-  // Setting absolute height (in case it was negative).
-  // In Windows, the image starts bottom left, instead of top left.
-  // Setting a negative source height, inverts the image (within LibYuv).
+  // libyuv uses the sign of the source height to flip the image.
 
   mozilla::PerformanceRecorder<mozilla::CopyVideoStage> rec(
       "DesktopCaptureImpl::ConvertToI420"_ns, mTrackingId, width, abs(height));
@@ -585,10 +500,6 @@ void DesktopCaptureImpl::CaptureFrameOnThread() {
       &::CaptureFrameOnThread, this,
       std::max(timeUntilRequestedCapture, sleepTime), nsITimer::TYPE_ONE_SHOT,
       "DesktopCaptureImpl::mCaptureTimer"_ns);
-}
-
-mozilla::MediaEventSource<void>* DesktopCaptureImpl::CaptureEndedEvent() {
-  return &mCaptureEndedEvent;
 }
 
 }  // namespace webrtc

@@ -8,12 +8,9 @@
 #include <memory>
 
 #include "MediaEventSource.h"
+#include "api/units/timestamp.h"
 #include "mozilla/DefineEnum.h"
 #include "video_engine/video_capture_factory.h"
-
-namespace webrtc {
-class DesktopCaptureImpl;
-}
 
 namespace mozilla::camera {
 
