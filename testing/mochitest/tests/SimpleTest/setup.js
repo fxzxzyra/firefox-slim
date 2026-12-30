@@ -174,7 +174,6 @@ if (params.logFile) {
   TestRunner.logger.addListener("mozLogger", fileLevel + "", mfl.logCallback);
 }
 
-// A temporary hack for android 4.0 where Fennec utilizes the pandaboard so much it reboots
 if (params.runSlower) {
   TestRunner.runSlower = true;
 }

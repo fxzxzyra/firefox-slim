@@ -571,13 +571,7 @@ SimpleTest.todo = function (condition, name, diag) {
 };
 
 /*
- * Returns the absolute URL to a test data file from where tests
- * are served. i.e. the file doesn't necessarely exists where tests
- * are executed.
- *
- * (For android, mochitest are executed on the device, while
- * all mochitest html (and others) files are served from the test runner
- * slave)
+ * Returns the absolute URL of a file served alongside the current test.
  */
 SimpleTest.getTestFileURL = function (path) {
   var location = window.location;
@@ -866,20 +860,6 @@ SimpleTest.requestLongerTimeout = function (factor) {
  *
  *   // Currently triggers two assertions (bug NNNNNN).
  *   SimpleTest.expectAssertions(2);
- *
- *   // Currently triggers one assertion on Mac (bug NNNNNN).
- *   if (navigator.platform.indexOf("Mac") == 0) {
- *     SimpleTest.expectAssertions(1);
- *   }
- *
- *   // Currently triggers two assertions on all platforms (bug NNNNNN),
- *   // but intermittently triggers two additional assertions (bug NNNNNN)
- *   // on Windows.
- *   if (navigator.platform.indexOf("Win") == 0) {
- *     SimpleTest.expectAssertions(2, 4);
- *   } else {
- *     SimpleTest.expectAssertions(2);
- *   }
  *
  *   // Intermittently triggers up to three assertions (bug NNNNNN).
  *   SimpleTest.expectAssertions(0, 3);
@@ -2057,39 +2037,6 @@ window.onerror = function simpletestOnerror(
     SimpleTest.executeSoon(SimpleTest.finish);
   }
 };
-
-// Lifted from dom/media/test/manifest.js
-// Make sure to not touch navigator in here, since we want to push prefs that
-// will affect the APIs it exposes, but the set of exposed APIs is determined
-// when Navigator.prototype is created.  So if we touch navigator before pushing
-// the prefs, the APIs it exposes will not take those prefs into account.  We
-// work around this by using a navigator object from a different global for our
-// UA string testing.
-var gAndroidSdk = null;
-function getAndroidSdk() {
-  if (gAndroidSdk === null) {
-    var iframe = document.documentElement.appendChild(
-      document.createElement("iframe")
-    );
-    iframe.style.display = "none";
-    var nav = iframe.contentWindow.navigator;
-    if (
-      !nav.userAgent.includes("Mobile") &&
-      !nav.userAgent.includes("Tablet")
-    ) {
-      gAndroidSdk = -1;
-    } else {
-      // See nsSystemInfo.cpp, the getProperty('version') returns different value
-      // on each platforms, so we need to distinguish the android platform.
-      var versionString = nav.userAgent.includes("Android")
-        ? "version"
-        : "sdk_version";
-      gAndroidSdk = SpecialPowers.Services.sysinfo.getProperty(versionString);
-    }
-    document.documentElement.removeChild(iframe);
-  }
-  return gAndroidSdk;
-}
 
 // add_task(generatorFunction):
 // Call `add_task(generatorFunction)` for each separate
