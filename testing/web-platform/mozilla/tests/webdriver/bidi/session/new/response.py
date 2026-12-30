@@ -46,13 +46,11 @@ async def test_capability_default_value(new_session, add_browser_capabilities):
 async def test_proxy_capability_returned_when_set(
     new_session, add_browser_capabilities
 ):
+    proxy = {"proxyType": "system"}
     bidi_session = await new_session(
-        capabilities={
-            "alwaysMatch": add_browser_capabilities({"proxy": {"proxyType": "direct"}})
-        }
+        capabilities={"alwaysMatch": add_browser_capabilities({"proxy": proxy})}
     )
-    assert isinstance(bidi_session.capabilities["proxy"], dict)
-    assert bidi_session.capabilities["proxy"]["proxyType"] == "direct"
+    assert bidi_session.capabilities["proxy"] == proxy
 
 
 async def test_ignore_non_spec_fields_in_capabilities(

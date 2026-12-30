@@ -4,153 +4,52 @@
 
 from marionette_driver import errors
 
-from marionette_harness import MarionetteTestCase
+from marionette_harness import MarionetteTestCase, parameterized
 
 
 class TestProxyCapabilities(MarionetteTestCase):
     def setUp(self):
-        super(TestProxyCapabilities, self).setUp()
-
+        super().setUp()
         self.marionette.delete_session()
 
-    def tearDown(self):
-        if not self.marionette.session:
-            self.marionette.start_session()
+    def test_default_proxy(self):
+        self.marionette.start_session()
+        self.assertEqual(self.marionette.session_capabilities["proxy"], {})
 
-        with self.marionette.using_context("chrome"):
-            self.marionette.execute_script(
-                """
-                Services.prefs.clearUserBranch("network.proxy");
-            """
-            )
+    def test_system_proxy(self):
+        proxy = {"proxyType": "system"}
+        self.marionette.start_session({"proxy": proxy})
+        self.assertEqual(self.marionette.session_capabilities["proxy"], proxy)
 
-        super(TestProxyCapabilities, self).tearDown()
-
-    def test_proxy_object_in_returned_capabilities(self):
-        capabilities = {"proxy": {"proxyType": "system"}}
-
-        self.marionette.start_session(capabilities)
-        self.assertEqual(
-            self.marionette.session_capabilities["proxy"], capabilities["proxy"]
-        )
-
-    def test_proxy_type_autodetect(self):
-        capabilities = {"proxy": {"proxyType": "autodetect"}}
-
-        self.marionette.start_session(capabilities)
-        self.assertEqual(
-            self.marionette.session_capabilities["proxy"], capabilities["proxy"]
-        )
-
-    def test_proxy_type_direct(self):
-        capabilities = {"proxy": {"proxyType": "direct"}}
-
-        self.marionette.start_session(capabilities)
-        self.assertEqual(
-            self.marionette.session_capabilities["proxy"], capabilities["proxy"]
-        )
-
-    def test_proxy_type_manual(self):
-        proxy_hostname = "marionette.test"
-        capabilities = {
-            "proxy": {
-                "proxyType": "manual",
-                "httpProxy": "{}:80".format(proxy_hostname),
-                "sslProxy": "{}:443".format(proxy_hostname),
-                "socksProxy": proxy_hostname,
-                "socksVersion": 4,
-            }
-        }
-
-        self.marionette.start_session(capabilities)
-        self.assertEqual(
-            self.marionette.session_capabilities["proxy"], capabilities["proxy"]
-        )
-
-    def test_proxy_type_manual_socks_requires_version(self):
-        proxy_port = 4444
-        proxy_hostname = "marionette.test"
-        proxy_host = "{}:{}".format(proxy_hostname, proxy_port)
-        capabilities = {
-            "proxy": {
-                "proxyType": "manual",
-                "socksProxy": proxy_host,
-            }
-        }
-
+    @parameterized("autodetect", {"proxyType": "autodetect"})
+    @parameterized("direct", {"proxyType": "direct"})
+    @parameterized(
+        "manual",
+        {
+            "proxyType": "manual",
+            "httpProxy": "marionette.test:80",
+            "sslProxy": "marionette.test:443",
+            "socksProxy": "marionette.test",
+            "socksVersion": 4,
+        },
+    )
+    @parameterized("bypass", {"proxyType": "manual", "noProxy": ["foo", "bar"]})
+    @parameterized(
+        "pac", {"proxyType": "pac", "proxyAutoconfigUrl": "http://marionette.test"}
+    )
+    def test_session_proxy_override(self, proxy):
         with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session(capabilities)
+            self.marionette.start_session({"proxy": proxy})
 
-    def test_proxy_type_manual_no_proxy_on(self):
-        capabilities = {
-            "proxy": {
-                "proxyType": "manual",
-                "noProxy": ["foo", "bar"],
-            }
-        }
-
-        self.marionette.start_session(capabilities)
-        self.assertEqual(
-            self.marionette.session_capabilities["proxy"], capabilities["proxy"]
-        )
-
-    def test_proxy_type_manual_invalid_no_proxy_on(self):
-        capabilities = {
-            "proxy": {
-                "proxyType": "manual",
-                "noProxy": "foo, bar",
-            }
-        }
-
+    @parameterized("not_object", "system")
+    @parameterized("missing_type", {"proxyAutoconfigUrl": "foobar"})
+    @parameterized("unknown_type", {"proxyType": "NOPROXY"})
+    @parameterized("missing_url", {"proxyType": "pac"})
+    @parameterized("null_url", {"proxyType": "pac", "proxyAutoconfigUrl": None})
+    @parameterized("invalid_bypass", {"proxyType": "manual", "noProxy": "foo, bar"})
+    @parameterized(
+        "missing_version", {"proxyType": "manual", "socksProxy": "marionette.test"}
+    )
+    def test_invalid_proxy(self, proxy):
         with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session(capabilities)
-
-    def test_proxy_type_pac(self):
-        pac_url = "http://marionette.test"
-        capabilities = {"proxy": {"proxyType": "pac", "proxyAutoconfigUrl": pac_url}}
-
-        self.marionette.start_session(capabilities)
-        self.assertEqual(
-            self.marionette.session_capabilities["proxy"], capabilities["proxy"]
-        )
-
-    def test_proxy_type_system(self):
-        capabilities = {"proxy": {"proxyType": "system"}}
-
-        self.marionette.start_session(capabilities)
-        self.assertEqual(
-            self.marionette.session_capabilities["proxy"], capabilities["proxy"]
-        )
-
-    def test_invalid_proxy_object(self):
-        capabilities = {"proxy": "I really should be a dictionary"}
-
-        with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session(capabilities)
-
-    def test_missing_proxy_type(self):
-        with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session({"proxy": {"proxyAutoconfigUrl": "foobar"}})
-
-    def test_invalid_proxy_type(self):
-        capabilities = {"proxy": {"proxyType": "NOPROXY"}}
-
-        with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session(capabilities)
-
-    def test_invalid_autoconfig_url_for_pac(self):
-        with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session({"proxy": {"proxyType": "pac"}})
-
-        with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session({
-                "proxy": {"proxyType": "pac", "proxyAutoconfigUrl": None}
-            })
-
-    def test_missing_socks_version_for_manual(self):
-        capabilities = {
-            "proxy": {"proxyType": "manual", "socksProxy": "marionette.test"}
-        }
-
-        with self.assertRaises(errors.SessionNotCreatedException):
-            self.marionette.start_session(capabilities)
+            self.marionette.start_session({"proxy": proxy})
