@@ -74,9 +74,8 @@ pub fn link_nss() {
 }
 
 /// Like `link_nss`, plus static linkage of `mozpkix` and `pure_virtual`.
-/// Use from crates that produce a self-contained Rust artifact (megazord
-/// cdylib, rusttests). Not safe inside libxul's dependency graph: libxul
-/// already links mozpkix itself.
+/// Use for standalone Rust tests. libxul already links mozpkix itself,
+/// so enabling this in its dependency graph would link it twice.
 pub fn link_nss_rustlib() {
     link_nss();
     let dist_lib = TOPOBJDIR.join("dist").join("lib");
