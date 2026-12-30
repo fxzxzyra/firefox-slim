@@ -30,83 +30,65 @@ const kFormSecureData = {
   other: "secure hello",
 };
 
-add_task(async function test_PrivacyLevelAndFilter() {
-  Services.prefs.setIntPref(kPref, PRIVACY_NONE);
-  Assert.ok(
-    PrivacyLevel.check(
-      "http://example.com/",
-      "Can save http page with no privacy"
-    )
-  );
-  Assert.ok(
-    PrivacyLevel.check("https://example.com/"),
-    "Can save https page with no privacy"
-  );
+registerCleanupFunction(() => Services.prefs.clearUserPref(kPref));
 
-  Assert.deepEqual(
-    PrivacyFilter.filterFormData(kFormInsecureData),
-    kFormInsecureData,
-    "Filtered data matches for insecure data with no privacy."
-  );
+add_task(function test_privacy_levels() {
+  for (const [level, allowHttp, allowHttps] of [
+    [PRIVACY_NONE, true, true],
+    [PRIVACY_ENCRYPTED, true, false],
+    [PRIVACY_FULL, false, false],
+  ]) {
+    Services.prefs.setIntPref(kPref, level);
+    Assert.equal(PrivacyFilter.filterFormData({}), null);
+    Assert.equal(PrivacyFilter.filterFormData(null), null);
+    for (const [form, allowed] of [
+      [kFormInsecureData, allowHttp],
+      [kFormSecureData, allowHttps],
+    ]) {
+      Assert.equal(PrivacyLevel.check(form.url), allowed);
+      Assert.deepEqual(
+        PrivacyFilter.filterFormData(form),
+        allowed ? form : null
+      );
+      const storage = { [form.url]: { key: "value" } };
+      Assert.deepEqual(
+        PrivacyFilter.filterSessionStorageData(storage),
+        allowed ? storage : null
+      );
+      Assert.equal(
+        PrivacyFilter.filterCanonicalUrl(form.url),
+        allowed ? form.url : null
+      );
+    }
+  }
+});
 
-  Assert.deepEqual(
-    PrivacyFilter.filterFormData(kFormSecureData),
-    kFormSecureData,
-    "Filtered data matches for secure data with no privacy."
-  );
-
-  // Specialcase: empty object.
-  Assert.equal(
-    PrivacyFilter.filterFormData({}),
-    null,
-    "Filtering an empty object returns null."
-  );
-
+add_task(function test_filtered_frame_positions() {
   Services.prefs.setIntPref(kPref, PRIVACY_ENCRYPTED);
-  Assert.ok(
-    PrivacyLevel.check(
-      "http://example.com/",
-      "Can save http page with encrypted privacy"
-    )
-  );
-  Assert.ok(
-    !PrivacyLevel.check("https://example.com/"),
-    "Can't save https page with encrypted privacy"
-  );
+  const blocked = { ...kFormSecureData, children: [kFormInsecureData] };
+  const data = { children: [blocked, null, kFormInsecureData] };
+  Assert.deepEqual(PrivacyFilter.filterFormData(data), {
+    children: [null, null, kFormInsecureData],
+  });
+  Assert.equal(PrivacyFilter.filterFormData({ children: [blocked] }), null);
+  Assert.equal(data.children[0], blocked, "Filtering preserves the input tree");
+});
 
-  Assert.deepEqual(
-    PrivacyFilter.filterFormData(kFormInsecureData),
-    kFormInsecureData,
-    "Filtered data matches for insecure data with encrypted privacy."
-  );
+add_task(function test_private_window_selection() {
+  const privateWindow = { isPrivate: true };
+  const normalWindow = { isPrivate: false };
+  const state = {
+    windows: [privateWindow, normalWindow, privateWindow],
+    selectedWindow: 2,
+    _closedWindows: [normalWindow, privateWindow],
+  };
+  PrivacyFilter.filterPrivateWindowsAndTabs(state);
+  Assert.deepEqual(state.windows, [normalWindow]);
+  Assert.deepEqual(state._closedWindows, [normalWindow]);
+  Assert.equal(state.selectedWindow, 1);
 
-  Assert.deepEqual(
-    PrivacyFilter.filterFormData(kFormSecureData),
-    null,
-    "Filtered data matches for secure data with encrypted privacy."
-  );
-
-  Services.prefs.setIntPref(kPref, PRIVACY_FULL);
-  Assert.ok(
-    !PrivacyLevel.check(
-      "http://example.com/",
-      "Can't save http page with full privacy"
-    )
-  );
-  Assert.ok(
-    !PrivacyLevel.check("https://example.com/"),
-    "Can't save https page with full privacy"
-  );
-
-  Assert.deepEqual(
-    PrivacyFilter.filterFormData(kFormInsecureData),
-    null,
-    "No filtered data for insecure data with full privacy."
-  );
-
-  Assert.deepEqual(
-    PrivacyFilter.filterFormData(kFormSecureData),
-    null,
-    "No filtered data for secure data with full privacy."
-  );
+  state.windows.unshift(privateWindow);
+  state.selectedWindow = 0;
+  PrivacyFilter.filterPrivateWindowsAndTabs(state);
+  Assert.equal(state.selectedWindow, 0);
 });

@@ -15,7 +15,7 @@ const PRIVACY_ENCRYPTED = 1;
 // Collect no data.
 const PRIVACY_FULL = 2;
 
-export var PrivacyLevel = {
+export const PrivacyLevel = {
   /**
    * Returns whether the current privacy level allows saving data for the given
    * |url|.
@@ -34,17 +34,10 @@ export var PrivacyLevel = {
    * @return {bool} Whether we can save data for the specified site.
    */
   canSave(isHttps) {
-    // Never save any data when full privacy is requested.
-    if (this.privacyLevel == PRIVACY_FULL) {
-      return false;
-    }
-
-    // Don't save data for encrypted sites when requested.
-    if (isHttps && this.privacyLevel == PRIVACY_ENCRYPTED) {
-      return false;
-    }
-
-    return true;
+    return (
+      this.canSaveAnything() &&
+      !(isHttps && this.privacyLevel == PRIVACY_ENCRYPTED)
+    );
   },
 
   canSaveAnything() {

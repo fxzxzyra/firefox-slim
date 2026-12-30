@@ -12,7 +12,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
  * A module that provides methods to filter various kinds of data collected
  * from a tab by the current privacy level as set by the user.
  */
-export var PrivacyFilter = Object.freeze({
+export const PrivacyFilter = Object.freeze({
   /**
    * Filters canonical URLs according to the current privacy level.
    *
@@ -35,8 +35,6 @@ export var PrivacyFilter = Object.freeze({
    * @return object
    */
   filterSessionStorageData(data) {
-    let retval = {};
-
     if (lazy.PrivacyLevel.shouldSaveEverything()) {
       return data;
     }
@@ -45,7 +43,8 @@ export var PrivacyFilter = Object.freeze({
       return null;
     }
 
-    for (let host of Object.keys(data)) {
+    const retval = {};
+    for (const host of Object.keys(data)) {
       if (lazy.PrivacyLevel.check(host)) {
         retval[host] = data[host];
       }
@@ -63,35 +62,28 @@ export var PrivacyFilter = Object.freeze({
    * @return object
    */
   filterFormData(data) {
-    if (lazy.PrivacyLevel.shouldSaveEverything()) {
-      return Object.keys(data).length ? data : null;
+    if (!data || !lazy.PrivacyLevel.canSaveAnything()) {
+      return null;
     }
 
-    if (!lazy.PrivacyLevel.canSaveAnything()) {
-      return null;
+    if (lazy.PrivacyLevel.shouldSaveEverything()) {
+      return Object.keys(data).length ? data : null;
     }
 
     // If the given form data object has an associated URL that we are not
     // allowed to store data for, bail out. We explicitly discard data for any
     // children as well even if storing data for those frames would be allowed.
-    if (!data || (data.url && !lazy.PrivacyLevel.check(data.url))) {
+    if (data.url && !lazy.PrivacyLevel.check(data.url)) {
       return null;
     }
 
-    let retval = {};
-
-    for (let key of Object.keys(data)) {
-      if (key === "children") {
-        let recurse = child => this.filterFormData(child);
-        let children = data.children.map(recurse).filter(child => child);
-
-        if (children.length) {
-          retval.children = children;
-        }
-        // Only copy keys other than "children" if we have a valid URL in
-        // data.url and we thus passed the privacy level check.
-      } else if (data.url) {
-        retval[key] = data[key];
+    const { children, ...fields } = data;
+    const retval = data.url ? fields : {};
+    if (children) {
+      // Restore pairs form and scroll data by frame index.
+      const filtered = children.map(child => this.filterFormData(child));
+      if (filtered.some(Boolean)) {
+        retval.children = filtered;
       }
     }
 
@@ -106,14 +98,14 @@ export var PrivacyFilter = Object.freeze({
    *        The given object will be modified.
    */
   filterPrivateWindowsAndTabs(browserState) {
-    // Remove private opened windows.
+    // selectedWindow is one-based, with zero indicating no selection.
     for (let i = browserState.windows.length - 1; i >= 0; i--) {
       let win = browserState.windows[i];
 
       if (win.isPrivate) {
         browserState.windows.splice(i, 1);
 
-        if (browserState.selectedWindow >= i) {
+        if (browserState.selectedWindow > i) {
           browserState.selectedWindow--;
         }
       }
