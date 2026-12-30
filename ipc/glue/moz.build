@@ -78,10 +78,10 @@ EXPORTS.mozilla.ipc += [
 UNIFIED_SOURCES += [
     "CrossProcessMutex_posix.cpp",
     "CrossProcessSemaphore_posix.cpp",
-    "SharedMemoryPlatform_posix.cpp",
+    "FileDescriptorShuffle.cpp",
     "ProcessUtils_linux.cpp",
     "SetProcessTitle.cpp",
-    "FileDescriptorShuffle.cpp",
+    "SharedMemoryPlatform_posix.cpp",
 ]
 
 EXPORTS.mozilla.ipc += [
