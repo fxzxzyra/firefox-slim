@@ -530,32 +530,25 @@ var PlacesCommandHook = {
     return URIs;
   },
 
-  async searchBookmarks() {
-    let win =
-      BrowserWindowTracker.getTopWindow() ??
-      (await BrowserWindowTracker.promiseOpenWindow());
-    win.gURLBar.search(UrlbarShared.RESTRICT_TOKENS.BOOKMARK, {
-      searchModeEntry: "bookmarkmenu",
-    });
+  searchBookmarks() {
+    return this._search(UrlbarShared.RESTRICT_TOKENS.BOOKMARK, "bookmarkmenu");
   },
 
-  async searchTabs(searchModeEntry) {
+  searchTabs(searchModeEntry) {
+    return this._search(UrlbarShared.RESTRICT_TOKENS.OPENPAGE, searchModeEntry);
+  },
+
+  searchHistory() {
+    return this._search(UrlbarShared.RESTRICT_TOKENS.HISTORY, "historymenu");
+  },
+
+  async _search(token, searchModeEntry) {
+    let options = { private: PrivateBrowsingUtils.isWindowPrivate(window) };
     let win =
-      BrowserWindowTracker.getTopWindow() ??
-      (await BrowserWindowTracker.promiseOpenWindow());
+      BrowserWindowTracker.getTopWindow(options) ??
+      (await BrowserWindowTracker.promiseOpenWindow(options));
     win.focus();
-    win.gURLBar.search(UrlbarShared.RESTRICT_TOKENS.OPENPAGE, {
-      searchModeEntry,
-    });
-  },
-
-  async searchHistory() {
-    let win =
-      BrowserWindowTracker.getTopWindow() ??
-      (await BrowserWindowTracker.promiseOpenWindow());
-    win.gURLBar.search(UrlbarShared.RESTRICT_TOKENS.HISTORY, {
-      searchModeEntry: "historymenu",
-    });
+    win.gURLBar.search(token, { searchModeEntry });
   },
 };
 

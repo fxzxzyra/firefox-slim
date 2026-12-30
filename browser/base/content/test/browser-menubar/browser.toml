@@ -18,8 +18,4 @@ https_first_disabled = true
 
 ["browser_history_recently_closed_tabs.js"]
 
-["browser_search_bookmarks.js"]
-
-["browser_search_history.js"]
-
-["browser_search_tabs.js"]
+["browser_search.js"]
