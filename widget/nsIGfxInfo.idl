@@ -24,35 +24,20 @@ interface nsIGfxInfo : nsISupports
   readonly attribute unsigned long TargetFrameRate;
   readonly attribute ACString CodecSupportInfo;
 
-  // XXX: Switch to a list of devices, rather than explicitly numbering them.
-
-  // Present on all platforms, but only useful on Android
   cenum FontVisibilityDeviceDetermination : 8 {
     Unassigned = 0,
-    Unknown_Platform = 1,
-    Windows_Platform = 2,
-    MacOS_Unknown = 3,
-    Android_Unknown_Release_Version = 4,
-    Android_Unknown_Peloton = 5,
-    Android_Unknown_vbox = 6,
-    Android_Unknown_mitv = 7,
-    Android_Chromebook = 8,
-    Android_Amazon = 9,
-    Android_sub_9 = 10,
-    Android_9_11 = 11,
-    Android_12_plus = 12,
     Linux_Unknown = 13,
     Linux_Ubuntu_any = 14,
     Linux_Ubuntu_20 = 15,
     Linux_Ubuntu_22 = 16,
     Linux_Fedora_any = 17,
     Linux_Fedora_38 = 18,
-    Linux_Fedora_39 = 19,
-    MacOS_13_plus = 20,
-    MacOS_sub_13 = 21
+    Linux_Fedora_39 = 19
   };
   readonly attribute nsIGfxInfo_FontVisibilityDeviceDetermination fontVisibilityDetermination;
   readonly attribute AString fontVisibilityDeterminationStr;
+
+  // XXX: Switch to a list of devices, rather than explicitly numbering them.
 
   /**
    * The name of the display adapter.
@@ -188,30 +173,8 @@ interface nsIGfxInfo : nsISupports
   [implicit_jscontext]
   jsval getFeatureLog();
 
-  // Returns an object containing information about graphics features. It is
-  // intended to be directly included into the Telemetry environment.
-  //
-  //   "layers":
-  //   {
-  //     "compositor": "d3d9", "d3d11", "opengl", "basic", or "none"
-  //                   // ("none" indicates no compositors have been created)
-  //     // Feature is one of "d3d9", "d3d11", "opengl", "basic", or "d2d".
-  //     "<feature>": {
-  //       // Each backend can have one of the following statuses:
-  //       //   "unused"      - This feature has not been requested.
-  //       //   "unavailable" - OS version or restriction prevents use.
-  //       //   "blocked"     - An internal condition (such as safe mode) prevents use.
-  //       //   "blocklisted" - Blocked due to a blocklist restriction.
-  //       //   "denied"      - Blocked due to allowlist restrictions.
-  //       //   "disabled"    - User explicitly disabled this default feature.
-  //       //   "failed"      - Feature failed to initialize.
-  //       //   "available"   - User has this feature available by default.
-  //       "status": "<status>",
-  //       "version": "<version>",
-  //       "warp": true|false,           // D3D11 only.
-  //       "textureSharing": true|false, // D3D11 only.
-  //     }
-  //   }
+  // Returns the compositor name and, once graphics is initialized, a status
+  // object for each graphics feature reported to the Telemetry environment.
   [implicit_jscontext]
   jsval getFeatures();
 

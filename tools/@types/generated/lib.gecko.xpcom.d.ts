@@ -20658,30 +20658,6 @@ interface nsIFormatConverter extends nsISupports {
 declare enum nsIGfxInfo_FontVisibilityDeviceDetermination {
   /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Unassigned) --> */
   Unassigned = 0,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Unknown_Platform) --> */
-  Unknown_Platform = 1,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Windows_Platform) --> */
-  Windows_Platform = 2,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_MacOS_Unknown) --> */
-  MacOS_Unknown = 3,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_Unknown_Release_Version) --> */
-  Android_Unknown_Release_Version = 4,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_Unknown_Peloton) --> */
-  Android_Unknown_Peloton = 5,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_Unknown_vbox) --> */
-  Android_Unknown_vbox = 6,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_Unknown_mitv) --> */
-  Android_Unknown_mitv = 7,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_Chromebook) --> */
-  Android_Chromebook = 8,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_Amazon) --> */
-  Android_Amazon = 9,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_sub_9) --> */
-  Android_sub_9 = 10,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_9_11) --> */
-  Android_9_11 = 11,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Android_12_plus) --> */
-  Android_12_plus = 12,
   /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Linux_Unknown) --> */
   Linux_Unknown = 13,
   /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Linux_Ubuntu_any) --> */
@@ -20696,10 +20672,6 @@ declare enum nsIGfxInfo_FontVisibilityDeviceDetermination {
   Linux_Fedora_38 = 18,
   /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_Linux_Fedora_39) --> */
   Linux_Fedora_39 = 19,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_MacOS_13_plus) --> */
-  MacOS_13_plus = 20,
-  /** <!-- binding_to(idl, const, XPIDL_nsIGfxInfo_FontVisibilityDeviceDetermination_MacOS_sub_13) --> */
-  MacOS_sub_13 = 21,
 }
 
 declare global {
