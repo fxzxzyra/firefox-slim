@@ -4,10 +4,7 @@
 
 "use strict";
 
-/* import-globals-from utilityOverlay.js */
-
-// Services = object with smart getters for common XPCOM services
-var { AppConstants } = ChromeUtils.importESModule(
+const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );
 
@@ -98,7 +95,6 @@ function init() {
     .addEventListener("command", () => {
       window.close();
     });
-
 }
 
 init();

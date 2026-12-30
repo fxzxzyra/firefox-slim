@@ -12,7 +12,6 @@ add_task(async function test_releaseNotesURL_domain() {
   for (const pref of [
     "app.releaseNotesURL",
     "app.releaseNotesURL.aboutDialog",
-    "app.releaseNotesURL.prompt",
   ]) {
     const url = defaultBranch.getCharPref(pref, "");
     if (url) {

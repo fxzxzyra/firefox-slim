@@ -18,7 +18,6 @@ BRANDING_FILES = [
 RELEASE_NOTES_PREFS = [
     "app.releaseNotesURL",
     "app.releaseNotesURL.aboutDialog",
-    "app.releaseNotesURL.prompt",
 ]
 
 
