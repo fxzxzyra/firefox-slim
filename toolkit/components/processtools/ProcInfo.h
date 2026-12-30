@@ -15,10 +15,6 @@
 
 namespace mozilla {
 
-namespace ipc {
-class GeckoChildProcessHost;
-}
-
 /**
  * Returns, in bytes, a platform-normalized estimate of the process's
  * private physical memory usage, that is, how much RAM the process
@@ -93,8 +89,6 @@ struct ThreadInfo {
   nsString name;
   // CPU time in ns.
   uint64_t cpuTime = 0;
-  // CPU time in cycles if available.
-  uint64_t cpuCycleCount = 0;
 };
 
 // Info on a DOM window.
@@ -149,7 +143,6 @@ struct ProcInfo {
   uint64_t memory = 0;
   // CPU time in ns.
   uint64_t cpuTime = 0;
-  uint64_t cpuCycleCount = 0;
   // Threads owned by this process.
   CopyableTArray<ThreadInfo> threads;
   // DOM windows represented by this process.
@@ -165,25 +158,18 @@ typedef MozPromise<mozilla::HashMap<base::ProcessId, ProcInfo>, nsresult, true>
  * Data we need to request process info (e.g. CPU usage, memory usage)
  * from the operating system and populate the resulting `ProcInfo`.
  *
- * Note that this structure contains a mix of:
- * - low-level handles that we need to request low-level process info
- *    (`aChildTask` on macOS, `aPid` on other platforms); and
- * - high-level data that we already acquired while looking for
- * `aPid`/`aChildTask` and that we will need further down the road.
  */
 struct ProcInfoRequest {
   ProcInfoRequest(base::ProcessId aPid, ProcType aProcessType,
                   const nsACString& aOrigin, nsTArray<WindowInfo>&& aWindowInfo,
-                  nsTArray<UtilityInfo>&& aUtilityInfo, uint32_t aChildId = 0
-                  )
+                  nsTArray<UtilityInfo>&& aUtilityInfo, uint32_t aChildId = 0)
       : pid(aPid),
         processType(aProcessType),
         origin(aOrigin),
         windowInfo(std::move(aWindowInfo)),
         utilityInfo(std::move(aUtilityInfo)),
-        childId(aChildId)
-  {
-  }
+        childId(aChildId) {}
+
   const base::ProcessId pid;
   const ProcType processType;
   const nsCString origin;
@@ -194,53 +180,17 @@ struct ProcInfoRequest {
 };
 
 /**
- * Batch a request for low-level information on Gecko processes.
+ * Request process information on the main thread. A background thread reads
+ * the process and thread statistics without waking child processes.
  *
- * This must be called on the main thread.
- *
- * # Request
- *
- * Argument `aRequests` is a list of processes, along with high-level data
- * we have already obtained on them and that we need to populate the
- * resulting array of `ProcInfo`.
- *
- * # Result
- *
- * This call succeeds (possibly with missing data, see below) unless we
- * cannot allocate memory.
- *
- * # Performance
- *
- * - Process information is collected on a background thread.
- * - This call does NOT wake up children processes, except for certain process
- *   types on Android.
- * - This function is sometimes observably slow to resolve, in particular
- *   under Windows.
- *
- * # Error-handling and race conditions
- *
- * Requesting low-level information on a process and its threads is inherently
- * subject to race conditions. Typically, if a process or a thread is killed
- * while we're preparing to fetch information, we can easily end up with
- * system/lib calls that return failures.
- *
- * For this reason, this API assumes that errors when placing a system/lib call
- * are likely and normal. When some information cannot be obtained, the API will
- * simply skip over said information.
- *
- * Note that due to different choices by OSes, the exact information we skip may
- * vary across platforms. For instance, under Unix, failing to access the
- * threads of a process will cause us to skip all data on the process, while
- * under Windows, process information will be returned without thread
- * information.
+ * Processes can exit during collection. If the task directory cannot be
+ * opened, the entire process is skipped. If a single thread disappears,
+ * the remaining threads are still reported.
  */
 RefPtr<ProcInfoPromise> GetProcInfo(nsTArray<ProcInfoRequest>&& aRequests);
 
 /**
  * Synchronous version of GetProcInfo.
- *
- * Note that on Android this is not able to request information about isolated
- * processes when called from a separate process.
  */
 ProcInfoPromise::ResolveOrRejectValue GetProcInfoSync(
     nsTArray<ProcInfoRequest>&& aRequests);
@@ -255,7 +205,6 @@ nsresult CopySysProcInfoToDOM(const ProcInfo& source, T* dest) {
   dest->mPid = source.pid;
   dest->mMemory = source.memory;
   dest->mCpuTime = source.cpuTime;
-  dest->mCpuCycleCount = source.cpuCycleCount;
 
   // Copy thread info.
   mozilla::dom::Sequence<mozilla::dom::ThreadInfoDictionary> threads;
@@ -266,7 +215,6 @@ nsresult CopySysProcInfoToDOM(const ProcInfo& source, T* dest) {
       return NS_ERROR_OUT_OF_MEMORY;
     }
     thread->mCpuTime = entry.cpuTime;
-    thread->mCpuCycleCount = entry.cpuCycleCount;
     thread->mTid = entry.tid;
     thread->mName.Assign(entry.name);
   }

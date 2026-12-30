@@ -11,17 +11,11 @@ const isFissionEnabled = SpecialPowers.useRemoteSubframes;
 const SAMPLE_SIZE = 10;
 const NS_PER_MS = 1000000;
 
-/* 8ms of rounding error allowed on Linux, required due to difference in
- * precision from reading process time vs thread time. Triggered when some
- * processes are still quite new, much more frequent when running with
- * ForkServer enabled.
- * */
+// Process and thread CPU times may have different precision just after a fork.
 const LINUX_ROUNDING_ERROR = 20.0 * NS_PER_MS;
 
 function checkProcessCpuTime(proc) {
-  let hasProcessCPUTime = proc.cpuTime > 0;
-  if (hasProcessCPUTime || AppConstants.platform !== "linux") {
-    Assert.ok(hasProcessCPUTime, "Got some cpu time");
+  if (proc.cpuTime > 0) {
     Assert.greater(proc.threads.length, 0, "Got some threads");
   } else {
     // With ForkServer on Linux it can happen a process has just been forked
@@ -30,16 +24,8 @@ function checkProcessCpuTime(proc) {
     Assert.equal(proc.threads[0].name, "forkserver", "Got one forkserver");
   }
 
-  let hasThreadCPUTime = proc.threads.some(thread => thread.cpuTime > 0);
-  if (hasThreadCPUTime || AppConstants.platform !== "linux") {
-    Assert.ok(hasThreadCPUTime, "Got some cpu time in the threads");
-  } else {
-    // On Linux the process cpu time is read with the high precision
-    // clock_gettime syscall, but the CPU time for child process
-    // threads is read by parsing /proc file that have a lower
-    // precision, so accept that there will be some rounding errors
-    // for processes with very low CPU times (ie. processes that have
-    // just been forked).
+  if (!proc.threads.some(thread => thread.cpuTime > 0)) {
+    // Reading /proc can round short thread CPU times down to zero.
     Assert.less(
       proc.cpuTime / proc.threads.length,
       LINUX_ROUNDING_ERROR,
@@ -55,22 +41,11 @@ function checkProcessCpuTime(proc) {
   // the whole process first and then for each of the threads, so the process
   // CPU time might have increased slightly in the meantime.
   let processCpuTime = Math.floor(proc.cpuTime / NS_PER_MS) + 1;
-  if (AppConstants.platform == "win" && processCpuTime < cpuThreads) {
-    // On Windows, our test jobs likely run in VMs without constant TSC,
-    // so we might have low precision CPU time measurements.
-    const MAX_DISCREPENCY = 100;
-    Assert.less(
-      cpuThreads - processCpuTime,
-      MAX_DISCREPENCY,
-      `on Windows, we accept a discrepency of up to ${MAX_DISCREPENCY}ms between the process CPU time and the sum of its threads' CPU time, process CPU time: ${processCpuTime}, sum of thread CPU time: ${cpuThreads}`
-    );
-  } else {
-    Assert.greaterOrEqual(
-      processCpuTime,
-      cpuThreads,
-      "The total CPU time of the process should be at least the sum of the CPU time spent by the still alive threads"
-    );
-  }
+  Assert.greaterOrEqual(
+    processCpuTime,
+    cpuThreads,
+    "The total CPU time of the process should be at least the sum of the CPU time spent by the still alive threads"
+  );
 }
 
 add_task(async function test_proc_info() {

@@ -688,8 +688,6 @@ interface CheckerboardReport {
 interface ChildProcInfoDictionary {
     /** <!-- binding_to(idl, attribute, WEBIDL_ChildProcInfoDictionary_childID) --> */
     childID?: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_ChildProcInfoDictionary_cpuCycleCount) --> */
-    cpuCycleCount?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_ChildProcInfoDictionary_cpuTime) --> */
     cpuTime?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_ChildProcInfoDictionary_memory) --> */
@@ -4097,8 +4095,6 @@ interface PannerOptions extends AudioNodeOptions {
 interface ParentProcInfoDictionary {
     /** <!-- binding_to(idl, attribute, WEBIDL_ParentProcInfoDictionary_children) --> */
     children?: ChildProcInfoDictionary[];
-    /** <!-- binding_to(idl, attribute, WEBIDL_ParentProcInfoDictionary_cpuCycleCount) --> */
-    cpuCycleCount?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_ParentProcInfoDictionary_cpuTime) --> */
     cpuTime?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_ParentProcInfoDictionary_memory) --> */
@@ -6621,8 +6617,6 @@ interface TextUpdateEventInit extends EventInit {
 }
 
 interface ThreadInfoDictionary {
-    /** <!-- binding_to(idl, attribute, WEBIDL_ThreadInfoDictionary_cpuCycleCount) --> */
-    cpuCycleCount?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_ThreadInfoDictionary_cpuTime) --> */
     cpuTime?: number;
     /** <!-- binding_to(idl, attribute, WEBIDL_ThreadInfoDictionary_name) --> */

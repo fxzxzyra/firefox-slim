@@ -10,13 +10,10 @@
 #include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
 
-
 namespace mozilla {
-
 
 RefPtr<ProcInfoPromise> GetProcInfo(nsTArray<ProcInfoRequest>&& aRequests) {
   MOZ_ASSERT(NS_IsMainThread());
-
 
   auto holder = std::make_unique<MozPromiseHolder<ProcInfoPromise>>();
   RefPtr<ProcInfoPromise> promise = holder->Ensure(__func__);
@@ -41,7 +38,6 @@ RefPtr<ProcInfoPromise> GetProcInfo(nsTArray<ProcInfoRequest>&& aRequests) {
   if (NS_FAILED(rv)) {
     NS_WARNING("Failed to dispatch the LoadDataRunnable.");
   }
-
 
   return promise;
 }

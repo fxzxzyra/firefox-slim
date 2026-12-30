@@ -394,14 +394,11 @@ var State = {
       // Total amount of CPU used, in ns.
       totalCpu: cur.cpuTime,
       slopeCpu: null,
-      active: null,
     };
     if (!deltaT) {
       return result;
     }
     result.slopeCpu = (result.totalCpu - (prev ? prev.cpuTime : 0)) / deltaT;
-    result.active =
-      !!result.slopeCpu || cur.cpuCycleCount > (prev ? prev.cpuCycleCount : 0);
     return result;
   },
 
@@ -479,7 +476,6 @@ var State = {
       deltaRamSize: null,
       totalCpu: cur.cpuTime,
       slopeCpu: null,
-      active: null,
       type: cur.type,
       origin: cur.origin || "",
       threads: null,
@@ -522,7 +518,6 @@ var State = {
     }
     result.deltaRamSize = cur.memory - prev.memory;
     result.slopeCpu = (cur.cpuTime - prev.cpuTime) / deltaT;
-    result.active = !!result.slopeCpu || cur.cpuCycleCount > prev.cpuCycleCount;
     result.threads = threads;
     return result;
   },
@@ -644,18 +639,12 @@ class ProcessesView extends RowSet {
         // A thread having used exactly 0ns of CPU time is not possible.
         // When we get 0 it means the thread used less than the precision of
         // the measurement, and it makes more sense to show '0ms' than '0ns'.
-        // This is useful on Linux where the minimum non-zero CPU time value
-        // for threads of child processes is 10ms, and on Windows ARM64 where
-        // the minimum non-zero value is 16ms.
         unit = "ms";
       }
       let localizedUnit = gLocalizedUnits.duration[unit];
       if (data.slopeCpu == 0) {
-        let fluentName = data.active
-          ? "about-processes-cpu-almost-idle"
-          : "about-processes-cpu-fully-idle";
         fillCell(cpuCell, {
-          fluentName,
+          fluentName: "about-processes-cpu-fully-idle",
           fluentArgs: {
             total: duration,
             unit: localizedUnit,
@@ -984,7 +973,7 @@ class ProcessesView extends RowSet {
     let activeThreads = new Map();
     let activeThreadCount = 0;
     for (let t of data.threads) {
-      if (!t.active) {
+      if (!t.slopeCpu) {
         continue;
       }
       ++activeThreadCount;
@@ -1615,9 +1604,7 @@ class ProcessesController {
     document.dispatchEvent(new CustomEvent("AboutProcessesUpdated"));
   }
   _compareCpu(a, b) {
-    return (
-      b.slopeCpu - a.slopeCpu || b.active - a.active || b.totalCpu - a.totalCpu
-    );
+    return b.slopeCpu - a.slopeCpu || b.totalCpu - a.totalCpu;
   }
   _showThreads(row, maxSlopeCpu) {
     let process = row.process;

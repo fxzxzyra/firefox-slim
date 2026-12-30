@@ -715,7 +715,7 @@ async function testAboutProcessesWithConfig({ showAllFrames, showThreads }) {
         number,
         "The number of active threads should not exceed the total number of threads"
       );
-      let activeThreads = row.process.threads.filter(t => t.active);
+      let activeThreads = row.process.threads.filter(t => t.slopeCpu);
       Assert.equal(
         active,
         activeThreads.length,
