@@ -20,28 +20,23 @@ export class WebChannelChild extends JSWindowActorChild {
   }
 
   _onMessageToChrome(e) {
-    if (e.detail) {
-      if (typeof e.detail != "string") {
-        console.error("WebChannelMessageToChrome must only send strings");
-        return;
-      }
+    if (!e.detail || typeof e.detail != "string") {
+      console.error("WebChannelMessageToChrome requires a non-empty string");
+      return;
+    }
 
-      let eventTarget =
+    this.sendAsyncMessage("WebChannelMessageToChrome", {
+      contentData: e.detail,
+      eventTarget:
         e.target instanceof Ci.nsIDOMWindow
           ? null
-          : ContentDOMReference.get(e.target);
-      this.sendAsyncMessage("WebChannelMessageToChrome", {
-        contentData: e.detail,
-        eventTarget,
-      });
-    } else {
-      console.error("WebChannel message failed. No message detail.");
-    }
+          : ContentDOMReference.get(e.target),
+    });
   }
 
   _onMessageToContent(msg) {
     if (msg.data && this.contentWindow) {
-      // msg.objects.eventTarget will be defined if sending a response to
+      // msg.data.eventTarget will be defined if sending a response to
       // a WebChannelMessageToChrome event. An unsolicited send
       // may not have an eventTarget defined, in this case send to the
       // main content window.

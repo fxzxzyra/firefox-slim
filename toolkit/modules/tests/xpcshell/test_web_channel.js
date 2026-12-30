@@ -3,176 +3,73 @@
 
 "use strict";
 
-const { WebChannel } = ChromeUtils.importESModule(
+const { WebChannel, WebChannelBroker } = ChromeUtils.importESModule(
   "resource://gre/modules/WebChannel.sys.mjs"
 );
 const { PermissionTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PermissionTestUtils.sys.mjs"
 );
 
-const ERROR_ID_ORIGIN_REQUIRED =
-  "WebChannel id and originOrPermission are required.";
-const VALID_WEB_CHANNEL_ID = "id";
-const URL_STRING = "http://example.com";
-const VALID_WEB_CHANNEL_ORIGIN = Services.io.newURI(URL_STRING);
-const TEST_PERMISSION_NAME = "test-webchannel-permissions";
+const ORIGIN = "https://example.com";
+const PERMISSION = "test-webchannel-permissions";
 
-var MockWebChannelBroker = {
-  _channelMap: new Map(),
-  registerChannel(channel) {
-    if (!this._channelMap.has(channel)) {
-      this._channelMap.set(channel);
-    }
-  },
-  unregisterChannel(channelToRemove) {
-    this._channelMap.delete(channelToRemove);
-  },
-};
-
-/**
- * Web channel tests
- */
-
-/**
- * Test channel listening with originOrPermission being an nsIURI.
- */
-add_task(function test_web_channel_listen() {
-  return new Promise(resolve => {
-    let channel = new WebChannel(
-      VALID_WEB_CHANNEL_ID,
-      VALID_WEB_CHANNEL_ORIGIN,
-      {
-        broker: MockWebChannelBroker,
-      }
-    );
-    let delivered = 0;
-    Assert.equal(channel.id, VALID_WEB_CHANNEL_ID);
-    Assert.equal(
-      channel._originOrPermission.spec,
-      VALID_WEB_CHANNEL_ORIGIN.spec
-    );
-    Assert.equal(channel._deliverCallback, null);
-
-    channel.listen(function (id, message, target) {
-      Assert.equal(id, VALID_WEB_CHANNEL_ID);
-      Assert.ok(message);
-      Assert.ok(message.command);
-      Assert.ok(target.sender);
-      delivered++;
-      // 2 messages should be delivered
-      if (delivered === 2) {
-        channel.stopListening();
-        Assert.equal(channel._deliverCallback, null);
-        resolve();
-      }
-    });
-
-    // send two messages
-    channel.deliver(
-      {
-        id: VALID_WEB_CHANNEL_ID,
-        message: {
-          command: "one",
-        },
-      },
-      { sender: true }
-    );
-
-    channel.deliver(
-      {
-        id: VALID_WEB_CHANNEL_ID,
-        message: {
-          command: "two",
-        },
-      },
-      { sender: true }
-    );
-  });
-});
-
-/**
- * Test channel listening with originOrPermission being a permission string.
- */
-add_task(function test_web_channel_listen_permission() {
-  return new Promise(resolve => {
-    // add a new permission
-    PermissionTestUtils.add(
-      VALID_WEB_CHANNEL_ORIGIN,
-      TEST_PERMISSION_NAME,
-      Services.perms.ALLOW_ACTION
-    );
-    registerCleanupFunction(() =>
-      PermissionTestUtils.remove(VALID_WEB_CHANNEL_ORIGIN, TEST_PERMISSION_NAME)
-    );
-    let channel = new WebChannel(VALID_WEB_CHANNEL_ID, TEST_PERMISSION_NAME, {
-      broker: MockWebChannelBroker,
-    });
-    let delivered = 0;
-    Assert.equal(channel.id, VALID_WEB_CHANNEL_ID);
-    Assert.equal(channel._originOrPermission, TEST_PERMISSION_NAME);
-    Assert.equal(channel._deliverCallback, null);
-
-    channel.listen(function (id, message, target) {
-      Assert.equal(id, VALID_WEB_CHANNEL_ID);
-      Assert.ok(message);
-      Assert.ok(message.command);
-      Assert.ok(target.sender);
-      delivered++;
-      // 2 messages should be delivered
-      if (delivered === 2) {
-        channel.stopListening();
-        Assert.equal(channel._deliverCallback, null);
-        resolve();
-      }
-    });
-
-    // send two messages
-    channel.deliver(
-      {
-        id: VALID_WEB_CHANNEL_ID,
-        message: {
-          command: "one",
-        },
-      },
-      { sender: true }
-    );
-
-    channel.deliver(
-      {
-        id: VALID_WEB_CHANNEL_ID,
-        message: {
-          command: "two",
-        },
-      },
-      { sender: true }
-    );
-  });
-});
-
-/**
- * Test constructor
- */
-add_test(function test_web_channel_constructor() {
-  Assert.equal(constructorTester(), ERROR_ID_ORIGIN_REQUIRED);
-  Assert.equal(constructorTester(undefined), ERROR_ID_ORIGIN_REQUIRED);
-  Assert.equal(
-    constructorTester(undefined, VALID_WEB_CHANNEL_ORIGIN),
-    ERROR_ID_ORIGIN_REQUIRED
-  );
-  Assert.equal(
-    constructorTester(VALID_WEB_CHANNEL_ID, undefined),
-    ERROR_ID_ORIGIN_REQUIRED
-  );
-  Assert.ok(!constructorTester(VALID_WEB_CHANNEL_ID, VALID_WEB_CHANNEL_ORIGIN));
-
-  run_next_test();
-});
-
-function constructorTester(id, origin) {
-  try {
-    new WebChannel(id, origin);
-  } catch (e) {
-    return e.message;
-  }
-  return false;
+function principalFor(origin) {
+  return Services.scriptSecurityManager.createContentPrincipalFromOrigin(origin);
 }
+
+function deliver(principal, command) {
+  return WebChannelBroker.tryToDeliver(
+    { id: "test", message: { command } },
+    { principal }
+  );
+}
+
+add_task(function test_web_channel_listen() {
+  const channel = new WebChannel("test", Services.io.newURI(ORIGIN));
+  const principal = principalFor(ORIGIN);
+  const other = principalFor("https://example.org");
+  const received = [];
+  channel.listen((id, message, sender) => {
+    received.push([id, message.command, sender.principal.originNoSuffix]);
+  });
+  Assert.ok(!deliver(other, "wrong-origin"));
+  Assert.ok(deliver(principal, "one"));
+  Assert.ok(deliver(principal, "two"));
+  channel.stopListening();
+  Assert.ok(!deliver(principal, "after-stop"));
+  Assert.deepEqual(received, [
+    ["test", "one", ORIGIN],
+    ["test", "two", ORIGIN],
+  ]);
+});
+
+add_task(function test_web_channel_listen_permission() {
+  const channel = new WebChannel("test", PERMISSION);
+  const secure = principalFor(ORIGIN);
+  const insecure = principalFor("http://example.com");
+  const received = [];
+  channel.listen((id, message) => received.push(message.command));
+  Assert.ok(!deliver(secure, "before-grant"));
+  for (const principal of [secure, insecure]) {
+    PermissionTestUtils.add(principal, PERMISSION, Services.perms.ALLOW_ACTION);
+    registerCleanupFunction(() =>
+      PermissionTestUtils.remove(principal, PERMISSION)
+    );
+  }
+  Assert.ok(!deliver(insecure, "insecure"));
+  Assert.ok(deliver(secure, "one"));
+  Assert.ok(deliver(secure, "two"));
+  PermissionTestUtils.remove(secure, PERMISSION);
+  Assert.ok(!deliver(secure, "revoked"));
+  channel.stopListening();
+  Assert.deepEqual(received, ["one", "two"]);
+});
+
+add_task(function test_web_channel_constructor() {
+  for (const args of [[], [undefined], [undefined, PERMISSION], ["test"]]) {
+    Assert.throws(
+      () => new WebChannel(...args),
+      error => error.name == "Error"
+    );
+  }
+});

@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * WebChannel is an abstraction that uses the Message Manager and Custom Events
+ * WebChannel is an abstraction that uses window actors and Custom Events
  * to create a two-way communication channel between chrome and content code.
  */
 
@@ -15,7 +15,7 @@ const ERROR_UNKNOWN = "UNKNOWN_ERROR";
  * This object handles channel registration, origin validation and message multiplexing.
  */
 
-export var WebChannelBroker = Object.create({
+export const WebChannelBroker = {
   /**
    * Register a new channel that callbacks messages
    * based on proper origin and channel name
@@ -23,8 +23,8 @@ export var WebChannelBroker = Object.create({
    * @param channel {WebChannel}
    */
   registerChannel(channel) {
-    if (!this._channelMap.has(channel)) {
-      this._channelMap.set(channel);
+    if (!this._channels.has(channel)) {
+      this._channels.add(channel);
     } else {
       console.error("Failed to register the channel. Channel already exists.");
     }
@@ -33,21 +33,16 @@ export var WebChannelBroker = Object.create({
   /**
    * Unregister a channel
    *
-   * @param channelToRemove {WebChannel}
-   *        WebChannel to remove from the channel map
-   *
-   * Removes the specified channel from the channel map
+   * @param channel {WebChannel}
+   *        The channel to unregister.
    */
-  unregisterChannel(channelToRemove) {
-    if (!this._channelMap.delete(channelToRemove)) {
+  unregisterChannel(channel) {
+    if (!this._channels.delete(channel)) {
       console.error("Failed to unregister the channel. Channel not found.");
     }
   },
 
-  /**
-   * Object to store pairs of message origins and callback functions
-   */
-  _channelMap: new Map(),
+  _channels: new Set(),
 
   /**
    * Deliver a message to a registered channel.
@@ -58,7 +53,7 @@ export var WebChannelBroker = Object.create({
     let validChannelFound = false;
     data.message = data.message || {};
 
-    for (var channel of this._channelMap.keys()) {
+    for (const channel of this._channels) {
       if (
         channel.id === data.id &&
         channel._originCheckCallback(sendingContext.principal)
@@ -69,7 +64,7 @@ export var WebChannelBroker = Object.create({
     }
     return validChannelFound;
   },
-});
+};
 
 /**
  * Creates a new WebChannel that listens and sends messages over some channel id
@@ -118,7 +113,6 @@ export var WebChannel = function (id, originOrPermission) {
       return originOrPermission.prePath === requestPrincipal.originNoSuffix;
     };
   }
-  this._originOrPermission = originOrPermission;
 };
 
 WebChannel.prototype = {
@@ -128,21 +122,10 @@ WebChannel.prototype = {
   id: null,
 
   /**
-   * The originOrPermission value passed to the constructor, mainly for
-   * debugging and tests.
-   */
-  _originOrPermission: null,
-
-  /**
    * Callback that will be called with the principal of an incoming message
    * to check if the request should be dispatched to the listeners.
    */
   _originCheckCallback: null,
-
-  /**
-   * WebChannelBroker that manages WebChannels
-   */
-  _broker: WebChannelBroker,
 
   /**
    * Callback that will be called with the contents of an incoming message
@@ -181,7 +164,7 @@ WebChannel.prototype = {
       throw new Error("Failed to listen. Callback argument missing.");
     } else {
       this._deliverCallback = callback;
-      this._broker.registerChannel(this);
+      WebChannelBroker.registerChannel(this);
     }
   },
 
@@ -190,7 +173,7 @@ WebChannel.prototype = {
    * Removes the channel from the WebChannelBroker
    */
   stopListening() {
-    this._broker.unregisterChannel(this);
+    WebChannelBroker.unregisterChannel(this);
     this._deliverCallback = null;
   },
 
