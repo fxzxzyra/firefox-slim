@@ -7,19 +7,12 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
+  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
-let gPendingPreviewsMap = new Map();
-
 export class PrintingChild extends JSWindowActorChild {
   actorCreated() {
-    // When the print preview page is loaded, the actor will change, so update
-    // the state/progress listener to the new actor.
-    let listener = gPendingPreviewsMap.get(this.browsingContext.id);
-    if (listener) {
-      listener.actor = this;
-    }
     this.contentWindow.addEventListener("scroll", this);
   }
 
@@ -91,32 +84,25 @@ export class PrintingChild extends JSWindowActorChild {
       // We make use of a web progress listener in order to know when the content we inject
       // into the DOM has finished rendering. If our layout engine is still painting, we
       // will wait for MozAfterPaint event to be fired.
-      let actor = thisWindow.windowGlobalChild.getActor("Printing");
       let webProgressListener = {
         onStateChange(webProgress, req, flags) {
-          if (flags & Ci.nsIWebProgressListener.STATE_STOP) {
-            webProgress.removeProgressListener(webProgressListener);
-            let domUtils = contentWindow.windowUtils;
-            // Here we tell the parent that we have parsed the document successfully
-            // using ReaderMode primitives and we are able to enter on preview mode.
-            if (domUtils.isMozAfterPaintPending) {
-              let onPaint = function () {
-                contentWindow.removeEventListener("MozAfterPaint", onPaint);
-                actor.sendAsyncMessage("Printing:Preview:ReaderModeReady");
-                resolve();
-              };
-              contentWindow.addEventListener("MozAfterPaint", onPaint);
-              // This timer is needed for when display list invalidation doesn't invalidate.
-              lazy.setTimeout(() => {
-                contentWindow.removeEventListener("MozAfterPaint", onPaint);
-                actor.sendAsyncMessage("Printing:Preview:ReaderModeReady");
-                resolve();
-              }, 100);
-            } else {
-              actor.sendAsyncMessage("Printing:Preview:ReaderModeReady");
-              resolve();
-            }
+          if (!(flags & Ci.nsIWebProgressListener.STATE_STOP)) {
+            return;
           }
+          webProgress.removeProgressListener(webProgressListener);
+          if (!contentWindow.windowUtils.isMozAfterPaintPending) {
+            resolve();
+            return;
+          }
+
+          // Invalidating the display list doesn't always trigger a paint.
+          const finish = () => {
+            contentWindow.removeEventListener("MozAfterPaint", finish);
+            lazy.clearTimeout(timer);
+            resolve();
+          };
+          const timer = lazy.setTimeout(finish, 100);
+          contentWindow.addEventListener("MozAfterPaint", finish);
         },
 
         QueryInterface: ChromeUtils.generateQI([
@@ -180,7 +166,6 @@ export class PrintingChild extends JSWindowActorChild {
 
         // Create header div and append it to container
         let headerElement = document.createElement("div");
-        headerElement.setAttribute("class", "reader-header");
         headerElement.setAttribute("class", "header");
         containerElement.appendChild(headerElement);
 

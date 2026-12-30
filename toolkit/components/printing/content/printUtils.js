@@ -6,28 +6,9 @@
  * PrintUtils is a utility for front-end code to trigger common print
  * operations (printing, show print preview, show page settings).
  *
- * Unfortunately, likely due to inconsistencies in how different operating
- * systems do printing natively, our XPCOM-level printing interfaces
- * are a bit confusing and the method by which we do something basic
- * like printing a page is quite circuitous.
- *
- * To compound that, we need to support remote browsers, and that means
- * kicking off the print jobs in the content process. This means we send
- * messages back and forth to that process via the Printing actor.
- *
- * This also means that <xul:browser>'s that hope to use PrintUtils must have
- * their type attribute set to "content".
- *
- * Messages sent:
- *
- *   Printing:Preview:Enter
- *     This message is sent to put content into print preview mode. We pass
- *     the content window of the browser we're showing the preview of, and
- *     the target of the message is the browser that we'll be showing the
- *     preview in.
- *
- *   Printing:Preview:Exit
- *     This message is sent to take content out of print preview mode.
+ * Print previews use a content browser's frame loader. For a simplified
+ * preview, wait for the Printing actor to prepare the reader document
+ * before passing it to the frame loader.
  */
 
 XPCOMUtils.defineLazyPreferenceGetter(
