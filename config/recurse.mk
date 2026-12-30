@@ -105,11 +105,7 @@ ifeq ($(CURRENT_TIER),export)
 # export consumers are audited.
 $(addsuffix /$(CURRENT_TIER),$(filter-out config,$(CURRENT_DIRS))): config/$(CURRENT_TIER)
 
-# The export tier requires nsinstall, which is built from config. So every
-# subdirectory traversal needs to happen after building nsinstall in config, which
-# is done with the config/host target. Note the config/host target only exists if
-# nsinstall is actually built, which it is not on Windows, because we use
-# nsinstall.py there.
+# Build the native nsinstall before traversing the export tier when available.
 ifdef COMPILE_ENVIRONMENT
 ifneq (,$(filter config/host, $(compile_targets)))
 $(addsuffix /$(CURRENT_TIER),$(CURRENT_DIRS)): config/host
