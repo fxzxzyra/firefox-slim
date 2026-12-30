@@ -455,6 +455,9 @@ var FullScreen = {
 
   handleEvent(event) {
     switch (event.type) {
+      case "popupshowing":
+        this._handlePermPromptShow();
+        break;
       case "willenterfullscreen":
         this.willToggle(true);
         break;
@@ -603,11 +606,7 @@ var FullScreen = {
       gXPInstallObserver.logWarningFullScreenInstallBlocked();
     }
 
-    PopupNotifications.panel.addEventListener(
-      "popupshowing",
-      () => this._handlePermPromptShow(),
-      true
-    );
+    PopupNotifications.panel.addEventListener("popupshowing", this, true);
   },
 
   cleanup() {
@@ -665,11 +664,7 @@ var FullScreen = {
       }
     }
 
-    PopupNotifications.panel.removeEventListener(
-      "popupshowing",
-      () => this._handlePermPromptShow(),
-      true
-    );
+    PopupNotifications.panel.removeEventListener("popupshowing", this, true);
 
     PointerlockFsWarning.close("fullscreen-warning");
     gBrowser.tabContainer.removeEventListener(

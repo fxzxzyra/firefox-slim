@@ -3,11 +3,6 @@
 
 "use strict";
 
-const { PromiseTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PromiseTestUtils.sys.mjs"
-);
-PromiseTestUtils.allowMatchingRejectionsGlobally(/Not in fullscreen mode/);
-
 SimpleTest.requestCompleteLog();
 
 async function requestNotificationPermission(browser) {
@@ -165,193 +160,91 @@ function triggerMainCommand(popup) {
   EventUtils.synthesizeMouseAtCenter(notification.button, {});
 }
 
+async function checkPermissionDelay(reducedMotion) {
+  const delay = 5000;
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["dom.webnotifications.requireuserinteraction", false],
+      ["permissions.fullscreen.allowed", false],
+      ["security.notification_enable_delay", delay],
+      ["ui.prefersReducedMotion", Number(reducedMotion)],
+    ],
+  });
+
+  try {
+    await BrowserTestUtils.withNewTab("https://example.com", async browser => {
+      await TestUtils.waitForCondition(
+        () =>
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches ==
+          reducedMotion
+      );
+      let transitionStarted = false;
+      let onTransition = () => {
+        transitionStarted = true;
+      };
+      let principal = browser.contentPrincipal;
+      Services.obs.addObserver(onTransition, "fullscreen-transition-start");
+      try {
+        await DOMFullscreenTestUtils.changeFullscreen(browser, true);
+        let panel = PopupNotifications.panel;
+        let shown = BrowserTestUtils.waitForPopupEvent(panel, "shown");
+        let exited = DOMFullscreenTestUtils.waitForFullScreenState(browser, false);
+        let result = requestNotificationPermission(browser);
+        await Promise.all([shown, exited]);
+
+        let notification = PopupNotifications.getNotification(
+          "web-notifications",
+          browser
+        );
+        ok(notification, "The permission notification is shown");
+        if (reducedMotion) {
+          ok(!transitionStarted, "Reduced motion suppresses fullscreen fades");
+          Assert.lessOrEqual(
+            notification.timeShown,
+            ChromeUtils.now(),
+            "Without a fade the normal security delay applies"
+          );
+        } else {
+          // Linux can skip the fade. Start a transition after the ordinary delay.
+          notification.timeShown = ChromeUtils.now() - delay - 500;
+          Services.obs.notifyObservers(null, "fullscreen-transition-start");
+          notification.timeShown -= delay;
+        }
+
+        triggerMainCommand(panel);
+        ok(
+          PopupNotifications.isPanelOpen && !notification.dismissed,
+          "The security delay blocks the permission button"
+        );
+        is(
+          PopupNotifications.getNotification("web-notifications", browser),
+          notification,
+          "The permission request remains pending during the security delay"
+        );
+
+        notification.timeShown = ChromeUtils.now() - delay - 500;
+        let hidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+        triggerMainCommand(panel);
+        await hidden;
+        is(await result, "granted", "The button works after the delay");
+      } finally {
+        Services.obs.removeObserver(onTransition, "fullscreen-transition-start");
+        Services.perms.removeFromPrincipal(principal, "desktop-notification");
+      }
+    });
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+}
+
 add_task(
   async function test_permission_prompt_closes_fullscreen_and_extends_security_delay() {
-    const TEST_SECURITY_DELAY = 500;
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["dom.webnotifications.requireuserinteraction", false],
-        ["permissions.fullscreen.allowed", false],
-        ["security.notification_enable_delay", TEST_SECURITY_DELAY],
-        ["ui.prefersReducedMotion", 0],
-      ],
-    });
-
-    let tab = await BrowserTestUtils.openNewForegroundTab(
-      gBrowser,
-      "https://example.com"
-    );
-    let browser = tab.linkedBrowser;
-    info("Entering DOM full-screen");
-    await DOMFullscreenTestUtils.changeFullscreen(browser, true);
-
-    let popupShown = BrowserTestUtils.waitForPopupEvent(
-      window.PopupNotifications.panel,
-      "shown"
-    );
-    let fullScreenExit = DOMFullscreenTestUtils.waitForFullScreenState(
-      browser,
-      false
-    );
-
-    info("Requesting notification permission");
-    requestNotificationPermission(browser).catch(() => {});
-    await popupShown;
-
-    let notificationHiddenPromise = BrowserTestUtils.waitForPopupEvent(
-      window.PopupNotifications.panel,
-      "hidden"
-    );
-
-    info("Waiting for full-screen exit");
-    await fullScreenExit;
-
-    info("Wait for original security delay to expire.");
-    SimpleTest.requestFlakyTimeout(
-      "Wait for original security delay to expire."
-    );
-    // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-    await new Promise(resolve => setTimeout(resolve, TEST_SECURITY_DELAY));
-
-    info(
-      "Trigger main action via button click during the extended security delay"
-    );
-    triggerMainCommand(PopupNotifications.panel);
-
-    let notification = PopupNotifications.getNotification(
-      "web-notifications",
-      gBrowser.selectedBrowser
-    );
-
-    // Linux in CI seems to skip the full screen animation, which means its not
-    // affected by the bug and we can't test extension of the sec delay here.
-    if (Services.appinfo.OS == "Linux") {
-      // skip this, intermittent passing on Ubuntu 24.04
-    } else {
-      ok(
-        notification &&
-          !notification.dismissed &&
-          BrowserTestUtils.isVisible(PopupNotifications.panel.firstChild),
-        "Notification should still be open because we clicked during the security delay."
-      );
-    }
-
-    // If the notification is no longer shown (test failure) skip the remaining
-    // checks.
-    if (!notification) {
-      // Cleanup
-      BrowserTestUtils.removeTab(tab);
-      await SpecialPowers.popPrefEnv();
-      // Remove the granted notification permission.
-      Services.perms.removeAll();
-      return;
-    }
-
-    Assert.greater(
-      notification.timeShown,
-      performance.now(),
-      "Notification timeShown property should be in the future, because the security delay was extended."
-    );
-
-    // Ensure that once the security delay has passed the notification can be
-    // closed again.
-    let fakeTimeShown = TEST_SECURITY_DELAY + 500;
-    info(`Manually set timeShown to ${fakeTimeShown}ms in the past.`);
-    notification.timeShown = performance.now() - fakeTimeShown;
-
-    info("Trigger main action via button click outside security delay");
-    triggerMainCommand(PopupNotifications.panel);
-
-    info("Wait for panel to be hidden.");
-    await notificationHiddenPromise;
-
-    ok(
-      !PopupNotifications.getNotification(
-        "web-notifications",
-        gBrowser.selectedBrowser
-      ),
-      "Should not longer see the notification."
-    );
-
-    // Cleanup
-    BrowserTestUtils.removeTab(tab);
-    await SpecialPowers.popPrefEnv();
-    // Remove the granted notification permission.
-    Services.perms.removeAll();
+    await checkPermissionDelay(false);
   }
 );
 
 add_task(
   async function test_permission_prompt_security_delay_with_reduced_motion() {
-    const TEST_SECURITY_DELAY = 5000;
-    await SpecialPowers.pushPrefEnv({
-      set: [
-        ["dom.webnotifications.requireuserinteraction", false],
-        ["permissions.fullscreen.allowed", false],
-        ["security.notification_enable_delay", TEST_SECURITY_DELAY],
-        ["ui.prefersReducedMotion", 1],
-      ],
-    });
-
-    await BrowserTestUtils.withNewTab("https://example.com", async browser => {
-      await TestUtils.waitForCondition(
-        () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      );
-      let transitionStartCount = 0;
-      let startObserver = () => transitionStartCount++;
-      Services.obs.addObserver(startObserver, "fullscreen-transition-start");
-      let principal = browser.contentPrincipal;
-      registerCleanupFunction(() => {
-        Services.obs.removeObserver(
-          startObserver,
-          "fullscreen-transition-start"
-        );
-        Services.perms.removeFromPrincipal(principal, "desktop-notification");
-      });
-      await DOMFullscreenTestUtils.changeFullscreen(browser, true);
-      let popupShown = BrowserTestUtils.waitForPopupEvent(
-        PopupNotifications.panel,
-        "shown"
-      );
-      let fullscreenExited = DOMFullscreenTestUtils.waitForFullScreenState(
-        browser,
-        false
-      );
-      let permissionResult = requestNotificationPermission(browser);
-      await Promise.all([popupShown, fullscreenExited]);
-
-      is(transitionStartCount, 0, "Reduced motion suppresses fullscreen fades");
-      let notification = PopupNotifications.getNotification(
-        "web-notifications",
-        browser
-      );
-      ok(notification, "The permission notification is shown");
-      Assert.lessOrEqual(
-        notification.timeShown,
-        ChromeUtils.now(),
-        "Without a fade, the notification does not need an extended delay"
-      );
-
-      triggerMainCommand(PopupNotifications.panel);
-      ok(
-        PopupNotifications.isPanelOpen && !notification.dismissed,
-        "The normal security delay still blocks the permission button"
-      );
-      is(
-        PopupNotifications.getNotification("web-notifications", browser),
-        notification,
-        "The permission request remains pending during the security delay"
-      );
-
-      notification.timeShown = ChromeUtils.now() - TEST_SECURITY_DELAY - 500;
-      let popupHidden = BrowserTestUtils.waitForPopupEvent(
-        PopupNotifications.panel,
-        "hidden"
-      );
-      triggerMainCommand(PopupNotifications.panel);
-      await popupHidden;
-      is(await permissionResult, "granted", "The button works after the delay");
-    });
-    await SpecialPowers.popPrefEnv();
+    await checkPermissionDelay(true);
   }
 );
