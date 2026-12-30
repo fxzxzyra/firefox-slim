@@ -39,8 +39,10 @@ export let RemotePageAccessManager = {
         "DisplayOfflineSupportPage",
       ],
       RPMRecordGleanEvent: ["*"],
-      RPMAddMessageListener: ["*"],
-      RPMRemoveMessageListener: ["*"],
+      RPMAddMessageListener: [
+        "AboutNetErrorCaptivePortalFreed",
+        "HasChangedCertPrefs",
+      ],
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetBoolPref: [
         "security.certerrors.mitm.priming.enabled",
@@ -70,7 +72,6 @@ export let RemotePageAccessManager = {
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetIntPref: ["security.dialog_enable_delay"],
       RPMSendAsyncMessage: ["goBack", "openInsecure"],
-      RPMAddMessageListener: ["WWWReachable"],
       RPMTryPingSecureWWWLink: ["*"],
       RPMOpenSecureWWWLink: ["*"],
     },
@@ -109,8 +110,10 @@ export let RemotePageAccessManager = {
         "securityUiCerterror",
         "securityUiNeterror",
       ],
-      RPMAddMessageListener: ["*"],
-      RPMRemoveMessageListener: ["*"],
+      RPMAddMessageListener: [
+        "AboutNetErrorCaptivePortalFreed",
+        "HasChangedCertPrefs",
+      ],
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetBoolPref: [
         "security.certerrors.mitm.priming.enabled",
@@ -123,7 +126,6 @@ export let RemotePageAccessManager = {
       ],
       RPMGetHostForDisplay: ["*"],
       RPMGetInnermostAsciiHost: ["*"],
-      RPMGetHttpResponseHeader: ["*"],
       RPMHasConnectivity: ["*"],
       RPMIsSSLKeyLoggingEnabled: ["*"],
       RPMSendQuery: ["SearchCTA:GetInfo"],
@@ -134,11 +136,8 @@ export let RemotePageAccessManager = {
         "OpenPrivateWindow",
         "SearchBannerDismissed",
         "OpenSearchPreferences",
-        "SearchHandoff",
       ],
       RPMSendQuery: ["ShouldShowSearchBanner"],
-      RPMAddMessageListener: ["*"],
-      RPMRemoveMessageListener: ["*"],
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMIsWindowPrivate: ["*"],
       RPMGetBoolPref: [
@@ -195,15 +194,12 @@ export let RemotePageAccessManager = {
         "FetchEntryPoint",
         "FetchPrivacyMetrics",
       ],
-      RPMAddMessageListener: ["*"],
-      RPMRemoveMessageListener: ["*"],
       RPMGetBoolPref: [
         "privacy.fingerprintingProtection",
         "privacy.socialtracking.block_cookies.enabled",
         "browser.contentblocking.report.privacy_metrics.enabled",
         "privacy.trackingprotection.cryptomining.enabled",
         "privacy.trackingprotection.fingerprinting.enabled",
-        "privacy.trackingprotection.harmfuladdon.enabled",
         "privacy.trackingprotection.enabled",
         "privacy.trackingprotection.socialtracking.enabled",
       ],
@@ -220,8 +216,11 @@ export let RemotePageAccessManager = {
     },
     "about:tabcrashed": {
       RPMSendAsyncMessage: ["Load", "closeTab", "restoreTab", "restoreAll"],
-      RPMAddMessageListener: ["*"],
-      RPMRemoveMessageListener: ["*"],
+      RPMAddMessageListener: [
+        "SetCrashReportAvailable",
+        "CrashReportSent",
+        "UpdateCount",
+      ],
     },
   },
 

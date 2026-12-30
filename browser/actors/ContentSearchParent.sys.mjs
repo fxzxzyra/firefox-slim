@@ -155,70 +155,57 @@ export let ContentSearch = {
   },
 
   _onMessageSearchHandoff({ browser, data, actor }) {
-    let win = browser.documentGlobal;
-    let text = data.text;
-    let urlBar = win.gURLBar;
-    let inPrivateBrowsing = lazy.PrivateBrowsingUtils.isBrowserPrivate(browser);
-    let searchEngine = inPrivateBrowsing
+    const urlBar = browser.documentGlobal.gURLBar;
+    const input = urlBar.inputField;
+    const searchEngine = lazy.PrivateBrowsingUtils.isBrowserPrivate(browser)
       ? lazy.SearchService.defaultPrivateEngine
       : lazy.SearchService.defaultEngine;
-    let isFirstChange = true;
 
-    if (!text) {
-      urlBar.setHiddenFocus();
-    } else {
-      // Pass the provided text to the awesomebar
-      urlBar.handoff(text, searchEngine);
-      isFirstChange = false;
-    }
-
-    let checkFirstChange = () => {
-      // Check if this is the first change since we hidden focused. If it is,
-      // remove hidden focus styles, prepend the search alias and hide the
-      // in-content search.
-      if (isFirstChange) {
-        isFirstChange = false;
-        urlBar.removeHiddenFocus(true);
-        urlBar.handoff("", searchEngine);
-        actor.sendAsyncMessage("DisableSearch");
-        urlBar.removeEventListener("compositionstart", checkFirstChange);
-        urlBar.removeEventListener("paste", checkFirstChange);
-      }
+    // Only the first edit transfers hidden focus to the address bar.
+    let waitingForInput = !data.text;
+    const stopWaiting = () => {
+      waitingForInput = false;
+      input.removeEventListener("compositionstart", onFirstChange);
+      input.removeEventListener("paste", onFirstChange);
     };
-
-    let onKeydown = ev => {
-      // Check if the keydown will cause a value change.
-      if (ev.key.length === 1 && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
-        checkFirstChange();
-      }
-      // If the Esc button is pressed, we are done. Show in-content search and cleanup.
+    const onFirstChange = () => {
+      stopWaiting();
+      urlBar.removeHiddenFocus(true);
+      urlBar.handoff("", searchEngine);
+      actor.sendAsyncMessage("DisableSearch");
+    };
+    const onKeydown = ev => {
       if (ev.key === "Escape") {
         onDone();
+      } else if (
+        waitingForInput &&
+        ev.key.length === 1 &&
+        !ev.altKey &&
+        !ev.ctrlKey &&
+        !ev.metaKey
+      ) {
+        onFirstChange();
       }
     };
-
-    let onDone = ev => {
-      // We are done. Show in-content search again and cleanup.
-      const forceSuppressFocusBorder = ev?.type === "mousedown";
-      urlBar.removeHiddenFocus(forceSuppressFocusBorder);
-
-      urlBar.inputField.removeEventListener("keydown", onKeydown);
-      urlBar.inputField.removeEventListener("mousedown", onDone);
-      urlBar.inputField.removeEventListener("blur", onDone);
-      urlBar.inputField.removeEventListener(
-        "compositionstart",
-        checkFirstChange
-      );
-      urlBar.inputField.removeEventListener("paste", checkFirstChange);
-
+    const onDone = ev => {
+      stopWaiting();
+      input.removeEventListener("keydown", onKeydown);
+      input.removeEventListener("mousedown", onDone);
+      input.removeEventListener("blur", onDone);
+      urlBar.removeHiddenFocus(ev?.type === "mousedown");
       actor.sendAsyncMessage("ShowSearch");
     };
 
-    urlBar.inputField.addEventListener("keydown", onKeydown);
-    urlBar.inputField.addEventListener("mousedown", onDone);
-    urlBar.inputField.addEventListener("blur", onDone);
-    urlBar.inputField.addEventListener("compositionstart", checkFirstChange);
-    urlBar.inputField.addEventListener("paste", checkFirstChange);
+    if (waitingForInput) {
+      urlBar.setHiddenFocus();
+      input.addEventListener("compositionstart", onFirstChange);
+      input.addEventListener("paste", onFirstChange);
+    } else {
+      urlBar.handoff(data.text, searchEngine);
+    }
+    input.addEventListener("keydown", onKeydown);
+    input.addEventListener("mousedown", onDone);
+    input.addEventListener("blur", onDone);
   },
 
   async _onObserve(eventItem) {

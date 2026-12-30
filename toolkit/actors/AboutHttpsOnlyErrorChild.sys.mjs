@@ -18,10 +18,6 @@ export class AboutHttpsOnlyErrorChild extends RemotePageChild {
   }
 
   RPMTryPingSecureWWWLink() {
-    // try if the page can be reached with www prefix
-    // if so send message to the parent to send message to the error page to display
-    // suggestion button for www
-
     const httpsOnlySuggestionPref = Services.prefs.getBoolPref(
       "dom.security.https_only_mode_error_page_user_suggestions"
     );

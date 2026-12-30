@@ -29,7 +29,6 @@ export class RemotePageChild extends JSWindowActorChild {
       "RPMSendAsyncMessage",
       "RPMSendQuery",
       "RPMAddMessageListener",
-      "RPMRemoveMessageListener",
       "RPMGetIntPref",
       "RPMGetStringPref",
       "RPMGetBoolPref",
@@ -117,11 +116,9 @@ export class RemotePageChild extends JSWindowActorChild {
   }
 
   /**
-   * Returns true if a feature cannot be accessed by the current page.
-   * Throws an exception if the feature may not be accessed.
-
-   * @param aDocument child process document to call from
-   * @param aFeature to feature to check access to
+   * Throws if the current page cannot access the feature.
+   *
+   * @param aFeature The feature to check access to
    * @param aValue value that must be included with that feature's whitelist
    * @returns true if access is allowed or throws an exception otherwise
    */
@@ -170,17 +167,6 @@ export class RemotePageChild extends JSWindowActorChild {
     } else {
       this.listeners.get(aName).add(aCallback);
     }
-  }
-
-  /**
-   * Removes a listener for messages.
-   */
-  RPMRemoveMessageListener(aName, aCallback) {
-    if (!this.listeners.has(aName)) {
-      return;
-    }
-
-    this.listeners.get(aName).delete(aCallback);
   }
 
   RPMGetIntPref(aPref, defaultValue) {

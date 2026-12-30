@@ -44,8 +44,6 @@ export class NetErrorChild extends RemotePageChild {
       "RPMGetInnermostAsciiHost",
       "RPMRecordGleanEvent",
       "RPMCheckAlternateHostAvailable",
-      "RPMGetHttpResponseHeader",
-      "RPMOpenPreferences",
       "RPMHasConnectivity",
       "RPMIsSSLKeyLoggingEnabled",
     ];
@@ -184,26 +182,6 @@ export class NetErrorChild extends RemotePageChild {
       },
       () => {} // The error page may have gone away.
     );
-  }
-
-  // Get the header from the http response of the failed channel. This function
-  // is used in the 'about:neterror' page.
-  RPMGetHttpResponseHeader(responseHeader) {
-    let channel = this.contentWindow.docShell.failedChannel;
-    if (!channel) {
-      return "";
-    }
-
-    let httpChannel = channel.QueryInterface(Ci.nsIHttpChannel);
-    if (!httpChannel) {
-      return "";
-    }
-
-    try {
-      return httpChannel.getResponseHeader(responseHeader);
-    } catch (e) {}
-
-    return "";
   }
 
   RPMHasConnectivity() {

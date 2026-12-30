@@ -50,71 +50,6 @@ export class AboutPrivateBrowsingParent extends JSWindowActorParent {
         win.openPreferences("search", { origin: "about-privatebrowsing" });
         break;
       }
-      case "SearchHandoff": {
-        let urlBar = win.gURLBar;
-        let searchEngine = lazy.SearchService.defaultPrivateEngine;
-        let isFirstChange = true;
-
-        if (!aMessage.data || !aMessage.data.text) {
-          urlBar.setHiddenFocus();
-        } else {
-          // Pass the provided text to the awesomebar
-          urlBar.handoff(aMessage.data.text, searchEngine);
-          isFirstChange = false;
-        }
-
-        let checkFirstChange = () => {
-          // Check if this is the first change since we hidden focused. If it is,
-          // remove hidden focus styles, prepend the search alias and hide the
-          // in-content search.
-          if (isFirstChange) {
-            isFirstChange = false;
-            urlBar.removeHiddenFocus(true);
-            urlBar.handoff("", searchEngine);
-            this.sendAsyncMessage("DisableSearch");
-            urlBar.removeEventListener("compositionstart", checkFirstChange);
-            urlBar.removeEventListener("paste", checkFirstChange);
-          }
-        };
-
-        let onKeydown = ev => {
-          // Check if the keydown will cause a value change.
-          if (ev.key.length === 1 && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
-            checkFirstChange();
-          }
-          // If the Esc button is pressed, we are done. Show in-content search and cleanup.
-          if (ev.key === "Escape") {
-            onDone();
-          }
-        };
-
-        let onDone = ev => {
-          // We are done. Show in-content search again and cleanup.
-          this.sendAsyncMessage("ShowSearch");
-
-          const forceSuppressFocusBorder = ev?.type === "mousedown";
-          urlBar.removeHiddenFocus(forceSuppressFocusBorder);
-
-          urlBar.inputField.removeEventListener("keydown", onKeydown);
-          urlBar.inputField.removeEventListener("mousedown", onDone);
-          urlBar.inputField.removeEventListener("blur", onDone);
-          urlBar.inputField.removeEventListener(
-            "compositionstart",
-            checkFirstChange
-          );
-          urlBar.inputField.removeEventListener("paste", checkFirstChange);
-        };
-
-        urlBar.inputField.addEventListener("keydown", onKeydown);
-        urlBar.inputField.addEventListener("mousedown", onDone);
-        urlBar.inputField.addEventListener("blur", onDone);
-        urlBar.inputField.addEventListener(
-          "compositionstart",
-          checkFirstChange
-        );
-        urlBar.inputField.addEventListener("paste", checkFirstChange);
-        break;
-      }
       case "ShouldShowSearchBanner": {
         if (!lazy.isPrivateSearchUIEnabled || gSearchBannerShownThisSession) {
           return null;
@@ -125,11 +60,7 @@ export class AboutPrivateBrowsingParent extends JSWindowActorParent {
           return null;
         }
         Services.prefs.setIntPref(SHOWN_PREF, shownTimes + 1);
-        return new Promise(resolve => {
-          lazy.SearchService.getDefaultPrivate().then(engine => {
-            resolve(engine.name);
-          });
-        });
+        return lazy.SearchService.getDefaultPrivate().then(engine => engine.name);
       }
       case "SearchBannerDismissed": {
         Services.prefs.setIntPref(
