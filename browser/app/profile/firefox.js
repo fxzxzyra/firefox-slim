@@ -2059,9 +2059,6 @@ pref("browser.backup.enabled_on.profiles", "[]");
 pref("browser.profiles.enabled", true);
 pref("browser.profiles.profile-name.updated", false);
 
-// Pref to enable aboug:glean redesign.
-pref("about.glean.redesign.enabled", false);
-
 // Comma-separated log levels and crate filters (e.g. "warn,search:debug").
 // An empty value forwards only errors to the browser console.
 pref("toolkit.rust-components.logging.crates", "");

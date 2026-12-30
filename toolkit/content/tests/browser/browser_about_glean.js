@@ -3,28 +3,7 @@
 
 "use strict";
 
-add_task(async function test_about_glean_redesign_views_hidden_behind_pref() {
-  await BrowserTestUtils.withNewTab("about:glean", async function (browser) {
-    ok(!browser.isRemoteBrowser, "Browser should not be remote.");
-    await SpecialPowers.spawn(browser, [], async function () {
-      let metrics_table_category_button = content.document.getElementById(
-        "category-metrics-table-button"
-      );
-      Assert.notEqual(
-        metrics_table_category_button,
-        null,
-        "Metrics table category button should not be null"
-      );
-    });
-  });
-});
-
 add_task(async function test_about_glean_metrics_table_loads_dynamically() {
-  registerCleanupFunction(() => {
-    Services.prefs.clearUserPref("about.glean.redesign.enabled");
-  });
-  Services.prefs.setBoolPref("about.glean.redesign.enabled", true);
-
   await BrowserTestUtils.withNewTab("about:glean", async function (browser) {
     ok(!browser.isRemoteBrowser, "Browser should not be remote.");
     await SpecialPowers.spawn(browser, [], async function () {
@@ -153,10 +132,6 @@ add_task(async function test_about_glean_metrics_table_loads_dynamically() {
 
 add_task(async function test_about_glean_histogram() {
   Services.fog.testResetFOG();
-  registerCleanupFunction(() => {
-    Services.prefs.clearUserPref("about.glean.redesign.enabled");
-  });
-  Services.prefs.setBoolPref("about.glean.redesign.enabled", true);
 
   await BrowserTestUtils.withNewTab("about:glean", async function (browser) {
     ok(!browser.isRemoteBrowser, "Browser should not be remote.");
@@ -254,10 +229,6 @@ add_task(async function test_about_glean_histogram() {
 
 add_task(async function test_about_glean_event_timeline() {
   Services.fog.testResetFOG();
-  registerCleanupFunction(() => {
-    Services.prefs.clearUserPref("about.glean.redesign.enabled");
-  });
-  Services.prefs.setBoolPref("about.glean.redesign.enabled", true);
 
   await BrowserTestUtils.withNewTab("about:glean", async function (browser) {
     ok(!browser.isRemoteBrowser, "Browser should not be remote.");
@@ -371,83 +342,45 @@ add_task(async function test_about_glean_event_timeline() {
   });
 });
 
-add_task(async function test_about_glean_ping_groups_and_none_label() {
+add_task(async function test_about_glean_ping_selection() {
   await BrowserTestUtils.withNewTab("about:glean", async browser => {
     await SpecialPowers.spawn(browser, [], async function () {
-      const { TestUtils } = ChromeUtils.importESModule(
-        "resource://testing-common/TestUtils.sys.mjs"
-      );
-      const { Assert } = ChromeUtils.importESModule(
-        "resource://testing-common/Assert.sys.mjs"
-      );
-
-      // Wait for the select and optgroups to exist and be populated.
-      await TestUtils.waitForCondition(() => {
-        const doc = content.document;
-        const select = doc.getElementById("ping-names");
-        const builtin = doc.getElementById("builtin-pings");
-        const custom = doc.getElementById("custom-pings");
-        return select && builtin && custom && builtin.children.length >= 1;
-      }, "Wait for ping select to be populated");
-
       const doc = content.document;
+      const select = doc.getElementById("ping-names");
       const builtin = doc.getElementById("builtin-pings");
       const custom = doc.getElementById("custom-pings");
-
-      // Built-in group should contain metrics/events/baseline and end with the localized 'none' option.
-      const builtinOptions = Array.from(builtin.children);
-      Assert.strictEqual(
-        builtinOptions.length,
-        4,
-        "Built-in group has 4 options (incl. none)"
+      await ContentTaskUtils.waitForCondition(
+        () => custom.children.length,
+        "Wait for registered pings"
       );
 
+      Assert.equal(select.value, "metrics", "Metrics is selected by default");
+      Assert.deepEqual(
+        Array.from(builtin.children, option => option.value),
+        ["metrics", "events", "baseline", ""],
+        "Only supported built-in pings and settings-only mode are selectable"
+      );
+
+      const names = Array.from(custom.children, option => option.value);
+      Assert.deepEqual(
+        names,
+        names.toSorted((a, b) => a.localeCompare(b)),
+        "Custom pings are sorted by submission name"
+      );
+      select.value = "one-ping-only";
+      Assert.equal(select.value, "one-ping-only", "Select a test ping");
+      select.value = "";
       Assert.equal(
-        builtinOptions[0].textContent,
-        "metrics",
-        "Built-ins include 'metrics'"
+        select.selectedOptions[0].parentElement,
+        builtin,
+        "Settings can be applied without submitting a ping"
       );
-
-      Assert.equal(
-        builtinOptions[1].textContent,
-        "events",
-        "Built-ins include 'events'"
-      );
-
-      Assert.equal(
-        builtinOptions[2].textContent,
-        "baseline",
-        "Built-ins include 'baseline'"
-      );
-
-      // Note - We're checking the value instead of textContent
-      // for the last built in option, as textContent may be localized.
-      Assert.equal(
-        builtinOptions[3].value,
-        "(don't submit any ping)",
-        "Built-ins include '(don't submit any ping)'"
-      );
-
-      // Custom group should be alphabetically sorted by displayed label.
-      const customLabels = Array.from(custom.children).map(o => o.textContent);
-      if (customLabels.length >= 2) {
-        const sorted = customLabels.slice().sort((a, b) => a.localeCompare(b));
-        Assert.deepEqual(
-          customLabels,
-          sorted,
-          "Custom ping options are alphabetically sorted"
-        );
-      }
     });
   });
 });
 
 add_task(async function test_about_glean_metrics_table_settings() {
   Services.fog.testResetFOG();
-  registerCleanupFunction(() => {
-    Services.prefs.clearUserPref("about.glean.redesign.enabled");
-  });
-  Services.prefs.setBoolPref("about.glean.redesign.enabled", true);
 
   await BrowserTestUtils.withNewTab("about:glean", async browser => {
     await SpecialPowers.spawn(browser, [], async function () {
@@ -536,10 +469,6 @@ add_task(
   },
   async function test_about_glean_export_button() {
     Services.fog.testResetFOG();
-    registerCleanupFunction(() => {
-      Services.prefs.clearUserPref("about.glean.redesign.enabled");
-    });
-    Services.prefs.setBoolPref("about.glean.redesign.enabled", true);
 
     await BrowserTestUtils.withNewTab("about:glean", async browser => {
       await SpecialPowers.spawn(browser, [], async function () {

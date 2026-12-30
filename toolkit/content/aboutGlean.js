@@ -91,51 +91,25 @@ function updatePrefsAndDefines() {
   );
 }
 
-function camelToKebab(str) {
-  let out = "";
-  for (let i = 0; i < str.length; i++) {
-    let c = str.charAt(i);
-    if (c == c.toUpperCase()) {
-      out += "-";
-      c = c.toLowerCase();
-    }
-    out += c;
-  }
-  return out;
-}
-
-// I'm consciously omitting "deletion-request" until someone can come up with
-// a use-case for sending it via about:glean.
-const GLEAN_BUILTIN_PINGS = ["metrics", "events", "baseline"];
-const NO_PING = "(don't submit any ping)";
-
-function refillPingNames() {
+function initPingNames() {
+  // Leave deletion-request out of the debug controls.
   const builtInGroup = document.getElementById("builtin-pings");
-  const customGroup = document.getElementById("custom-pings");
+  for (const name of ["metrics", "events", "baseline"]) {
+    builtInGroup.appendChild(new Option(name, name));
+  }
 
-  // Add built-in ping options to the dropdown.
-  GLEAN_BUILTIN_PINGS.forEach(id => {
-    const option = document.createElement("option");
-    option.value = id;
-    option.textContent = camelToKebab(id);
-    builtInGroup.appendChild(option);
-  });
-
-  // Add "(don't submit any ping)" as last built-in option in the dropdown.
-  const noPingOption = document.createElement("option");
-  noPingOption.value = NO_PING;
+  const noPingOption = new Option("", "");
   document.l10n.setAttributes(noPingOption, "about-glean-no-ping-label");
   builtInGroup.appendChild(noPingOption);
 
-  // Add alpha sorted custom ping options to the dropdown.
-  Object.keys(GleanPings)
-    .map(id => ({ id, label: camelToKebab(id) }))
-    .sort((a, b) => a.label.localeCompare(b.label))
-    .forEach(({ label }) => {
-      const option = document.createElement("option");
-      option.textContent = label;
-      customGroup.appendChild(option);
-    });
+  // GleanPings exposes camelCase keys, but FOG expects kebab-case names.
+  const customGroup = document.getElementById("custom-pings");
+  const names = Object.keys(GleanPings)
+    .map(id => id.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()))
+    .sort((a, b) => a.localeCompare(b));
+  for (const name of names) {
+    customGroup.appendChild(new Option(name, name));
+  }
 }
 
 // If there's been a previous tag, use it.
@@ -215,7 +189,7 @@ function showTab(button) {
   }
 }
 
-function handleRedesign() {
+function initMetricControls() {
   /**
    * Handle metric filter input.
    *
@@ -258,7 +232,7 @@ function onLoad() {
   showTab(document.querySelector("[view='about-glean']"));
 
   updatePrefsAndDefines();
-  refillPingNames();
+  initPingNames();
   fillDebugTag();
   document.getElementById("controls-submit").addEventListener("click", () => {
     let tag = document.getElementById("tag-pings").value;
@@ -269,7 +243,7 @@ function onLoad() {
     Services.fog.setLogPings(log);
     Services.fog.setTagPings(tag);
 
-    if (ping != NO_PING) {
+    if (ping) {
       Services.fog.sendPing(ping);
       feedbackToast.setAttribute(
         "data-l10n-id",
@@ -291,7 +265,7 @@ function onLoad() {
 
   DOCUMENT_BODY_SEL = d3.select(document.body);
 
-  handleRedesign();
+  initMetricControls();
 
   document
     .getElementById("metrics-table-settings-button")
