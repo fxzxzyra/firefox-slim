@@ -195,15 +195,11 @@ class LogMessage {
  */
 
 class Logger {
-  constructor(name, repository) {
-    if (!repository) {
-      repository = Log.repository;
-    }
+  constructor(name) {
     this._name = name;
     this.children = [];
     this.ownAppenders = [];
     this.appenders = [];
-    this._repository = repository;
 
     this._levelPrefName = null;
     this._levelPrefValue = null;
@@ -415,53 +411,15 @@ class Logger {
  */
 
 class LoggerRepository {
+  #loggers = new Map();
+  #rootLogger = new Logger("root");
+
   constructor() {
-    this._loggers = {};
-    this._rootLogger = null;
+    this.#rootLogger.level = Log.Level.All;
   }
 
   get rootLogger() {
-    if (!this._rootLogger) {
-      this._rootLogger = new Logger("root", this);
-      this._rootLogger.level = Log.Level.All;
-    }
-    return this._rootLogger;
-  }
-  set rootLogger(logger) {
-    throw new Error("Cannot change the root logger");
-  }
-
-  _updateParents(name) {
-    let pieces = name.split(".");
-    let cur, parent;
-
-    // find the closest parent
-    // don't test for the logger name itself, as there's a chance it's already
-    // there in this._loggers
-    for (let i = 0; i < pieces.length - 1; i++) {
-      if (cur) {
-        cur += "." + pieces[i];
-      } else {
-        cur = pieces[i];
-      }
-      if (cur in this._loggers) {
-        parent = cur;
-      }
-    }
-
-    // if we didn't assign a parent above, there is no parent
-    if (!parent) {
-      this._loggers[name].parent = this.rootLogger;
-    } else {
-      this._loggers[name].parent = this._loggers[parent];
-    }
-
-    // trigger updates for any possible descendants of this logger
-    for (let logger in this._loggers) {
-      if (logger != name && logger.indexOf(name) == 0) {
-        this._updateParents(logger);
-      }
-    }
+    return this.#rootLogger;
   }
 
   /**
@@ -474,12 +432,34 @@ class LoggerRepository {
    * @returns {Logger}
    */
   getLogger(name) {
-    if (name in this._loggers) {
-      return this._loggers[name];
+    let logger = this.#loggers.get(name);
+    if (logger) {
+      return logger;
     }
-    this._loggers[name] = new Logger(name, this);
-    this._updateParents(name);
-    return this._loggers[name];
+
+    let parent;
+    for (
+      let dot = name.lastIndexOf(".");
+      dot > 0;
+      dot = name.lastIndexOf(".", dot - 1)
+    ) {
+      parent = this.#loggers.get(name.slice(0, dot));
+      if (parent) {
+        break;
+      }
+    }
+
+    logger = new Logger(name);
+    logger.parent = parent ?? this.rootLogger;
+    this.#loggers.set(name, logger);
+
+    // Only siblings can become direct children. Reparenting mutates the list.
+    for (let child of [...logger.parent.children]) {
+      if (child.name.startsWith(name + ".")) {
+        child.parent = logger;
+      }
+    }
+    return logger;
   }
 
   /**
@@ -524,10 +504,7 @@ class LoggerRepository {
 
 // Basic formatter that doesn't do anything fancy.
 class BasicFormatter {
-  constructor(dateFormat) {
-    if (dateFormat) {
-      this.dateFormat = dateFormat;
-    }
+  constructor() {
     this.parameterFormatter = new ParameterFormatter();
   }
 

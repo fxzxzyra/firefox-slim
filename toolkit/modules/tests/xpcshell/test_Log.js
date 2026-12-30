@@ -57,6 +57,28 @@ add_task(function test_Logger_parent() {
   Assert.greater(gpAppender.messages[0].indexOf("child info test"), 0);
 });
 
+add_task(function test_late_parent() {
+  let repo = new Log.LoggerRepository();
+  let leaf = repo.getLogger("constructor.first.leaf");
+  let first = repo.getLogger("constructor.first");
+  let second = repo.getLogger("constructor.second");
+  let sibling = repo.getLogger("constructors");
+  let parent = repo.getLogger("constructor");
+
+  Assert.strictEqual(repo.getLogger("constructor"), parent);
+  Assert.strictEqual(first.parent, parent);
+  Assert.strictEqual(second.parent, parent);
+  Assert.strictEqual(leaf.parent, first);
+  Assert.strictEqual(sibling.parent, repo.rootLogger);
+
+  let appender = new MockAppender(new Log.BasicFormatter());
+  parent.addAppender(appender);
+  leaf.info("leaf");
+  second.info("second");
+  sibling.info("sibling");
+  Assert.equal(appender.messages.length, 2);
+});
+
 /*
  * Test parameter formatting.
  */
