@@ -78,7 +78,6 @@ const UI_TARGET_CHANGE_ELEMENTS = new Set([
   "moz-input-email",
   "moz-input-folder",
   "moz-input-number",
-  "moz-input-password",
   "moz-input-search",
   "moz-input-tel",
   "moz-input-text",

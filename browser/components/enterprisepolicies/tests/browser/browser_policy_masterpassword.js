@@ -8,64 +8,49 @@ const internalKeyToken = Cc[
   "@mozilla.org/security/internalkeytoken;1"
 ].createInstance(Ci.nsIPKCS11Token);
 
-// Test that password can't be removed in changemp.xhtml
-add_task(async function test_policy_nochangemp() {
+add_task(async function test_required_primary_password() {
   await setupPolicyEngineWithJson({
-    policies: {
-      PrimaryPassword: true,
-    },
+    policies: { PrimaryPassword: true },
   });
+
+  let params = Cc["@mozilla.org/embedcomp/dialogparam;1"].createInstance(
+    Ci.nsIDialogParamBlock
+  );
+  let objects = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
+  objects.appendElement(internalKeyToken);
+  params.objects = objects;
 
   await internalKeyToken.changePassword("", PRIMARY_PASSWORD);
-  internalKeyToken.logout();
+  registerCleanupFunction(() =>
+    internalKeyToken.changePassword(PRIMARY_PASSWORD, "")
+  );
 
-  let changeMPWindow = window.openDialog(
-    "chrome://mozapps/content/preferences/changemp.xhtml",
+  let win = window.openDialog(
+    "chrome://pippki/content/changepassword.xhtml",
     "",
-    ""
-  );
-  await BrowserTestUtils.waitForEvent(changeMPWindow, "load");
-
-  is(
-    changeMPWindow.document.getElementById("admin").hidden,
-    true,
-    "Admin message should not be visible because there is a password."
-  );
-
-  changeMPWindow.document.getElementById("oldpw").value = PRIMARY_PASSWORD;
-
-  is(
-    changeMPWindow.document.getElementById("changemp").getButton("accept")
-      .disabled,
-    true,
-    "OK button should not be enabled if there is an old password."
-  );
-
-  await BrowserTestUtils.closeWindow(changeMPWindow);
-
-  await internalKeyToken.changePassword(PRIMARY_PASSWORD, "");
-});
-
-// Test that admin message shows
-add_task(async function test_policy_admin() {
-  await setupPolicyEngineWithJson({
-    policies: {
-      PrimaryPassword: true,
-    },
-  });
-
-  let changeMPWindow = window.openDialog(
-    "chrome://mozapps/content/preferences/changemp.xhtml",
     "",
-    ""
+    params
   );
-  await BrowserTestUtils.waitForEvent(changeMPWindow, "load");
+  try {
+    await BrowserTestUtils.waitForEvent(win, "load");
+    let doc = win.document;
+    let accept = doc.getElementById("set_password").getButton("accept");
+    function input(id, value) {
+      let field = doc.getElementById(id);
+      field.value = value;
+      field.dispatchEvent(new win.Event("input", { bubbles: true }));
+    }
 
-  is(
-    changeMPWindow.document.getElementById("admin").hidden,
-    false,
-    "Admin message should not be hidden because there is not a password."
-  );
-
-  await BrowserTestUtils.closeWindow(changeMPWindow);
+    input("oldpw", PRIMARY_PASSWORD);
+    ok(accept.disabled, "The required password cannot be removed");
+    input("pw1", "replacement");
+    ok(accept.disabled, "The new password needs confirmation");
+    input("pw2", "replacement");
+    ok(!accept.disabled, "The required password can be changed");
+    input("pw1", "");
+    input("pw2", "");
+    ok(accept.disabled, "Clearing both fields cannot enable removal");
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
 });

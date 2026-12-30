@@ -85,7 +85,6 @@ const ITEM_SLOT_BY_PARENT = new Map([
   ["moz-input-email", "nested"],
   ["moz-input-folder", "nested"],
   ["moz-input-number", "nested"],
-  ["moz-input-password", "nested"],
   ["moz-input-search", "nested"],
   ["moz-input-tel", "nested"],
   ["moz-input-text", "nested"],

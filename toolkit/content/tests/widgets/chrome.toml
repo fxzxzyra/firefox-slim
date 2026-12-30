@@ -67,8 +67,6 @@ support-files = [
 
 ["test_moz_input_number.html"]
 
-["test_moz_input_password.html"]
-
 ["test_moz_input_search.html"]
 
 ["test_moz_input_tel.html"]

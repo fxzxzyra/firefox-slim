@@ -3,9 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 "use strict";
 
-const { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ProfileKekPassword: "resource://gre/modules/ProfileKekPassword.sys.mjs",
@@ -72,6 +69,9 @@ function process() {
 
 async function setPassword(event) {
   event.preventDefault();
+  if (!checkPasswords()) {
+    return;
+  }
 
   let oldpwbox = document.getElementById("oldpw");
   let pw1 = document.getElementById("pw1");
@@ -186,8 +186,13 @@ function checkPasswords() {
   let pw1 = document.getElementById("pw1").value;
   let pw2 = document.getElementById("pw2").value;
 
-  document.getElementById("set_password").getButton("accept").disabled =
-    pw1 != pw2;
+  let valid =
+    pw1 == pw2 &&
+    (pw1 != "" ||
+      !token.isInternalKeyToken ||
+      Services.policies.isAllowed("removeMasterPassword"));
+  document.getElementById("set_password").getButton("accept").disabled = !valid;
+  return valid;
 }
 
 window.addEventListener("load", onLoad);

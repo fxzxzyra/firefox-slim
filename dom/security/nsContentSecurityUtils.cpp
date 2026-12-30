@@ -1258,8 +1258,6 @@ static nsLiteralCString sStyleSrcUnsafeInlineAllowList[] = {
     "chrome://layoutdebug/content/layoutdebug.xhtml"_ns,
     "chrome://mozapps/content/downloads/unknownContentType.xhtml"_ns,
     "chrome://mozapps/content/handling/appChooser.xhtml"_ns,
-    "chrome://mozapps/content/preferences/changemp.xhtml"_ns,
-    "chrome://mozapps/content/preferences/removemp.xhtml"_ns,
     "chrome://mozapps/content/profile/profileDowngrade.xhtml"_ns,
     "chrome://mozapps/content/profile/profileSelection.xhtml"_ns,
     "chrome://mozapps/content/profile/createProfileWizard.xhtml"_ns,

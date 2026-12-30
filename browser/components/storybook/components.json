@@ -129,15 +129,6 @@
       "bugUrl": "https://bugzilla.mozilla.org/show_bug.cgi?id=1941432"
     },
     {
-      "component": "moz-input-password",
-      "title": "UI Widgets/Input Password",
-      "status": "in-development",
-      "storyId": "ui-widgets-input-password--default",
-      "storyUrl": "https://firefoxux.github.io/firefox-desktop-components/?path=/story/ui-widgets-input-password--default",
-      "sourceUrl": "https://searchfox.org/firefox-main/source/toolkit/content/widgets/moz-input-password",
-      "bugUrl": "https://bugzilla.mozilla.org/show_bug.cgi?id=1941060"
-    },
-    {
       "component": "moz-input-search",
       "title": "UI Widgets/Input Search",
       "status": "in-development",
