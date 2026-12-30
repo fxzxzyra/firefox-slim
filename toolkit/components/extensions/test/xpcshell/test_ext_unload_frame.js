@@ -184,11 +184,6 @@ add_task(async function testConnect_and_remove_frame() {
 });
 
 add_task(async function testSendMessage_and_remove_window() {
-  if (AppConstants.MOZ_BUILD_APP !== "browser") {
-    // We can't rely on this timing on Android.
-    return;
-  }
-
   let extension = createTestExtension(
     "window",
     sendMessage_background,
@@ -207,11 +202,6 @@ add_task(async function testSendMessage_and_remove_window() {
 });
 
 add_task(async function testConnect_and_remove_window() {
-  if (AppConstants.MOZ_BUILD_APP !== "browser") {
-    // We can't rely on this timing on Android.
-    return;
-  }
-
   let extension = createTestExtension(
     "window",
     connect_background,

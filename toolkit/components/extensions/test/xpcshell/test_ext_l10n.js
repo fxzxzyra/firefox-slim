@@ -95,12 +95,7 @@ add_task(async function test_l10n_manifest() {
   // Fluent can't be used to localize properties that the AddonManager
   // reads (see comment inside ExtensionData.parseManifest for details)
   // so test by localizing a property that only the extension framework
-  // cares about: page_action.  This means we can only do this test from
-  // browser.
-  if (AppConstants.MOZ_BUILD_APP != "browser") {
-    return;
-  }
-
+  // cares about: page_action.
   AddonTestUtils.initializeURLPreloader();
 
   async function runTest({

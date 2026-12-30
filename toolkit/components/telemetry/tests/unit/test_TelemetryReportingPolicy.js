@@ -6,7 +6,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   SearchService: "moz-src:///toolkit/components/search/SearchService.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
 });
@@ -14,12 +13,6 @@ ChromeUtils.defineESModuleGetters(this, {
 const { Policy, TelemetryReportingPolicy } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryReportingPolicy.sys.mjs"
 );
-
-// Some tests in this test file can't outside desktop Firefox because of
-// features that aren't included in the build.
-const skipIfNotBrowser = () => ({
-  skip_if: () => AppConstants.MOZ_BUILD_APP != "browser",
-});
 
 const TEST_CHANNEL = "TestChannelABC";
 
@@ -84,7 +77,7 @@ add_setup(async function test_setup() {
   TelemetryReportingPolicy.setup();
 });
 
-async function runlegacyDataReportingFlowfirstRun() {
+add_task(async function test_legacyDataReportingFlowfirstRun() {
   await SearchService.init();
 
   const FIRST_RUN_TIMEOUT_MSEC = 60 * 1000; // 60s
@@ -121,14 +114,7 @@ async function runlegacyDataReportingFlowfirstRun() {
     OTHER_RUNS_TIMEOUT_MSEC,
     "The infobar display timeout should be 10s on other runs."
   );
-}
-
-add_task(
-  skipIfNotBrowser(),
-  async function test_legacyDataReportingFlowfirstRun() {
-    await runlegacyDataReportingFlowfirstRun();
-  }
-);
+});
 
 add_task(async function test_legacyDataReportingPrefs() {
   TelemetryReportingPolicy.reset();

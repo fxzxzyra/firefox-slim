@@ -5,15 +5,9 @@
 import { EscapablePageParent } from "moz-src:///toolkit/actors/NetErrorParent.sys.mjs";
 
 export class AboutHttpsOnlyErrorParent extends EscapablePageParent {
-  get browser() {
-    return this.browsingContext.top.embedderElement;
-  }
-
-  receiveMessage(aMessage) {
-    switch (aMessage.name) {
-      case "goBack":
-        this.leaveErrorPage(this.browser);
-        break;
+  receiveMessage(message) {
+    if (message.name == "goBack") {
+      this.leaveErrorPage(this.browser);
     }
   }
 }

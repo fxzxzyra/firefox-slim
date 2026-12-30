@@ -5,10 +5,6 @@
 
 "use strict";
 
-ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
-});
-
 const { TelemetryReportingPolicy } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryReportingPolicy.sys.mjs"
 );
@@ -17,12 +13,6 @@ const TOU_ACCEPTED_VERSION_PREF = "termsofuse.acceptedVersion";
 const TOU_CURRENT_VERSION_PREF = "termsofuse.currentVersion";
 
 const TOU_ACCEPTED_DATE_PREF = "termsofuse.acceptedDate";
-
-// Some tests in this test file can't outside desktop Firefox because of
-// features that aren't included in the build.
-const skipIfNotBrowser = () => ({
-  skip_if: () => AppConstants.MOZ_BUILD_APP != "browser",
-});
 
 function fakeResetAcceptedPolicy() {
   Services.prefs.clearUserPref(TOU_ACCEPTED_DATE_PREF);
@@ -74,37 +64,34 @@ add_setup(() => {
   });
 });
 
-add_task(
-  skipIfNotBrowser(),
-  async function test_startup_records_tou_telemetry_if_prefs_already_set() {
-    const timestamp = Date.now();
-    const version = 999;
+add_task(async function test_startup_records_tou_telemetry_if_prefs_already_set() {
+  const timestamp = Date.now();
+  const version = 999;
 
-    Services.prefs.setStringPref(TOU_ACCEPTED_DATE_PREF, timestamp.toString());
-    Services.prefs.setIntPref(TOU_ACCEPTED_VERSION_PREF, version);
+  Services.prefs.setStringPref(TOU_ACCEPTED_DATE_PREF, timestamp.toString());
+  Services.prefs.setIntPref(TOU_ACCEPTED_VERSION_PREF, version);
 
-    TelemetryReportingPolicy.reset();
+  TelemetryReportingPolicy.reset();
 
-    const metricVersion = await Glean.termsofuse.version.testGetValue();
-    Assert.equal(
-      metricVersion,
-      version,
-      `Glean.termsofuse.version is ${metricVersion} and matches expected ${version}`
-    );
+  const metricVersion = await Glean.termsofuse.version.testGetValue();
+  Assert.equal(
+    metricVersion,
+    version,
+    `Glean.termsofuse.version is ${metricVersion} and matches expected ${version}`
+  );
 
-    // Compare only seconds
-    const rawDate = await Glean.termsofuse.date.testGetValue();
-    const metricSec = getDateInSeconds(rawDate);
-    const expectedSec = getDateInSeconds(timestamp);
-    Assert.equal(
-      metricSec,
-      expectedSec,
-      `Glean.termsofuse.date (in seconds) is ${metricSec} and matches expected ${expectedSec}`
-    );
+  // Compare only seconds
+  const rawDate = await Glean.termsofuse.date.testGetValue();
+  const metricSec = getDateInSeconds(rawDate);
+  const expectedSec = getDateInSeconds(timestamp);
+  Assert.equal(
+    metricSec,
+    expectedSec,
+    `Glean.termsofuse.date (in seconds) is ${metricSec} and matches expected ${expectedSec}`
+  );
 
-    fakeResetAcceptedPolicy();
-  }
-);
+  fakeResetAcceptedPolicy();
+});
 
 add_task(async function test_canUpload_unblocked_by_tou_accepted() {
   const cleanup = () => {

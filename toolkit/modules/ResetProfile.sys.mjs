@@ -7,11 +7,6 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 const lazy = {};
 
 ChromeUtils.defineLazyGetter(lazy, "MigrationUtils", () => {
-  // MigrationUtils is currently only available in browser builds.
-  if (AppConstants.MOZ_BUILD_APP != "browser") {
-    return undefined;
-  }
-
   try {
     let { MigrationUtils } = ChromeUtils.importESModule(
       // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
@@ -26,11 +21,6 @@ ChromeUtils.defineLazyGetter(lazy, "MigrationUtils", () => {
 
 // Bug 1958916. Migrate profiles code to toolkit
 ChromeUtils.defineLazyGetter(lazy, "SelectableProfileService", () => {
-  // SelectableProfileService is currently only available in browser builds.
-  if (AppConstants.MOZ_BUILD_APP != "browser") {
-    return undefined;
-  }
-
   try {
     let { SelectableProfileService } = ChromeUtils.importESModule(
       // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit

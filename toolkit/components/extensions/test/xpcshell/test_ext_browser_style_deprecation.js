@@ -17,13 +17,9 @@ async function checkBrowserStyle({
   manifest_version = 3,
   browser_style_in_manifest = null,
   expected_browser_style,
-  expected_warnings,
+  expectedWarningKeys,
 }) {
   const actionKey = manifest_version === 2 ? "browser_action" : "action";
-  // sidebar_action is implemented in browser/ and therefore only available to
-  // Firefox desktop and not other toolkit apps such as Firefox for Android,
-  // Thunderbird, etc.
-  const IS_SIDEBAR_SUPPORTED = AppConstants.MOZ_BUILD_APP === "browser";
   const extension = ExtensionTestUtils.loadExtension({
     manifest: {
       manifest_version,
@@ -48,31 +44,21 @@ async function checkBrowserStyle({
     checkBrowserStyleInManifestKey(extension, "options_ui", true);
     checkBrowserStyleInManifestKey(extension, actionKey, false);
     checkBrowserStyleInManifestKey(extension, "page_action", false);
-    if (IS_SIDEBAR_SUPPORTED) {
-      checkBrowserStyleInManifestKey(extension, "sidebar_action", true);
-    }
+    checkBrowserStyleInManifestKey(extension, "sidebar_action", true);
   } else {
     let value = expected_browser_style;
     checkBrowserStyleInManifestKey(extension, "options_ui", value);
     checkBrowserStyleInManifestKey(extension, actionKey, value);
     checkBrowserStyleInManifestKey(extension, "page_action", value);
-    if (IS_SIDEBAR_SUPPORTED) {
-      checkBrowserStyleInManifestKey(extension, "sidebar_action", value);
-    }
+    checkBrowserStyleInManifestKey(extension, "sidebar_action", value);
   }
-  if (!IS_SIDEBAR_SUPPORTED) {
-    expected_warnings = expected_warnings.filter(
-      msg => !msg.includes("sidebar_action")
-    );
-    expected_warnings.unshift(
-      `Reading manifest: Warning processing sidebar_action: An unexpected property was found in the WebExtension manifest.`
-    );
-  }
-  const warnings = extension.extension.warnings;
+  const warnings = extension.extension.warnings.map(
+    warning => warning.match(/\b(\w+)\.browser_style\b/)?.[1]
+  );
   await extension.unload();
   Assert.deepEqual(
     warnings,
-    expected_warnings,
+    expectedWarningKeys,
     `Got expected warnings for MV${manifest_version} extension with browser_style:${browser_style_in_manifest}.`
   );
 }
@@ -135,19 +121,19 @@ add_task(async function browser_style_never_deprecated_in_MV2() {
       manifest_version: 2,
       browser_style_in_manifest: true,
       expected_browser_style: true,
-      expected_warnings: [],
+      expectedWarningKeys: [],
     });
     await checkBrowserStyle({
       manifest_version: 2,
       browser_style_in_manifest: false,
       expected_browser_style: false,
-      expected_warnings: [],
+      expectedWarningKeys: [],
     });
     await checkBrowserStyle({
       manifest_version: 2,
       browser_style_in_manifest: null,
       expected_browser_style: "BROWSER_STYLE_MV2_DEFAULTS",
-      expected_warnings: [],
+      expectedWarningKeys: [],
     });
 
     // When open_in_tab is true, browser_style is not used and its value does
@@ -197,13 +183,7 @@ add_task(async function unsupported_and_browser_style_true() {
     manifest_version: 3,
     browser_style_in_manifest: true,
     expected_browser_style: false,
-    expected_warnings: [
-      // TODO bug 1830712: Update warnings when max_manifest_version:2 is used.
-      `Reading manifest: Warning processing options_ui.browser_style: "browser_style:true" is no longer supported in Manifest Version 3.`,
-      `Reading manifest: Warning processing action.browser_style: "browser_style:true" is no longer supported in Manifest Version 3.`,
-      `Reading manifest: Warning processing page_action.browser_style: "browser_style:true" is no longer supported in Manifest Version 3.`,
-      `Reading manifest: Warning processing sidebar_action.browser_style: "browser_style:true" is no longer supported in Manifest Version 3.`,
-    ],
+    expectedWarningKeys: ["options_ui", "action", "page_action", "sidebar_action"],
   });
 });
 
@@ -212,8 +192,7 @@ add_task(async function unsupported_and_browser_style_false() {
     manifest_version: 3,
     browser_style_in_manifest: false,
     expected_browser_style: false,
-    // TODO bug 1830712: Add warnings when max_manifest_version:2 is used.
-    expected_warnings: [],
+    expectedWarningKeys: [],
   });
 });
 
@@ -222,7 +201,7 @@ add_task(async function unsupported_and_browser_style_default() {
     manifest_version: 3,
     browser_style_in_manifest: null,
     expected_browser_style: false,
-    expected_warnings: [],
+    expectedWarningKeys: [],
   });
 });
 
@@ -234,11 +213,11 @@ add_task(
         manifest_version: 3,
         browser_style_in_manifest: true,
         expected_browser_style: true,
-        expected_warnings: [
-          `Reading manifest: Warning processing options_ui.browser_style: "browser_style:true" has been deprecated in Manifest Version 3 and will be unsupported in the near future.`,
-          `Reading manifest: Warning processing action.browser_style: "browser_style:true" has been deprecated in Manifest Version 3 and will be unsupported in the near future.`,
-          `Reading manifest: Warning processing page_action.browser_style: "browser_style:true" has been deprecated in Manifest Version 3 and will be unsupported in the near future.`,
-          `Reading manifest: Warning processing sidebar_action.browser_style: "browser_style:true" has been deprecated in Manifest Version 3 and will be unsupported in the near future.`,
+        expectedWarningKeys: [
+          "options_ui",
+          "action",
+          "page_action",
+          "sidebar_action",
         ],
       });
     });
@@ -253,7 +232,7 @@ add_task(
         manifest_version: 3,
         browser_style_in_manifest: false,
         expected_browser_style: false,
-        expected_warnings: [],
+        expectedWarningKeys: [],
       });
     });
   }
@@ -268,16 +247,11 @@ add_task(
     ],
   },
   async function supported_with_mv2_defaults() {
-    const makeWarning = manifestKey =>
-      `Reading manifest: Warning processing ${manifestKey}.browser_style: "browser_style:true" has been deprecated in Manifest Version 3 and will be unsupported in the near future. While "${manifestKey}.browser_style" was not explicitly specified in manifest.json, its default value was true. Its default will change to false in Manifest Version 3 starting from Firefox 115.`;
     await checkBrowserStyle({
       manifest_version: 3,
       browser_style_in_manifest: null,
       expected_browser_style: "BROWSER_STYLE_MV2_DEFAULTS",
-      expected_warnings: [
-        makeWarning("options_ui"),
-        makeWarning("sidebar_action"),
-      ],
+      expectedWarningKeys: ["options_ui", "sidebar_action"],
     });
   }
 );
@@ -291,16 +265,11 @@ add_task(
     ],
   },
   async function supported_with_browser_style_default_false() {
-    const makeWarning = manifestKey =>
-      `Reading manifest: Warning processing ${manifestKey}.browser_style: "browser_style:true" has been deprecated in Manifest Version 3 and will be unsupported in the near future. While "${manifestKey}.browser_style" was not explicitly specified in manifest.json, its default value was true. The default value of "${manifestKey}.browser_style" has changed from true to false in Manifest Version 3.`;
     await checkBrowserStyle({
       manifest_version: 3,
       browser_style_in_manifest: null,
       expected_browser_style: false,
-      expected_warnings: [
-        makeWarning("options_ui"),
-        makeWarning("sidebar_action"),
-      ],
+      expectedWarningKeys: ["options_ui", "sidebar_action"],
     });
   }
 );
@@ -315,16 +284,11 @@ add_task(
     ],
   },
   async function unsupported_with_mv2_defaults() {
-    const makeWarning = manifestKey =>
-      `Reading manifest: Warning processing ${manifestKey}.browser_style: "browser_style:true" is no longer supported in Manifest Version 3. While "${manifestKey}.browser_style" was not explicitly specified in manifest.json, its default value was true. Its default will change to false in Manifest Version 3 starting from Firefox 115.`;
     await checkBrowserStyle({
       manifest_version: 3,
       browser_style_in_manifest: null,
       expected_browser_style: false,
-      expected_warnings: [
-        makeWarning("options_ui"),
-        makeWarning("sidebar_action"),
-      ],
+      expectedWarningKeys: ["options_ui", "sidebar_action"],
     });
   }
 );

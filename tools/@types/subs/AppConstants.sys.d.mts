@@ -82,7 +82,6 @@ export const AppConstants: Readonly<{
   MOZ_APP_VERSION: string;
   MOZ_APP_VERSION_DISPLAY: string;
   MOZ_BUILDID: string;
-  MOZ_BUILD_APP: "browser";
   MOZ_UPDATE_CHANNEL: "nightly" | "beta" | "aurora" | "release" | "esr" | "default" | "unofficial";
   MOZ_WIDGET_TOOLKIT: "gtk";
 

@@ -11,10 +11,6 @@
 <script>
 "use strict";
 
-if (AppConstants.platform === "android") {
-  SimpleTest.requestLongerTimeout(6);
-}
-
 let windowData, testWindow;
 
 add_task(async function setup() {
@@ -48,11 +44,6 @@ add_task(async function setup() {
 });
 
 add_task(async function test_webRequest_filter_window() {
-  if (AppConstants.MOZ_BUILD_APP !== "browser") {
-    // Android does not support multiple windows.
-    return;
-  }
-
   await SpecialPowers.pushPrefEnv({
     set: [["dom.serviceWorkers.testing.enabled", true]],
   });
@@ -74,14 +65,12 @@ add_task(async function test_webRequest_filter_window() {
     },
   };
 
-  if (AppConstants.platform != "android") {
-    expect["favicon.ico"] = {
-      // These events only happen in non-e10s. See bug 1472156.
-      optional_events: ["onBeforeRedirect", "onBeforeRequest", "onBeforeSendHeaders", "onSendHeaders"],
-      type: "image",
-      origin: SimpleTest.getTestFileURL("file_image_bad.png"),
-    };
-  }
+  expect["favicon.ico"] = {
+    // These events only happen in non-e10s. See bug 1472156.
+    optional_events: ["onBeforeRedirect", "onBeforeRequest", "onBeforeSendHeaders", "onSendHeaders"],
+    type: "image",
+    origin: SimpleTest.getTestFileURL("file_image_bad.png"),
+  };
 
   let extension = makeExtension(events);
   await extension.startup();
@@ -128,30 +117,25 @@ add_task(async function test_webRequest_filter_tab() {
       // These events only happen in non-e10s. See bug 1472156.
       optional_events: ["onBeforeRedirect", "onBeforeRequest", "onBeforeSendHeaders", "onSendHeaders"],
       type: "main_frame",
-      // cached: AppConstants.MOZ_BUILD_APP === "browser",
     },
   };
 
-  if (AppConstants.platform != "android") {
-    // A favicon request may be initiated, and complete or be aborted.
-    expect["favicon.ico"] = {
-      optional_events: ["onBeforeRedirect", "onBeforeRequest", "onBeforeSendHeaders", "onSendHeaders", "onHeadersReceived", "onResponseStarted", "onCompleted", "onErrorOccurred"],
-      type: "image",
-      origin: SimpleTest.getTestFileURL(img),
-    };
-  }
+  // A favicon request may be initiated, and complete or be aborted.
+  expect["favicon.ico"] = {
+    optional_events: ["onBeforeRedirect", "onBeforeRequest", "onBeforeSendHeaders", "onSendHeaders", "onHeadersReceived", "onResponseStarted", "onCompleted", "onErrorOccurred"],
+    type: "image",
+    origin: SimpleTest.getTestFileURL(img),
+  };
 
   let extension = makeExtension(events);
   await extension.startup();
   extension.sendMessage("set-expected", {expect, origin: location.href});
   await extension.awaitMessage("continue");
 
-  if (AppConstants.MOZ_BUILD_APP === "browser") {
-    // We should not get events for a new window load.
-    let newWindow = window.open(img, "_blank", "width=100,height=100");
-    await waitForLoad(newWindow);
-    newWindow.close();
-  }
+  // We should not get events for a new window load.
+  let newWindow = window.open(img, "_blank", "width=100,height=100");
+  await waitForLoad(newWindow);
+  newWindow.close();
 
   // We should not get background events.
   let registration = await navigator.serviceWorker.register("webrequest_worker.js?test1", {scope: "."});

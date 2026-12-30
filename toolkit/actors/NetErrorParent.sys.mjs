@@ -2,13 +2,15 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const PREF_SSL_IMPACT_ROOTS = [
   "security.tls.version.",
   "security.ssl3.",
   "security.tls13.",
 ];
+
+function getCertPrefs() {
+  return PREF_SSL_IMPACT_ROOTS.flatMap(root => Services.prefs.getChildList(root));
+}
 
 const lazy = {};
 
@@ -86,6 +88,10 @@ class CaptivePortalObserver {
 }
 
 export class EscapablePageParent extends JSWindowActorParent {
+  get browser() {
+    return this.browsingContext.top.embedderElement;
+  }
+
   /**
    * Re-direct the browser to the previous page or a known-safe page if no
    * previous page is found in history.  This function is used when the user
@@ -95,22 +101,15 @@ export class EscapablePageParent extends JSWindowActorParent {
    * that has certificate errors, we can get them somewhere safe.
    */
   leaveErrorPage(browser, allowGoingBack = true) {
-    if (!browser.canGoBack || !allowGoingBack) {
-      // If the unsafe page is the first or the only one in history, we need to
-      // go somewhere:
-      let safePage = "about:blank";
-
-      // Ideally we use the homepage...
-      if (AppConstants.MOZ_BUILD_APP == "browser") {
-        safePage = lazy.HomePage.getForErrorPage(browser.documentGlobal);
-      }
-      browser.fixupAndLoadURIString(safePage, {
-        triggeringPrincipal:
-          Services.scriptSecurityManager.getSystemPrincipal(),
-      });
-    } else {
+    if (allowGoingBack && browser.canGoBack) {
       browser.goBack();
+      return;
     }
+
+    const safePage = lazy.HomePage.getForErrorPage(browser.documentGlobal);
+    browser.fixupAndLoadURIString(safePage, {
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    });
   }
 }
 
@@ -126,21 +125,8 @@ export class NetErrorParent extends EscapablePageParent {
     }
   }
 
-  get browser() {
-    return this.browsingContext.top.embedderElement;
-  }
-
   hasChangedCertPrefs() {
-    let prefSSLImpact = PREF_SSL_IMPACT_ROOTS.reduce((prefs, root) => {
-      return prefs.concat(Services.prefs.getChildList(root));
-    }, []);
-    for (let prefName of prefSSLImpact) {
-      if (Services.prefs.prefHasUserValue(prefName)) {
-        return true;
-      }
-    }
-
-    return false;
+    return getCertPrefs().some(name => Services.prefs.prefHasUserValue(name));
   }
 
   /**
@@ -341,19 +327,15 @@ export class NetErrorParent extends EscapablePageParent {
 
     let hasEngine = false;
     let engineUnsupported = false;
-    if (AppConstants.MOZ_BUILD_APP == "browser") {
-      try {
-        let engine = await this.getDefaultSearchEngine();
-        if (engine && this.isSupportedSearchEngine(engine)) {
-          hasEngine = true;
-        } else if (engine) {
-          // A default exists but is special-purpose (e.g. Wikipedia); the CTA
-          // only searches general-purpose engines.
-          engineUnsupported = true;
-        }
-      } catch (e) {}
+    try {
+      const engine = await this.getDefaultSearchEngine();
+      if (engine) {
+        hasEngine = this.isSupportedSearchEngine(engine);
+        engineUnsupported = !hasEngine;
+      }
+    } catch {
+      // The search service may be unavailable during startup.
     }
-
     return { action, query, reason, hasEngine, engineUnsupported };
   }
 
@@ -518,7 +500,7 @@ export class NetErrorParent extends EscapablePageParent {
    * @param {string} query The search query (registrable domain in bug 2055637).
    */
   async performSearchCTASearch(query) {
-    if (AppConstants.MOZ_BUILD_APP != "browser" || !query) {
+    if (!query) {
       return;
     }
     Glean.securityUiNeterror.searchCtaClicked.add(1);
@@ -589,10 +571,7 @@ export class NetErrorParent extends EscapablePageParent {
         this.primeMitm(this.browser);
         break;
       case "Browser:ResetSSLPreferences": {
-        let prefSSLImpact = PREF_SSL_IMPACT_ROOTS.reduce((prefs, root) => {
-          return prefs.concat(Services.prefs.getChildList(root));
-        }, []);
-        for (let prefName of prefSSLImpact) {
+        for (const prefName of getCertPrefs()) {
           Services.prefs.clearUserPref(prefName);
         }
         this.browser.reload();
@@ -612,23 +591,15 @@ export class NetErrorParent extends EscapablePageParent {
         this.displayOfflineSupportPage(message.data.supportPageSlug);
         break;
       case "Browser:CertExceptionError":
-        switch (message.data.elementId) {
-          case "viewCertificate": {
-            let certs = message.data.handshakeCertificates.map(certBase64 =>
-              encodeURIComponent(certBase64)
-            );
-            let certsStringURL = certs.map(elem => `cert=${elem}`);
-            certsStringURL = certsStringURL.join("&");
-            let url = `about:certificate?${certsStringURL}`;
-
-            let window = this.browser.documentGlobal;
-            if (AppConstants.MOZ_BUILD_APP === "browser") {
-              window.switchToTabHavingURI(url, true, {});
-            } else {
-              window.open(url, "_blank");
-            }
-            break;
-          }
+        if (message.data.elementId == "viewCertificate") {
+          const params = message.data.handshakeCertificates
+            .map(cert => `cert=${encodeURIComponent(cert)}`)
+            .join("&");
+          this.browser.documentGlobal.switchToTabHavingURI(
+            `about:certificate?${params}`,
+            true,
+            {}
+          );
         }
         break;
       case "SearchCTA:GetInfo":

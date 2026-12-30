@@ -27,10 +27,7 @@ function wait(ms) {
 
 function runDeletionTask(rootDir, localDir, timeout) {
   let binary = Services.dirsvc.get("XREExeF", Ci.nsIFile);
-  binary.leafName = binary.leafName.replace(
-    "xpcshell",
-    AppConstants.MOZ_BUILD_APP == "browser" ? "firefox" : "thunderbird"
-  );
+  binary.leafName = AppConstants.MOZ_APP_NAME;
 
   let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
 

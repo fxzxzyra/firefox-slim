@@ -1848,9 +1848,7 @@ export class ExtensionData {
       this.#parseBrowserStyleInManifest(manifest, "action", false);
     }
     this.#parseBrowserStyleInManifest(manifest, "page_action", false);
-    if (AppConstants.MOZ_BUILD_APP === "browser") {
-      this.#parseBrowserStyleInManifest(manifest, "sidebar_action", true);
-    }
+    this.#parseBrowserStyleInManifest(manifest, "sidebar_action", true);
 
     let apiNames = new Set();
     let dependencies = new Set();
@@ -2141,12 +2139,7 @@ export class ExtensionData {
       }
 
       // 2. Compute langpack ID.
-      const productCodeName = AppConstants.MOZ_BUILD_APP.replace("/", "-");
-
-      // The result path looks like this:
-      //   Firefox - `langpack-pl-browser`
-      //   Fennec - `langpack-pl-mobile-android`
-      const langpackId = `langpack-${manifest.langpack_id}-${productCodeName}`;
+      const langpackId = `langpack-${manifest.langpack_id}-browser`;
 
       // 3. Compute L10nRegistry sources for this langpack.
       const l10nRegistrySources = {};

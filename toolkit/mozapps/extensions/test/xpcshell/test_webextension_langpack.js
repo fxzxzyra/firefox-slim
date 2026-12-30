@@ -417,10 +417,7 @@ add_task(async function test_locale_registries_async() {
 });
 
 add_task(async function test_langpack_app_shutdown() {
-  let langpackId = `langpack-und-${AppConstants.MOZ_BUILD_APP.replace(
-    "/",
-    "-"
-  )}`;
+  let langpackId = "langpack-und-browser";
   let check = (yes, msg) => {
     equal(resourceProtocol.hasSubstitution(langpackId), yes, msg);
   };
@@ -830,10 +827,7 @@ add_task(async function test_staged_langpack_compat_startup() {
  * disabled or uninstalled (but not on APP_SHUTDOWN). See Bug 2046945.
  */
 add_task(async function test_activeLangpackIds_and_shutdown_topic() {
-  const LANGPACK_METASOURCE = `langpack-und-${AppConstants.MOZ_BUILD_APP.replace(
-    "/",
-    "-"
-  )}`;
+  const LANGPACK_METASOURCE = "langpack-und-browser";
   const SHUTDOWN_TOPIC = "webextension-langpack-shutdown";
 
   await promiseStartupManager();

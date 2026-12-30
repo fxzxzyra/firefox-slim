@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = XPCOMUtils.declareLazy({
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
@@ -38,9 +37,7 @@ export var WebNavigationManager = {
 
     Services.obs.addObserver(this, "webNavigation-createdNavigationTarget");
 
-    if (AppConstants.MOZ_BUILD_APP == "browser") {
-      lazy.ClickHandlerParent.addContentClickListener(this);
-    }
+    lazy.ClickHandlerParent.addContentClickListener(this);
   },
 
   uninit() {
@@ -48,9 +45,7 @@ export var WebNavigationManager = {
     Services.obs.removeObserver(this, "urlbar-user-start-navigation");
     Services.obs.removeObserver(this, "webNavigation-createdNavigationTarget");
 
-    if (AppConstants.MOZ_BUILD_APP == "browser") {
-      lazy.ClickHandlerParent.removeContentClickListener(this);
-    }
+    lazy.ClickHandlerParent.removeContentClickListener(this);
 
     this.recentTabTransitionData = new WeakMap();
   },

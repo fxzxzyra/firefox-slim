@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { DeferredTask } from "resource://gre/modules/DeferredTask.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const NOTIFY_TIMEOUT = 200;
 const STOREID_PREF_NAME = "toolkit.profiles.storeID";
@@ -15,11 +14,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   Sqlite: "resource://gre/modules/Sqlite.sys.mjs",
 });
 ChromeUtils.defineLazyGetter(lazy, "MigrationUtils", () => {
-  // MigrationUtils is currently only available in browser builds.
-  if (AppConstants.MOZ_BUILD_APP !== "browser") {
-    return undefined;
-  }
-
   try {
     let { MigrationUtils } = ChromeUtils.importESModule(
       // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit

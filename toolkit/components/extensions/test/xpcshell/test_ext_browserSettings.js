@@ -152,11 +152,7 @@ add_task(async function test_browser_settings() {
     "permissions.default.desktop-notification": PERM_DENY_ACTION,
   });
   await testSetting("webNotificationsDisabled", false, {
-    // This pref is not defaulted on Android.
-    "permissions.default.desktop-notification":
-      AppConstants.MOZ_BUILD_APP !== "browser"
-        ? undefined
-        : PERM_UNKNOWN_ACTION,
+    "permissions.default.desktop-notification": PERM_UNKNOWN_ACTION,
   });
 
   await testSetting("contextMenuShowEvent", "mouseup", {
