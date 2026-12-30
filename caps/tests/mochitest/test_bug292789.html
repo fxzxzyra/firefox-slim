@@ -12,7 +12,7 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=292789
 <a target="_blank" href="https://bugzilla.mozilla.org/show_bug.cgi?id=292789">Mozilla Bug 292789</a>
 <p id="display"></p>
 <div id="content" style="display: none">
-  <script src="chrome://global/content/treeUtils.js"></script>
+  <script src="chrome://global/content/globalOverlay.js"></script>
   <script type="application/javascript" src="chrome://mozapps/content/preferences/fontbuilder.js"></script>
   <script id="resjs" type="application/javascript"></script>
 </div>
@@ -26,14 +26,14 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=292789
  * even for ALLOW_CHROME mechanisms (<script>, <img> etc)
  */
 
-/* import-globals-from ../../../toolkit/content/treeUtils.js */
+/* import-globals-from ../../../toolkit/content/globalOverlay.js */
 /* import-globals-from ../../../toolkit/mozapps/preferences/fontbuilder.js */
 
 SimpleTest.waitForExplicitFinish();
 
 /** <script src=""> test */
 function testScriptSrc(aCallback) {
-    is(typeof gTreeUtils.sort, "function",
+    is(typeof goSetCommandEnabled, "function",
        "content can still load <script> from chrome://global");
 
     /**

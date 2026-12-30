@@ -64,7 +64,6 @@ toolkit.jar:
    content/global/TopLevelVideoDocument.js
    content/global/datetimepicker.xhtml
    content/global/ScrollOffsets.mjs                (ScrollOffsets.mjs)
-   content/global/treeUtils.js
    content/global/viewZoomOverlay.js
    content/global/widgets.css
    content/global/bindings/calendar.js         (widgets/calendar.js)

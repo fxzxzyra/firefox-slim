@@ -26,6 +26,26 @@ add_task(async function test_all_images_mentioned() {
         "Number of media items listed: " + imageRowsNum + ", should be 2"
       );
 
+      const address = imageTree.columns.getNamedColumn("image-address");
+      const getAddresses = () =>
+        [0, 1].map(row => imageTree.view.getCellText(row, address));
+      const expected = getAddresses().sort((a, b) => a.localeCompare(b));
+      Assert.notEqual(expected[0], expected[1]);
+
+      address.element.click();
+      Assert.deepEqual(getAddresses(), expected);
+
+      // Another frame reports the same background after its row has moved.
+      const url = TEST_PATH + "moz.png?a";
+      await pageInfo.addImage({ url, type: "bg-img", altNotProvided: true });
+      const count = imageTree.columns.getNamedColumn("image-count");
+      Assert.equal(imageTree.view.rowCount, 2);
+      Assert.equal(imageTree.view.getCellText(expected.indexOf(url), count), "2");
+
+      address.element.click();
+      Assert.deepEqual(getAddresses(), expected.reverse());
+      Assert.ok(imageTree.view.selection.isSelected(0));
+
       pageInfo.close();
     }
   );

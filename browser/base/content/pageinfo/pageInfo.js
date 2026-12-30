@@ -4,7 +4,6 @@
 
 /* import-globals-from /toolkit/content/globalOverlay.js */
 /* import-globals-from /toolkit/content/contentAreaUtils.js */
-/* import-globals-from /toolkit/content/treeUtils.js */
 /* import-globals-from ../utilityOverlay.js */
 /* import-globals-from permissions.js */
 /* import-globals-from security.js */
@@ -14,17 +13,16 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 // define a js object to implement nsITreeView
-function pageInfoTreeView(treeid, copycol) {
+function pageInfoTreeView(copycol) {
   // copycol is the index number for the column that we want to add to
   // the copy-n-paste buffer when the user hits accel-c
-  this.treeid = treeid;
   this.copycol = copycol;
   this.rows = 0;
   this.tree = null;
   this.data = [];
   this.selection = null;
-  this.sortcol = -1;
-  this.sortdir = false;
+  this.sortColumn = -1;
+  this.sortAscending = false;
 }
 
 pageInfoTreeView.prototype = {
@@ -83,33 +81,44 @@ pageInfoTreeView.prototype = {
     this.data = [];
   },
 
-  onPageMediaSort(columnname) {
-    var tree = document.getElementById(this.treeid);
-    var treecol = tree.columns.getNamedColumn(columnname);
+  sortByColumn(columnId) {
+    const treecol = this.tree.columns.getNamedColumn(columnId);
+    this.sortAscending =
+      this.sortColumn != treecol.index || !this.sortAscending;
+    this.sortColumn = treecol.index;
 
-    this.sortdir = gTreeUtils.sort(
-      tree,
-      this,
-      this.data,
-      treecol.index,
-      function textComparator(a, b) {
-        return (a || "").toLowerCase().localeCompare((b || "").toLowerCase());
-      },
-      this.sortcol,
-      this.sortdir
-    );
+    if (this.data.length) {
+      // The size column displays localized text. Sort by bytes instead.
+      const index =
+        columnId == "image-size" ? COL_IMAGE_RAWSIZE : this.sortColumn;
+      if (columnId == "image-size" || columnId == "image-count") {
+        this.data.sort((a, b) => a[index] - b[index]);
+      } else {
+        this.data.sort((a, b) =>
+          (a[index] || "")
+            .toLowerCase()
+            .localeCompare((b[index] || "").toLowerCase())
+        );
+      }
+      if (!this.sortAscending) {
+        this.data.reverse();
+      }
 
-    for (let col of tree.columns) {
+      this.selection.clearSelection();
+      this.selection.select(0);
+      this.tree.invalidate();
+      this.tree.ensureRowIsVisible(0);
+    }
+
+    for (let col of this.tree.columns) {
       col.element.removeAttribute("sortActive");
       col.element.removeAttribute("sortDirection");
     }
     treecol.element.setAttribute("sortActive", "true");
     treecol.element.setAttribute(
       "sortDirection",
-      this.sortdir ? "ascending" : "descending"
+      this.sortAscending ? "ascending" : "descending"
     );
-
-    this.sortcol = treecol.index;
   },
 
   getRowProperties() {
@@ -131,7 +140,7 @@ pageInfoTreeView.prototype = {
     return false;
   },
   isSorted() {
-    return this.sortcol > -1;
+    return this.sortColumn > -1;
   },
   canDrop() {
     return false;
@@ -176,14 +185,9 @@ const COL_IMAGE_NODE = 5;
 const COL_IMAGE_BG = 6;
 const COL_IMAGE_RAWSIZE = 7;
 
-// column number to copy from, second argument to pageInfoTreeView's constructor
-const COPYCOL_NONE = -1;
-const COPYCOL_META_CONTENT = 1;
-const COPYCOL_IMAGE = COL_IMAGE_ADDRESS;
-
 // one nsITreeView for each tree in the window
-var gMetaView = new pageInfoTreeView("metatree", COPYCOL_META_CONTENT);
-var gImageView = new pageInfoTreeView("imagetree", COPYCOL_IMAGE);
+var gMetaView = new pageInfoTreeView(1 /* meta content */);
+var gImageView = new pageInfoTreeView(COL_IMAGE_ADDRESS);
 
 gImageView.getCellProperties = function (row, col) {
   var data = gImageView.data[row];
@@ -204,51 +208,7 @@ gImageView.getCellProperties = function (row, col) {
   return props;
 };
 
-gImageView.onPageMediaSort = function (columnname) {
-  var tree = document.getElementById(this.treeid);
-  var treecol = tree.columns.getNamedColumn(columnname);
-
-  var comparator;
-  var index = treecol.index;
-  if (index == COL_IMAGE_SIZE || index == COL_IMAGE_COUNT) {
-    comparator = function numComparator(a, b) {
-      return a - b;
-    };
-
-    // COL_IMAGE_SIZE contains the localized string, compare raw numbers.
-    if (index == COL_IMAGE_SIZE) {
-      index = COL_IMAGE_RAWSIZE;
-    }
-  } else {
-    comparator = function textComparator(a, b) {
-      return (a || "").toLowerCase().localeCompare((b || "").toLowerCase());
-    };
-  }
-
-  this.sortdir = gTreeUtils.sort(
-    tree,
-    this,
-    this.data,
-    index,
-    comparator,
-    this.sortcol,
-    this.sortdir
-  );
-
-  for (let col of tree.columns) {
-    col.element.removeAttribute("sortActive");
-    col.element.removeAttribute("sortDirection");
-  }
-  treecol.element.setAttribute("sortActive", "true");
-  treecol.element.setAttribute(
-    "sortDirection",
-    this.sortdir ? "ascending" : "descending"
-  );
-
-  this.sortcol = index;
-};
-
-var gImageHash = {};
+var gImageHash = Object.create(null);
 
 // localized strings (will be filled in when the document is loaded)
 const MEDIA_STRINGS = {};
@@ -344,7 +304,7 @@ window.addEventListener(
         switch (id) {
           case "meta-name":
           case "meta-content":
-            gMetaView.onPageMediaSort(id);
+            gMetaView.sortByColumn(id);
             break;
         }
       });
@@ -359,7 +319,7 @@ window.addEventListener(
           case "image-size":
           case "image-alt":
           case "image-count":
-            gImageView.onPageMediaSort(id);
+            gImageView.sortByColumn(id);
             break;
         }
       });
@@ -525,7 +485,7 @@ function resetPageInfo(args) {
     mediaTab.hidden = true;
   }
   gImageView.clear();
-  gImageHash = {};
+  gImageHash = Object.create(null);
 
   /* Rebuild the data */
   loadTab(args);
@@ -683,15 +643,11 @@ async function addImage({ url, type, alt, altNotProvided, element, isBg }) {
     alt = ALT_NOT_SET;
   }
 
-  if (!gImageHash.hasOwnProperty(url)) {
-    gImageHash[url] = {};
-  }
-  if (!gImageHash[url].hasOwnProperty(type)) {
-    gImageHash[url][type] = {};
-  }
-  if (!gImageHash[url][type].hasOwnProperty(alt)) {
-    gImageHash[url][type][alt] = gImageView.data.length;
-    var row = [
+  const types = (gImageHash[url] ??= Object.create(null));
+  const images = (types[type] ??= Object.create(null));
+  let row = images[alt];
+  if (!row) {
+    row = [
       url,
       MEDIA_STRINGS[type],
       SIZE_UNKNOWN,
@@ -701,6 +657,7 @@ async function addImage({ url, type, alt, altNotProvided, element, isBg }) {
       isBg,
       -1,
     ];
+    images[alt] = row;
     gImageView.addRow(row);
 
     // Fill in cache data asynchronously
@@ -726,20 +683,20 @@ async function addImage({ url, type, alt, altNotProvided, element, isBg }) {
       document.getElementById("mediaTab").hidden = false;
     }
   } else {
-    var i = gImageHash[url][type][alt];
-    gImageView.data[i][COL_IMAGE_COUNT]++;
+    row[COL_IMAGE_COUNT]++;
+    gImageView.tree.invalidateRow(gImageView.data.indexOf(row));
     // The same image can occur several times on the page at different sizes.
     // If the "View Image Info" context menu item was used, ensure we select
     // the correct element.
     if (
-      !gImageView.data[i][COL_IMAGE_BG] &&
+      !row[COL_IMAGE_BG] &&
       gImageElement &&
       url == gImageElement.currentSrc &&
       gImageElement.width == element.width &&
       gImageElement.height == element.height &&
       gImageElement.imageText == element.imageText
     ) {
-      gImageView.data[i][COL_IMAGE_NODE] = element;
+      row[COL_IMAGE_NODE] = element;
     }
   }
 }
@@ -1288,10 +1245,10 @@ function selectImage() {
   var tree = document.getElementById("imagetree");
   for (var i = 0; i < tree.view.rowCount; i++) {
     // If the image row element is the image selected from the "View Image Info" context menu item.
-    let image = gImageView.data[i][COL_IMAGE_NODE];
+    let image = row[COL_IMAGE_NODE];
     if (
-      !gImageView.data[i][COL_IMAGE_BG] &&
-      gImageElement.currentSrc == gImageView.data[i][COL_IMAGE_ADDRESS] &&
+      !row[COL_IMAGE_BG] &&
+      gImageElement.currentSrc == row[COL_IMAGE_ADDRESS] &&
       gImageElement.width == image.width &&
       gImageElement.height == image.height &&
       gImageElement.imageText == image.imageText

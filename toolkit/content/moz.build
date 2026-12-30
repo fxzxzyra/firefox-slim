@@ -253,9 +253,6 @@ with Files("resetProfile*"):
 with Files("timepicker*"):
     BUG_COMPONENT = ("Toolkit", "UI Widgets")
 
-with Files("treeUtils.js"):
-    BUG_COMPONENT = ("Toolkit", "General")
-
 with Files("viewZoomOverlay.js"):
     BUG_COMPONENT = ("Toolkit", "General")
 
