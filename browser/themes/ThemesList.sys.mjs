@@ -20,13 +20,7 @@ const DEFAULT_THEME_COLORS = {
 };
 
 /** Lists and switches locally installed themes. */
-class ThemesList {
-  #installSource;
-
-  constructor({ installSource }) {
-    this.#installSource = installSource;
-  }
-
+export const ThemesList = {
   async getThemesInfo() {
     const addons = await lazy.AddonManager.getAddonsByTypes(["theme"]);
     return addons
@@ -37,31 +31,20 @@ class ThemesList {
         themePickerColors:
           addon.id === DEFAULT_THEME_ID ? DEFAULT_THEME_COLORS : null,
       }));
-  }
+  },
 
-  async updateThemeState(themeId, enabled, { layout } = {}) {
+  async enableTheme(themeId, { source, layout }) {
     const addon = await lazy.AddonManager.getAddonByID(themeId);
     if (!addon || addon.type !== "theme") {
       return false;
     }
-    if (!enabled) {
-      await addon.disable();
-      return true;
-    }
     await addon.enable();
     Glean.themePicker.change.record({
-      source: this.#installSource,
+      source,
       layout: layout ?? "unknown",
       property: "theme",
       theme_id: themeId,
     });
     return true;
-  }
-}
-
-export async function getThemesList({ installSource }) {
-  if (!installSource) {
-    throw new Error("getThemesList installSource option is mandatory");
-  }
-  return new ThemesList({ installSource });
-}
+  },
+};

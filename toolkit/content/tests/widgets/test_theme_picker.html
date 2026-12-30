@@ -402,7 +402,7 @@
             details.get("ThemePickerUpdateTheme"),
             {
               themeId: "sample-theme@example.com",
-              installsource: "test-source",
+              source: "test-source",
               layout: "compact",
             },
             "Theme updates carry the host source and layout."
@@ -411,7 +411,7 @@
             details.get("ThemePickerUpdateAppearance"),
             {
               appearance: "dark",
-              installsource: "test-source",
+              source: "test-source",
               layout: "compact",
             },
             "Appearance updates carry the host source and layout."
@@ -420,7 +420,7 @@
             details.get("ThemePickerUpdateNativeTheme"),
             {
               nativeTheme: true,
-              installsource: "test-source",
+              source: "test-source",
               layout: "compact",
             },
             "Native-theme updates carry the host source and layout."
@@ -532,15 +532,6 @@
         await Services.fog.testFlushAllChildren();
         Services.fog.testResetFOG();
 
-        let updateThemeStatePromise;
-        let { themesManager } = picker.controller;
-        let updateThemeState =
-          themesManager.updateThemeState.bind(themesManager);
-        themesManager.updateThemeState = (...args) => {
-          updateThemeStatePromise = updateThemeState(...args);
-          return updateThemeStatePromise;
-        };
-
         picker.dispatchChange("appearance", "dark");
         picker.dispatchChange("appearance", "dark");
         picker.dispatchChange("appearance", "light");
@@ -549,7 +540,10 @@
         picker.dispatchChange("nativeTheme", true);
         picker.dispatchChange("nativeTheme", false);
         picker.dispatchChange("theme", DEFAULT_THEME_ID);
-        await updateThemeStatePromise;
+        await waitForCondition(
+          () => Glean.themePicker.change.testGetValue()?.length === 8,
+          "The theme selection has been recorded."
+        );
 
         await Services.fog.testFlushAllChildren();
         let events = Glean.themePicker.change.testGetValue();
@@ -614,8 +608,6 @@
         );
       });
 
-      // ThemesList tests cover installation. Here the manager only needs to
-      // reflect the selection back through the active theme preference.
       add_task(async function testDirectThemeChange() {
         useController(ThemePickerDirectController);
         for (const layout of ["full", "compact"]) {
@@ -635,14 +627,9 @@
           );
 
           const requested = [];
-          picker.controller.themesManager.updateThemeState = async (
-            themeId,
-            enabled,
-            options
-          ) => {
-            requested.push({ themeId, enabled, options });
+          picker.controller.setTheme = async themeId => {
+            requested.push(themeId);
             Services.prefs.setCharPref(PREF_ACTIVE_THEME_ID, themeId);
-            return true;
           };
 
           synthesizeMouseAtCenter(
@@ -655,8 +642,8 @@
           );
           SimpleTest.isDeeply(
             requested,
-            [{ themeId: DEFAULT_THEME_ID, enabled: true, options: { layout } }],
-            "The request includes the selected theme and picker layout."
+            [DEFAULT_THEME_ID],
+            `${layout} requests the selected theme once.`
           );
 
           const reopened = await renderThemePicker({ layout });

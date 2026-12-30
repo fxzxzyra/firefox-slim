@@ -17,7 +17,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  getThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
+  ThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
 });
 
 /**
@@ -259,10 +259,7 @@ export class ProfilesParent extends JSWindowActorParent {
     let novaEnabled = Services.prefs.getBoolPref("browser.nova.enabled", false);
 
     if (novaEnabled) {
-      let themesList = await lazy.getThemesList({
-        installSource: "about:newprofile",
-      });
-      return themesList.getThemesInfo();
+      return lazy.ThemesList.getThemesInfo();
     }
 
     let lightDark = isDark ? "dark" : "light";

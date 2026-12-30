@@ -5,7 +5,7 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  getThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
+  ThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
 });
 
 const PREF_SYSTEM_USES_DARK = "ui.systemUsesDarkTheme";
@@ -17,25 +17,10 @@ const PREF_ACTIVE_THEME_ID = "extensions.activeThemeID";
  * and updates via AddonManager and prefs.
  */
 export class ThemePickerParent extends JSWindowActorParent {
-  themesManagers = new Map();
-
-  async getThemesManager(installSource) {
-    let managerPromise = this.themesManagers.get(installSource);
-    if (!managerPromise) {
-      managerPromise = lazy.getThemesList({ installSource }).catch(error => {
-        this.themesManagers.delete(installSource);
-        throw error;
-      });
-      this.themesManagers.set(installSource, managerPromise);
-    }
-
-    return managerPromise;
-  }
-
   async receiveMessage(message) {
     switch (message.name) {
       case "ThemePicker:GetInitialState":
-        return this.getInitialState(message.data);
+        return this.getInitialState();
 
       case "ThemePicker:UpdateTheme":
         return this.updateTheme(message.data);
@@ -59,9 +44,8 @@ export class ThemePickerParent extends JSWindowActorParent {
     return null;
   }
 
-  async getInitialState({ installSource }) {
-    const themesManager = await this.getThemesManager(installSource);
-    const themes = await themesManager.getThemesInfo();
+  async getInitialState() {
+    const themes = await lazy.ThemesList.getThemesInfo();
     const { activeThemeId } = this.getActiveThemeId();
     const { nativeTheme } = this.getNativeTheme();
     const appearance = this.getAppearanceFromPref();
@@ -79,13 +63,12 @@ export class ThemePickerParent extends JSWindowActorParent {
     };
   }
 
-  async updateTheme({ themeId, installsource, layout }) {
-    const themesManager = await this.getThemesManager(installsource);
-    await themesManager.updateThemeState(themeId, true, { layout });
+  async updateTheme({ themeId, source, layout }) {
+    await lazy.ThemesList.enableTheme(themeId, { source, layout });
     return this.getActiveThemeId();
   }
 
-  async updateAppearance({ appearance, installsource, layout }) {
+  updateAppearance({ appearance, source, layout }) {
     if (appearance === "device") {
       Services.prefs.clearUserPref(PREF_SYSTEM_USES_DARK);
     } else {
@@ -97,7 +80,7 @@ export class ThemePickerParent extends JSWindowActorParent {
 
     const result = this.getAppearance();
     Glean.themePicker.change.record({
-      source: installsource,
+      source,
       layout,
       property: "appearance",
       appearance: result.appearance,
@@ -106,12 +89,12 @@ export class ThemePickerParent extends JSWindowActorParent {
     return result;
   }
 
-  async updateNativeTheme({ nativeTheme, installsource, layout }) {
+  updateNativeTheme({ nativeTheme, source, layout }) {
     Services.prefs.setBoolPref(PREF_NATIVE_THEME, nativeTheme);
 
     const result = this.getNativeTheme();
     Glean.themePicker.change.record({
-      source: installsource,
+      source,
       layout,
       property: "nativeTheme",
       native_theme: result.nativeTheme,

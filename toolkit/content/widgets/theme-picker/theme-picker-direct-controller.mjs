@@ -8,7 +8,7 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
 const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
-  getThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
+  ThemesList: "moz-src:///browser/themes/ThemesList.sys.mjs",
 });
 
 /**
@@ -56,46 +56,50 @@ export class ThemePickerDirectController {
     this.host.addEventListener("themepickershown", () => this.shown());
   }
 
+  get source() {
+    return this.host.getAttribute("installsource") || "unknown";
+  }
+
   shown() {
     Glean.themePicker.shown.record({
-      source: this.host.getAttribute("installsource") || "unknown",
+      source: this.source,
       layout: this.host.layout || "unknown",
     });
   }
 
   hostConnected() {
-    this.themesManagerPromise = lazy
-      .getThemesList({
-        installSource: this.host.getAttribute("installsource") || "unknown",
-      })
-      .then(async tm => {
-        this.themesManager = tm;
-        this.host.themes = await tm.getThemesInfo();
-        this.updateHost();
-      });
+    this.refreshThemes();
     lazy.AddonManager.addAddonListener(this);
     Services.obs.addObserver(this.updateHost, "look-and-feel-changed");
     this.updateHost();
   }
 
   hostDisconnected() {
+    this.pendingThemes = null;
     lazy.AddonManager.removeAddonListener(this);
     Services.obs.removeObserver(this.updateHost, "look-and-feel-changed");
   }
 
-  async refreshThemes(addon) {
-    if (addon.type === "theme") {
-      await this.themesManagerPromise;
-      this.host.themes = await this.themesManager.getThemesInfo();
+  async refreshThemes() {
+    const request = lazy.ThemesList.getThemesInfo();
+    this.pendingThemes = request;
+    const themes = await request;
+    if (this.pendingThemes === request) {
+      this.pendingThemes = null;
+      this.host.themes = themes;
     }
   }
 
   onInstalled(addon) {
-    this.refreshThemes(addon);
+    if (addon.type === "theme") {
+      this.refreshThemes();
+    }
   }
 
   onUninstalled(addon) {
-    this.refreshThemes(addon);
+    if (addon.type === "theme") {
+      this.refreshThemes();
+    }
   }
 
   /**
@@ -104,7 +108,7 @@ export class ThemePickerDirectController {
   async onThemechange({ property, value }) {
     switch (property) {
       case "theme":
-        this.setTheme(String(value));
+        await this.setTheme(String(value));
         break;
       case "appearance":
         if (value == "device") {
@@ -116,7 +120,7 @@ export class ThemePickerDirectController {
           );
         }
         Glean.themePicker.change.record({
-          source: this.host.getAttribute("installsource") || "unknown",
+          source: this.source,
           layout: this.host.layout || "unknown",
           property,
           appearance: String(value),
@@ -125,7 +129,7 @@ export class ThemePickerDirectController {
       case "nativeTheme":
         Services.prefs.setBoolPref(PREF_NATIVE_THEME, Boolean(value));
         Glean.themePicker.change.record({
-          source: this.host.getAttribute("installsource") || "unknown",
+          source: this.source,
           layout: this.host.layout || "unknown",
           property,
           native_theme: Boolean(value),
@@ -137,8 +141,9 @@ export class ThemePickerDirectController {
   /**
    * @param {string} themeId
    */
-  async setTheme(themeId) {
-    await this.themesManager.updateThemeState(themeId, true, {
+  setTheme(themeId) {
+    return lazy.ThemesList.enableTheme(themeId, {
+      source: this.source,
       layout: this.host.layout,
     });
   }

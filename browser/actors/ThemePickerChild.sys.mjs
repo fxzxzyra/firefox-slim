@@ -72,10 +72,7 @@ export class ThemePickerChild extends JSWindowActorChild {
         break;
 
       case "ThemePickerGetInitialState": {
-        const result = await this.sendQuery(
-          "ThemePicker:GetInitialState",
-          event.detail
-        );
+        const result = await this.sendQuery("ThemePicker:GetInitialState");
         this.dispatchToWidget(target, "ThemePickerInitialState", result);
         break;
       }

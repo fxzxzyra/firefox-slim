@@ -46,12 +46,13 @@ export class ThemePickerRemoteController {
     );
   }
 
+  get source() {
+    return this.host.getAttribute("installsource") || "unknown";
+  }
+
   onThemePickerShown() {
     this.dispatchActorEvent("ThemePickerShown", {
-      source:
-        this.installSource ||
-        this.host.getAttribute("installsource") ||
-        "unknown",
+      source: this.source,
       layout: this.host.layout || "unknown",
     });
   }
@@ -66,17 +67,14 @@ export class ThemePickerRemoteController {
     for (const eventType of WINDOW_EVENTS) {
       window.addEventListener(eventType, this);
     }
-    this.installSource = this.host.getAttribute("installsource") || "unknown";
-    this.dispatchActorEvent("ThemePickerGetInitialState", {
-      installSource: this.installSource,
-    });
+    this.dispatchActorEvent("ThemePickerGetInitialState");
   }
 
   /**
    * Dispatch an event to the document for the actor to handle.
    *
    * @param {string} eventType - The event type to dispatch
-   * @param {object} detail - Event detail data
+   * @param {object} [detail] - Event detail data
    */
   dispatchActorEvent(eventType, detail) {
     this.host.dispatchEvent(
@@ -120,21 +118,21 @@ export class ThemePickerRemoteController {
       case "theme":
         this.dispatchActorEvent("ThemePickerUpdateTheme", {
           themeId: String(value),
-          installsource: this.installSource,
+          source: this.source,
           layout: this.host.layout,
         });
         break;
       case "appearance":
         this.dispatchActorEvent("ThemePickerUpdateAppearance", {
           appearance: value,
-          installsource: this.installSource,
+          source: this.source,
           layout: this.host.layout,
         });
         break;
       case "nativeTheme":
         this.dispatchActorEvent("ThemePickerUpdateNativeTheme", {
           nativeTheme: Boolean(value),
-          installsource: this.installSource,
+          source: this.source,
           layout: this.host.layout,
         });
         break;
