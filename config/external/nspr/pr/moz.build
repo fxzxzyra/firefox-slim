@@ -136,13 +136,7 @@ EXPORTS.nspr += [
 ]
 
 EXPORTS.nspr.md += [
-    "/third_party/nspr/pr/include/md/_darwin.cfg",
-    "/third_party/nspr/pr/include/md/_freebsd.cfg",
     "/third_party/nspr/pr/include/md/_linux.cfg",
-    "/third_party/nspr/pr/include/md/_netbsd.cfg",
-    "/third_party/nspr/pr/include/md/_openbsd.cfg",
-    "/third_party/nspr/pr/include/md/_solaris.cfg",
-    "/third_party/nspr/pr/include/md/_win95.cfg",
 ]
 
 EXPORTS.nspr.private += [
