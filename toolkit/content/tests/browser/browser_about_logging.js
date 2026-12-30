@@ -689,8 +689,7 @@ add_task(async function testLogFileFound() {
   clearLoggingPrefs();
 });
 
-// Roughly test the Android-specific UI
-add_task(async function testAndroidUI() {
+add_task(async function testSaveAndUploadProfile() {
   await clearUploadedProfilesDB();
 
   await SpecialPowers.pushPrefEnv({

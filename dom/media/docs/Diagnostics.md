@@ -14,7 +14,7 @@ in Settings.
 The prefs that most often explain a media bug control hardware decoding
 (`media.hardware-video-decoding.*`), the GPU (`layers.acceleration.disabled`,
 `gfx.webrender.software`), the decoders and the CDMs (`media.ffmpeg.*`,
-`media.ffvpx-hw.enabled`, `media.wmf.*`, `media.eme.*`, `media.gmp-*`) and
+`media.ffvpx-hw.enabled`, `media.eme.*`, `media.gmp-*`) and
 autoplay (`media.autoplay.default`). To learn what a pref does and what its
 default is, read its entry in `modules/libpref/init/StaticPrefList.yaml`,
 `modules/libpref/init/all.js` or `browser/app/profile/firefox.js`. A pref that
@@ -44,9 +44,8 @@ missing decoder, not a configuration problem.
 
 #### Content Decryption Modules Information
 
-This subsection lists the installed CDMs (Widevine, OpenH264, the Media
-Foundation CDMs such as PlayReady) and their versions. For an EME bug, it shows
-if the CDM for the key system is present.
+This subsection lists the installed CDMs and their versions. For an EME bug,
+check whether the CDM for the requested key system is present.
 
 ## Media logs
 
@@ -54,7 +53,7 @@ In a media log, these signals point to the cause. The log module is in
 parentheses.
 
 - `NS_ERROR_DOM_MEDIA_*` and other `NS_ERROR_*` codes (all modules).
-- The decoder that Firefox chose, for example WMF, AppleMedia, FFmpeg, ffvpx or
+- The decoder that Firefox chose, for example FFmpeg, ffvpx or
   VPX (`MediaFormatReader`, `PlatformDecoderModule`).
 - State changes of Media Source Extensions (`MediaSource`,
   `MediaSourceSamples`).
@@ -66,10 +65,8 @@ parentheses.
 A media profile records the threads and markers of the `media` profiler
 preset. It has threads such as `MediaDecoderStateMachine`, `MediaSupervisor`,
 `MediaPDecoder`, `MediaPEncoder` and the AudioIPC callback threads
-(`AudioIPC Client Callback`, `AudioIPC Server Callback`). On Windows, it has
-markers such as `WMFInit DXVA Status`, `WMFVDecoderCreation Success` and
-`WMFVDecoderCreation Failure`. Log markers show text such as `DXVA failure` or
-`NS_ERROR_DOM_MEDIA_*`. A generic CPU, JavaScript or networking profile does
+(`AudioIPC Client Callback`, `AudioIPC Server Callback`). Look for `NS_ERROR_DOM_MEDIA_*` in log
+markers. A generic CPU, JavaScript or networking profile does
 not show the media pipeline.
 
 For agents, the `profiler-analysis` skill reads a Firefox Profiler link, and
@@ -80,32 +77,8 @@ the `profile-capture` skill records a new profile. Both skills are in the tree.
 Read all media threads, not only `MediaDecoderStateMachine #1`: each
 `MediaSupervisor #N`, each `MediaPDecoder #N`, the `Renderer` thread in the
 GPU process, and `GeckoMain`. `MediaPDecoder` threads are in the RDD process.
-On Windows, hardware decoding is only in the GPU process, so `MediaPDecoder`
-threads are also in the GPU process. Read the CPU use and the
-wait state. A decoder thread that waits (for example in
-`NtWaitForMultipleObjects` or `ZwWaitForAlertByThreadId`) with large gaps
-between frames does not get work. That is a different bug from a thread that
-uses all of its CPU.
-
-### Hardware decode failure pattern
-
-Repeated `DXVA failure:` or `NS_ERROR_DOM_MEDIA_*` entries on Windows can have
-these causes:
-
-1. DXVA has no free decoder slot. The log shows `DXVA failure: Too many DXVA
-   videos playing`. `media.wmf.dxva.max-videos` sets the limit, and sites with
-   a feed of videos can keep many videos alive.
-2. `CanUseDXVA()` returns false for the parameters of this video.
-3. Firefox cannot create the D3D11 device, for example after a driver problem
-   or a GPU reset.
-
-`WMFDecoderModule::Supports()`, which `MediaCapabilities.decodingInfo()` uses,
-does not check the free DXVA slots. So Firefox can report hardware decode
-support while new decoders fail.
-
-In WMF, H.264 has a software fallback. HEVC, VP9, AV1 and VP8 do not: the
-decoder returns `NS_ERROR_DOM_MEDIA_FATAL_ERR` when hardware acceleration is
-not available.
+Compare CPU use and wait states during gaps between frames. A decoder thread
+waiting for work points to a different cause than one using all of its CPU.
 
 ## A hang in the RDD process
 
@@ -138,10 +111,9 @@ profiler.firefox.com.
 5. Reload the page, then do the steps that show the problem.
 6. Click "Stop Logging".
 
-On desktop, the profile then opens on profiler.firefox.com. Its "Upload Local
-Profile" button gives a share URL. On Android,
-`toolkit.aboutLogging.uploadProfileToCloud` is `true`, so about:logging itself
-offers to save or upload the profile, and shows a "Share URL" after the upload.
+By default, the profile opens on profiler.firefox.com. Use "Upload Local
+Profile" to get a share URL. With `toolkit.aboutLogging.uploadProfileToCloud`
+set to `true`, about:logging offers to save or upload the profile directly.
 
 Use the "Graphics" preset in place of, or with, "Media playback" when the
 problem is in the GPU, compositor or overlay path. Use the "WebRTC" preset for

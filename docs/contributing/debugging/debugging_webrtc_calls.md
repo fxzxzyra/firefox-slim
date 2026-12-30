@@ -348,10 +348,10 @@ collection of a profile with low level debugging -
 8. Share the URL of the profile for analysis with the engineer you are
    working with.
 
-Alternatively one can set the following environment variable:
+To enable the same log modules from a shell, run this before starting Firefox.
 
 ```sh
-MOZ_LOG="jsep:5,sdp:5,signaling:5,mtransport:5,nicer:5,RTCRtpReceiver:5,RTCRtpSender:5,RTCDMTFSender:5,WebrtcTCPSocket:5,CamerasChild:5,CamerasParent:5,VideoEngine:5,ShmemPool:5,TabShare:5,MediaChild:5,MediaParent:5,MediaManager:5,MediaTrackGraph:5,cubeb:5,MediaStream:5,MediaStreamTrack:5,DriftCompensator:5,MediaRecorder:5,MediaEncoder:5,TrackEncoder:5,VP8TrackEncoder:5,Muxer:5,GetUserMedia:5,MediaPipeline:5,WebAudioAPI:5,webrtc_trace:5,RTCRtpTransceiver:5,ForwardedInputTrack:5,HTMLMediaElement:5,HTMLMediaElementEvents:5"
+export MOZ_LOG="CamerasChild:5,CamerasParent:5,DataChannel:5,DriftCompensator:5,ForwardedInputTrack:5,GetUserMedia:5,HTMLMediaElement:5,HTMLMediaElementEvents:5,MediaCapabilities:5,MediaChild:5,MediaEncoder:5,MediaManager:5,MediaParent:5,MediaPipeline:5,MediaRecorder:5,MediaStream:5,MediaStreamTrack:5,MediaTrackGraph:5,Muxer:5,RTCDTMFSender:5,RTCRtpReceiver:5,RTCRtpSender:5,RTCRtpTransceiver:5,ShmemPool:5,TabShare:5,TrackEncoder:5,VP8TrackEncoder:5,VideoEngine:5,WebAudioAPI:5,WebrtcTCPSocket:5,cubeb:5,jsep:5,mtransport:5,nicer:5,sdp:5,signaling:5,usrsctp:5,webrtc_trace:5"
 ```
 
 (standard-logging-modules)=
@@ -382,6 +382,18 @@ MOZ_LOG="jsep:5,sdp:5,signaling:5,mtransport:5,nicer:5,RTCRtpReceiver:5,RTCRtpSe
      - networking
      - ICE stack
      -
+   * - DataChannel
+     - networking
+     - WebRTC data channels
+     -
+   * - usrsctp
+     - networking
+     - SCTP transport for data channels
+     -
+   * - MediaCapabilities
+     - JS API
+     - Media encoding and decoding capability queries
+     -
    * - RTCRtpReceiver
      - JS API
      - JS API related to receiving media and media control packets
@@ -390,7 +402,7 @@ MOZ_LOG="jsep:5,sdp:5,signaling:5,mtransport:5,nicer:5,RTCRtpReceiver:5,RTCRtpSe
      - JS API
      - JS API related to sending media and media control packets
      -
-   * - RTCDMTFSender
+   * - RTCDTMFSender
      - JS API
      - JS API related to sending DTMF messages
      -

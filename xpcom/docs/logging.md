@@ -11,26 +11,12 @@ the logging output, and how to use the logging facilities in native code.
 
 ### Caveat: sandboxing when logging to a file
 
-Sandboxed content processes (on all OSes) cannot write to files on disk, so it
-is recommended to log to the terminal, possibly by redirecting the output to a
-file.
+Sandboxed content processes cannot write directly to a log file. To capture
+their output along with the parent process logs, leave `MOZ_LOG_FILE` unset
+and redirect standard error in the shell.
 
-If the sandbox has been disabled and/or the logging statement are coming
-from the parent process, `MOZ_LOG_FILE` will work as expected. Otherwise,
-logging to the terminal works as expected on macOS and Linux on desktop.
-
-On Windows, you can still see child process messages by using DOS (not the
-`MOZ_LOG_FILE` variable defined below) to redirect output to a file. For
-example: `MOZ_LOG=CameraChild:5 mach run >& my_log_file.txt` will include
-debug messages from the camera's child actor that lives in a (sandboxed) content
-process.
-
-Another way to do this and have output in the terminal when developing is by
-redirecting `stderr` to `stdout` and then `stdout` to another process,
-for example like so:
-
-```
-MOZ_LOG=cubeb:4 ./mach run 2>&1 | tee
+```sh
+MOZ_LOG=cubeb:4 ./mach run 2>&1 | tee firefox.log
 ```
 
 ### Logging to the Firefox Profiler
@@ -146,69 +132,30 @@ in the `media-playback` preset). In addition, it disallows logging to a file.
 
 #### Enabling logging using environment variables
 
-On UNIX, setting and environment variable can be done in a variety of ways
+Set `MOZ_LOG` for a single run by prefixing the command with the assignment.
 
-```
-set MOZ_LOG="example_logger:3"
-export MOZ_LOG="example_logger:3"
+```sh
 MOZ_LOG="example_logger:3" ./mach run
 ```
 
-In the Windows Command Prompt (`cmd.exe`), don't use quotes:
+Use `export` to keep the settings for subsequent launches from this shell.
+The following example enables timestamps, synchronous writes and log rotation.
 
-```
-set MOZ_LOG=example_logger:3
-```
-
-If you want this on GeckoView example, use the following adb command to launch process:
-
-```
-adb shell am start -n org.mozilla.geckoview_example/.GeckoViewActivity --es env0 "MOZ_LOG=example_logger:3"
+```sh
+export MOZ_LOG="example_logger:3,timestamp,sync,rotate:10"
+export MOZ_LOG_FILE="$HOME/firefox-logs%PID"
 ```
 
-There are special module names to change logging behavior. You can specify one or more special module names without logging level.
-
-For example, if you want to specify `sync`, `timestamp` and `rotate`:
-
-```
-set MOZ_LOG="example_logger:3,timestamp,sync,rotate:10"
-```
-
-Enabling logging usually outputs the logging statements to the terminal. To
-have the logs written to a file instead (one file per process), the environment
-variable `MOZ_LOG_FILE` can be used. Logs will be written at this path
-(either relative or absolute), suffixed by a process type and its PID.
-`MOZ_LOG` files are text files and have the extension `.moz_log`.
-
-For example, setting:
-
-```
-set MOZ_LOG_FILE="firefox-logs"
-```
-
-can create a number of files like so:
-
-```
-firefox-log-main.96353.moz_log
-firefox-log-child.96354.moz_log
-```
-
-respectively for a parent process of PID 96353 and a child process of PID
-96354\.
+`MOZ_LOG_FILE` accepts a relative or absolute path. Firefox replaces `%PID`
+with the process type and ID and adds the `.moz_log` extension.
 
 #### Enabling logging using command-line flags
 
-The `MOZ_LOG` syntax can be used with the command line switch on the same
-name, and specifying a file with `MOZ_LOG_FILE` works in the same way:
+The command-line flags accept the same values as the environment variables.
 
+```sh
+firefox --MOZ_LOG=timestamp,rotate:200,example_module:5 --MOZ_LOG_FILE="$HOME/firefox-logs"
 ```
-./mach run -MOZ_LOG=timestamp,rotate:200,example_module:5 -MOZ_LOG_FILE=%TEMP%\firefox-logs
-```
-
-will enable verbose (`5`) logging for the module `example_module`, with
-timestamp prepended to each line, rotate the logs with 4 files of each 50MB
-(for a total of 200MB), and write the output to the temporary directory on
-Windows, with name starting with `firefox-logs`.
 
 #### Enabling logging using preferences
 
@@ -236,25 +183,16 @@ what's actually printed via `RUST_LOG`.
 You can set an overall logging level, though it could be quite verbose:
 
 ```
-set RUST_LOG="debug"
+export RUST_LOG="debug"
 ```
 
 You can also target individual modules by path:
 
 ```
-set RUST_LOG="style::style_resolver=debug"
+export RUST_LOG="style::style_resolver=debug"
 ```
 
-:::{note}
-For Linux/MacOS users, you need to use `export` rather than `set`.
-:::
-
-:::{note}
-Sometimes it can be useful to only log child processes and ignore the parent
-
-: process. In Firefox 57 and later, you can use `RUST_LOG_CHILD` instead of
-  `RUST_LOG` to specify log settings that will only apply to child processes.
-:::
+Use `RUST_LOG_CHILD` to specify log settings for child processes only.
 
 The `log` crate lists the available [log levels](https://docs.rs/log/0.3.8/log/enum.LogLevel.html):
 
@@ -299,52 +237,6 @@ A table mapping Rust log levels to `MOZ_LOG` log level is available below:
 | info           | Info          | 3               |
 | debug          | Debug         | 4               |
 | trace          | Verbose       | 5               |
-
-### Enabling logging on Android, interleaved with system logs (`logcat`)
-
-While logging to the Firefox Profiler works it's sometimes useful to have
-system logs (`adb logcat`) interleaved with application logging. With a
-device (or emulator) that `adb devices` sees, it's possible to set
-environment variables like so, for e.g. `GeckoView_example`:
-
-```sh
-adb shell am start -n org.mozilla.geckoview_example/.GeckoViewActivity --es env0 MOZ_LOG=MediaDemuxer:4
-```
-
-It is then possible to see the logging statements like so, to display all logs,
-including `MOZ_LOG`:
-
-```sh
-adb logcat
-```
-
-and to only see `MOZ_LOG` like so:
-
-```sh
-adb logcat Gecko:V '*:S'
-```
-
-This expression means: print log module `Gecko` from log level `Verbose`
-(lowest level, this means that all levels are printed), and filter out (`S`
-for silence) all other logging (`*`, be careful to quote it or escape it
-appropriately, it so that it's not expanded by the shell).
-
-While interactive with e.g. `GeckoView` code, it can be useful to specify
-more logging tags like so:
-
-```sh
-adb logcat GeckoViewActivity:V Gecko:V '*:S'
-```
-
-### Enabling logging on Android, using the Firefox Profiler
-
-Set the logging modules using `about:config` (this requires a Nightly build)
-using the instructions outlined above, and start the profile using an
-appropriate profiling preset to profile the correct threads using the instructions
-written in Firefox Profiler documentation's [dedicated page](https://profiler.firefox.com/docs/#/./guide-profiling-android-directly-on-device).
-
-[Bug 1803607](https://bugzilla.mozilla.org/show_bug.cgi?id=1803607) tracks
-improving the logging experience on mobile.
 
 ## Working with `MOZ_LOG` in the code
 
@@ -484,23 +376,6 @@ const logger = console.createInstance({
 
 if (logger.shouldLog("Debug")) {
   logger.debug("Expensive computation:", computeExpensiveDebugInfo());
-}
-```
-
-## Logging from Java
-
-In GeckoView, the Java code can log messages using the `org.mozilla.gecko.MozLog` class.
-
-```java
-import org.mozilla.gecko.MozLog;
-
-public class Example {
-    public void doStuff() {
-        final String MODULE = "GeckoSample";
-        MozLog.d(MODULE, "Doing stuff");
-        MozLog.w(MODULE, "Warning");
-        MozLog.e(MODULE, "Error happened");
-    }
 }
 ```
 

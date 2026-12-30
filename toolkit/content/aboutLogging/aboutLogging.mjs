@@ -24,7 +24,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "resource://devtools/client/performance-new/popup/menu-button.sys.mjs",
   RecordingUtils:
     "resource://devtools/shared/performance-new/recording-utils.sys.mjs",
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
 });
 
 const $ = document.querySelector.bind(document);
@@ -100,7 +99,7 @@ const gLoggingPresets = {
   },
   "media-playback": {
     modules:
-      "AudioSink:5,AudioSinkWrapper:5,Autoplay:5,CompositableTextureParent:5,EME:5,FFmpegAudio:5,FFmpegLib:4,FFmpegVideo:5,GMP:5,HTMLMediaElement:4,HTMLMediaElementEvents:4,MFMediaEngine:5,MediaCapabilities:5,MediaDecoder:4,MediaDecoderStateMachine:4,MediaFormatReader:5,MediaSource:5,MediaSourceSamples:5,PlatformDecoderModule:5,VideoFrameContainer:5,cubeb:5",
+      "AudioSink:5,AudioSinkWrapper:5,Autoplay:5,CompositableTextureParent:5,EME:5,FFmpegAudio:5,FFmpegLib:4,FFmpegVideo:5,GMP:5,HTMLMediaElement:4,HTMLMediaElementEvents:4,MediaCapabilities:5,MediaDecoder:4,MediaFormatReader:5,MediaSource:5,MediaSourceSamples:5,PlatformDecoderModule:5,VideoFrameContainer:5,cubeb:5",
     l10nIds: {
       label: "about-logging-preset-media-playback-label",
       description: "about-logging-preset-media-playback-description",
@@ -109,11 +108,11 @@ const gLoggingPresets = {
   },
   /*
     Please update the WebRTC debugging docs with any changes to this preset.
-    See: https://searchfox.org/firefox-main/source/docs/contributing/debugging/debugging_webrtc_calls.rst
+    See docs/contributing/debugging/debugging_webrtc_calls.md.
   */
   webrtc: {
     modules:
-      "CamerasChild:5,CamerasParent:5,DataChannel:5,DriftCompensator:5,ForwardedInputTrack:5,GetUserMedia:5,HTMLMediaElement:5,HTMLMediaElementEvents:5,MediaCapabilities:5,MediaChild:5,MediaEncoder:5,MediaManager:5,MediaParent:5,MediaPipeline:5,MediaRecorder:5,MediaStream:5,MediaStreamTrack:5,MediaTrackGraph:5,Muxer:5,RTCDMTFSender:5,RTCRtpReceiver:5,RTCRtpSender:5,RTCRtpTransceiver:5,ShmemPool:5,TabShare:5,TrackEncoder:5,VP8TrackEncoder:5,VideoEngine:5,WebAudioAPI:5,WebrtcTCPSocket:5,cubeb:5,jsep:5,mtransport:5,nicer:5,sdp:5,signaling:5,usrsctp:5,webrtc_trace:5",
+      "CamerasChild:5,CamerasParent:5,DataChannel:5,DriftCompensator:5,ForwardedInputTrack:5,GetUserMedia:5,HTMLMediaElement:5,HTMLMediaElementEvents:5,MediaCapabilities:5,MediaChild:5,MediaEncoder:5,MediaManager:5,MediaParent:5,MediaPipeline:5,MediaRecorder:5,MediaStream:5,MediaStreamTrack:5,MediaTrackGraph:5,Muxer:5,RTCDTMFSender:5,RTCRtpReceiver:5,RTCRtpSender:5,RTCRtpTransceiver:5,ShmemPool:5,TabShare:5,TrackEncoder:5,VP8TrackEncoder:5,VideoEngine:5,WebAudioAPI:5,WebrtcTCPSocket:5,cubeb:5,jsep:5,mtransport:5,nicer:5,sdp:5,signaling:5,usrsctp:5,webrtc_trace:5",
     l10nIds: {
       label: "about-logging-preset-webrtc-label",
       description: "about-logging-preset-webrtc-description",
@@ -139,7 +138,7 @@ const gLoggingPresets = {
   },
   gfx: {
     modules:
-      "webrender::*:5,webrender_bindings::*:5,webrender_types::*:5,gfx2d:5,WebRenderBridgeParent:5,DcompSurface:5,apz.displayport:5,layout:5,dl.content:5,dl.parent:5,nsRefreshDriver:5,fontlist:5,fontinit:5,textrun:5,textrunui:5,textperf:5,printing:5",
+      "webrender::*:5,webrender_bindings::*:5,webrender_types::*:5,gfx2d:5,WebRenderBridgeParent:5,apz.displayport:5,layout:5,dl.content:5,dl.parent:5,nsRefreshDriver:5,fontlist:5,fontinit:5,textrun:5,textrunui:5,textperf:5,printing:5",
     l10nIds: {
       label: "about-logging-preset-gfx-label",
       description: "about-logging-preset-gfx-description",
@@ -606,14 +605,6 @@ function init() {
   }
 }
 
-function maybeEnsureButtonInNavbar() {
-  if (lazy.AppConstants.platform !== "android") {
-    // Force displaying the profiler button in the navbar if not preset, so
-    // that there is a visual indication profiling is in progress.
-    lazy.ProfilerMenuButton.ensureButtonInNavbar();
-  }
-}
-
 let gProfileSaveOrUpload = null;
 async function captureProfile() {
   const shouldUploadToCloud = Services.prefs.getBoolPref(
@@ -886,7 +877,8 @@ function startLogging() {
       addFeature("tracing");
     }
 
-    maybeEnsureButtonInNavbar();
+    // Show that profiling is in progress.
+    lazy.ProfilerMenuButton.ensureButtonInNavbar();
 
     gProfilerPromise = Services.profiler.StartProfiler(
       entries,
