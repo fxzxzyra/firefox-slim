@@ -132,8 +132,7 @@ add_task(async function test_service_request_fallback() {
     let request = new lazy.ServiceRequest({ mozAnon: true });
     request.open(
       "GET",
-      `https://aus5.mozilla.org/browser/netwerk/cookie/test/browser/file_empty.html`,
-      true
+      `https://aus5.mozilla.org/browser/netwerk/cookie/test/browser/file_empty.html`
     );
     request.channel.notificationCallbacks = new lazy.CertUtils.BadCertHandler(
       !lazy.AddonSettings.UPDATE_REQUIREBUILTINCERTS

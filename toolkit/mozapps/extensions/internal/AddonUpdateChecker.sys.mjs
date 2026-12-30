@@ -261,7 +261,7 @@ function UpdateParser(aId, aUrl, aObserver) {
   logger.debug("Requesting " + aUrl);
   try {
     this.request = new lazy.ServiceRequest({ mozAnon: true });
-    this.request.open("GET", this.url, true);
+    this.request.open("GET", this.url);
     this.request.channel.notificationCallbacks =
       new lazy.CertUtils.BadCertHandler(
         !lazy.AddonSettings.UPDATE_REQUIREBUILTINCERTS

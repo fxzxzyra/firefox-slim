@@ -126,7 +126,7 @@ add_task(async function test_dns_service_request() {
 
   let text = await new Promise((resolve, reject) => {
     let request = new lazy.ServiceRequest({ mozAnon: true });
-    request.open("GET", `https://aus5.mozilla.org/stuff`, true);
+    request.open("GET", `https://aus5.mozilla.org/stuff`);
     request.channel.notificationCallbacks = new lazy.CertUtils.BadCertHandler(
       !lazy.AddonSettings.UPDATE_REQUIREBUILTINCERTS
     );

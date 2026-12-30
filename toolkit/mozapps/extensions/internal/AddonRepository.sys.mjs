@@ -459,7 +459,7 @@ export var AddonRepository = {
         }
         let request = this._createServiceRequest();
         request.mozBackgroundRequest = true;
-        request.open("GET", url, true);
+        request.open("GET", url);
         request.responseType = "json";
 
         request.addEventListener("error", () => {

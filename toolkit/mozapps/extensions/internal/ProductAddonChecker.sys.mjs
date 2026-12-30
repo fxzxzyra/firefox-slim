@@ -102,7 +102,7 @@ async function conservativeFetch(input) {
 
     const method = "GET";
 
-    request.open(method, input, true);
+    request.open(method, input);
 
     request.send();
   });
@@ -234,7 +234,7 @@ function downloadXMLWithRequest(url, allowNonBuiltIn = false) {
     if (request.wrappedJSObject) {
       request = request.wrappedJSObject;
     }
-    request.open("GET", url, true);
+    request.open("GET", url);
     request.channel.notificationCallbacks = new CertUtils.BadCertHandler(
       allowNonBuiltIn
     );

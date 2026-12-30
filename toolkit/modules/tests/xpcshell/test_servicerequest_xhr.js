@@ -7,24 +7,29 @@ const { ServiceRequest } = ChromeUtils.importESModule(
   "resource://gre/modules/ServiceRequest.sys.mjs"
 );
 
-add_task(async function test_tls_conservative() {
+add_task(function test_tls_conservative() {
   const request = new ServiceRequest();
-  request.open("GET", "http://example.com");
-
-  const sr_channel = request.channel.QueryInterface(Ci.nsIHttpChannelInternal);
-  ok("beConservative" in sr_channel, "TLS setting is present in SR channel");
-  ok(
-    sr_channel.beConservative,
-    "TLS setting in request channel is set to conservative for SR"
-  );
-
   const xhr = new XMLHttpRequest();
-  xhr.open("GET", "http://example.com", false);
+  for (const client of [request, xhr]) {
+    client.open("GET", "https://example.com/");
+    const channel = client.channel.QueryInterface(Ci.nsIHttpChannelInternal);
+    Assert.strictEqual(
+      channel.beConservative,
+      client === request,
+      "Only service requests use conservative TLS settings"
+    );
+  }
+});
 
-  const xhr_channel = xhr.channel.QueryInterface(Ci.nsIHttpChannelInternal);
-  ok("beConservative" in xhr_channel, "TLS setting is present in XHR channel");
-  ok(
-    !xhr_channel.beConservative,
-    "TLS setting in request channel is not set to conservative for XHR"
-  );
+add_task(async function test_non_http_request() {
+  const request = new ServiceRequest();
+  request.open("GET", "data:text/plain,local");
+  const loaded = new Promise((resolve, reject) => {
+    request.onload = resolve;
+    request.onerror = reject;
+  });
+  request.send();
+  Assert.notEqual(request.readyState, XMLHttpRequest.DONE);
+  await loaded;
+  Assert.equal(request.responseText, "local");
 });
