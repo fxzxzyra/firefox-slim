@@ -46,10 +46,6 @@ using MediaCodecSet = EnumSet<MediaCodec, uint64_t>;
 #define SW_ENCODE(codec) codec##SoftwareEncode
 #define HW_ENCODE(codec) codec##HardwareEncode
 
-// For codec which we can do hardware de/encoding once user installs the free
-// platform extension, eg. AV1 on Windows
-#define LACK_HW_EXTENSION(codec) codec##LackOfExtension
-
 // Generate the MediaCodecsSupport enum, containing
 // codec-specific SW/HW decode/encode information.
 // Entries for HW audio decode/encode should never be set as we
@@ -57,9 +53,8 @@ using MediaCodecSet = EnumSet<MediaCodec, uint64_t>;
 // for debug purposes / check for erroneous PDM return values.
 // Example: MediaCodecsSupport::AACSoftwareDecode
 enum class MediaCodecsSupport : int {
-#define X(name)                                                       \
-  SW_DECODE(name), HW_DECODE(name), SW_ENCODE(name), HW_ENCODE(name), \
-      LACK_HW_EXTENSION(name),
+#define X(name) \
+  SW_DECODE(name), HW_DECODE(name), SW_ENCODE(name), HW_ENCODE(name),
   CODEC_LIST
 #undef X
       SENTINEL
@@ -68,11 +63,10 @@ enum class MediaCodecsSupport : int {
 // Enumset containing per-codec SW/HW support
 using MediaCodecsSupported = EnumSet<MediaCodecsSupport, uint64_t>;
 
-// All decode related entries, including the lack of HW extension entries.
+// All decode related entries.
 inline constexpr MediaCodecsSupported kMediaCodecsDecodeMask = {
-#define X(name)                                                             \
-  MediaCodecsSupport::SW_DECODE(name), MediaCodecsSupport::HW_DECODE(name), \
-      MediaCodecsSupport::LACK_HW_EXTENSION(name),
+#define X(name) \
+  MediaCodecsSupport::SW_DECODE(name), MediaCodecsSupport::HW_DECODE(name),
     CODEC_LIST
 #undef X
 };
@@ -89,22 +83,19 @@ inline constexpr MediaCodecsSupported kMediaCodecsEncodeMask = {
 #undef HW_DECODE
 #undef SW_ENCODE
 #undef HW_ENCODE
-#undef LACK_HW_EXTENSION
 #undef CODEC_LIST  // end of macros!
 
 // Codec-agnostic SW/HW decode support information.
 enum class DecodeSupport : int {
   SoftwareDecode,
   HardwareDecode,
-  UnsureDueToLackOfExtension,
 };
 using DecodeSupportSet = EnumSet<DecodeSupport, uint64_t>;
 
-// Codec-agnostic SW/HW decode support information.
+// Codec-agnostic SW/HW encode support information.
 enum class EncodeSupport : int {
   SoftwareEncode,
   HardwareEncode,
-  UnsureDueToLackOfExtension,
 };
 using EncodeSupportSet = EnumSet<EncodeSupport, uint64_t>;
 
@@ -118,7 +109,6 @@ struct CodecDefinition {
   MediaCodecsSupport hwDecodeSupport = MediaCodecsSupport::SENTINEL;
   MediaCodecsSupport swEncodeSupport = MediaCodecsSupport::SENTINEL;
   MediaCodecsSupport hwEncodeSupport = MediaCodecsSupport::SENTINEL;
-  MediaCodecsSupport lackOfHWExtenstion = MediaCodecsSupport::SENTINEL;
 };
 
 // Singleton class used to collect, manage, and report codec support data.
@@ -195,12 +185,7 @@ class MCSInfo final {
   //     MediaCodecsSupport::VP8SoftwareDecode
   //   }
   //
-  // Example output (returned via argument aCodecString)
-  //
-  //   "SW H264 decode\n
-  //   HW H264 decode\n
-  //   SW VP8 decode"_ns
-  //
+  // Example output begins with "H264 SWDEC HWDEC\nVP9 NONE\nVP8 SWDEC".
   static void GetMediaCodecsSupportedString(
       nsCString& aSupportString, const MediaCodecsSupported& aSupportedCodecs);
 
@@ -214,19 +199,13 @@ class MCSInfo final {
   //
   static MediaCodec GetMediaCodecFromMimeType(const nsACString& aMimeType);
 
-  // Returns array of hardcoded codec definitions.
-  static std::array<CodecDefinition, 13> GetAllCodecDefinitions();
+  using CodecDefinitions =
+      std::array<CodecDefinition, static_cast<size_t>(MediaCodec::SENTINEL)>;
+  static const CodecDefinitions& GetAllCodecDefinitions();
 
   // Parses an array of MIME type strings and returns a MediaCodecSet.
   static MediaCodecSet GetMediaCodecSetFromMimeTypes(
       const nsTArray<nsCString>& aCodecStrings);
-
-  // Returns a MediaCodecsSupport enum corresponding to the provided
-  // codec type and decode support level requested.
-  static MediaCodecsSupport GetMediaCodecsSupportEnum(
-      const MediaCodec& aCodec, const DecodeSupport& aSupport);
-  static MediaCodecsSupport GetMediaCodecsSupportEnum(
-      const MediaCodec& aCodec, const EncodeSupport& aSupport);
 
   // Returns only the decode or encode entries present in the args.
   static MediaCodecsSupported GetDecodeSupported(
@@ -250,7 +229,6 @@ class MCSInfo final {
   static bool SupportsHardwareEncode(
       const MediaCodecsSupported& aSupportedCodecs, const MediaCodec& aCodec);
 
-
   MCSInfo(MCSInfo const&) = delete;
   void operator=(MCSInfo const&) = delete;
   ~MCSInfo() = default;
@@ -259,13 +237,9 @@ class MCSInfo final {
   MCSInfo();
   static MCSInfo* GetInstance(const StaticMutexAutoLock& /* unused */);
 
-  // Returns a codec definition by MIME type name ("media/vp9")
-  // or "common" name ("VP9")
   static CodecDefinition GetCodecDefinition(const MediaCodec& aCodec);
 
-  UniquePtr<nsTHashMap<MediaCodecsSupport, CodecDefinition>> mHashTableMCS;
-  UniquePtr<nsTHashMap<const char*, CodecDefinition>> mHashTableString;
-  UniquePtr<nsTHashMap<MediaCodec, CodecDefinition>> mHashTableCodec;
+  nsTHashMap<MediaCodec, CodecDefinition> mHashTableCodec;
   MediaCodecsSupported mSupport;
 };
 }  // namespace mozilla::media

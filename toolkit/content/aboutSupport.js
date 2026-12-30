@@ -1112,197 +1112,30 @@ var snapshotFormatters = {
     // Create codec support matrix if possible
     let supportInfo = null;
     if (data.codecSupportInfo.length) {
-      const [
-        supportText,
-        unsupportedText,
-        codecNameHeaderText,
-        codecSWDecodeText,
-        codecHWDecodeText,
-        codecSWEncodeText,
-        codecHWEncodeText,
-        lackOfExtensionText,
-      ] = await document.l10n.formatValues([
-        "media-codec-support-supported",
-        "media-codec-support-unsupported",
-        "media-codec-support-codec-name",
-        "media-codec-support-sw-decoding",
-        "media-codec-support-hw-decoding",
-        "media-codec-support-sw-encoding",
-        "media-codec-support-hw-encoding",
-        "media-codec-support-lack-of-extension",
-      ]);
-
-      function formatCodecRowHeader(a, b, c, d, e) {
-        let h1 = $.new("th", a);
-        let h2 = $.new("th", b);
-        let h3 = $.new("th", c);
-        let h4 = $.new("th", d);
-        let h5 = $.new("th", e);
-        h1.classList.add("codec-table-name");
-        h2.classList.add("codec-table-sw");
-        h3.classList.add("codec-table-hw");
-        h2.classList.add("codec-table-sw");
-        h3.classList.add("codec-table-hw");
-        return $.new("tr", [h1, h2, h3, h4, h5]);
-      }
-
-      function formatCodecRow(codec, swDecode, hwDecode, swEncode, hwEncode) {
-        let swDecodeCell = $.new(
-          "td",
-          swDecode ? supportText : unsupportedText
-        );
-        let hwDecodeCell = $.new(
-          "td",
-          hwDecode ? supportText : unsupportedText
-        );
-        let swEncodeCell = $.new(
-          "td",
-          swEncode ? supportText : unsupportedText
-        );
-        let hwEncodeCell = $.new(
-          "td",
-          hwEncode ? supportText : unsupportedText
-        );
-        if (swDecode) {
-          swDecodeCell.classList.add("supported");
-        } else {
-          swDecodeCell.classList.add("unsupported");
-        }
-        if (hwDecode) {
-          hwDecodeCell.classList.add("supported");
-        } else {
-          hwDecodeCell.classList.add("unsupported");
-        }
-        if (swEncode) {
-          swEncodeCell.classList.add("supported");
-        } else {
-          swEncodeCell.classList.add("unsupported");
-        }
-        if (hwEncode) {
-          hwEncodeCell.classList.add("supported");
-        } else {
-          hwEncodeCell.classList.add("unsupported");
-        }
-        return $.new("tr", [
-          $.new("td", codec),
-          swDecodeCell,
-          hwDecodeCell,
-          swEncodeCell,
-          hwEncodeCell,
+      const [supportText, unsupportedText, ...headers] =
+        await document.l10n.formatValues([
+          "media-codec-support-supported",
+          "media-codec-support-unsupported",
+          "media-codec-support-codec-name",
+          "media-codec-support-sw-decoding",
+          "media-codec-support-hw-decoding",
+          "media-codec-support-sw-encoding",
+          "media-codec-support-hw-encoding",
         ]);
-      }
 
-      function formatCodecRowForLackOfExtension(codec, swDecode, swEncode) {
-        let swDecodeCell = $.new(
-          "td",
-          swDecode ? supportText : unsupportedText
+      // MCSInfo reports one line per codec, with independent capability flags.
+      const rows = data.codecSupportInfo.split("\n").map(line => {
+        const [codec, ...flags] = line.split(" ");
+        const cells = ["SWDEC", "HWDEC", "SWENC", "HWENC"].map(flag =>
+          flags.includes(flag)
+            ? $.new("td", supportText, "supported")
+            : $.new("td", unsupportedText, "unsupported")
         );
-        let swEncodeCell = $.new(
-          "td",
-          swEncode ? supportText : unsupportedText
-        );
-        // Microsoft Store product page for each codec's extension.
-        const extensionStoreURLs = {
-          AV1: "ms-windows-store://pdp/?ProductId=9MVZQVXJBQ9V",
-          HEVC: "ms-windows-store://pdp/?ProductId=9NMZLZ57R3T7",
-        };
-        let hwCell = $.new("td", [
-          $.new("a", lackOfExtensionText, null, {
-            href: extensionStoreURLs[codec],
-          }),
-        ]);
-        if (swDecode) {
-          swDecodeCell.classList.add("supported");
-        } else {
-          swDecodeCell.classList.add("unsupported");
-        }
-        if (swEncode) {
-          swEncodeCell.classList.add("supported");
-        } else {
-          swEncodeCell.classList.add("unsupported");
-        }
-        hwCell.classList.add("lack-of-extension");
-        return $.new("tr", [
-          $.new("td", codec),
-          swDecodeCell,
-          hwCell,
-          swEncodeCell,
-          hwCell,
-        ]);
-      }
-
-      // Parse codec support string and create dictionary containing
-      // SW/HW support information for each codec found
-      let codecs = {};
-      for (const codec_string of data.codecSupportInfo.split("\n")) {
-        const s = codec_string.split(" ");
-        const codec_name = s[0];
-        const codec_support = s.slice(1);
-
-        if (!(codec_name in codecs)) {
-          codecs[codec_name] = {
-            name: codec_name,
-            swDecode: false,
-            hwDecode: false,
-            swEncode: false,
-            hwEncode: false,
-            lackOfExtension: false,
-          };
-        }
-
-        if (codec_support.includes("SWDEC")) {
-          codecs[codec_name].swDecode = true;
-        }
-        if (codec_support.includes("HWDEC")) {
-          codecs[codec_name].hwDecode = true;
-        }
-        if (codec_support.includes("SWENC")) {
-          codecs[codec_name].swEncode = true;
-        }
-        if (codec_support.includes("HWENC")) {
-          codecs[codec_name].hwEncode = true;
-        }
-        if (codec_support.includes("LACK_OF_EXTENSION")) {
-          codecs[codec_name].lackOfExtension = true;
-        }
-      }
-
-      // Create row in support table for each codec
-      let codecSupportRows = [];
-      for (const c in codecs) {
-        if (!codecs.hasOwnProperty(c)) {
-          continue;
-        }
-        if (codecs[c].lackOfExtension) {
-          codecSupportRows.push(
-            formatCodecRowForLackOfExtension(
-              codecs[c].name,
-              codecs[c].swDecode,
-              codecs[c].swEncode
-            )
-          );
-        } else {
-          codecSupportRows.push(
-            formatCodecRow(
-              codecs[c].name,
-              codecs[c].swDecode,
-              codecs[c].hwDecode,
-              codecs[c].swEncode,
-              codecs[c].hwEncode
-            )
-          );
-        }
-      }
-
-      let codecSupportTable = $.new("table", [
-        formatCodecRowHeader(
-          codecNameHeaderText,
-          codecSWDecodeText,
-          codecHWDecodeText,
-          codecSWEncodeText,
-          codecHWEncodeText
-        ),
-        $.new("tbody", codecSupportRows),
+        return $.new("tr", [$.new("td", codec), ...cells]);
+      });
+      const codecSupportTable = $.new("table", [
+        $.new("tr", headers.map(header => $.new("th", header))),
+        $.new("tbody", rows),
       ]);
       codecSupportTable.id = "codec-table";
       supportInfo = [codecSupportTable];

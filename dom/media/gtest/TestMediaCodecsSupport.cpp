@@ -113,20 +113,22 @@ TEST(MediaCodecsSupport, GetDecodeMediaCodecsSupported)
   dss = DecodeSupportSet{};
   RV = MCSInfo::GetDecodeMediaCodecsSupported(codec, dss);
   EXPECT_TRUE(RV.size() == 0);
+}
 
-  // UnsureDueToLackOfExtension on AV1 maps to AV1LackOfExtension.
-  codec = MediaCodec::AV1;
-  dss = DecodeSupportSet{DecodeSupport::UnsureDueToLackOfExtension};
-  RV = MCSInfo::GetDecodeMediaCodecsSupported(codec, dss);
-  EXPECT_TRUE(RV.contains(MediaCodecsSupport::AV1LackOfExtension));
-  EXPECT_TRUE(RV.size() == 1);
+TEST(MediaCodecsSupport, SeparateEncodeAndDecode)
+{
+  auto decode = MCSInfo::GetDecodeMediaCodecsSupported(
+      MediaCodec::AV1, {DecodeSupport::HardwareDecode});
+  auto encode = MCSInfo::GetEncodeMediaCodecsSupported(
+      MediaCodec::HEVC, {EncodeSupport::SoftwareEncode});
+  auto combined = decode + encode;
 
-  // UnsureDueToLackOfExtension on HEVC maps to HEVCLackOfExtension.
-  codec = MediaCodec::HEVC;
-  dss = DecodeSupportSet{DecodeSupport::UnsureDueToLackOfExtension};
-  RV = MCSInfo::GetDecodeMediaCodecsSupported(codec, dss);
-  EXPECT_TRUE(RV.contains(MediaCodecsSupport::HEVCLackOfExtension));
-  EXPECT_TRUE(RV.size() == 1);
+  EXPECT_TRUE(MCSInfo::GetDecodeSupported(combined) == decode);
+  EXPECT_TRUE(MCSInfo::GetEncodeSupported(combined) == encode);
+  EXPECT_TRUE(MCSInfo::SupportsHardwareDecode(combined, MediaCodec::AV1));
+  EXPECT_TRUE(MCSInfo::SupportsSoftwareEncode(combined, MediaCodec::HEVC));
+  EXPECT_TRUE(MCSInfo::GetEncodeSupportSet(MediaCodec::AV1, combined).isEmpty());
+  EXPECT_TRUE(MCSInfo::GetDecodeSupportSet(MediaCodec::HEVC, combined).isEmpty());
 }
 
 // Test MCSInfo::AddSupport function.
@@ -195,9 +197,6 @@ TEST(MediaCodecsSupport, GetMediaCodecsSupportedString)
 
   // MCSInfo should return support text for all possible codecs
   for (const auto& it : MCSInfo::GetAllCodecDefinitions()) {
-    if (it.codec == MediaCodec::SENTINEL) {
-      break;
-    }
     nsCString cn(it.commonName);
     // H264/VP8/VP9 support text should reflect args to MCSInfo::AddSupport
     if (cn == "H264"_ns) {

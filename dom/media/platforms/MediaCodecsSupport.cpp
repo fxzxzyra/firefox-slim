@@ -4,7 +4,6 @@
 #include "MediaCodecsSupport.h"
 
 #include <array>
-#include <memory>
 
 #include "AOMDecoder.h"
 #include "MP4Decoder.h"
@@ -16,8 +15,6 @@
 #include "mozilla/AppShutdown.h"
 #include "mozilla/gfx/gfxVars.h"
 #include "nsTHashMap.h"
-
-using MediaCodecsSupport = mozilla::media::MediaCodecsSupport;
 
 namespace mozilla::media {
 
@@ -101,12 +98,6 @@ MediaCodecsSupported MCSInfo::GetDecodeMediaCodecsSupported(
   if (aSupportSet.contains(DecodeSupport::HardwareDecode)) {
     support += supportInfo.hwDecodeSupport;
   }
-  if (aSupportSet.contains(DecodeSupport::UnsureDueToLackOfExtension)) {
-    // Every codec reaching this arm must declare a real lack-of-extension
-    // entry in GetAllCodecDefinitions.
-    MOZ_ASSERT(supportInfo.lackOfHWExtenstion != MediaCodecsSupport::SENTINEL);
-    support += supportInfo.lackOfHWExtenstion;
-  }
   return support;
 }
 
@@ -119,12 +110,6 @@ MediaCodecsSupported MCSInfo::GetEncodeMediaCodecsSupported(
   }
   if (aSupportSet.contains(EncodeSupport::HardwareEncode)) {
     support += supportInfo.hwEncodeSupport;
-  }
-  if (aSupportSet.contains(EncodeSupport::UnsureDueToLackOfExtension)) {
-    // Every codec reaching this arm must declare a real lack-of-extension
-    // entry in GetAllCodecDefinitions.
-    MOZ_ASSERT(supportInfo.lackOfHWExtenstion != MediaCodecsSupport::SENTINEL);
-    support += supportInfo.lackOfHWExtenstion;
   }
   return support;
 }
@@ -156,24 +141,14 @@ bool MCSInfo::SupportsHardwareEncode(
 
 void MCSInfo::GetMediaCodecsSupportedString(
     nsCString& aSupportString, const MediaCodecsSupported& aSupportedCodecs) {
-  CodecDefinition supportInfo;
   aSupportString = ""_ns;
   StaticMutexAutoLock lock(sMutex);
-  MCSInfo* instance = GetInstance(lock);
-  if (!instance) {
+  if (!GetInstance(lock)) {
     CODEC_SUPPORT_LOG("Can't get codec support string w/o a MCSInfo instance!");
     return;
   }
   for (const auto& it : GetAllCodecDefinitions()) {
-    if (it.codec == MediaCodec::SENTINEL) {
-      break;
-    }
-    if (!instance->mHashTableCodec->Get(it.codec, &supportInfo)) {
-      CODEC_SUPPORT_LOG("Can't find codec for MediaCodecsSupported enum: {}",
-                        static_cast<int>(it.codec));
-      continue;
-    }
-    aSupportString.Append(supportInfo.commonName);
+    aSupportString.Append(it.commonName);
     bool foundSupport = false;
     if (aSupportedCodecs.contains(it.swDecodeSupport)) {
       aSupportString.Append(" SWDEC"_ns);
@@ -189,10 +164,6 @@ void MCSInfo::GetMediaCodecsSupportedString(
     }
     if (aSupportedCodecs.contains(it.hwEncodeSupport)) {
       aSupportString.Append(" HWENC"_ns);
-      foundSupport = true;
-    }
-    if (aSupportedCodecs.contains(it.lackOfHWExtenstion)) {
-      aSupportString.Append(" LACK_OF_EXTENSION"_ns);
       foundSupport = true;
     }
     if (!foundSupport) {
@@ -218,17 +189,8 @@ MCSInfo* MCSInfo::GetInstance(const StaticMutexAutoLock& /* unused */) {
 }
 
 MCSInfo::MCSInfo() {
-  // Initialize hash tables
-  mHashTableMCS =
-      std::make_unique<nsTHashMap<MediaCodecsSupport, CodecDefinition>>();
-  mHashTableCodec = std::make_unique<nsTHashMap<MediaCodec, CodecDefinition>>();
-
   for (const auto& it : GetAllCodecDefinitions()) {
-    // Insert MediaCodecsSupport values as keys
-    mHashTableMCS->InsertOrUpdate(it.swDecodeSupport, it);
-    mHashTableMCS->InsertOrUpdate(it.hwDecodeSupport, it);
-    // Insert codec enum values as keys
-    mHashTableCodec->InsertOrUpdate(it.codec, it);
+    mHashTableCodec.InsertOrUpdate(it.codec, it);
   }
 
   GetMainThreadSerialEventTarget()->Dispatch(
@@ -253,35 +215,11 @@ CodecDefinition MCSInfo::GetCodecDefinition(const MediaCodec& aCodec) {
   MCSInfo* instance = GetInstance(lock);
   if (!instance) {
     CODEC_SUPPORT_LOG("Can't get codec definition without a MCSInfo instance!");
-  } else if (!instance->mHashTableCodec->Get(aCodec, &info)) {
+  } else if (!instance->mHashTableCodec.Get(aCodec, &info)) {
     CODEC_SUPPORT_LOG("Could not find codec definition for codec enum: {}!",
                       static_cast<int>(aCodec));
   }
   return info;
-}
-
-MediaCodecsSupport MCSInfo::GetMediaCodecsSupportEnum(
-    const MediaCodec& aCodec, const DecodeSupport& aSupport) {
-  const CodecDefinition cd = GetCodecDefinition(aCodec);
-  if (aSupport == DecodeSupport::SoftwareDecode) {
-    return cd.swDecodeSupport;
-  }
-  if (aSupport == DecodeSupport::HardwareDecode) {
-    return cd.hwDecodeSupport;
-  }
-  return MediaCodecsSupport::SENTINEL;
-}
-
-MediaCodecsSupport MCSInfo::GetMediaCodecsSupportEnum(
-    const MediaCodec& aCodec, const EncodeSupport& aSupport) {
-  const CodecDefinition cd = GetCodecDefinition(aCodec);
-  if (aSupport == EncodeSupport::SoftwareEncode) {
-    return cd.swEncodeSupport;
-  }
-  if (aSupport == EncodeSupport::HardwareEncode) {
-    return cd.hwEncodeSupport;
-  }
-  return MediaCodecsSupport::SENTINEL;
 }
 
 MediaCodecSet MCSInfo::GetMediaCodecSetFromMimeTypes(
@@ -344,41 +282,32 @@ MediaCodec MCSInfo::GetMediaCodecFromMimeType(const nsACString& aMimeType) {
   return MediaCodec::SENTINEL;
 }
 
-#define MEDIA_CODEC_DEF_ENTRY_META(name, mimeType, lackOfExt) \
-  {MediaCodec::name,                                          \
-   #name,                                                     \
-   mimeType,                                                  \
-   MediaCodecsSupport::name##SoftwareDecode,                  \
-   MediaCodecsSupport::name##HardwareDecode,                  \
-   MediaCodecsSupport::name##SoftwareEncode,                  \
-   MediaCodecsSupport::name##HardwareEncode,                  \
-   MediaCodecsSupport::lackOfExt}
+#define MEDIA_CODEC_DEF_ENTRY(name, mimeType)             \
+  CodecDefinition {                                       \
+    MediaCodec::name, #name, mimeType,                    \
+        MediaCodecsSupport::name##SoftwareDecode,         \
+        MediaCodecsSupport::name##HardwareDecode,         \
+        MediaCodecsSupport::name##SoftwareEncode,         \
+        MediaCodecsSupport::name##HardwareEncode          \
+  }
 
-#define MEDIA_CODEC_DEF_ENTRY(name, mimeType) \
-  MEDIA_CODEC_DEF_ENTRY_META(name, mimeType, SENTINEL)
-
-#define MEDIA_CODEC_DEF_ENTRY_LACKOFEXT(name, mimeType) \
-  MEDIA_CODEC_DEF_ENTRY_META(name, mimeType, name##LackOfExtension)
-
-std::array<CodecDefinition, 13> MCSInfo::GetAllCodecDefinitions() {
-  static constexpr std::array<CodecDefinition, 13> codecDefinitions = {
-      {MEDIA_CODEC_DEF_ENTRY(H264, "video/avc"),
-       MEDIA_CODEC_DEF_ENTRY(VP9, "video/vp9"),
-       MEDIA_CODEC_DEF_ENTRY(VP8, "video/vp8"),
-       MEDIA_CODEC_DEF_ENTRY_LACKOFEXT(AV1, "video/av1"),
-       MEDIA_CODEC_DEF_ENTRY_LACKOFEXT(HEVC, "video/hevc"),
-       MEDIA_CODEC_DEF_ENTRY(AAC, "audio/mp4a-latm"),
-       MEDIA_CODEC_DEF_ENTRY(MP3, "audio/mpeg"),
-       MEDIA_CODEC_DEF_ENTRY(Opus, "audio/opus"),
-       MEDIA_CODEC_DEF_ENTRY(Vorbis, "audio/vorbis"),
-       MEDIA_CODEC_DEF_ENTRY(FLAC, "audio/flac"),
-       MEDIA_CODEC_DEF_ENTRY(Wave, "audio/x-wav")}};
+const MCSInfo::CodecDefinitions& MCSInfo::GetAllCodecDefinitions() {
+  static constexpr std::array codecDefinitions = {
+      MEDIA_CODEC_DEF_ENTRY(H264, "video/avc"),
+      MEDIA_CODEC_DEF_ENTRY(VP9, "video/vp9"),
+      MEDIA_CODEC_DEF_ENTRY(VP8, "video/vp8"),
+      MEDIA_CODEC_DEF_ENTRY(AV1, "video/av1"),
+      MEDIA_CODEC_DEF_ENTRY(HEVC, "video/hevc"),
+      MEDIA_CODEC_DEF_ENTRY(AAC, "audio/mp4a-latm"),
+      MEDIA_CODEC_DEF_ENTRY(MP3, "audio/mpeg"),
+      MEDIA_CODEC_DEF_ENTRY(Opus, "audio/opus"),
+      MEDIA_CODEC_DEF_ENTRY(Vorbis, "audio/vorbis"),
+      MEDIA_CODEC_DEF_ENTRY(FLAC, "audio/flac"),
+      MEDIA_CODEC_DEF_ENTRY(Wave, "audio/x-wav")};
   return codecDefinitions;
 }
 
-#undef MEDIA_CODEC_DEF_ENTRY_LACKOFEXT
 #undef MEDIA_CODEC_DEF_ENTRY
-#undef MEDIA_CODEC_DEF_ENTRY_META
 
 }  // namespace mozilla::media
 
