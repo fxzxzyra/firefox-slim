@@ -1,49 +1,29 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-add_task(async function () {});
-
 add_task(async function test_toTopLevelWidgetRect() {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "data:text/html;charset=utf-8,test"
-  );
+  await BrowserTestUtils.withNewTab(
+    "data:text/html;charset=utf-8,test",
+    async browser => {
+      // Start listening before requesting the coordinates from the same actor.
+      const mouseDown = SpecialPowers.spawn(browser, [], async () => {
+        const { clientX, clientY, button } =
+          await ContentTaskUtils.waitForEvent(content, "mousedown");
+        return { clientX, clientY, button };
+      });
+      const { x, y } = await SpecialPowers.spawn(browser, [], () =>
+        content.windowUtils.toTopLevelWidgetRect(12, 34, 0, 0)
+      );
 
-  // Convert (12, 34) in a content document coordinates into this browser window
-  // coordinates.
-  const positionInBrowser = await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [],
-    () => {
-      return content.window.windowUtils.toTopLevelWidgetRect(12, 34, 0, 0);
+      EventUtils.synthesizeMouseAtPoint(
+        x / window.devicePixelRatio,
+        y / window.devicePixelRatio,
+        { button: 1 }
+      );
+      const event = await mouseDown;
+      Assert.equal(event.button, 1);
+      Assert.equal(event.clientX, 12);
+      Assert.equal(event.clientY, 34);
     }
   );
-
-  // Click on the browser window coordinates position to see whether the
-  // mousedown is fired on the correct position in the content document.
-  const mouseDownPromise = BrowserTestUtils.waitForContentEvent(
-    tab.linkedBrowser,
-    "mousedown",
-    false,
-    event => {
-      dump(`mousedown on (${event.clientX}, ${event.clientY})`);
-      return event.clientX == 12 && event.clientY == 34;
-    }
-  );
-
-  // A workaround for bug 1743857.
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    await Promise.resolve();
-  });
-
-  EventUtils.synthesizeMouseAtPoint(
-    positionInBrowser.x / window.devicePixelRatio,
-    positionInBrowser.y / window.devicePixelRatio,
-    { button: 1 }
-  );
-  await mouseDownPromise;
-
-  Assert.ok(true, "windowUtils.toTopLevelWidgetRect() works as expected");
-
-  BrowserTestUtils.removeTab(tab);
 });
