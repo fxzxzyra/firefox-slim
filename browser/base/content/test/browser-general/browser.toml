@@ -226,9 +226,6 @@ skip-if = [
 # DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
 
 ["browser_bug1297539.js"]
-run-if = [
-  "os == 'mac'", # Because of tests for supporting pasting from Service Menu of macOS, bug 1297539
-]
 # DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
 
 ["browser_bug1299667.js"]

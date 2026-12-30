@@ -15,14 +15,8 @@ support-files = ["file_shareurl.html"]
 
 ["browser_file_share_linux.js"]
 https_first_disabled = true
-run-if = ["os == 'linux'"]
-
 
 ["browser_history_recently_closed_tabs.js"]
-run-if = [
-  "os == 'linux'",
-  "os == 'win'",
-] # No menubar on macOS.
 
 ["browser_search_bookmarks.js"]
 

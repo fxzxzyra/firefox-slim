@@ -130,7 +130,6 @@ support-files = [
 ["browser_aboutNewTab_bookmarksToolbar.js"]
 skip-if = [
   "debug && verify-standalone",
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 1775602
 ]
 
 ["browser_aboutNewTab_bookmarksToolbarEmpty.js"]
@@ -149,14 +148,10 @@ tags = "remote-settings"
 ["browser_aboutSupport_newtab_security_state.js"]
 
 ["browser_aboutSupport_places.js"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["browser_aboutSupport_user_namespaces.js"]
 skip-if = [
   "asan",
-  "os != 'linux'",
   "tsan",
 ]
 
