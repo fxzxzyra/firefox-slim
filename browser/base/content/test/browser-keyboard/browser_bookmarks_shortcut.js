@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { BookmarksTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/BookmarksTestUtils.sys.mjs"
+);
+
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [["test.wait300msAfterTabSwitch", true]],
@@ -52,19 +56,9 @@ add_task(async function testBookmarksShortcut() {
     waitForLoad: false,
   });
   EventUtils.synthesizeKey("o", { shiftKey: true, accelKey: true });
-  await TestUtils.waitForCondition(
-    () =>
-      FirefoxViewHandler.tab?.linkedBrowser.contentDocument?.querySelector(
-        "named-deck"
-      )?.selectedViewName === "bookmarks",
-    "The bookmarks shortcut opens bookmark management"
-  );
-  Assert.equal(
-    gBrowser.selectedTab,
-    FirefoxViewHandler.tab,
-    "Bookmark management is selected"
-  );
-  BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
+  const tree = await BookmarksTestUtils.waitForBookmarksTree(window);
+  Assert.ok(tree.isConnected, "The bookmark management page is ready");
+  BookmarksTestUtils.close(window);
   await BrowserTestUtils.removeTab(blankTab);
 });
 

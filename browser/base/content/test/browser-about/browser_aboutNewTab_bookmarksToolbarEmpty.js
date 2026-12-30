@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { BookmarksTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/BookmarksTestUtils.sys.mjs"
+);
+
 const bookmarksInfo = [
   {
     title: "firefox",
@@ -123,19 +127,9 @@ add_task(async function bookmarks_toolbar_not_shown_when_empty() {
     emptyMessage.querySelector(".text-link"),
     {}
   );
-  await TestUtils.waitForCondition(
-    () =>
-      FirefoxViewHandler.tab?.linkedBrowser.contentDocument?.querySelector(
-        "named-deck"
-      )?.selectedViewName === "bookmarks",
-    "The empty-toolbar link opens bookmark management"
-  );
-  const view = await FirefoxViewHandler.getView("bookmarks");
-  Assert.ok(
-    (await view.getTree()).isConnected,
-    "The bookmark management page is ready"
-  );
-  BrowserTestUtils.removeTab(FirefoxViewHandler.tab);
+  const tree = await BookmarksTestUtils.waitForBookmarksTree(window);
+  Assert.ok(tree.isConnected, "The bookmark management page is ready");
+  BookmarksTestUtils.close(window);
 
   // 4: Put personal-bookmarks back in the toolbar and confirm the toolbar is visible now
   CustomizableUI.addWidgetToArea(

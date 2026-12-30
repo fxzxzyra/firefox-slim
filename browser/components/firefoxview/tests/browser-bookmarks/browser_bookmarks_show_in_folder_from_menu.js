@@ -1,7 +1,7 @@
 /**
  * This test checks that the Show in Folder context menu item in the
  * bookmarks menu under the app menu reveals and selects the bookmark in
- * its containing folder when the bookmarks management page is enabled.
+ * its containing folder.
  */
 "use strict";
 
@@ -14,7 +14,7 @@ const { CustomizableUITestUtils } = ChromeUtils.importESModule(
 );
 let gCUITestUtils = new CustomizableUITestUtils(window);
 
-add_task(async function menuBookmarkShowInFolderUpdatedSidebar() {
+add_task(async function test_show_in_folder_from_bookmarks_menu() {
   let parentFolder = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     type: PlacesUtils.bookmarks.TYPE_FOLDER,
@@ -49,51 +49,16 @@ add_task(async function menuBookmarkShowInFolderUpdatedSidebar() {
   placesContext.activateItem(
     document.getElementById("placesContext_showInFolder")
   );
+  const tree = await BookmarksTestUtils.waitForBookmarksTree(window);
   await TestUtils.waitForCondition(
     () =>
-      FirefoxViewHandler.tab?.linkedBrowser.contentDocument?.querySelector(
-        "named-deck"
-      )?.selectedViewName === "bookmarks",
-    "Show in Folder opens bookmark management"
+      tree.getNodesInOrder().find(node => node.item?.guid === bookmark.guid)
+        ?.domNode?.selected,
+    "Show in Folder reveals and selects the bookmark in its containing folder"
   );
-  const component = await FirefoxViewHandler.tab.linkedBrowser.contentDocument
-    .querySelector("view-bookmarks")
-    .getTree();
-
-  let findRow = bookmarkList => {
-    if (!bookmarkList) {
-      return null;
-    }
-    for (const row of bookmarkList.rowEls ?? []) {
-      if (row.guid === bookmark.guid) {
-        return row;
-      }
-    }
-    for (const details of bookmarkList.folderEls ?? []) {
-      const sublist = details.querySelector("bookmark-list");
-      const found = findRow(sublist);
-      if (found) {
-        return found;
-      }
-    }
-    return null;
-  };
-
-  await TestUtils.waitForCondition(
-    () => findRow(component.bookmarkList),
-    "The bookmark row appears in the tree view after Show in Folder."
-  );
-  let revealedRow = findRow(component.bookmarkList);
-  await TestUtils.waitForCondition(
-    () => revealedRow.selected,
-    "The bookmark row is selected after Show in Folder."
-  );
-
-  Assert.equal(
-    revealedRow.guid,
-    bookmark.guid,
-    "The correct bookmark is revealed in its containing folder."
-  );
+  const selected = tree.treeView.getSelectedTabItems();
+  Assert.equal(selected.length, 1, "Only the requested bookmark is selected");
+  Assert.equal(selected[0].guid, bookmark.guid, "The selected bookmark matches");
 
   // Cleanup
   await PlacesUtils.bookmarks.eraseEverything();

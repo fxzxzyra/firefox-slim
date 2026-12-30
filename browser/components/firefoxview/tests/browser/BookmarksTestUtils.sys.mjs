@@ -2,6 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
 import { PlacesUtils } from "resource://gre/modules/PlacesUtils.sys.mjs";
 import { BrowserTestUtils } from "resource://testing-common/BrowserTestUtils.sys.mjs";
 
@@ -15,6 +16,21 @@ async function showBookmarks(window) {
   const view = await window.FirefoxViewHandler.getView("bookmarks");
   const component = await view.getTree();
   return { component, contentWindow: view.bookmarksWindow };
+}
+
+async function waitForBookmarksTree(window) {
+  const view = await TestUtils.waitForCondition(() => {
+    const tab = window.FirefoxViewHandler.tab;
+    if (!tab || tab !== window.gBrowser.selectedTab) {
+      return null;
+    }
+    const deck = tab.linkedBrowser.contentDocument?.querySelector("named-deck");
+    return (
+      deck?.selectedViewName === "bookmarks" &&
+      deck.querySelector("view-bookmarks")
+    );
+  }, "Waiting for the active bookmarks management page");
+  return view.getTree();
 }
 
 function getWindow(window) {
@@ -87,6 +103,7 @@ async function revealItem(component, guid) {
 
 export const BookmarksTestUtils = {
   showBookmarks,
+  waitForBookmarksTree,
   revealItem,
   getWindow,
   close,

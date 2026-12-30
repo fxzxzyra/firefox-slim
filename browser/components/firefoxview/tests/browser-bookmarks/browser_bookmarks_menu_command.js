@@ -8,18 +8,8 @@ add_task(async function test_bookmarks_menu_opens_management() {
   const menuItem = document.getElementById("bookmarksShowAll");
   try {
     menuItem.doCommand();
-    await TestUtils.waitForCondition(() => {
-      const browser = FirefoxViewHandler.tab?.linkedBrowser;
-      return (
-        browser?.contentDocument?.querySelector("named-deck")
-          ?.selectedViewName === "bookmarks"
-      );
-    }, "The bookmarks command opens the bookmarks management section");
-    Assert.equal(
-      gBrowser.selectedTab,
-      FirefoxViewHandler.tab,
-      "The management tab is selected"
-    );
+    const tree = await BookmarksTestUtils.waitForBookmarksTree(window);
+    Assert.ok(tree.isConnected, "The bookmark management page is ready");
     Assert.ok(
       !SidebarController.isOpen,
       "The command leaves the sidebar closed"
