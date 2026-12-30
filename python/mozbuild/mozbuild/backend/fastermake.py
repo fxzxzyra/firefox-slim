@@ -159,15 +159,9 @@ class FasterMakeBackend(MakeBackend, PartialBackend):
         if not self._has_xpidl:
             mk.add_statement("NO_XPIDL = 1")
 
-        # Add a few necessary variables inherited from configure
-        for var in (
-            "PYTHON3",
-            "MOZ_BUILD_APP",
-            "MOZ_WIDGET_TOOLKIT",
-        ):
-            value = self.environment.substs.get(var)
-            if value is not None:
-                mk.add_statement("%s = %s" % (var, value))
+        python = self.environment.substs.get("PYTHON3")
+        if python is not None:
+            mk.add_statement(f"PYTHON3 = {python}")
 
         install_manifests_bases = self._install_manifests.keys()
 

@@ -980,7 +980,7 @@ class RecursiveMakeBackend(MakeBackend):
         if is_hybrid:
             root_deps_mk.add_statement(".PHONY: faster")
             faster = root_deps_mk.create_rule(["faster"])
-            faster.add_commands(["$(MAKE) -C faster FASTER_RECURSIVE_MAKE=1"])
+            faster.add_commands(["$(MAKE) -C faster"])
 
         for manifest in install_manifests:
             target = f"install-{manifest}"

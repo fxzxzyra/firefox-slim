@@ -127,12 +127,8 @@ class TestBuild(unittest.TestCase):
             self.validate(config)
 
     def test_faster_make(self):
-        substs = list(BASE_SUBSTS) + [
-            ("MOZ_BUILD_APP", "dummy_app"),
-            ("MOZ_WIDGET_TOOLKIT", "dummy_widget"),
-        ]
         with self.do_test_backend(
-            RecursiveMakeBackend, FasterMakeBackend, substs=substs
+            RecursiveMakeBackend, FasterMakeBackend, substs=list(BASE_SUBSTS)
         ) as config:
             buildid = mozpath.join(config.topobjdir, "config", "buildid")
             ensureParentDir(buildid)
