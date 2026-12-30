@@ -43,13 +43,6 @@ let ignoreList = [
   },
 ];
 
-if (AppConstants.platform != "macosx") {
-  ignoreList.push({
-    errorMessage: /Unknown property.*-moz-osx-font-smoothing/i,
-    isFromDevTools: false,
-  });
-}
-
 if (!Services.prefs.getBoolPref("dom.select.customizable_select.enabled")) {
   ignoreList.push({
     sourceName: /\bforms\.css$/i,
@@ -353,34 +346,8 @@ let imageURIsToReferencesMap = new Map();
 let customPropsToReferencesMap = new Map();
 let customPropsDefinitionFileMap = new Map();
 
-function neverMatches(mediaList) {
-  const perPlatformMediaQueryMap = {
-    macosx: ["(-moz-platform: macos)"],
-    win: ["(-moz-platform: windows)"],
-    linux: ["(-moz-platform: linux)"],
-    android: ["(-moz-platform: android)"],
-  };
-  for (let platform in perPlatformMediaQueryMap) {
-    const inThisPlatform = platform === AppConstants.platform;
-    for (const media of perPlatformMediaQueryMap[platform]) {
-      if (inThisPlatform && mediaList.mediaText == "not " + media) {
-        // This query can't match on this platform.
-        return true;
-      }
-      if (!inThisPlatform && mediaList.mediaText == media) {
-        // This query only matches on another platform that isn't ours.
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 function processCSSRules(container) {
   for (let rule of container.cssRules) {
-    if (rule.media && neverMatches(rule.media)) {
-      continue;
-    }
     if (rule.styleSheet) {
       processCSSRules(rule.styleSheet); // @import
       continue;
@@ -693,25 +660,16 @@ add_task(async function checkAllTheCSS() {
   // Check if all the properties that are defined are referenced.
   for (let [prop, refCount] of customPropsToReferencesMap) {
     if (!refCount) {
-      let ignored = false;
-      for (let item of propNameAllowlist) {
-        if (
+      const match = propNameAllowlist.find(
+        item =>
           isDevtools == item.isFromDevTools &&
           (item.propName == prop ||
             shouldIgnorePropPattern(item, prop) ||
             shouldIgnorePropSource(item, prop))
-        ) {
-          item.used = true;
-          if (
-            !item.platforms ||
-            item.platforms.includes(AppConstants.platform)
-          ) {
-            ignored = true;
-          }
-          break;
-        }
-      }
-      if (!ignored) {
+      );
+      if (match) {
+        match.used = true;
+      } else {
         ok(false, "custom property `" + prop + "` is not referenced");
       }
     }
@@ -733,7 +691,6 @@ add_task(async function checkAllTheCSS() {
       if (
         !item.used &&
         isDevtools == item.isFromDevTools &&
-        (!item.platforms || item.platforms.includes(AppConstants.platform)) &&
         !item.intermittent
       ) {
         ok(false, "Unused allowlist item: " + dumpAllowlistItem(item));
