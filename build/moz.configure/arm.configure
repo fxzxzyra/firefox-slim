@@ -3,34 +3,11 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 
-@depends(target.os)
-def arm_option_defaults(os):
-    if os == "Android":
-        arch = "armv7-a"
-        thumb = "yes"
-        fpu = "neon"
-        float_abi = "softfp"
-    else:
-        arch = thumb = fpu = float_abi = "toolchain-default"
-    return namespace(
-        arch=arch,
-        thumb=thumb,
-        fpu=fpu,
-        float_abi=float_abi,
-    )
-
-
-# Note: '{...|}' in the help of all options with a non-constant default to
-# make the lint happy. The first arm is always going to be used, because a
-# default is always returned. The lint is fooled by this file being
-# conditional. If it weren't conditional, the lint wouldn't ask for '{|}' to
-# be there.
 option(
     "--with-arch",
     nargs=1,
-    default=arm_option_defaults.arch,
-    help="{Use specific CPU features (-march=type). Resets thumb, fpu, "
-    "float-abi, etc. defaults when set|}",
+    default="toolchain-default",
+    help="Use specific CPU features (-march=type)",
 )
 
 
@@ -45,9 +22,9 @@ def arch_option(value):
 option(
     "--with-thumb",
     choices=("yes", "no", "toolchain-default"),
-    default=arm_option_defaults.thumb,
+    default="toolchain-default",
     nargs="?",
-    help="{Use Thumb instruction set (-mthumb)|}",
+    help="Use Thumb instruction set (-mthumb)",
 )
 
 
@@ -79,7 +56,7 @@ option(
     choices=("yes", "no", "toolchain-default"),
     default="toolchain-default",
     nargs="?",
-    help="Use Thumb/ARM instuctions interwork (-mthumb-interwork)",
+    help="Use Thumb/ARM instructions interwork (-mthumb-interwork)",
 )
 
 
@@ -96,8 +73,8 @@ def thumb_interwork_option(value):
 option(
     "--with-fpu",
     nargs=1,
-    default=arm_option_defaults.fpu,
-    help="{Use specific FPU type (-mfpu=type)|}",
+    default="toolchain-default",
+    help="Use specific FPU type (-mfpu=type)",
 )
 
 
@@ -112,8 +89,8 @@ def fpu_option(value):
 option(
     "--with-float-abi",
     nargs=1,
-    default=arm_option_defaults.float_abi,
-    help="{Use specific arm float ABI (-mfloat-abi=type)|}",
+    default="toolchain-default",
+    help="Use specific arm float ABI (-mfloat-abi=type)",
 )
 
 
@@ -142,11 +119,6 @@ def soft_float_option(value):
     if value is False:
         return ["-mno-soft-float"]
     return []
-
-
-check_and_add_flag(
-    "-mno-unaligned-access", when=depends(target.os)(lambda os: os == "Android")
-)
 
 
 # The set of flags that clang understands
@@ -233,12 +205,6 @@ def arm_target(configure_cache, compiler, all_arm_flags):
             log.debug("%s = %s", k, data[k])
 
     return namespace(**data)
-
-
-@depends(arm_target.arm_arch, when=depends(target.os)(lambda os: os == "Android"))
-def armv7(arch):
-    if arch < 7:
-        die("Android/armv6 and earlier are not supported")
 
 
 set_config("MOZ_THUMB2", True, when=arm_target.thumb2)

@@ -8,10 +8,7 @@ def pkg_config(prefixes):
     return tuple("{}pkg-config".format(p) for p in (prefixes or ()) + ("",))
 
 
-@depends(compile_environment, target)
-def use_pkg_config(compile_environment, target):
-    return compile_environment and target.os not in ("WINNT", "OSX", "Android")
-
+use_pkg_config = compile_environment
 
 pkg_config = check_prog(
     "PKG_CONFIG",
@@ -36,9 +33,6 @@ def is_pkgconf(pkg_config):
 
 @depends(is_pkgconf, pkg_config_version, target_sysroot.bootstrapped, when=pkg_config)
 def pkg_config_base_flags(is_pkgconf, pkg_config_version, target_sysroot_bootstrapped):
-    # pkgconf 1.7.4 changed the default on Windows to use --static, but
-    # that doesn't work for us.
-    # Note: the --shared flag is not available before pkgconf 1.7
     flags = []
     if is_pkgconf and pkg_config_version >= "1.7.4":
         flags.append("--shared")
@@ -55,10 +49,9 @@ def pkg_config_base_flags(is_pkgconf, pkg_config_version, target_sysroot_bootstr
 
 
 @depends(target, target_sysroot.path, target_multiarch_dir, when=pkg_config)
-@imports(_from="os", _import="environ")
 @imports(_from="os", _import="pathsep")
 def pkg_config_vars(target, sysroot_path, multiarch_dir):
-    if sysroot_path and target.kernel != "Darwin":
+    if sysroot_path:
         pkgconfig_dirs = [
             "usr/lib/pkgconfig",
             "usr/lib/{}/pkgconfig".format(multiarch_dir),

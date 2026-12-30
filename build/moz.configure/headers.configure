@@ -34,8 +34,6 @@ check_headers(
 )
 
 # Quota support
-# Check for both the header and quotactl() because Android headers can have the
-# header but not quotactl().
 set_define(
     "HAVE_SYS_QUOTA_H",
     try_compile(

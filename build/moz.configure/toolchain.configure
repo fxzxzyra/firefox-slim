@@ -106,14 +106,14 @@ option("--disable-optimize", nargs="?", help="Disable optimizations via compiler
 
 @depends(target, when="MOZ_PGO")
 def forced_pgo_optimization_level(target):
-    if target.kernel == "Linux" and target.os != "Android":
+    if target.kernel == "Linux":
         return "-O3"
 
 
 @imports(_from="mozshellutil", _import="quote")
 def check_optimize_flags(src, flags):
     for flag in reversed(flags):
-        if flag.startswith(("-O", "/O")):
+        if flag.startswith("-O"):
             if flag[2:] == "0":
                 die(
                     f"Optimization enabled through {src} but last optimization flag is {flag} which disables optimizations"
@@ -156,12 +156,7 @@ def moz_optimize_flags(
     if moz_optimize and forced_pgo_optimization_level:
         return [forced_pgo_optimization_level]
 
-    if target.kernel == "Darwin":
-        return ["-O3"]
-    elif target.kernel in ("Linux", "WINNT"):
-        return ["-O2"]
-    else:
-        return ["-O"]
+    return ["-O2" if target.kernel == "Linux" else "-O"]
 
 
 # GC rooting and hazard analysis.
@@ -185,12 +180,11 @@ option(
 )
 
 
-@depends("--with-toolchain-prefix", host, target, cross_compiling)
-def toolchain_prefix(value, host, target, cross_compiling):
+@depends("--with-toolchain-prefix", target, cross_compiling)
+def toolchain_prefix(value, target, cross_compiling):
     if value:
         return tuple(value)
-    # We don't want a toolchain prefix by default when building on mac for mac.
-    if cross_compiling and not (target.os == "OSX" and host.os == "OSX"):
+    if cross_compiling:
         return ("%s-" % target.toolchain, "%s-" % target.alias)
 
 
@@ -372,9 +366,7 @@ def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
             flags.append("--target=%s" % toolchain)
             has_target = True
 
-        # Add target flag when there is an OS mismatch (e.g. building for Android on
-        # Linux). However, only do this if the target OS is in our whitelist, to
-        # keep things the same on other platforms.
+        # Only override the target for operating systems we can detect.
         elif target.os in OS_preprocessor_checks and (
             not info.os or info.os != target.os
         ):
@@ -2505,15 +2497,9 @@ def enable_aflfuzzer(afl):
         return True
 
 
-@depends(enable_fuzzing, enable_aflfuzzer, enable_snapshot_fuzzing, c_compiler, target)
-def enable_libfuzzer(fuzzing, afl, snapshot_fuzzing, c_compiler, target):
-    if (
-        fuzzing
-        and not afl
-        and not snapshot_fuzzing
-        and c_compiler.type == "clang"
-        and target.os != "Android"
-    ):
+@depends(enable_fuzzing, enable_aflfuzzer, enable_snapshot_fuzzing, c_compiler)
+def enable_libfuzzer(fuzzing, afl, snapshot_fuzzing, c_compiler):
+    if fuzzing and not afl and not snapshot_fuzzing and c_compiler.type == "clang":
         return True
 
 
