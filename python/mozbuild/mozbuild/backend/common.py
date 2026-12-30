@@ -695,9 +695,7 @@ class CommonBackend(BuildBackend):
             mozpath.join(self.environment.topobjdir, "dist"),
         )
         self._handle_generated_sources(manager.expected_build_output_files())
-        self._write_unified_files(
-            webidls.unified_source_mapping, bindings_dir, poison_windows_h=True
-        )
+        self._write_unified_files(webidls.unified_source_mapping, bindings_dir)
         self._handle_webidl_build(
             bindings_dir,
             webidls.unified_source_mapping,
@@ -717,50 +715,25 @@ class CommonBackend(BuildBackend):
         with self._write_file(conf_file) as fh:
             json.dump(o, fh, sort_keys=True, indent=2)
 
-    def _write_unified_file(
-        self, unified_file, source_filenames, output_directory, poison_windows_h=False
-    ):
+    def _write_unified_file(self, unified_file, source_filenames, output_directory):
         with self._write_file(mozpath.join(output_directory, unified_file)) as f:
             f.write("#define MOZ_UNIFIED_BUILD\n")
-            includeTemplate = '#include "%(cppfile)s"'
-            if poison_windows_h:
-                includeTemplate += (
-                    "\n"
-                    "#if defined(_WINDOWS_) && !defined(MOZ_WRAPPED_WINDOWS_H)\n"
-                    '#pragma message("wrapper failure reason: " MOZ_WINDOWS_WRAPPER_DISABLED_REASON)\n'  # noqa
-                    '#error "%(cppfile)s included unwrapped windows.h"\n'
-                    "#endif"
+            for source in source_filenames:
+                # Relative paths allow caching across worktrees.
+                if os.path.isabs(source):
+                    source = mozpath.relpath(source, output_directory)
+                f.write(
+                    f'#include "{source}"\n'
+                    "#ifdef PL_ARENA_CONST_ALIGN_MASK\n"
+                    f'#error "{source} uses PL_ARENA_CONST_ALIGN_MASK, '
+                    'so it cannot be built in unified mode."\n'
+                    "#undef PL_ARENA_CONST_ALIGN_MASK\n"
+                    "#endif\n"
                 )
-            includeTemplate += (
-                "\n"
-                "#ifdef PL_ARENA_CONST_ALIGN_MASK\n"
-                '#error "%(cppfile)s uses PL_ARENA_CONST_ALIGN_MASK, '
-                'so it cannot be built in unified mode."\n'
-                "#undef PL_ARENA_CONST_ALIGN_MASK\n"
-                "#endif\n"
-                "#ifdef INITGUID\n"
-                '#error "%(cppfile)s defines INITGUID, '
-                'so it cannot be built in unified mode."\n'
-                "#undef INITGUID\n"
-                "#endif"
-            )
-            for s in source_filenames:
-                # Prefer a relative path to make the output not depend on the sourcedir.
-                # This makes caching across worktrees possible.
-                if os.path.isabs(s):
-                    rel_path = mozpath.relpath(s, output_directory)
-                else:
-                    rel_path = s
-                f.write(includeTemplate % {"cppfile": rel_path})
-                f.write("\n")
 
-    def _write_unified_files(
-        self, unified_source_mapping, output_directory, poison_windows_h=False
-    ):
+    def _write_unified_files(self, unified_source_mapping, output_directory):
         for unified_file, source_filenames in unified_source_mapping:
-            self._write_unified_file(
-                unified_file, source_filenames, output_directory, poison_windows_h
-            )
+            self._write_unified_file(unified_file, source_filenames, output_directory)
 
     def localized_path(self, relativesrcdir, filename):
         """Return the localized path for a file.
