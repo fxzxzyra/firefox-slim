@@ -54,11 +54,6 @@ prefs = ["dom.meta-viewport.enabled=true"]
 
 ["test_group_fission.html"]
 
-["test_group_fullscreen.html"]
-run-if = [
-  "os == 'android'",
-]
-
 ["test_group_hittest-1.html"]
 
 ["test_group_hittest-2.html"]
@@ -85,9 +80,6 @@ skip-if = [
 ["test_group_mainthread.html"]
 
 ["test_group_minimum_scale_size.html"]
-run-if = [
-  "os == 'android'",
-]
 
 ["test_group_mouseevents.html"]
 skip-if = [

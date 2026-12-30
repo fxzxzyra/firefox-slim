@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, minimum-scale=0.25, initial-scale=0.5, user-scalable=no">
-  <title>Tests that the layout viewport is not expanted to the minimum scale size if user-scalable=no is specified</title>
+  <title>Tests that the layout viewport is not expanded to the minimum scale size if user-scalable=no is specified</title>
   <script type="application/javascript" src="apz_test_utils.js"></script>
   <script src="/tests/SimpleTest/paint_listener.js"></script>
   <style>
@@ -23,14 +23,12 @@
     const utils = SpecialPowers.getDOMWindowUtils(window);
 
     async function test() {
-      utils.scrollToVisual(100, 0, utils.UPDATE_TYPE_MAIN_THREAD,
-                           utils.SCROLL_MODE_INSTANT);
-
       let receivedScrollEvent = false;
       window.visualViewport.addEventListener("scroll", () => {
         receivedScrollEvent = true;
       }, { once: true });
-
+      utils.scrollToVisual(100, 0, utils.UPDATE_TYPE_MAIN_THREAD,
+                           utils.SCROLL_MODE_INSTANT);
       await waitUntilApzStable();
 
       // Waits two frames to get a chance to deliver scroll events.

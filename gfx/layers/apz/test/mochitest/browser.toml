@@ -9,15 +9,9 @@ support-files = [
 
 ["browser_bug2043349-fast-fling.js"]
 support-files = ["helper_bug2043349_browser.html"]
-skip-if = [
-  "os == 'win'", # bug 1495580
-]
 
 ["browser_bug2044829.js"]
 support-files = ["helper_bug2043349_browser.html"]
-skip-if = [
-  "os == 'win'", # bug 1495580
-]
 
 ["browser_test_animations_in_extension_sidebar.js"]
 
@@ -42,21 +36,12 @@ support-files = ["helper_background_tab_scroll.html"]
 support-files = ["helper_content_response_timeout.html"]
 
 ["browser_test_contextmenu_in_popup.js"]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
-]
 
 ["browser_test_displayport_in_popup.js"]
 support-files = ["helper_popup_menu_in_parent_process-1.html"]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
-]
 
 ["browser_test_displayport_in_select_dropdown.js"]
 support-files = ["helper_bug2041504_select.html"]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
-]
 
 ["browser_test_key_press_in_popup.js"]
 support-files = [
@@ -70,9 +55,6 @@ skip-if = [
 
 ["browser_test_paint_skip_in_popup.js"]
 support-files = ["helper_paint_skip_in_popup.html"]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
-]
 
 ["browser_test_popup_menu_in_parent_process.js"]
 support-files = [
@@ -84,15 +66,9 @@ support-files = [
 support-files = [
   "helper_popup_menu_in_parent_process_content.html"
 ]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
-]
 
 ["browser_test_popup_menu_in_position_fixed.js"]
 support-files = ["helper_popup_menu_in_parent_process-1.html"]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
-]
 
 ["browser_test_position_sticky.js"]
 support-files = ["helper_position_sticky_flicker.html"]
@@ -122,10 +98,6 @@ support-files = [
 
 ["browser_test_select_zoom.js"]
 support-files = ["helper_test_select_zoom.html"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86'", # bug 1495580
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64'", # bug 1495580
-]
 
 ["browser_test_tab_drag_event_counts.js"]
 support-files = [
@@ -133,15 +105,9 @@ support-files = [
 ]
 
 ["browser_test_tab_drag_zoom.js"]
-run-if = [
-  "os != 'win'", # Our Windows touch injection test code doesn't support pinch gestures (bug 1495580)
-]
 support-files = ["helper_test_tab_drag_zoom.html"]
 
 ["browser_test_touch_event_in_popup_panel.js"]
 support-files = [
   "!/testing/mochitest/tests/SimpleTest/paint_listener.js",
-]
-run-if = [
-  "os != 'mac'", # On Mac popup windows having no remote content doesn't have the compositor
 ]

@@ -21,30 +21,19 @@
   <script type="application/javascript">
     const utils = SpecialPowers.getDOMWindowUtils(window);
 
-    function waitForFullscreenChange() {
-      return new Promise(resolve => {
-        document.addEventListener("fullscreenchange", resolve);
-      });
-    }
-
     async function test() {
-      target.requestFullscreen();
-
-      await waitForFullscreenChange();
-
-      is(document.fullscreenElement, target,
-         "The target element should have been fullscreen-ed");
-
-      // Try to move rightward, but it should NOT happen.
-      utils.scrollToVisual(200, 0, utils.UPDATE_TYPE_MAIN_THREAD,
-                           utils.SCROLL_MODE_INSTANT);
-
-      await waitUntilApzStable();
-
-      is(visualViewport.offsetLeft, 0,
-         "The visual viewport offset should never be moved");
-
-      document.exitFullscreen();
+      const target = document.getElementById("target");
+      await target.requestFullscreen();
+      try {
+        is(document.fullscreenElement, target, "The target entered fullscreen");
+        await waitUntilApzStable();
+        utils.scrollToVisual(200, 0, utils.UPDATE_TYPE_MAIN_THREAD,
+                             utils.SCROLL_MODE_INSTANT);
+        await waitUntilApzStable();
+        is(visualViewport.offsetLeft, 0, "Fullscreen prevents horizontal panning");
+      } finally {
+        await document.exitFullscreen();
+      }
     }
 
     waitUntilApzStable().then(test).then(subtestDone, subtestFailed);
