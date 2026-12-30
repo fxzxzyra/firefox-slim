@@ -37,7 +37,7 @@ function parseLevel(name) {
 function readFilters() {
   const pref = Services.prefs.getStringPref(PREF_CRATES, "");
   let minLevel = pref ? null : TracingLevel.ERROR;
-  const targets = new Map();
+  const targets = [];
   for (const entry of pref.split(",")) {
     const spec = entry.trim();
     if (!spec) {
@@ -47,16 +47,12 @@ function readFilters() {
     if (level !== undefined) {
       minLevel = Math.max(minLevel ?? level, level);
     } else {
-      const [target, name = "debug"] = spec.split(":");
-      targets.set(target, parseLevel(name) ?? TracingLevel.DEBUG);
+      const [target, name = ""] = spec.split(":");
+      const targetLevel = parseLevel(name) ?? TracingLevel.DEBUG;
+      targets.push(new EventTarget({ target, level: targetLevel }));
     }
   }
-  return new EventSinkSpecification({
-    minLevel,
-    targets: Array.from(targets, ([target, level]) =>
-      new EventTarget({ target, level })
-    ),
-  });
+  return new EventSinkSpecification({ minLevel, targets });
 }
 
 class LogForwarder extends EventSink {
