@@ -817,11 +817,6 @@ struct WebAuthnAutoFillEntry {
 }
 
 impl WebAuthnAutoFillEntry {
-    xpcom_method!(get_provider => GetProvider() -> u8);
-    fn get_provider(&self) -> Result<u8, nsresult> {
-        Ok(nsIWebAuthnAutoFillEntry::PROVIDER_TEST_TOKEN)
-    }
-
     xpcom_method!(get_user_name => GetUserName() -> nsAString);
     fn get_user_name(&self) -> Result<nsString, nsresult> {
         Ok(nsString::from("Test User"))

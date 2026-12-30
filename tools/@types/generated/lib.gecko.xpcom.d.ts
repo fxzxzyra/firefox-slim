@@ -6887,19 +6887,6 @@ interface nsICredentialParameters extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIWebAuthnAutoFillEntry) --> */
 interface nsIWebAuthnAutoFillEntry extends nsISupports {
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebAuthnAutoFillEntry_PROVIDER_UNKNOWN) --> */
-  readonly PROVIDER_UNKNOWN?: 0;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebAuthnAutoFillEntry_PROVIDER_TEST_TOKEN) --> */
-  readonly PROVIDER_TEST_TOKEN?: 1;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebAuthnAutoFillEntry_PROVIDER_PLATFORM_WINDOWS) --> */
-  readonly PROVIDER_PLATFORM_WINDOWS?: 2;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebAuthnAutoFillEntry_PROVIDER_PLATFORM_MACOS) --> */
-  readonly PROVIDER_PLATFORM_MACOS?: 3;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebAuthnAutoFillEntry_PROVIDER_PLATFORM_ANDROID) --> */
-  readonly PROVIDER_PLATFORM_ANDROID?: 4;
-
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIWebAuthnAutoFillEntry_provider) --> */
-  readonly provider: u8;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIWebAuthnAutoFillEntry_userName) --> */
   readonly userName: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIWebAuthnAutoFillEntry_rpId) --> */

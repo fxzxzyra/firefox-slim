@@ -48,7 +48,6 @@ UNIFIED_SOURCES += [
     "AuthenticatorResponse.cpp",
     "PublicKeyCredential.cpp",
     "WebAuthnArgs.cpp",
-    "WebAuthnAutoFillEntry.cpp",
     "WebAuthnHandler.cpp",
     "WebAuthnPromiseHolder.cpp",
     "WebAuthnResult.cpp",
@@ -70,10 +69,6 @@ LOCAL_INCLUDES += [
     "/third_party/rust",
 ]
 
-
-
-
-
 MOCHITEST_MANIFESTS += ["tests/mochitest.toml"]
 BROWSER_CHROME_MANIFESTS += [
     "tests/browser/browser.toml",
@@ -85,7 +80,6 @@ TEST_DIRS += [
 
 SOURCE_HEADERS += [
     "AuthrsBridge_ffi.h",
-    "WebAuthnAutoFillEntry.h",
     "WebAuthnCoseIdentifiers.h",
     "WebAuthnResult.h",
     "WebAuthnService.h",

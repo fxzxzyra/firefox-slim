@@ -20,13 +20,6 @@ interface nsICredentialParameters : nsISupports
 [scriptable, uuid(686d552e-a39d-4ba2-8127-faca54274039)]
 interface nsIWebAuthnAutoFillEntry: nsISupports
 {
-    const octet PROVIDER_UNKNOWN = 0;
-    const octet PROVIDER_TEST_TOKEN = 1;
-    const octet PROVIDER_PLATFORM_WINDOWS = 2;
-    const octet PROVIDER_PLATFORM_MACOS = 3;
-    const octet PROVIDER_PLATFORM_ANDROID = 4;
-
-    readonly attribute octet provider;
     readonly attribute AString userName;
     readonly attribute AString rpId;
     readonly attribute Array<uint8_t> credentialId;
