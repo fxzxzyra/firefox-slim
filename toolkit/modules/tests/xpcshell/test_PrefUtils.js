@@ -97,13 +97,6 @@ add_task(function getPrefHandlesUserValueNoDefaultValue() {
   equal(PrefUtils.getPref("test.only-user-value"), "user");
 });
 
-add_task(function getPrefInvalidBranch() {
-  Assert.throws(
-    () => PrefUtils.getPref("test.pref", { branch: "invalid" }),
-    PrefUtils.UnexpectedPreferenceBranch
-  );
-});
-
 add_task(function setPrefSetsValues() {
   const defaultBranch = Services.prefs.getDefaultBranch("");
   const userBranch = Services.prefs;
@@ -182,13 +175,6 @@ add_task(function setPrefSetsValues() {
   );
 });
 
-add_task(function setPrefInvalidBranch() {
-  Assert.throws(
-    () => PrefUtils.setPref("test.pref", "value", { branch: "invalid" }),
-    PrefUtils.UnexpectedPreferenceBranch
-  );
-});
-
 add_task(function clearPrefClearsValues() {
   const defaultBranch = Services.prefs.getDefaultBranch("");
   const userBranch = Services.prefs;
@@ -200,11 +186,14 @@ add_task(function clearPrefClearsValues() {
     "user",
     "the precondition should hold"
   );
+  equal(PrefUtils.getPrefStrict("test.string", "user"), "user");
   PrefUtils.clearPref("test.string");
+  equal(PrefUtils.getPrefStrict("test.string", "user"), null);
+  equal(PrefUtils.getPrefStrict("test.string", "default"), "default");
   equal(
     userBranch.getStringPref("test.string"),
     "default",
-    "clearing the user branch should reveal the default value for bools"
+    "clearing the user branch should reveal the default value for strings"
   );
 
   PrefUtils.clearPref("test.string", { branch: "default" });
@@ -215,9 +204,19 @@ add_task(function clearPrefClearsValues() {
   );
 });
 
-add_task(function clearPrefInvalidBranch() {
-  Assert.throws(
-    () => PrefUtils.clearPref("test.pref", { branch: "invalid" }),
-    PrefUtils.UnexpectedPreferenceBranch
-  );
+add_task(function invalidBranch() {
+  for (const branch of ["invalid", "constructor"]) {
+    Assert.throws(
+      () => PrefUtils.getPref("test.pref", { branch }),
+      PrefUtils.UnexpectedPreferenceBranch
+    );
+    Assert.throws(
+      () => PrefUtils.setPref("test.pref", "value", { branch }),
+      PrefUtils.UnexpectedPreferenceBranch
+    );
+    Assert.throws(
+      () => PrefUtils.clearPref("test.pref", { branch }),
+      PrefUtils.UnexpectedPreferenceBranch
+    );
+  }
 });

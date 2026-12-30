@@ -2,10 +2,20 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-const kPrefBranches = {
-  user: Services.prefs,
-  default: Services.prefs.getDefaultBranch(""),
-};
+const defaultBranch = Services.prefs.getDefaultBranch("");
+
+function getBranch(branch) {
+  switch (branch) {
+    case "user":
+      return Services.prefs;
+    case "default":
+      return defaultBranch;
+    default:
+      throw new PrefUtils.UnexpectedPreferenceBranch(
+        `"${branch}" is not a valid preference branch`
+      );
+  }
+}
 
 export var PrefUtils = {
   /**
@@ -13,17 +23,12 @@ export var PrefUtils = {
    *
    * @param {string} pref
    * @param {object} [options]
-   * @param {"default"|"user"} [options.branchName="user"] One of "default" or "user"
+   * @param {"default"|"user"} [options.branch="user"] One of "default" or "user"
    * @param {string|boolean|integer|null} [options.defaultValue]
    *   The value to return if the preference does not exist. Defaults to null.
    */
   getPref(pref, { branch = "user", defaultValue = null } = {}) {
-    const branchObj = kPrefBranches[branch];
-    if (!branchObj) {
-      throw new this.UnexpectedPreferenceBranch(
-        `"${branch}" is not a valid preference branch`
-      );
-    }
+    const branchObj = getBranch(branch);
     const type = branchObj.getPrefType(pref);
 
     try {
@@ -82,20 +87,15 @@ export var PrefUtils = {
    *
    * @param {string} pref
    * @param {string|boolean|integer|null} value The value to set.
-   * @param {object} options
-   * @param {"user"|"default"} options.branchName The branch to make the change on.
+   * @param {object} [options]
+   * @param {"user"|"default"} [options.branch="user"] The branch to make the change on.
    */
   setPref(pref, value, { branch = "user" } = {}) {
     if (value === null) {
       this.clearPref(pref, { branch });
       return;
     }
-    const branchObj = kPrefBranches[branch];
-    if (!branchObj) {
-      throw new this.UnexpectedPreferenceBranch(
-        `"${branch}" is not a valid preference branch`
-      );
-    }
+    const branchObj = getBranch(branch);
     switch (typeof value) {
       case "boolean": {
         branchObj.setBoolPref(pref, value);
@@ -123,13 +123,14 @@ export var PrefUtils = {
    * error will be logged and nothing else will happen.
    *
    * @param {string} pref
-   * @param {object} options
-   * @param {"user"|"default"} options.branchName The branch to clear
+   * @param {object} [options]
+   * @param {"user"|"default"} [options.branch="user"] The branch to clear
    */
   clearPref(pref, { branch = "user" } = {}) {
+    const branchObj = getBranch(branch);
     if (branch === "user") {
-      kPrefBranches.user.clearUserPref(pref);
-    } else if (branch === "default") {
+      branchObj.clearUserPref(pref);
+    } else {
       const log = console.createInstance({
         prefix: "Toolkit.PrefUtils",
         maxLogLevel: "Warn",
@@ -137,13 +138,8 @@ export var PrefUtils = {
       log.warn(
         `Cannot reset pref ${pref} on the default branch. Pref will be cleared at next restart.`
       );
-    } else {
-      throw new this.UnexpectedPreferenceBranch(
-        `"${branch}" is not a valid preference branch`
-      );
     }
   },
 
-  UnexpectedPreferenceType: class extends Error {},
   UnexpectedPreferenceBranch: class extends Error {},
 };
