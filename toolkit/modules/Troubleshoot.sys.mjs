@@ -805,16 +805,10 @@ var dataProviders = {
   },
 
   accessibility: function accessibility(done) {
-    let data = {};
-    data.isActive = Services.appinfo.accessibilityEnabled;
-    // eslint-disable-next-line mozilla/use-default-preference-values
-    try {
-      data.forceDisabled = Services.prefs.getIntPref(
-        "accessibility.force_disabled"
-      );
-    } catch (e) {}
-    data.instantiator = Services.appinfo.accessibilityInstantiator;
-    done(data);
+    done({
+      isActive: Services.appinfo.accessibilityEnabled,
+      forceDisabled: Services.prefs.getIntPref("accessibility.force_disabled"),
+    });
   },
 
   startupCache: function startupCache(done) {
@@ -873,33 +867,31 @@ var dataProviders = {
   },
 
   async nimbus(done) {
-    const { ExperimentAPI } = ChromeUtils.importESModule(
-      "resource://nimbus/ExperimentAPI.sys.mjs"
-    );
+    // Keep enrollment payloads and preference overrides out of diagnostics.
+    function summarize(enrollments) {
+      return enrollments
+        .map(({ slug, userFacingName, branch }) => ({
+          slug,
+          userFacingName,
+          branch: { slug: branch.slug },
+        }))
+        .sort((a, b) => a.slug.localeCompare(b.slug));
+    }
 
-    // Get experiment and rollout data in parallel, sorted by slug.
-    const [nimbusExperiments, nimbusRollouts] = await Promise.all(
-      [
-        ExperimentAPI.manager.store
-          .ready()
-          .then(() => ExperimentAPI.manager.store.getAllActiveExperiments()),
-        ExperimentAPI.manager.store
-          .ready()
-          .then(() => ExperimentAPI.manager.store.getAllActiveRollouts()),
-      ].map(promise =>
-        promise
-          .catch(error => {
-            console.error(error);
-            return [];
-          })
-          .then(items => items.sort((a, b) => a.slug.localeCompare(b.slug)))
-      )
-    );
-
-    done({
-      nimbusExperiments,
-      nimbusRollouts,
-    });
+    let nimbusExperiments = [];
+    let nimbusRollouts = [];
+    try {
+      const { ExperimentAPI } = ChromeUtils.importESModule(
+        "resource://nimbus/ExperimentAPI.sys.mjs"
+      );
+      const store = ExperimentAPI.manager.store;
+      await store.ready();
+      nimbusExperiments = summarize(store.getAllActiveExperiments());
+      nimbusRollouts = summarize(store.getAllActiveRollouts());
+    } catch (error) {
+      console.error(error);
+    }
+    done({ nimbusExperiments, nimbusRollouts });
   },
 
   async remoteSettings(done) {

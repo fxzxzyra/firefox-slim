@@ -92,6 +92,25 @@ add_task(async function themes() {
 
 // This is inspired by JSON Schema, or by the example on its Wikipedia page
 // anyway.
+const NIMBUS_ENROLLMENTS = {
+  type: "array",
+  required: true,
+  items: {
+    type: "object",
+    properties: {
+      slug: { type: "string", required: true },
+      userFacingName: { type: "string", required: true },
+      branch: {
+        type: "object",
+        required: true,
+        properties: {
+          slug: { type: "string", required: true },
+        },
+      },
+    },
+  },
+};
+
 const SNAPSHOT_SCHEMA = {
   type: "object",
   required: true,
@@ -698,13 +717,8 @@ const SNAPSHOT_SCHEMA = {
           type: "boolean",
         },
         forceDisabled: {
+          required: true,
           type: "number",
-        },
-        handlerUsed: {
-          type: "boolean",
-        },
-        instantiator: {
-          type: "string",
         },
       },
     },
@@ -953,32 +967,8 @@ const SNAPSHOT_SCHEMA = {
       type: "object",
       required: true,
       properties: {
-        nimbusExperiments: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              userFacingName: { type: "string", required: true },
-              branch: {
-                type: "object",
-                properties: {
-                  slug: { type: "string", required: true },
-                },
-              },
-            },
-          },
-          required: true,
-        },
-        nimbusRollouts: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              featureId: { type: "string", required: true },
-              slug: { type: "string", required: true },
-            },
-          },
-        },
+        nimbusExperiments: NIMBUS_ENROLLMENTS,
+        nimbusRollouts: NIMBUS_ENROLLMENTS,
       },
     },
     remoteSettings: {

@@ -647,23 +647,19 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
     });
   }
 
-  #getActiveExperiments(troubleshootingInfo) {
-    if (!troubleshootingInfo?.normandy) {
-      return [];
-    }
-    const {
-      normandy: { nimbusExperiments, nimbusRollouts },
-    } = troubleshootingInfo;
+  #getActiveExperiments({ nimbusExperiments, nimbusRollouts }) {
     return [
-      nimbusExperiments.map(({ slug, branch }) => {
-        return { slug, branch: branch.slug, kind: "nimbusExperiment" };
-      }),
-      nimbusRollouts.map(({ slug, branch }) => {
-        return { slug, branch: branch.slug, kind: "nimbusRollout" };
-      }),
-    ]
-      .flat()
-      .sort((a, b) => a.slug.localeCompare(b.slug));
+      ...nimbusExperiments.map(({ slug, branch }) => ({
+        slug,
+        branch: branch.slug,
+        kind: "nimbusExperiment",
+      })),
+      ...nimbusRollouts.map(({ slug, branch }) => ({
+        slug,
+        branch: branch.slug,
+        kind: "nimbusRollout",
+      })),
+    ].sort((a, b) => a.slug.localeCompare(b.slug));
   }
 
   async #getBrowserInfo() {
@@ -671,7 +667,7 @@ export class ReportBrokenSiteParent extends JSWindowActorParent {
     return {
       addons: this.#getActiveAddons(troubleshootingInfo),
       app: this.#getAppInfo(troubleshootingInfo),
-      experiments: this.#getActiveExperiments(troubleshootingInfo),
+      experiments: this.#getActiveExperiments(troubleshootingInfo.nimbus),
       graphics: this.#getGraphicsInfo(troubleshootingInfo),
       locales: troubleshootingInfo.intl.localeService.available,
       prefs: this.#getPrefs(),

@@ -16,83 +16,45 @@ ChromeUtils.defineESModuleGetters(this, {
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 
-add_task(async function test_nimbus_experiments() {
+add_task(async function test_nimbus_enrollments() {
   await ExperimentAPI.ready();
-  let doExperimentCleanup = await NimbusTestUtils.enrollWithFeatureConfig({
-    featureId: "testFeature",
-    value: { enabled: true },
-  });
-
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:support" },
-    async function (browser) {
-      let experimentName = await SpecialPowers.spawn(
-        browser,
-        [],
-        async function () {
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              content.document.querySelector(
-                "#remote-experiments-tbody tr:first-child td"
-              )?.innerText
-          );
-          return content.document.querySelector(
-            "#remote-experiments-tbody tr:first-child td"
-          ).innerText;
-        }
-      );
-      ok(
-        experimentName.match("Nimbus"),
-        "Rendered the expected experiment slug"
-      );
+  for (const isRollout of [false, true]) {
+    const branchSlug = isRollout ? "support-rollout" : "support-experiment";
+    const cleanup = await NimbusTestUtils.enrollWithFeatureConfig(
+      { featureId: "testFeature", value: { enabled: true } },
+      { isRollout, branchSlug }
+    );
+    try {
+      await BrowserTestUtils.withNewTab("about:support", async browser => {
+        await SpecialPowers.spawn(
+          browser,
+          [isRollout, branchSlug],
+          async (rollout, branch) => {
+            const doc = content.document;
+            const findBranch = id =>
+              Array.from(doc.getElementById(id).rows).find(
+                row => row.cells[1].textContent == branch
+              );
+            const experiments = "remote-experiments-tbody";
+            const features = "remote-features-tbody";
+            await ContentTaskUtils.waitForCondition(() =>
+              findBranch(rollout ? features : experiments)
+            );
+            ok(
+              !findBranch(rollout ? experiments : features),
+              "Each enrollment appears only in its own category"
+            );
+            ok(
+              doc.getElementById("profile-dir-box").textContent.trim(),
+              "Application diagnostics include the profile directory"
+            );
+          }
+        );
+      });
+    } finally {
+      await cleanup();
     }
-  );
-
-  await doExperimentCleanup();
-});
-
-add_task(async function test_remote_configuration() {
-  await ExperimentAPI.ready();
-  let doCleanup = await NimbusTestUtils.enrollWithFeatureConfig(
-    {
-      featureId: NimbusFeatures.testFeature.featureId,
-      value: { enabled: true },
-    },
-    { isRollout: true }
-  );
-
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:support" },
-    async function (browser) {
-      let [userFacingName, branch] = await SpecialPowers.spawn(
-        browser,
-        [],
-        async function () {
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              content.document.querySelector(
-                "#remote-features-tbody tr:first-child td"
-              )?.innerText
-          );
-          let rolloutName = content.document.querySelector(
-            "#remote-features-tbody tr:first-child td"
-          ).innerText;
-          let branchName = content.document.querySelector(
-            "#remote-features-tbody tr:first-child td:nth-child(2)"
-          ).innerText;
-
-          return [rolloutName, branchName];
-        }
-      );
-      ok(
-        userFacingName.match("NimbusTestUtils recipe"),
-        `Rendered the expected rollout ${userFacingName}`
-      );
-      ok(branch.match("control"), "Rendered the expected rollout branch");
-    }
-  );
-
-  doCleanup();
+  }
 });
 
 add_task(async function test_sanitize_paths() {

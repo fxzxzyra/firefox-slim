@@ -914,17 +914,6 @@ nsXULAppInfo::GetAccessibilityEnabled(bool* aResult) {
 }
 
 NS_IMETHODIMP
-nsXULAppInfo::GetAccessibilityInstantiator(nsAString& aInstantiator) {
-  aInstantiator.Truncate();
-#if defined(ACCESSIBILITY)
-  if (GetAccService()) {
-    a11y::GetHumanReadableInstantiatorStr(aInstantiator);
-  }
-#endif
-  return NS_OK;
-}
-
-NS_IMETHODIMP
 nsXULAppInfo::GetIs64Bit(bool* aResult) {
 #ifdef HAVE_64BIT_BUILD
   *aResult = true;

@@ -98,9 +98,6 @@ var snapshotFormatters = {
     $("version-box").textContent = version;
     $("buildid-box").textContent = data.buildID;
     $("distributionid-box").textContent = data.distributionID;
-    if (data.updateChannel) {
-      $("updatechannel-box").textContent = data.updateChannel;
-    }
 
     $("profile-dir-box").textContent = Services.dirsvc.get(
       "ProfD",
@@ -1161,13 +1158,7 @@ var snapshotFormatters = {
 
   accessibility(data) {
     $("a11y-activated").textContent = data.isActive;
-    $("a11y-force-disabled").textContent = data.forceDisabled || 0;
-
-    const instantiator = data.instantiator;
-    if (instantiator) {
-      $("a11y-instantiator").hidden = false;
-      $("a11y-instantiator").querySelector("td").textContent = instantiator;
-    }
+    $("a11y-force-disabled").textContent = data.forceDisabled;
   },
 
   startupCache(data) {
@@ -1334,31 +1325,15 @@ var snapshotFormatters = {
     );
   },
 
-  nimbus(data) {
-    if (!data) {
-      return;
+  nimbus({ nimbusExperiments, nimbusRollouts }) {
+    function row({ userFacingName, branch }) {
+      return $.new("tr", [
+        $.new("td", userFacingName),
+        $.new("td", branch.slug),
+      ]);
     }
-
-    const { nimbusExperiments, nimbusRollouts } = data;
-
-    $.append(
-      $("remote-features-tbody"),
-      nimbusRollouts.map(({ userFacingName, branch }) =>
-        $.new("tr", [
-          $.new("td", [document.createTextNode(userFacingName)]),
-          $.new("td", [document.createTextNode(`(${branch.slug})`)]),
-        ])
-      )
-    );
-    $.append(
-      $("remote-experiments-tbody"),
-      nimbusExperiments.map(({ userFacingName, branch }) =>
-        $.new("tr", [
-          $.new("td", [document.createTextNode(userFacingName)]),
-          $.new("td", [document.createTextNode(branch?.slug || branch)]),
-        ])
-      )
-    );
+    $.append($("remote-features-tbody"), nimbusRollouts.map(row));
+    $.append($("remote-experiments-tbody"), nimbusExperiments.map(row));
   },
 };
 

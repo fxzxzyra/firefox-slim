@@ -23394,8 +23394,6 @@ interface nsIXULRuntime extends nsISupports, Enums<typeof nsIXULRuntime_FissionD
   readonly maxWebProcessCount: u32;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_accessibilityEnabled) --> */
   readonly accessibilityEnabled: boolean;
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_accessibilityInstantiator) --> */
-  readonly accessibilityInstantiator: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIXULRuntime_is64Bit) --> */
   readonly is64Bit: boolean;
   /** <!-- binding_to(idl, method, XPIDL_nsIXULRuntime_invalidateCachesOnRestart) --> */

@@ -35,12 +35,6 @@ app-basics-name = Name
 app-basics-version = Version
 app-basics-build-id = Build ID
 app-basics-distribution-id = Distribution ID
-app-basics-update-channel = Update Channel
-# This message refers to the folder used to store updates on the device,
-# as in "Folder for updates". "Update" is a noun, not a verb.
-app-basics-update-dir = Update Directory
-app-basics-update-history = Update History
-app-basics-show-update-history = Show Update History
 # Represents the path to the binary used to start the application.
 app-basics-binary = Application Binary
 app-basics-profile-dir = Profile Directory
@@ -112,8 +106,6 @@ place-database-last-integrity-corruption-date = Last Integrity Corruption Date
 a11y-title = Accessibility
 a11y-activated = Activated
 a11y-force-disabled = Prevent Accessibility
-a11y-handler-used = Accessible Handler Used
-a11y-instantiator = Accessibility Instantiator
 pdfjs-title = PDF Viewer
 # PDF.js is the name of the project, leave it unchanged.
 pdfjs-version = PDF.js Version
@@ -418,13 +410,9 @@ support-remote-settings-sync-history-status = Status
 support-remote-settings-sync-history-datetime = Date
 support-remote-settings-sync-history-infos = Infos
 
-## Normandy sections
+## Nimbus enrollments
 
 support-remote-experiments-title = Remote Experiments
-support-remote-experiments-name = Name
-support-remote-experiments-branch = Experiment Branch
-support-remote-experiments-see-about-studies = See <a data-l10n-name="support-about-studies-link">about:studies</a> for more information, including how to disable individual experiments or to disable { -brand-short-name } from running this type of experiment in the future.
-
 support-remote-features-title = Remote Features
-support-remote-features-name = Name
-support-remote-features-status = Status
+support-nimbus-name = Name
+support-nimbus-branch = Branch
