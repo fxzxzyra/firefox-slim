@@ -1117,7 +1117,8 @@ FinderHighlighter.prototype = {
    * @param  {Range}  range  Range to fetch the rectangles from
    * @param  {object} [dict] Dictionary of properties belonging to
    *                         the currently active window
-   * @return {Set}    Set of rects that were found for the range
+   * @returns {{ rectList: Rect[], textList: string[] }} Rectangles in the top
+   *   document and their corresponding text fragments.
    */
   _getRangeRectsAndTexts(range, dict = null) {
     let window = range.startContainer.documentGlobal;
@@ -1134,19 +1135,16 @@ FinderHighlighter.prototype = {
     }
 
     let topBounds = this._getRootBounds(this.getTopWindow(window, true), false);
-    let rects = [];
-    // A range may consist of multiple rectangles, we can also do these kind of
-    // precise cut-outs. range.getBoundingClientRect() returns the fully
-    // encompassing rectangle, which is too much for our purpose here.
-    let { rectList, textList } = range.getClientRectsAndTexts();
-    for (const clientRect of rectList) {
-      const rect = lazy.Rect.fromRect(clientRect).translate(bounds.x, bounds.y);
-      // If the rect is not even visible from the top document, we can ignore it.
+    const { rectList, textList } = range.getClientRectsAndTexts();
+    const visible = { rectList: [], textList: [] };
+    for (let i = 0; i < rectList.length; i++) {
+      const rect = lazy.Rect.fromRect(rectList[i]).translate(bounds.x, bounds.y);
       if (rect.intersects(topBounds)) {
-        rects.push(rect);
+        visible.rectList.push(rect);
+        visible.textList.push(textList[i]);
       }
     }
-    return { rectList: rects, textList };
+    return visible;
   },
 
   /**

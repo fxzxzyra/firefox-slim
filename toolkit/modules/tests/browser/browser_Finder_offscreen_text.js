@@ -70,3 +70,28 @@ add_task(async function test_offscreen_text() {
     }
   );
 });
+
+add_task(async function testClippedRangeFragments() {
+  const html =
+    '<span style="position: relative; left: -200vw">A</span><span>B</span>';
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "data:text/html," + encodeURIComponent(html) },
+    async browser => {
+      await SpecialPowers.spawn(browser, [], () => {
+        const { FinderHighlighter } = ChromeUtils.importESModule(
+          "resource://gre/modules/FinderHighlighter.sys.mjs"
+        );
+        const doc = content.document;
+        const [first, second] = doc.querySelectorAll("span");
+        const range = doc.createRange();
+        range.setStart(first.firstChild, 0);
+        range.setEnd(second.firstChild, 1);
+
+        const highlighter = new FinderHighlighter(null);
+        const { rectList, textList } = highlighter._getRangeRectsAndTexts(range);
+        Assert.equal(rectList.length, 1, "Only the second fragment is visible");
+        Assert.deepEqual(textList, ["B"], "Text follows the visible rectangle");
+      });
+    }
+  );
+});
