@@ -13,7 +13,7 @@ from mozbuild.util import DefinesAction
 
 
 def generate_symbols_file(output, *args):
-    """ """
+    """Generate an ELF version script from a preprocessed symbol list."""
     parser = argparse.ArgumentParser()
     parser.add_argument("input")
     parser.add_argument("-D", action=DefinesAction)
@@ -31,7 +31,6 @@ def generate_symbols_file(output, *args):
     # Hack until MOZ_DEBUG_FLAGS are simply part of buildconfig.defines
     if buildconfig.substs.get("MOZ_DEBUG"):
         pp.context["DEBUG"] = "1"
-    pp.context["DATA"] = ""
     pp.out = StringIO()
     pp.do_filter("substitution")
     pp.do_include(input)

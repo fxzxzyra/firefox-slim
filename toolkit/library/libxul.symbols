@@ -1,6 +1,2 @@
 XRE_GetBootstrap
 uprofiler_get
-#ifdef ANDROID
-*ffi*
-FT*
-#endif

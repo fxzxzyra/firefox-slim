@@ -2009,8 +2009,7 @@ VARIABLES = {
         LIBRARY_NAME = 'xpcomsample'
         ```
 
-        would generate `example/components/libxpcomsample.so` on Linux, or
-        `example/components/xpcomsample.lib` on Windows.
+        would generate `example/components/libxpcomsample.so` for a shared library.
         """,
     ),
     "SHARED_LIBRARY_NAME": (
@@ -2112,11 +2111,8 @@ VARIABLES = {
         str,
         """A file containing a list of symbols to export from a shared library.
 
-        The given file contains a list of symbols to be exported, and is
-        preprocessed.
-        A special marker "@DATA@" must be added after a symbol name if it
-        points to data instead of code, so that the Windows linker can treat
-        them correctly.
+        Source files are preprocessed to generate a linker version script.
+        Generated files are passed directly to the linker.
         """,
     ),
     "SIMPLE_PROGRAMS": (
