@@ -726,46 +726,17 @@ export const NimbusTestUtils = {
       });
     },
 
-    get GRADUATED_FIREFOX_LABS_JPEG_XL_ALL_CHANNELS() {
-      const { Phase } = lazy.NimbusMigrations;
-
-      return NimbusTestUtils.makeMigrationState({
-        [Phase.INIT_STARTED]: "separate-rollout-opt-out",
-        [Phase.AFTER_STORE_INITIALIZED]:
-          "graduate-firefox-labs-jpeg-xl-all-channels",
-        [Phase.AFTER_REMOTE_SETTINGS_UPDATE]: "firefox-labs-enrollments",
-      });
-    },
-
-    get REMOVED_NORMANDY_DATABASES() {
-      const { Phase } = lazy.NimbusMigrations;
-
-      return NimbusTestUtils.makeMigrationState({
-        [Phase.INIT_STARTED]: "remove-normandy-databases",
-        [Phase.AFTER_STORE_INITIALIZED]:
-          "graduate-firefox-labs-jpeg-xl-all-channels",
-        [Phase.AFTER_REMOTE_SETTINGS_UPDATE]: "firefox-labs-enrollments",
-      });
-    },
-
-    get LEGACY_STORE_REMOVED() {
-      const { Phase } = lazy.NimbusMigrations;
-
-      return NimbusTestUtils.makeMigrationState({
-        [Phase.INIT_STARTED]: "remove-normandy-databases",
-        [Phase.AFTER_STORE_INITIALIZED]:
-          "graduate-firefox-labs-jpeg-xl-all-channels",
-        [Phase.AFTER_REMOTE_SETTINGS_UPDATE]: "firefox-labs-enrollments",
-      });
-    },
-
     /**
      * A migration state that represents all migrations applied.
      *
      * @type {Record<Phase, number>}
      */
     get LATEST() {
-      return NimbusTestUtils.migrationState.LEGACY_STORE_REMOVED;
+      return Object.fromEntries(
+        Object.entries(lazy.NimbusMigrations.MIGRATIONS).map(
+          ([phase, migrations]) => [phase, migrations.length - 1]
+        )
+      );
     },
   },
 

@@ -114,12 +114,13 @@ export class ClientEnvironmentBase {
     });
   }
 
-  // Note that we intend to replace usages of this with client_id in https://bugzilla.mozilla.org/show_bug.cgi?id=1542955
+  // Nimbus uses this persistent ID for the normandy_id randomization unit.
   static get legacyRandomizationId() {
-    let id = Services.prefs.getCharPref("app.normandy.user_id", "");
+    const pref = "app.normandy.user_id";
+    let id = Services.prefs.getCharPref(pref, "");
     if (!id) {
       id = Services.uuid.generateUUID().toString().slice(1, -1);
-      Services.prefs.setCharPref("app.normandy.user_id", id);
+      Services.prefs.setCharPref(pref, id);
     }
     return id;
   }

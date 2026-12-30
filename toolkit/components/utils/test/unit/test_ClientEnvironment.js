@@ -3,7 +3,6 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   ClientEnvironmentBase:
     "resource://gre/modules/components-utils/ClientEnvironment.sys.mjs",
   Region: "resource://gre/modules/Region.sys.mjs",
@@ -72,29 +71,30 @@ add_task(function testBuildId() {
   );
 });
 
-add_task(
-  {
-    skip_if: () => AppConstants.MOZ_BUILD_APP != "browser",
-  },
-  async function testLegacyRandomizationId() {
-    // Should generate an id if none is set
-    await Services.prefs.clearUserPref("app.normandy.user_id");
+add_task(function testLegacyRandomizationId() {
+  const pref = "app.normandy.user_id";
+  const previous = Services.prefs.prefHasUserValue(pref)
+    ? Services.prefs.getCharPref(pref)
+    : null;
+  try {
+    Services.prefs.clearUserPref(pref);
+    const id = ClientEnvironmentBase.legacyRandomizationId;
     Assert.ok(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-        ClientEnvironmentBase.legacyRandomizationId
-      ),
-      "legacyRandomizationId should be available"
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
     );
+    Assert.equal(Services.prefs.getCharPref(pref), id);
+    Assert.equal(ClientEnvironmentBase.legacyRandomizationId, id);
 
-    // Should read the right preference
-    await Services.prefs.setStringPref("app.normandy.user_id", "fake id");
-    Assert.equal(
-      ClientEnvironmentBase.legacyRandomizationId,
-      "fake id",
-      "legacyRandomizationId should read from preferences"
-    );
+    Services.prefs.setCharPref(pref, "existing-id");
+    Assert.equal(ClientEnvironmentBase.legacyRandomizationId, "existing-id");
+  } finally {
+    if (previous === null) {
+      Services.prefs.clearUserPref(pref);
+    } else {
+      Services.prefs.setCharPref(pref, previous);
+    }
   }
-);
+});
 
 add_task(async function test_country() {
   Region._setHomeRegion(null, false);
