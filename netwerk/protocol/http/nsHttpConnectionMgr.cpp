@@ -35,6 +35,7 @@
 #include "nsIDNSListener.h"
 #include "nsIDNSRecord.h"
 #include "nsIDNSService.h"
+#include "nsIHttpChannelInternal.h"
 #include "nsIPipe.h"
 #include "nsIRequestContext.h"
 #include "nsISocketTransport.h"
