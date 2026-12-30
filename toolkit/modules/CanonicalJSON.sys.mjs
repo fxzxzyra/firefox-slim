@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { jsesc } from "resource://gre/modules/third_party/jsesc/jsesc.mjs";
+
 export var CanonicalJSON = {
   /**
    * Return the canonical JSON form of the passed source, sorting all the object
@@ -17,50 +19,31 @@ export var CanonicalJSON = {
    * @example
    * CanonicalJSON.stringify(listOfRecords);
    */
-  stringify: function stringify(source, jsescFn) {
-    if (typeof jsescFn != "function") {
-      const { jsesc } = ChromeUtils.importESModule(
-        "resource://gre/modules/third_party/jsesc/jsesc.mjs"
-      );
-      jsescFn = jsesc;
-    }
+  stringify: function stringify(source) {
     if (Array.isArray(source)) {
-      const jsonArray = source.map(x => (typeof x === "undefined" ? null : x));
-      return (
-        "[" + jsonArray.map(item => stringify(item, jsescFn)).join(",") + "]"
+      const items = source.map(item =>
+        item === undefined ? "null" : stringify(item)
       );
+      return "[" + items.join(",") + "]";
     }
 
-    if (typeof source === "number") {
-      if (source === 0) {
-        return Object.is(source, -0) ? "-0" : "0";
-      }
+    if (Object.is(source, -0)) {
+      return "-0";
     }
-
-    // Leverage jsesc library, mainly for unicode escaping.
-    const toJSON = input => jsescFn(input, { lowercaseHex: true, json: true });
 
     if (typeof source !== "object" || source === null) {
-      return toJSON(source);
+      return jsesc(source, { lowercaseHex: true, json: true });
     }
 
-    // Dealing with objects, ordering keys.
-    const sortedKeys = Object.keys(source).sort();
-    const lastIndex = sortedKeys.length - 1;
-    return (
-      sortedKeys.reduce((serial, key, index) => {
-        const value = source[key];
-        // JSON.stringify drops keys with an undefined value.
-        if (typeof value === "undefined") {
-          return serial;
-        }
-        const jsonValue = value && value.toJSON ? value.toJSON() : value;
-        const suffix = index !== lastIndex ? "," : "";
-        const escapedKey = toJSON(key);
-        return (
-          serial + escapedKey + ":" + stringify(jsonValue, jsescFn) + suffix
-        );
-      }, "{") + "}"
-    );
+    const members = [];
+    for (const key of Object.keys(source).sort()) {
+      const value = source[key];
+      if (value === undefined) {
+        continue;
+      }
+      const jsonValue = value && value.toJSON ? value.toJSON() : value;
+      members.push(stringify(key) + ":" + stringify(jsonValue));
+    }
+    return "{" + members.join(",") + "}";
   },
 };

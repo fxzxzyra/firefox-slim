@@ -12,7 +12,6 @@
 import { CanonicalJSON } from "resource://gre/modules/CanonicalJSON.sys.mjs";
 import { IDBHelpers } from "resource://services-settings/IDBHelpers.sys.mjs";
 import { SharedUtils } from "resource://services-settings/SharedUtils.sys.mjs";
-import { jsesc } from "resource://gre/modules/third_party/jsesc/jsesc.mjs";
 /* eslint-enable mozilla/reject-import-system-module-from-non-system */
 
 const IDB_RECORDS_STORE = "records";
@@ -52,7 +51,7 @@ const Agent = {
       last_modified: "" + timestamp,
       data: allRecords,
     };
-    return CanonicalJSON.stringify(toSerialize, jsesc);
+    return CanonicalJSON.stringify(toSerialize);
   },
 
   /**

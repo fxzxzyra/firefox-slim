@@ -100,11 +100,7 @@ add_task(async function test_shutdown_worker() {
     ["main", "language-dictionaries", records, 0],
     { mustComplete: true }
   );
-  let stringifyPromise = RemoteSettingsWorker.canonicalStringify(
-    [],
-    [],
-    Date.now()
-  );
+  let stringifyPromise = RemoteSettingsWorker.canonicalStringify([], Date.now());
   // Change the idle time so we shut the worker down even though we can't
   // set gShutdown from outside of the worker management code.
   Services.prefs.setIntPref(

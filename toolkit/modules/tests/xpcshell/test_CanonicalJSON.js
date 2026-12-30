@@ -21,6 +21,12 @@ add_task(async function test_canonicalJSON_orders_object_keys() {
   );
 });
 
+add_task(async function test_canonicalJSON_undefined_values() {
+  const input = { z: undefined, b: [undefined], a: {}, c: undefined };
+  Assert.equal(CanonicalJSON.stringify(input), '{"a":{},"b":[null]}');
+  Assert.equal(CanonicalJSON.stringify({ a: undefined }), "{}");
+});
+
 add_task(async function test_canonicalJSON_orders_nested_object_keys() {
   const input = [
     {
