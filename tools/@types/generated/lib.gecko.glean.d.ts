@@ -6200,11 +6200,6 @@ interface GleanImpl {
     documentSiteOrigins: GleanCustomDistribution;
   }
 
-  jsonfile: {
-    loadAutofillprofiles: GleanEventWithExtras<{ value?: string }>;
-    loadLogins: GleanEventWithExtras<{ value?: string }>;
-  }
-
   popupNotification: {
     dismissal: Record<string, GleanTimingDistribution>;
     mainAction: Record<string, GleanTimingDistribution>;

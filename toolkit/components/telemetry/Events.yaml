@@ -418,19 +418,6 @@ browser.migration:
         weren't selected for migration.
       other: A count of the number of other resource types that were migrated.
 
-jsonfile:
-  load:
-    description: >
-      Records when JSONFile.sys.mjs consumers are trying to access a missing or corrupt json file.
-      For example, Login Store trying to access logins.json when it has gone missing or corrupt.
-    # Keep synchronized with TELEMETRY_BASENAMES from JSONFile.sys.mjs.
-    objects: ["logins", "autofillprofiles"]
-    bug_numbers: [1599567]
-    expiry_version: never
-    products: ["firefox"]
-    record_in_processes: [main]
-    notification_emails: ["prathiksha@mozilla.com", "passwords-dev@mozilla.org"]
-
 messaging_experiments:
   targeting:
     objects:

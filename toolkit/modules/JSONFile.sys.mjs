@@ -5,10 +5,6 @@
 /**
  * Handles serialization of the data and persistence into a file.
  *
- * This modules handles the raw data stored in JavaScript serializable objects,
- * and contains no special validation or query logic, that is handled entirely
- * by "storage.js" instead.
- *
  * The data can be manipulated only after it has been loaded from disk.  The
  * load process can happen asynchronously, through the "load" method, or
  * synchronously, through "ensureDataReady".  After any modification, the
@@ -60,9 +56,8 @@ const kSaveDelayMs = 1500;
  * @param {string} config.path
  *   String containing the file path where data should be saved.
  * @param {string} [config.sanitizedBasename]
- *   Sanitized string identifier used for logging,
- *   shutdown debugging, and telemetry. Defaults to basename of given `path`,
- *   sanitized.
+ *   Identifier used for logging and shutdown debugging. Defaults to the
+ *   sanitized basename of `path`.
  * @param {Function} [config.dataPostProcessor]
  *   Function triggered when data is just loaded. The data object will be passed
  *   as the first argument and should be returned no matter if it's modified or
@@ -82,11 +77,6 @@ const kSaveDelayMs = 1500;
  *   option for testing.
  * @param {string} [config.compression]
  *   A compression algorithm to use when reading and writing the data.
- * @param {string} [config.backupTo]
- *   A string value indicating where writeAtomic should create a backup before
- *   writing to json files. Note that using this option currently ensures that
- *   we automatically restore backed up json files in load() and
- *   ensureDataReady() when original files are missing or corrupt.
  * @param {Function} [config.saveFailureHandler]
  *   A synchronous function that will be called if saving the data object ever
  *   causes an exception to be thrown (and toJSONSafe is not implemented on
@@ -117,10 +107,6 @@ export function JSONFile(config) {
     this._options.decompress = this._options.compress = true;
   }
 
-  if (config.backupTo) {
-    this._options.backupFile = this._options.backupTo = config.backupTo;
-  }
-
   if (config.saveFailureHandler) {
     this._saveFailureHandler = config.saveFailureHandler;
   }
@@ -141,7 +127,7 @@ JSONFile.prototype = {
   path: "",
 
   /**
-   * Sanitized identifier used for logging, shutdown debugging, and telemetry.
+   * Sanitized identifier used for logging and shutdown debugging.
    */
   sanitizedBasename: "",
 
@@ -214,24 +200,7 @@ JSONFile.prototype = {
 
     try {
       data = await IOUtils.readJSON(this.path, this._options);
-
-      // If synchronous loading happened in the meantime, exit now.
-      if (this.dataReady) {
-        return;
-      }
     } catch (ex) {
-      // If an exception occurs because the file does not exist or it cannot be read,
-      // we do two things.
-      // 1. For consumers of JSONFile.sys.mjs that have configured a `backupTo` path option,
-      //    we try to look for and use backed up json files first. If the backup
-      //    is also not found or if the backup is unreadable, we then start with an empty file.
-      // 2. If a consumer does not configure a `backupTo` path option, we just start
-      //    with an empty file.
-
-      // In the event that the file exists, but an exception is thrown because it cannot be read,
-      // we store it as a .corrupt file for debugging purposes.
-
-      this._recordTelemetry("error_" + (ex.name?.toLowerCase() ?? "unknown"));
       if (!(DOMException.isInstance(ex) && ex.name == "NotFoundError")) {
         console.error(ex);
 
@@ -243,54 +212,16 @@ JSONFile.prototype = {
             0o600
           );
           await IOUtils.move(this.path, uniquePath);
-          this._recordTelemetry("invalid_json");
         } catch (e2) {
           console.error(e2);
         }
       }
-
-      if (this._options.backupFile) {
-        // Restore the original file from the backup here so fresh writes to empty
-        // json files don't happen at any time in the future compromising the backup
-        // in the process.
-        try {
-          await IOUtils.copy(this._options.backupFile, this.path);
-        } catch (e) {
-          if (!(DOMException.isInstance(e) && e.name == "NotFoundError")) {
-            console.error(e);
-          }
-        }
-
-        try {
-          // We still read from the backup file here instead of the original file in case
-          // access to the original file is blocked, e.g. by anti-virus software on the
-          // user's computer.
-          data = await IOUtils.readJSON(
-            this._options.backupFile,
-            this._options
-          );
-          // If synchronous loading happened in the meantime, exit now.
-          if (this.dataReady) {
-            return;
-          }
-          this._recordTelemetry("used_backup");
-        } catch (e3) {
-          if (!(DOMException.isInstance(e3) && e3.name == "NotFoundError")) {
-            console.error(e3);
-          }
-        }
-      }
-
-      // In some rare cases it's possible for data to have been added to
-      // our database between the call to IOUtils.read and when we've been
-      // notified that there was a problem with it. In that case, leave the
-      // synchronously-added data alone.
-      if (this.dataReady) {
-        return;
-      }
     }
 
-    this._processLoadedData(data);
+    // Synchronous initialization may have supplied data during the read.
+    if (!this.dataReady) {
+      this._processLoadedData(data);
+    }
   },
 
   /**
@@ -322,16 +253,6 @@ JSONFile.prototype = {
         inputStream.close();
       }
     } catch (ex) {
-      // If an exception occurs because the file does not exist or it cannot be read,
-      // we do two things.
-      // 1. For consumers of JSONFile.sys.mjs that have configured a `backupTo` path option,
-      //    we try to look for and use backed up json files first. If the backup
-      //    is also not found or if the backup is unreadable, we then start with an empty file.
-      // 2. If a consumer does not configure a `backupTo` path option, we just start
-      //    with an empty file.
-
-      // In the event that the file exists, but an exception is thrown because it cannot be read,
-      // we store it as a .corrupt file for debugging purposes.
       if (
         !(
           ex instanceof Components.Exception &&
@@ -352,47 +273,6 @@ JSONFile.prototype = {
           originalFile.moveTo(backupFile.parent, backupFile.leafName);
         } catch (e2) {
           console.error(e2);
-        }
-      }
-
-      if (this._options.backupFile) {
-        // Restore the original file from the backup here so fresh writes to empty
-        // json files don't happen at any time in the future compromising the backup
-        // in the process.
-        try {
-          let basename = PathUtils.filename(this.path);
-          let backupFile = new lazy.FileUtils.File(this._options.backupFile);
-          backupFile.copyTo(null, basename);
-        } catch (e) {
-          if (e.result != Cr.NS_ERROR_FILE_NOT_FOUND) {
-            console.error(e);
-          }
-        }
-
-        try {
-          // We still read from the backup file here instead of the original file in case
-          // access to the original file is blocked, e.g. by anti-virus software on the
-          // user's computer.
-          // This reads the file and automatically detects the UTF-8 encoding.
-          let inputStream = new FileInputStream(
-            new lazy.FileUtils.File(this._options.backupFile),
-            lazy.FileUtils.MODE_RDONLY,
-            lazy.FileUtils.PERMS_FILE,
-            0
-          );
-          try {
-            let bytes = lazy.NetUtil.readInputStream(
-              inputStream,
-              inputStream.available()
-            );
-            data = JSON.parse(lazy.gTextDecoder.decode(bytes));
-          } finally {
-            inputStream.close();
-          }
-        } catch (e3) {
-          if (e3.result != Cr.NS_ERROR_FILE_NOT_FOUND) {
-            console.error(e3);
-          }
         }
       }
     }
@@ -464,20 +344,6 @@ JSONFile.prototype = {
       return;
     }
     this.data = this._dataPostProcessor ? this._dataPostProcessor(data) : data;
-  },
-
-  _recordTelemetry(value) {
-    switch (this.sanitizedBasename) {
-      case "logins":
-        Glean.jsonfile.loadLogins.record({ value });
-        break;
-      case "autofillprofiles":
-        Glean.jsonfile.loadAutofillprofiles.record({ value });
-        break;
-
-      default:
-      // Avoid recording cases telemetry does not know about.
-    }
   },
 
   /**

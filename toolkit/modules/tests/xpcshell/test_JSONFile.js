@@ -31,14 +31,6 @@ const TEST_DATA = {
   },
 };
 
-add_setup(
-  { skip_if: () => AppConstants.platform == "android" },
-  function test_setup() {
-    // We need to initialize it once, otherwise operations will be stuck in the pre-init queue.
-    Services.fog.initializeFOG();
-  }
-);
-
 // Tests
 
 add_task(async function test_save_reload() {
@@ -173,8 +165,8 @@ add_task(async function test_load_string_malformed() {
 
   await store.load();
 
-  // A backup file should have been created.
-  Assert.ok(await IOUtils.exists(store.path + ".corrupt"));
+  Assert.ok(!(await IOUtils.exists(store.path)));
+  Assert.equal(await IOUtils.readUTF8(store.path + ".corrupt"), string);
   await IOUtils.remove(store.path + ".corrupt");
 
   // The store should be ready to accept new data.
@@ -199,8 +191,8 @@ add_task(async function test_load_string_malformed_sync() {
 
   store.ensureDataReady();
 
-  // A backup file should have been created.
-  Assert.ok(await IOUtils.exists(store.path + ".corrupt"));
+  Assert.ok(!(await IOUtils.exists(store.path)));
+  Assert.equal(await IOUtils.readUTF8(store.path + ".corrupt"), string);
   await IOUtils.remove(store.path + ".corrupt");
 
   // The store should be ready to accept new data.
@@ -363,74 +355,18 @@ add_task(async function test_save_failure_handler() {
   );
 });
 
-if (AppConstants.platform != "android") {
-  add_task(async function test_load_error_telemetry() {
-    let file = getTempFile("idontexist.json");
-    let store = new JSONFile({
-      path: file.path,
-      sanitizedBasename: "logins",
-    });
+add_task(async function test_unreadable_file() {
+  const file = getTempFile(TEST_STORE_FILE_NAME);
+  await IOUtils.writeJSON(file.path, TEST_DATA);
+  await IOUtils.setPermissions(file.path, 0o000);
+  const store = new JSONFile({ path: file.path });
 
-    await store.load();
-    let telemetryData = Glean.jsonfile.loadLogins.testGetValue();
-    console.log(
-      "Telemetry data after trying to read file that doesn't exist:",
-      JSON.stringify(telemetryData)
-    );
-    telemetryData = telemetryData?.filter(n =>
-      n.extra?.value?.startsWith("error")
-    );
+  await store.load();
 
-    Assert.equal(telemetryData.length, 1, "Telemetry should record one error.");
-    Assert.equal(
-      telemetryData[0]?.extra.value,
-      "error_notfounderror",
-      "Telemetry should record not found."
-    );
-
-    // Can't easily create a file we can't read on Windows.
-    if (AppConstants.platform != "win") {
-      Services.fog.testResetFOG();
-
-      store = new JSONFile({
-        path: file.path,
-        sanitizedBasename: "logins",
-      });
-
-      file.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o111);
-
-      await store.load();
-
-      telemetryData = Glean.jsonfile.loadLogins.testGetValue();
-      console.log(
-        "Telemetry data after trying to read unreadable file:",
-        JSON.stringify(telemetryData)
-      );
-      telemetryData = telemetryData?.filter(n =>
-        n.extra?.value?.startsWith("error")
-      );
-
-      Assert.equal(
-        telemetryData.length,
-        1,
-        "Telemetry should record one error."
-      );
-      Assert.equal(
-        telemetryData[0]?.extra.value,
-        "error_notallowederror",
-        "Telemetry should record permission denied."
-      );
-
-      Assert.ok(
-        await IOUtils.exists(store.path + ".corrupt"),
-        "A backup file should have been created (via move)."
-      );
-      await IOUtils.remove(store.path + ".corrupt");
-
-      Assert.ok(
-        !(await IOUtils.exists(store.path)),
-        "Original file should have been moved."
-      );
-    }
-  });
-}
+  Assert.deepEqual(store.data, {});
+  Assert.ok(!(await IOUtils.exists(store.path)));
+  const isolated = store.path + ".corrupt";
+  await IOUtils.setPermissions(isolated, 0o600);
+  Assert.deepEqual(await IOUtils.readJSON(isolated), TEST_DATA);
+  await IOUtils.remove(isolated);
+});
