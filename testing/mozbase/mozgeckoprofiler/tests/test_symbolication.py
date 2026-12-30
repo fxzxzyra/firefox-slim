@@ -34,9 +34,7 @@ def test_source_path_mapping_args_writes_a_temporary_mapping_file():
 def toolchain_dir(tmp_path, monkeypatch):
     toolchain_dir = tmp_path / "toolchains"
     for tool in [
-        Path("node", "node.exe"),
         Path("node", "bin", "node"),
-        Path("samply", "samply.exe"),
         Path("samply", "samply"),
         Path("profiler-node-tools", "profiler-edit.js"),
     ]:

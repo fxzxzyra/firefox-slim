@@ -3,9 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
-import platform
 import subprocess
-import sys
 
 from mozboot.util import get_tools_dir
 from mozfile import which
@@ -45,41 +43,13 @@ install a compatible version in ~/.mozbuild on most platforms.
 """.strip()
 
 
-def find_node_paths():
-    """Determines the possible paths for node executables.
-
-    Returns a list of paths, which includes the build state directory.
-    """
-    mozbuild_tools_dir = get_tools_dir()
-
-    if platform.system() == "Windows":
-        mozbuild_node_path = os.path.join(mozbuild_tools_dir, "node")
-    else:
-        mozbuild_node_path = os.path.join(mozbuild_tools_dir, "node", "bin")
-
-    # We still fallback to the PATH, since on OSes that don't have toolchain
-    # artifacts available to download, Node may be coming from $PATH.
-    paths = [mozbuild_node_path] + os.environ.get("PATH").split(os.pathsep)
-
-    if platform.system() == "Windows":
-        paths += [
-            "%s\\nodejs" % os.environ.get("SystemDrive"),
-            os.path.join(os.environ.get("ProgramFiles"), "nodejs"),
-            os.path.join(os.environ.get("PROGRAMW6432"), "nodejs"),
-            os.path.join(os.environ.get("PROGRAMFILES"), "nodejs"),
-        ]
-
-    return paths
-
-
 def check_executable_version(exe, wrap_call_with_node=False):
     """Determine the version of a Node executable by invoking it.
 
     May raise ``subprocess.CalledProcessError`` or ``ValueError`` on failure.
     """
     out = None
-    # npm may be a script (Except on Windows), so we must call it with node.
-    if wrap_call_with_node and platform.system() != "Windows":
+    if wrap_call_with_node:
         binary, _ = find_node_executable()
         if binary:
             out = (
@@ -121,9 +91,6 @@ def find_node_executable(
 
         return None, None
 
-    # "nodejs" is first in the tuple on the assumption that it's only likely to
-    # exist on systems (probably linux distros) where there is a program in the path
-    # called "node" that does something else.
     return find_executable("node", min_version)
 
 
@@ -148,7 +115,8 @@ def find_npx_executable(min_version=NPM_MIN_VERSION):
 
 
 def find_executable(name, min_version, use_node_for_version_check=False):
-    paths = find_node_paths()
+    tools_bin = os.path.join(get_tools_dir(), "node", "bin")
+    paths = [tools_bin, *os.get_exec_path()]
     exe = which(name, path=paths)
 
     if not exe:
@@ -231,17 +199,8 @@ def package_setup(
         package_lock_json_path = os.path.join(package_root, "package-lock.json")
 
         if should_update:
-            cmd = [npm_path, "install"]
             mozfileremove(package_lock_json_path)
-        else:
-            cmd = [npm_path, "ci"]
-
-        # On non-Windows, ensure npm is called via node, as node may not be in the
-        # path.
-        if platform.system() != "Windows":
-            cmd.insert(0, node_path)
-
-        cmd.extend(extra_parameters)
+        cmd = [node_path, npm_path, "install" if should_update else "ci", *extra_parameters]
 
         # Ensure that bare `node` and `npm` in scripts, including post-install scripts, finds the
         # binary we're invoking with.  Without this, it's easy for compiled extensions to get
@@ -275,11 +234,7 @@ def package_setup(
 def remove_directory(path, skip_logging=False):
     if not skip_logging:
         print("Clobbering %s..." % path)
-    if sys.platform.startswith("win") and have_winrm():
-        process = subprocess.Popen(["winrm", "-rf", path])
-        process.wait()
-    else:
-        mozfileremove(path)
+    mozfileremove(path)
 
 
 def call_process(name, cmd, cwd=None, append_env={}):
@@ -298,14 +253,3 @@ def call_process(name, cmd, cwd=None, append_env={}):
         return False
 
     return True
-
-
-def have_winrm():
-    # `winrm -h` should print 'winrm version ...' and exit 1
-    try:
-        p = subprocess.Popen(
-            ["winrm.exe", "-h"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT
-        )
-        return p.wait() == 1 and p.stdout.read().startswith("winrm")
-    except Exception:
-        return False

@@ -4,9 +4,7 @@
 
 r"""This module contains code for managing clobbering of the tree."""
 
-import errno
 import os
-import subprocess
 import sys
 from textwrap import TextWrapper
 
@@ -91,85 +89,36 @@ class Clobberer:
             lines = [l.strip() for l in fh.readlines()]
             return [l for l in lines if l and not l.startswith("#")]
 
-    def have_winrm(self):
-        # `winrm -h` should print 'winrm version ...' and exit 1
+    @staticmethod
+    def _remove_contents(root, exclude):
         try:
-            p = subprocess.Popen(
-                ["winrm.exe", "-h"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT
-            )
-            return p.wait() == 1 and p.stdout.read().startswith("winrm")
-        except Exception:
-            return False
-
-    def collect_subdirs(self, root, exclude):
-        """Gathers a list of subdirectories excluding specified items."""
-        paths = []
-        try:
-            for p in os.listdir(root):
-                if p not in exclude:
-                    paths.append(mozpath.join(root, p))
-        except OSError as e:
-            if e.errno != errno.ENOENT:
-                raise
-
-        return paths
-
-    def delete_dirs(self, root, paths_to_delete):
-        """Deletes the given subdirectories in an optimal way."""
-        procs = []
-        for p in sorted(paths_to_delete):
-            path = mozpath.join(root, p)
-            if (
-                sys.platform.startswith("win")
-                and self.have_winrm()
-                and os.path.isdir(path)
-            ):
-                procs.append(subprocess.Popen(["winrm", "-rf", path]))
-            else:
-                # We use mozfile because it is faster than shutil.rmtree().
-                mozfileremove(path)
-
-        for p in procs:
-            p.wait()
+            entries = os.listdir(root)
+        except FileNotFoundError:
+            return
+        for name in sorted(entries):
+            if name not in exclude:
+                mozfileremove(mozpath.join(root, name))
 
     def remove_objdir(self, full=True):
-        """Remove the object directory.
-
-        ``full`` controls whether to fully delete the objdir. If False,
-        some directories (e.g. Visual Studio Project Files) will not be
-        deleted.
-        """
-        # Determine where cargo build artifacts are stored
-        RUST_TARGET_VARS = ("RUST_HOST_TARGET", "RUST_TARGET")
-        rust_targets = set([
-            self.substs[x] for x in RUST_TARGET_VARS if x in self.substs
-        ])
-        rust_build_kind = get_rust_build_kind(self.substs)
-
-        # Top-level files and directories to not clobber by default.
-        no_clobber = {".clangd", ".mozbuild", "clangd", "_virtualenvs"}
-
-        # Hold off on clobbering cargo build artifacts
-        no_clobber |= rust_targets
-
+        """Remove the objdir or keep build tools and incremental Cargo caches."""
         if full:
-            paths = [self.topobjdir]
-        else:
-            paths = self.collect_subdirs(self.topobjdir, no_clobber)
+            mozfileremove(self.topobjdir)
+            return
 
-        self.delete_dirs(self.topobjdir, paths)
+        rust_targets = {
+            self.substs[key]
+            for key in ("RUST_HOST_TARGET", "RUST_TARGET")
+            if key in self.substs
+        }
+        self._remove_contents(
+            self.topobjdir,
+            {".clangd", ".mozbuild", "clangd", "_virtualenvs"} | rust_targets,
+        )
 
-        # Now handle cargo's build artifacts and skip removing the incremental
-        # compilation cache.
+        kind = get_rust_build_kind(self.substs)
         for target in rust_targets:
-            cargo_path = mozpath.join(self.topobjdir, target, rust_build_kind)
-            paths = self.collect_subdirs(
-                cargo_path,
-                {
-                    "incremental",
-                },
-            )
-            self.delete_dirs(cargo_path, paths)
+            cargo_path = mozpath.join(self.topobjdir, target, kind)
+            self._remove_contents(cargo_path, {"incremental"})
 
     def maybe_do_clobber(self, cwd, allow_auto=False, fh=sys.stderr):
         """Perform a clobber if it is required. Maybe.

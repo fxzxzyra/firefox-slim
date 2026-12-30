@@ -4,7 +4,6 @@
 import atexit
 import json
 import os
-import platform
 import shutil
 import signal
 import subprocess
@@ -147,12 +146,8 @@ def symbolicate_profile_file(
         )
 
     profiler_edit_path = Path(base_path, "profiler-node-tools", "profiler-edit.js")
-    if platform.system() == "Windows":
-        samply_path = Path(base_path, "samply", "samply.exe")
-        node_path = Path(base_path, "node", "node.exe")
-    else:
-        samply_path = Path(base_path, "samply", "samply")
-        node_path = Path(base_path, "node", "bin", "node")
+    samply_path = Path(base_path, "samply", "samply")
+    node_path = Path(base_path, "node", "bin", "node")
 
     # Check if symbolication dependencies are available
     if not _validate_symbolication_deps([
@@ -245,11 +240,7 @@ def symbolicate_profile_file(
                     for line in profiler_edit_process.stdout:
                         LOG.info(f"profiler-edit {line.strip()}")
         finally:
-            if platform.system() == "Windows":
-                samply_process.terminate()
-            else:
-                samply_process.send_signal(signal.SIGINT)  # ctrl-c shutdown
-
+            samply_process.send_signal(signal.SIGINT)
             try:
                 samply_process.wait(timeout=SAMPLY_WAIT_TIMEOUT)
             except subprocess.TimeoutExpired:
