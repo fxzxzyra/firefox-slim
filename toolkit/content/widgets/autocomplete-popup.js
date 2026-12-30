@@ -558,7 +558,7 @@
           this.matchCount - 1
         );
         if (this.selectedIndex == -1) {
-          this.input._focus();
+          this.input?._focus?.();
         }
       } catch (ex) {
         // do nothing - occasionally timer-related js errors happen here
@@ -680,10 +680,7 @@
           return;
         }
 
-        var isListActive = true;
-        if (this.selectedIndex == -1) {
-          isListActive = false;
-        }
+        const isListActive = this.selectedIndex != -1;
         this.input.controller.stopSearch();
 
         this.mPopupOpen = false;
@@ -698,14 +695,10 @@
           this.mInput.maxRows = this._normalMaxRows;
         }
         this._normalMaxRows = -1;
-        // If the list was being navigated and then closed, make sure
-        // we fire accessible focus event back to textbox
 
-        // Null-check this.mInput; see bug 1017914
-        if (isListActive && this.mInput) {
-          this.mInput.mIgnoreFocus = true;
-          this.mInput._focus();
-          this.mInput.mIgnoreFocus = false;
+        // Restore accessible focus for local textboxes. Remote inputs keep focus.
+        if (isListActive) {
+          this.mInput?._focus?.();
         }
       });
     }

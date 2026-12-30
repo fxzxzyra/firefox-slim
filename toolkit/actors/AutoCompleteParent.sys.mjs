@@ -150,12 +150,6 @@ var AutoCompleteResultView = {
     return null;
   },
 
-  _focus() {
-    if (this.currentActor) {
-      this.currentActor.requestFocus();
-    }
-  },
-
   // Internal JS-only API
   clearResults() {
     this.currentActor = null;
@@ -222,25 +216,12 @@ export class AutoCompleteParent extends JSWindowActorParent {
 
     switch (evt.type) {
       case "popupshowing": {
-        this.sendAsyncMessage("AutoComplete:PopupOpened", {});
+        this.sendAsyncMessage("AutoComplete:PopupOpened");
         break;
       }
 
       case "popuphidden": {
-        let selectedIndex = this.openedPopup.selectedIndex;
-        let selectedRowComment =
-          selectedIndex != -1
-            ? AutoCompleteResultView.getCommentAt(selectedIndex)
-            : "";
-        let selectedRowStyle =
-          selectedIndex != -1
-            ? AutoCompleteResultView.getStyleAt(selectedIndex)
-            : "";
-
-        this.sendAsyncMessage("AutoComplete:PopupClosed", {
-          selectedRowComment,
-          selectedRowStyle,
-        });
+        this.sendAsyncMessage("AutoComplete:PopupClosed");
         AutoCompleteResultView.clearResults();
         // adjustHeight clears the height from the popup so that
         // we don't have a big shrink effect if we closed with a
@@ -525,19 +506,5 @@ export class AutoCompleteParent extends JSWindowActorParent {
         entry.fillMessageName,
         entry.fillMessageData
       );
-  }
-
-  /**
-   * Sends a message to the browser that is requesting the input
-   * that the open popup should be focused.
-   */
-  requestFocus() {
-    // Bug 1582722 - See the response in AutoCompleteChild.sys.mjs for why this
-    // disabled.
-    /*
-    if (this.openedPopup) {
-      this.sendAsyncMessage("AutoComplete:Focus");
-    }
-    */
   }
 }

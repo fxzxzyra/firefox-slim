@@ -333,6 +333,28 @@ add_setup(function () {
   Services.fog.initializeFOG();
 });
 
+add_task(function popup_closes_after_results_shrink() {
+  const fixture = popupFixture();
+  const child = new AutoCompleteChild();
+  fixture.parent.sendAsyncMessage = (name, data) =>
+    child.receiveMessage({ name, data });
+  const first = { value: "first", style: "", comment: "" };
+  try {
+    fixture.open([first, { ...first, value: "second" }]);
+    Assert.ok(child.popupOpen);
+    fixture.popup.selectedIndex = 1;
+    fixture.parent.invalidate([first]);
+    fixture.parent.closePopup();
+    Assert.ok(!child.popupOpen);
+    Assert.equal(fixture.parent.openedPopup, null);
+
+    fixture.open([first]);
+    Assert.ok(child.popupOpen);
+  } finally {
+    fixture.parent.closePopup();
+  }
+});
+
 add_task(async function history_popup_records_its_open_and_close_flow() {
   Services.fog.testResetFOG();
   const fixture = popupFixture();

@@ -25,32 +25,11 @@ export class AutoCompleteChild extends JSWindowActorChild {
         break;
       }
 
-      case "AutoComplete:PopupClosed": {
-        this._popupOpen = false;
+      case "AutoComplete:PopupClosed":
+      case "AutoComplete:PopupOpened":
+        this._popupOpen = message.name === "AutoComplete:PopupOpened";
         this._secondaryActionFocused = false;
         break;
-      }
-
-      case "AutoComplete:PopupOpened": {
-        this._popupOpen = true;
-        this._secondaryActionFocused = false;
-        break;
-      }
-
-      case "AutoComplete:Focus": {
-        // XXX See bug 1582722
-        // Before bug 1573836, the messages here didn't match
-        // ("AutoComplete:Focus" versus "AutoComplete:RequestFocus")
-        // so this was never called. However this._input is actually a
-        // nsIAutoCompleteInput, which doesn't have a focus() method, so it
-        // wouldn't have worked anyway. So for now, I have just disabled this.
-        /*
-        if (this._input) {
-          this._input.focus();
-        }
-        */
-        break;
-      }
     }
   }
 
