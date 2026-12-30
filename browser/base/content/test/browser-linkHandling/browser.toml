@@ -9,4 +9,7 @@ support-files = [
 support-files = [
   "file_javascript_links_subframe.html"
 ]
+
+["browser_link_clicks.js"]
+
 ["browser_nested_hrefless_links.js"]

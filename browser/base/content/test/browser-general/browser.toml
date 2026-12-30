@@ -242,12 +242,6 @@ https_first_disabled = true
 ["browser_contentAltClick.js"]
 # DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
 
-["browser_contentAreaClick.js"]
-skip-if = [
-  "true", # Clicks in content don't go through contentAreaClick.
-]
-# DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
-
 ["browser_datachoices_notification.js"]
 run-if = [
   "datareporting",

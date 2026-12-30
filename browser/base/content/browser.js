@@ -3183,67 +3183,15 @@ const DynamicShortcutTooltip = {
  *
  * @param event
  *        The click event.
- * @param isPanelClick
- *        Whether the event comes from an extension panel.
  */
-function contentAreaClick(event, isPanelClick) {
+function contentAreaClick(event) {
   if (!event.isTrusted || event.defaultPrevented || event.button != 0) {
     return;
   }
 
   let [href, linkNode] = BrowserUtils.hrefAndLinkNodeForClickEvent(event);
   if (!href) {
-    // Not a link, handle middle mouse navigation.
-    if (
-      event.button == 1 &&
-      Services.prefs.getBoolPref("middlemouse.contentLoadURL") &&
-      !Services.prefs.getBoolPref("general.autoScroll")
-    ) {
-      middleMousePaste(event);
-      event.preventDefault();
-    }
     return;
-  }
-
-  // This code only applies if we have a linkNode (i.e. clicks on real anchor
-  // elements, as opposed to XLink).
-  if (
-    linkNode &&
-    event.button == 0 &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey &&
-    !event.metaKey
-  ) {
-    // An extension panel's links should target the main content area.  Do this
-    // if no modifier keys are down and if there's no target or the target
-    // equals _main (the IE convention) or _content (the Mozilla convention).
-    let target = linkNode.target;
-    let mainTarget = !target || target == "_content" || target == "_main";
-    if (isPanelClick && mainTarget) {
-      // javascript and data links should be executed in the current browser.
-      if (
-        linkNode.getAttribute("onclick") ||
-        href.startsWith("javascript:") ||
-        href.startsWith("data:")
-      ) {
-        return;
-      }
-
-      try {
-        urlSecurityCheck(href, linkNode.ownerDocument.nodePrincipal);
-      } catch (ex) {
-        // Prevent loading unsecure destinations.
-        event.preventDefault();
-        return;
-      }
-
-      openLinkIn(href, "current", {
-        allowThirdPartyFixup: false,
-      });
-      event.preventDefault();
-      return;
-    }
   }
 
   handleLinkClick(event, href, linkNode);
@@ -3263,18 +3211,11 @@ function contentAreaClick(event, isPanelClick) {
 
 /**
  * Handles clicks on links.
- *
- * @return true if the click event was handled, false otherwise.
  */
 function handleLinkClick(event, href, linkNode) {
-  if (event.button == 2) {
-    // right click
-    return false;
-  }
-
-  var where = BrowserUtils.whereToOpenLink(event);
+  let where = BrowserUtils.whereToOpenLink(event);
   if (where == "current") {
-    return false;
+    return;
   }
 
   var doc = event.target.ownerDocument;
@@ -3300,7 +3241,7 @@ function handleLinkClick(event, href, linkNode) {
       doc
     );
     event.preventDefault();
-    return true;
+    return;
   }
 
   let frameID = WebNavigationFrames.getFrameId(doc.defaultView);
@@ -3323,7 +3264,6 @@ function handleLinkClick(event, href, linkNode) {
 
   openLinkIn(href, where, params);
   event.preventDefault();
-  return true;
 }
 
 /**
