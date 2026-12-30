@@ -6,7 +6,7 @@
     <stringbundle id="bundle_brand" src="chrome://branding/locale/brand.properties"/>
   </stringbundleset>
 
-  <!-- The event listeners are defined by _initCommandSet in browser-init.js -->
+  <!-- Command listeners are registered in browser-sets.js. -->
   <commandset id="mainCommandSet">
     <command id="cmd_newNavigator" />
     <command id="cmd_handleBackspace" />
@@ -204,10 +204,12 @@
 
     <key id="addBookmarkAsKb" data-l10n-id="bookmark-this-page-shortcut" command="Browser:AddBookmarkAs" modifiers="accel"/>
     <key id="bookmarkAllTabsKb"
+         command="Browser:BookmarkAllTabs"
          data-l10n-id="bookmark-this-page-shortcut"
          modifiers="accel,shift"/>
     <key id="manBookmarkKb" data-l10n-id="bookmarks-manager-shortcut" command="Browser:ShowAllBookmarks" modifiers="accel,shift"/>
     <key id="viewBookmarksKb"
+         command="Browser:ShowAllBookmarks"
          data-l10n-id="bookmarks-shortcut"
          modifiers="accel"/>
     <key id="viewBookmarksToolbarKb"
@@ -216,19 +218,16 @@
 
     <key id="key_stop" keycode="VK_ESCAPE" command="Browser:Stop"/>
 
-
     <key id="viewOpenTabsKb"
          data-l10n-id="open-tabs-shortcut"
-         modifiers="accel,alt"
-         />
+         modifiers="accel,alt"/>
     <key id="toggleSidebarKb"
          data-l10n-id="toggle-sidebar-shortcut"
-         modifiers="control,alt"
-        />
+         modifiers="control,alt"/>
     <key id="key_gotoHistory"
+         command="Browser:ShowAllHistory"
          data-l10n-id="history-shortcut"
-         modifiers="accel"
-        />
+         modifiers="accel"/>
 
     <key id="key_fullZoomReduce" data-l10n-id="full-zoom-reduce-shortcut" command="cmd_fullZoomReduce"  modifiers="accel"/>
     <key                         data-l10n-id="full-zoom-reduce-shortcut-alt-a" command="cmd_fullZoomReduce"  modifiers="accel"/>

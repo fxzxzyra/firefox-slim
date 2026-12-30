@@ -326,12 +326,6 @@ document.addEventListener(
         case "goHome":
           BrowserCommands.home();
           break;
-        case "bookmarkAllTabsKb":
-          PlacesCommandHook.bookmarkTabs();
-          break;
-        case "viewBookmarksKb":
-          FirefoxViewHandler.openTab("bookmarks");
-          break;
         case "viewOpenTabsKb":
           FirefoxViewHandler.openTab("opentabs");
           break;
@@ -347,9 +341,6 @@ document.addEventListener(
             });
           });
           break;
-        case "key_gotoHistory":
-          FirefoxViewHandler.openTab("history");
-          break;
 
         case "key_selectTab1":
         case "key_selectTab2":
@@ -358,8 +349,12 @@ document.addEventListener(
         case "key_selectTab5":
         case "key_selectTab6":
         case "key_selectTab7":
-        case "key_selectTab8": {
-          let index = event.target.id.at(-1) - 1;
+        case "key_selectTab8":
+        case "key_selectLastTab": {
+          const index =
+            event.target.id == "key_selectLastTab"
+              ? -1
+              : event.target.id.at(-1) - 1;
           gBrowser.selectTabAtIndex(index, {
             event,
             metricsContext: gBrowser.TabMetrics.userTriggeredContext(
@@ -368,19 +363,6 @@ document.addEventListener(
           });
           break;
         }
-        case "key_selectLastTab": {
-          gBrowser.selectTabAtIndex(-1, {
-            event,
-            metricsContext: gBrowser.TabMetrics.userTriggeredContext(
-              gBrowser.TabMetrics.METRIC_SOURCE.KEYBOARD
-            ),
-          });
-          break;
-        }
-
-        case "key_openHelpMac":
-          openHelpLink("firefox-osxkey");
-          break;
       }
     });
   },
