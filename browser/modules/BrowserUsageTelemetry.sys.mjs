@@ -75,13 +75,9 @@ const UI_TARGET_CHANGE_ELEMENTS = new Set([
   "moz-select",
   "moz-radio",
   "moz-toggle",
-  "moz-input-email",
   "moz-input-folder",
-  "moz-input-number",
   "moz-input-search",
-  "moz-input-tel",
   "moz-input-text",
-  "moz-input-url",
   "moz-visual-picker-item",
 ]);
 const UI_TARGET_COMMAND_ELEMENTS = new Set([

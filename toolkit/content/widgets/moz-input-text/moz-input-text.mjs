@@ -53,13 +53,11 @@ export class MozInputText extends MozBaseInputElement {
     this.value = e.target.value;
   }
 
-  inputTemplate(options = {}) {
-    let { type = "text", classes, styles, inputValue } = options;
-
+  inputTemplate({ classes, styles, inputValue } = {}) {
     return html`
       <input
         id="input"
-        type=${type}
+        type="text"
         class=${ifDefined(classes)}
         style=${ifDefined(styles)}
         name=${this.name}

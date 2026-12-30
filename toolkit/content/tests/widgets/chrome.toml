@@ -61,19 +61,11 @@ support-files = [
 
 ["test_moz_input_elems_in_form.html"]
 
-["test_moz_input_email.html"]
-
 ["test_moz_input_folder.html"]
-
-["test_moz_input_number.html"]
 
 ["test_moz_input_search.html"]
 
-["test_moz_input_tel.html"]
-
 ["test_moz_input_text.html"]
-
-["test_moz_input_url.html"]
 
 ["test_moz_label.html"]
 
@@ -101,8 +93,6 @@ skip-if = [
 ["test_moz_select_panel.html"]
 
 ["test_moz_support_link.html"]
-
-["test_moz_textarea.html"]
 
 ["test_moz_toggle.html"]
 
