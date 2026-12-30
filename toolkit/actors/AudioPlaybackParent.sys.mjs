@@ -3,27 +3,22 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 export class AudioPlaybackParent extends JSWindowActorParent {
-  constructor() {
-    super();
-    this._hasBlockMedia = false;
-  }
-  receiveMessage(aMessage) {
+  #blocked = false;
+
+  receiveMessage({ name, data }) {
+    if (name != "AudioPlayback:Blocked" || typeof data != "boolean") {
+      return;
+    }
     const browser = this.browsingContext.top.embedderElement;
-    switch (aMessage.name) {
-      case "AudioPlayback:ActiveMediaBlockStart":
-        this._hasBlockMedia = true;
-        browser.activeMediaBlockStarted();
-        break;
-      case "AudioPlayback:ActiveMediaBlockStop":
-        this._hasBlockMedia = false;
-        browser.activeMediaBlockStopped();
-        break;
+    if (browser) {
+      this.#blocked = data;
+      browser.setActiveMediaBlocked(data);
     }
   }
+
   didDestroy() {
-    const browser = this.browsingContext.top.embedderElement;
-    if (browser && this._hasBlockMedia) {
-      browser.activeMediaBlockStopped();
+    if (this.#blocked) {
+      this.browsingContext.top.embedderElement?.setActiveMediaBlocked(false);
     }
   }
 }

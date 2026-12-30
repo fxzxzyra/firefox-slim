@@ -4,13 +4,13 @@
 
 export class AutoplayParent extends JSWindowActorParent {
   receiveMessage() {
-    let topBrowsingContext = this.manager.browsingContext.top;
-    let browser = topBrowsingContext.embedderElement;
-    let document = browser.ownerDocument;
-    let event = document.createEvent("CustomEvent");
-    event.initCustomEvent("GloballyAutoplayBlocked", true, false, {
-      url: this.documentURI,
-    });
-    browser.dispatchEvent(event);
+    const browser = this.browsingContext.top.embedderElement;
+    if (browser) {
+      browser.dispatchEvent(
+        new browser.documentGlobal.Event("GloballyAutoplayBlocked", {
+          bubbles: true,
+        })
+      );
+    }
   }
 }

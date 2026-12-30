@@ -6,10 +6,7 @@
 
 function setup_test_preference() {
   return SpecialPowers.pushPrefEnv({
-    set: [
-      ["media.useAudioChannelService.testing", true],
-      ["browser.tabs.delayHidingAudioPlayingIconMS", 0],
-    ],
+    set: [["browser.tabs.delayHidingAudioPlayingIconMS", 0]],
   });
 }
 

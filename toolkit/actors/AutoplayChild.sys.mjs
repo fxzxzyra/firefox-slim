@@ -4,6 +4,6 @@
 
 export class AutoplayChild extends JSWindowActorChild {
   handleEvent() {
-    this.sendAsyncMessage("GloballyAutoplayBlocked", {});
+    this.sendAsyncMessage("GloballyAutoplayBlocked");
   }
 }

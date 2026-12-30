@@ -19,10 +19,7 @@ function check_audio_paused(browser, shouldBePaused) {
 
 add_task(async function setup_test_preference() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["media.useAudioChannelService.testing", true],
-      ["media.block-autoplay-until-in-foreground", true],
-    ],
+    set: [["media.block-autoplay-until-in-foreground", true]],
   });
 });
 

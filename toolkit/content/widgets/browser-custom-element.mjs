@@ -312,7 +312,7 @@ export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
 
     this.mPrefs = Services.prefs;
 
-    this._hasAnyPlayingMediaBeenBlocked = false;
+    this._activeMediaBlocked = false;
 
     this._unselectedTabHoverMessageListenerCount = 0;
 
@@ -942,42 +942,22 @@ export class MozBrowser extends MozElements.MozElementMixin(XULFrameElement) {
     }
   }
 
-  /**
-   * When the pref "media.block-autoplay-until-in-foreground" is on,
-   * Gecko delays starting playback of media resources in tabs until the
-   * tab has been in the foreground or resumed by tab's play tab icon.
-   * - When Gecko delays starting playback of a media resource in a window,
-   * it sends a message to call activeMediaBlockStarted(). This causes the
-   * tab audio indicator to show.
-   * - When a tab is foregrounded, Gecko starts playing all delayed media
-   * resources in that tab, and sends a message to call
-   * activeMediaBlockStopped(). This causes the tab audio indicator to hide.
-   */
-  activeMediaBlockStarted() {
-    this._hasAnyPlayingMediaBeenBlocked = true;
-    let event = document.createEvent("Events");
-    event.initEvent("DOMAudioPlaybackBlockStarted", true, false);
-    this.dispatchEvent(event);
-  }
-
-  activeMediaBlockStopped() {
-    if (!this._hasAnyPlayingMediaBeenBlocked) {
+  // A background tab can resume delayed playback either by becoming
+  // visible or through the tab's play button.
+  setActiveMediaBlocked(blocked) {
+    if (this._activeMediaBlocked == blocked) {
       return;
     }
-    this._hasAnyPlayingMediaBeenBlocked = false;
-    let event = document.createEvent("Events");
-    event.initEvent("DOMAudioPlaybackBlockStopped", true, false);
-    this.dispatchEvent(event);
+    this._activeMediaBlocked = blocked;
+    const type = blocked
+      ? "DOMAudioPlaybackBlockStarted"
+      : "DOMAudioPlaybackBlockStopped";
+    this.dispatchEvent(new Event(type, { bubbles: true }));
   }
 
   resumeMedia() {
     this.frameLoader.browsingContext.notifyStartDelayedAutoplayMedia();
-    if (this._hasAnyPlayingMediaBeenBlocked) {
-      this._hasAnyPlayingMediaBeenBlocked = false;
-      let event = document.createEvent("Events");
-      event.initEvent("DOMAudioPlaybackBlockStopped", true, false);
-      this.dispatchEvent(event);
-    }
+    this.setActiveMediaBlocked(false);
   }
 
   unselectedTabHover(hovered) {
