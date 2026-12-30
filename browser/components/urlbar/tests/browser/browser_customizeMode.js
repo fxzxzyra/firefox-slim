@@ -25,11 +25,7 @@ add_task(async function test() {
   Assert.equal(urlbar.selectionEnd, value.length - 1);
 
   // home
-  if (AppConstants.platform == "macosx") {
-    EventUtils.synthesizeKey("KEY_ArrowLeft", { metaKey: true }, win);
-  } else {
-    EventUtils.synthesizeKey("KEY_Home", {}, win);
-  }
+  EventUtils.synthesizeKey("KEY_Home", {}, win);
   Assert.equal(urlbar.selectionStart, 0);
   Assert.equal(urlbar.selectionEnd, 0);
 
@@ -39,11 +35,7 @@ add_task(async function test() {
   Assert.equal(urlbar.selectionEnd, 1);
 
   // end
-  if (AppConstants.platform == "macosx") {
-    EventUtils.synthesizeKey("KEY_ArrowRight", { metaKey: true }, win);
-  } else {
-    EventUtils.synthesizeKey("KEY_End", {}, win);
-  }
+  EventUtils.synthesizeKey("KEY_End", {}, win);
   Assert.equal(urlbar.selectionStart, value.length);
   Assert.equal(urlbar.selectionEnd, value.length);
 

@@ -10,11 +10,6 @@ const TEST_URLS = [];
 const TEST_URLS_COUNT = 5;
 const SEARCH_STRING = "example";
 
-// Allow more time for Mac machines so they don't time out in verify mode.
-if (AppConstants.platform == "macosx") {
-  requestLongerTimeout(3);
-}
-
 add_setup(async function () {
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();

@@ -198,11 +198,6 @@ function add_suggestedIndex_task(options) {
  * your test because add_suggestedIndex_task() calls it automatically.
  */
 function initSuggestedIndexTest() {
-  // These tests can time out on Mac TV WebRender just because they do so much,
-  // so request a longer timeout.
-  if (AppConstants.platform == "macosx") {
-    requestLongerTimeout(3);
-  }
   registerCleanupFunction(() => {
     gSuggestedIndexTaskIndex = 0;
   });

@@ -197,19 +197,12 @@ add_task(async function test_escape() {
 
   info("Match a word boundary '/' for everything");
   context = createContext("/", { isPrivate: false });
-  // UNIX platforms can search for a file:// URL by typing a forward slash.
-  let heuristicSlashResult =
-    AppConstants.platform == "win"
-      ? makeSearchResult(context, {
-          engineName: SUGGESTIONS_ENGINE_NAME,
-          heuristic: true,
-        })
-      : makeVisitResult(context, {
-          uri: "file:///",
-          title: "file:///",
-          source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
-          heuristic: true,
-        });
+  const heuristicSlashResult = makeVisitResult(context, {
+    uri: "file:///",
+    title: "file:///",
+    source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
+    heuristic: true,
+  });
   await check_results({
     context,
     matches: [

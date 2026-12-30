@@ -22,17 +22,6 @@ add_task(async function detach() {
   // After detaching a tab into a new window, the input value in the new window
   // should be formatted.
 
-  // Sometimes the value isn't formatted on Mac when running in verify chaos
-  // mode. The usual, proper front-end code path is hit, and the path that
-  // removes formatting is not hit, so it seems like some kind of race in the
-  // editor or selection code in Gecko. Since this has only been observed on Mac
-  // in chaos mode and doesn't seem to be a problem in urlbar code, skip the
-  // test in that case.
-  if (AppConstants.platform == "macosx" && Services.env.get("MOZ_CHAOSMODE")) {
-    Assert.ok(true, "Skipping test in chaos mode on Mac");
-    return;
-  }
-
   let originalTab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,
     url: "https://example.com/original-tab",

@@ -226,11 +226,6 @@ add_task(async function activedescendant_arrow() {
 });
 
 add_task(async function tab_key_race() {
-  // Mac Debug tinderboxes are just too slow and fail intermittently
-  // even if the EventBufferer timeout is set to an high value.
-  if (AppConstants.platform == "macosx" && AppConstants.DEBUG) {
-    return;
-  }
   info(
     "Test typing a letter followed shortly by down arrow consistently selects a tab-to-search result"
   );

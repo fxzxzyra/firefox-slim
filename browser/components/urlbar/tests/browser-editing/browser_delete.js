@@ -24,15 +24,6 @@ add_task(async function () {
   await BrowserTestUtils.withNewTab("about:blank", testDelete);
 });
 
-function sendHome() {
-  // unclear why VK_HOME doesn't work on Mac, but it doesn't...
-  if (AppConstants.platform == "macosx") {
-    EventUtils.synthesizeKey("KEY_ArrowLeft", { metaKey: true });
-  } else {
-    EventUtils.synthesizeKey("KEY_Home");
-  }
-}
-
 function sendDelete() {
   EventUtils.synthesizeKey("KEY_Delete");
 }
@@ -44,7 +35,7 @@ async function testDelete() {
   });
 
   // move to the start.
-  sendHome();
+  EventUtils.synthesizeKey("KEY_Home");
 
   // delete the first few chars - each delete should operate on the input field.
   await UrlbarTestUtils.promisePopupOpen(window, sendDelete);

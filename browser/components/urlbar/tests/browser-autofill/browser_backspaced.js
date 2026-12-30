@@ -238,12 +238,7 @@ add_task(async function () {
     typed: "ex",
     autofilled: "example.com/",
     modified: "example.com",
-    keys: [
-      AppConstants.platform == "macosx"
-        ? ["KEY_ArrowRight", { metaKey: true }]
-        : "KEY_End",
-      "KEY_Backspace",
-    ],
+    keys: ["KEY_End", "KEY_Backspace"],
     type: UrlbarShared.RESULT_TYPE.URL,
   });
 

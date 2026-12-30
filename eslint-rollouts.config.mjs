@@ -851,7 +851,6 @@ export default [
       "browser/components/urlbar/tests/browser-results/browser_heuristicNotAddedFirst.js",
       "browser/components/urlbar/tests/browser-results/browser_hideHeuristic.js",
       "browser/components/urlbar/tests/browser-results/browser_no_title.js",
-      "browser/components/urlbar/tests/browser-results/browser_readline_navigation.js",
       "browser/components/urlbar/tests/browser-results/browser_remove_match.js",
       "browser/components/urlbar/tests/browser-results/browser_resultSpan.js",
       "browser/components/urlbar/tests/browser-results/browser_result_onSelection.js",

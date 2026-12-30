@@ -30,11 +30,6 @@ https_first_disabled = true
 
 ["browser_no_title.js"]
 
-["browser_readline_navigation.js"]
-run-if = [
-  "os == 'mac'", # Mac only feature
-]
-
 ["browser_remove_match.js"]
 
 ["browser_resultSpan.js"]

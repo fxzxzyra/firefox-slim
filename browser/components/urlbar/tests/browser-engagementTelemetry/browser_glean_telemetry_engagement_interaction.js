@@ -6,11 +6,6 @@
 // Test for the following data of engagement telemetry.
 // - interaction
 
-// Allow more time for Mac machines so they don't time out in verify mode.
-if (AppConstants.platform == "macosx") {
-  requestLongerTimeout(3);
-}
-
 add_setup(async function () {
   await initInteractionTest();
 });

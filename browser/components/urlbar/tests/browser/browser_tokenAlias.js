@@ -17,12 +17,6 @@ const TEST_ENGINE_BASENAME = "searchSuggestionEngine.xml";
 // speakers.
 const TEST_SPACES = [" ", "\u3000", " \u3000", "\u3000 "];
 
-// Allow more time for Mac machines so they don't time out in verify mode.  See
-// bug 1673062.
-if (AppConstants.platform == "macosx") {
-  requestLongerTimeout(5);
-}
-
 add_setup(async function () {
   // Add a default engine with suggestions, to avoid hitting the network when
   // fetching them.

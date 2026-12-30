@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "head.js"
 firefox-appdir = "browser"
 support-files = ["data/engine.xml"]
@@ -74,7 +71,7 @@ prefs = ["browser.urlbar.suggest.engines=false"]
 ["test_about_urls.js"]
 
 ["test_autofill_adaptiveHistory.js"]
-requesttimeoutfactor = 3  # Slow on Mac debug
+requesttimeoutfactor = 3
 
 ["test_autofill_adaptiveHistory_bookmarks.js"]
 
@@ -91,10 +88,10 @@ requesttimeoutfactor = 3  # Slow on Mac debug
 ["test_autofill_functional.js"]
 
 ["test_autofill_origins.js"]
-requesttimeoutfactor = 3  # Slow on Mac debug
+requesttimeoutfactor = 3
 
 ["test_autofill_originsAndQueries.js"]
-requesttimeoutfactor = 3  # Slow on Linux debug and Mac debug
+requesttimeoutfactor = 3  # Slow on Linux debug
 
 ["test_autofill_origins_alt_frecency.js"]
 prefs = [
@@ -183,7 +180,7 @@ skip-if = [
 ["test_providerKeywords.js"]
 
 ["test_providerOmnibox.js"]
-requesttimeoutfactor = 2  # Slow on Linux and Windows
+requesttimeoutfactor = 2  # Slow on Linux
 
 ["test_providerPlaces.js"]
 

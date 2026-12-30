@@ -8,7 +8,7 @@
  * correctly stripped.
  */
 
-var pairs = [
+const pairs = [
   ["javascript:", ""],
   ["javascript:1+1", "1+1"],
   ["javascript:document.domain", "document.domain"],
@@ -38,29 +38,16 @@ var pairs = [
     "data:data:text/html,javascript:alert('hi!')",
     "data:data:text/html,javascript:alert('hi!')",
   ],
+  [
+    "\u000a\u000b\u000c\u000e\u000f\u0010\u0011\u0012\u0013\u0014javascript:foo",
+    "foo",
+  ],
 ];
-
-// Note that \u000d (\r) is missing here; we test it separately because it
-// makes the test sad on Windows.
-let nonsense =
-  "\u000a\u000b\u000c\u000e\u000f\u0010\u0011\u0012\u0013\u0014javascript:foo";
-pairs.push([nonsense, "foo"]);
-
-let supportsReturnWithoutNewline =
-  AppConstants.platform != "win" && AppConstants.platform != "linux";
-if (supportsReturnWithoutNewline) {
-  pairs.push(["java\rscript:foo", "foo"]);
-}
 
 async function paste(input) {
   try {
     await SimpleTest.promiseClipboardChange(
-      aData => {
-        // This test checks how "\r" is treated.  Therefore, we cannot specify
-        // string here and instead, we need to compare strictly with this
-        // function.
-        return aData === input;
-      },
+      aData => aData === input,
       () => {
         clipboardHelper.copyString(input);
       }

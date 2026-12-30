@@ -3,8 +3,7 @@
 
 "use strict";
 
-const CANONIZE_MODIFIERS =
-  AppConstants.platform == "macosx" ? { metaKey: true } : { ctrlKey: true };
+const CANONIZE_MODIFIERS = { ctrlKey: true };
 const UNKNOWN_REASON = SearchService.CHANGE_REASON.UNKNOWN;
 
 let searchbar;
