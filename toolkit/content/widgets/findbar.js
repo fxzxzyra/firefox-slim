@@ -87,9 +87,6 @@
       this.hidden = true;
       this.appendChild(this.constructor.fragment);
 
-      /**
-       * Please keep in sync with toolkit/modules/FindBarContent.sys.mjs
-       */
       this.FIND_NORMAL = 0;
 
       this.FIND_TYPEAHEAD = 1;
@@ -908,7 +905,7 @@
         this._browser.sendMessageToActor(
           "Findbar:UpdateState",
           {
-            findMode: this.findMode,
+            isQuickFind: this.findMode != this.FIND_NORMAL,
             isOpenAndFocused:
               !this.hidden && document.activeElement == this._findField,
             hasQuickFindTimeout: !!this._quickFindTimeout,

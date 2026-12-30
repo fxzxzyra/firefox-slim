@@ -16,7 +16,7 @@ export class FindBarChild extends JSWindowActorChild {
 
     this._findKey = null;
 
-    this.inQuickFind = false;
+    this.hasQuickFindTimeout = false;
     this.inPassThrough = false;
 
     ChromeUtils.defineLazyGetter(this, "FindBarContent", () => {
@@ -27,9 +27,9 @@ export class FindBarChild extends JSWindowActorChild {
       let findBarContent = new FindBarContent(this);
 
       Object.defineProperties(this, {
-        inQuickFind: {
+        hasQuickFindTimeout: {
           get() {
-            return findBarContent.inQuickFind;
+            return findBarContent.hasQuickFindTimeout;
           },
         },
         inPassThrough: {
@@ -79,7 +79,7 @@ export class FindBarChild extends JSWindowActorChild {
 
   onKeypress(event) {
     if (!this.inPassThrough && this.eventMatchesFindShortcut(event)) {
-      return this.FindBarContent.start(event);
+      return this.FindBarContent.start();
     }
 
     // disable FAYT in about:blank to prevent FAYT opening unexpectedly.
@@ -99,17 +99,17 @@ export class FindBarChild extends JSWindowActorChild {
       return null;
     }
 
-    if (this.inPassThrough || this.inQuickFind) {
+    if (this.inPassThrough || this.hasQuickFindTimeout) {
       return this.FindBarContent.onKeypress(event);
     }
 
     if (event.charCode && this.shouldFastFind(event.target)) {
       let key = String.fromCharCode(event.charCode);
-      if ((key == "/" || key == "'") && FindBarChild.manualFAYT) {
+      if (
+        ((key == "/" || key == "'") && FindBarChild.manualFAYT) ||
+        (key != " " && FindBarChild.findAsYouType)
+      ) {
         return this.FindBarContent.startQuickFind(event);
-      }
-      if (key != " " && FindBarChild.findAsYouType) {
-        return this.FindBarContent.startQuickFind(event, true);
       }
     }
     return null;

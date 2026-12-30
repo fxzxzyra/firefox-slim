@@ -10,7 +10,7 @@ export class FindBarParent extends JSWindowActorParent {
     if (findbar) {
       findbars.set(browser, findbar);
     } else {
-      findbars.delete(browser, findbar);
+      findbars.delete(browser);
     }
   }
 
@@ -30,8 +30,6 @@ export class FindBarParent extends JSWindowActorParent {
         case "Findbar:Keypress": {
           let d = message.data || {};
           findBar._onBrowserKeypress({
-            type: "keypress",
-            bubbles: false,
             cancelable: !!d.cancelable,
             ctrlKey: !!d.ctrlKey,
             altKey: !!d.altKey,

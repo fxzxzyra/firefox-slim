@@ -2,19 +2,13 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
-
-/* Please keep in sync with toolkit/content/widgets/findbar.js */
-const FIND_NORMAL = 0;
-const FIND_TYPEAHEAD = 1;
-const FIND_LINKS = 2;
-
 export class FindBarContent {
   constructor(actor) {
     this.actor = actor;
 
-    this.findMode = 0;
-    this.inQuickFind = false;
+    this.isQuickFind = false;
+    this.inPassThrough = false;
+    this.hasQuickFindTimeout = false;
 
     this.addedEventListener = false;
   }
@@ -23,7 +17,7 @@ export class FindBarContent {
     this.inPassThrough = true;
   }
 
-  startQuickFind(event, autostart = false) {
+  startQuickFind(event) {
     if (!this.addedEventListener) {
       this.addedEventListener = true;
       this.actor.document.defaultView.addEventListener("mouseup", this, {
@@ -31,46 +25,29 @@ export class FindBarContent {
       });
     }
 
-    let mode = FIND_TYPEAHEAD;
-    if (
-      event.charCode == "'".charAt(0) ||
-      (autostart && FindBarContent.typeAheadLinksOnly)
-    ) {
-      mode = FIND_LINKS;
-    }
-
-    // Set findMode immediately (without waiting for child->parent->child roundtrip)
-    // to ensure we pass any further keypresses, too.
-    this.findMode = mode;
+    // A mouseup can arrive before the parent sends its first state update.
+    this.isQuickFind = true;
     this.passKeyToParent(event);
   }
 
   updateState(data) {
-    this.findMode = data.findMode;
-    this.inQuickFind = data.hasQuickFindTimeout;
+    this.isQuickFind = data.isQuickFind;
+    this.hasQuickFindTimeout = data.hasQuickFindTimeout;
     if (data.isOpenAndFocused) {
       this.inPassThrough = false;
     }
   }
 
   handleEvent(event) {
-    switch (event.type) {
-      case "keypress":
-        this.onKeypress(event);
-        break;
-      case "mouseup":
-        this.onMouseup(event);
-        break;
+    if (event.type == "mouseup" && this.isQuickFind) {
+      this.actor.sendAsyncMessage("Findbar:Mouseup", {});
     }
   }
 
   onKeypress(event) {
-    if (this.inPassThrough) {
-      this.passKeyToParent(event);
-    } else if (
-      this.findMode != FIND_NORMAL &&
-      this.inQuickFind &&
-      event.charCode
+    if (
+      this.inPassThrough ||
+      (this.isQuickFind && this.hasQuickFindTimeout && event.charCode)
     ) {
       this.passKeyToParent(event);
     }
@@ -78,36 +55,14 @@ export class FindBarContent {
 
   passKeyToParent(event) {
     event.preventDefault();
-    // These are the properties required to dispatch another 'real' event
-    // to the findbar in the parent in _dispatchKeypressEvent in findbar.xml .
-    // If you make changes here, verify that that method can still do its job.
-    const kRequiredProps = [
-      "type",
-      "bubbles",
-      "cancelable",
-      "ctrlKey",
-      "altKey",
-      "shiftKey",
-      "metaKey",
-      "keyCode",
-      "charCode",
-    ];
-    let fakeEvent = {};
-    for (let prop of kRequiredProps) {
-      fakeEvent[prop] = event[prop];
-    }
-    this.actor.sendAsyncMessage("Findbar:Keypress", fakeEvent);
-  }
-
-  onMouseup() {
-    if (this.findMode != FIND_NORMAL) {
-      this.actor.sendAsyncMessage("Findbar:Mouseup", {});
-    }
+    this.actor.sendAsyncMessage("Findbar:Keypress", {
+      cancelable: event.cancelable,
+      ctrlKey: event.ctrlKey,
+      altKey: event.altKey,
+      shiftKey: event.shiftKey,
+      metaKey: event.metaKey,
+      keyCode: event.keyCode,
+      charCode: event.charCode,
+    });
   }
 }
-
-XPCOMUtils.defineLazyPreferenceGetter(
-  FindBarContent,
-  "typeAheadLinksOnly",
-  "accessibility.typeaheadfind.linksonly"
-);
