@@ -5,11 +5,7 @@
 #ifndef mozilla_SandboxLogging_h
 #define mozilla_SandboxLogging_h
 
-// This header defines the SANDBOX_LOG macro used in the Linux
-// sandboxing code.  It uses Android logging on Android and writes to
-// stderr otherwise.  Android logging has severity levels; currently
-// only "error" severity is exposed here, and this isn't marked when
-// writing to stderr.
+// SANDBOX_LOG writes to stderr.
 //
 // The format strings are processed by Chromium SafeSPrintf, which
 // doesn't accept size modifiers or %u because it uses C++11 variadic

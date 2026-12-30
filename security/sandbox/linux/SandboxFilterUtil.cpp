@@ -4,9 +4,7 @@
 
 #include "SandboxFilterUtil.h"
 
-#ifndef ANDROID
-#  include <linux/ipc.h>
-#endif
+#include <linux/ipc.h>
 #include <linux/net.h>
 #include <sys/socket.h>
 #include <sys/syscall.h>
@@ -14,18 +12,6 @@
 
 #include "mozilla/UniquePtr.h"
 #include "sandbox/linux/bpf_dsl/bpf_dsl.h"
-
-// Older kernel headers (mostly Android, but also some older desktop
-// distributions) are missing some or all of these:
-#ifndef SYS_ACCEPT4
-#  define SYS_ACCEPT4 18
-#endif
-#ifndef SYS_RECVMMSG
-#  define SYS_RECVMMSG 19
-#endif
-#ifndef SYS_SENDMMSG
-#  define SYS_SENDMMSG 20
-#endif
 
 using namespace sandbox::bpf_dsl;
 #define CASES SANDBOX_BPF_DSL_CASES
@@ -48,7 +34,6 @@ sandbox::bpf_dsl::ResultExpr SandboxPolicyBase::EvaluateSyscall(
       }
       return acc->Default(InvalidSyscall());
     }
-#  ifndef ANDROID
     case __NR_ipc: {
       Arg<int> callAndVersion(0);
       auto call = callAndVersion & 0xFFFF;
@@ -62,9 +47,8 @@ sandbox::bpf_dsl::ResultExpr SandboxPolicyBase::EvaluateSyscall(
       }
       return acc->Default(InvalidSyscall());
     }
-#  endif  // ANDROID
-#endif    // __NR_socketcall
-          // clang-format off
+#endif  // __NR_socketcall
+      // clang-format off
 #define DISPATCH_SOCKETCALL(sysnum, socketnum) \
   case sysnum:                                 \
     return EvaluateSocketCall(socketnum, true).valueOr(InvalidSyscall())
@@ -101,7 +85,6 @@ sandbox::bpf_dsl::ResultExpr SandboxPolicyBase::EvaluateSyscall(
 #  endif
 #undef DISPATCH_SOCKETCALL
 #ifndef __NR_socketcall
-#ifndef ANDROID
 #define DISPATCH_SYSVCALL(sysnum, ipcnum) \
   case sysnum:                            \
     return EvaluateIpcCall(ipcnum, 0).valueOr(InvalidSyscall())
@@ -118,9 +101,8 @@ sandbox::bpf_dsl::ResultExpr SandboxPolicyBase::EvaluateSyscall(
       DISPATCH_SYSVCALL(__NR_shmget,      SHMGET);
       DISPATCH_SYSVCALL(__NR_shmctl,      SHMCTL);
 #undef DISPATCH_SYSVCALL
-#endif  // ANDROID
 #endif  // __NR_socketcall
-          // clang-format on
+      // clang-format on
     default:
       return InvalidSyscall();
   }

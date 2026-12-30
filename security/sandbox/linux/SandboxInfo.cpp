@@ -5,6 +5,8 @@
 #include "SandboxInfo.h"
 
 #include <errno.h>
+#include <linux/sched.h>
+#include <sched.h>
 #include <stdlib.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
@@ -12,7 +14,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include "LinuxSched.h"
 #include "SandboxLogging.h"
 #include "base/posix/eintr_wrapper.h"
 #include "mozilla/Assertions.h"

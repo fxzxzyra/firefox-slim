@@ -22,7 +22,6 @@
 #  include <dlfcn.h>
 #endif
 
-#include "LinuxSched.h"
 #include "SandboxBrokerClient.h"
 #include "SandboxChrootProto.h"
 #include "SandboxFilter.h"
@@ -50,9 +49,6 @@
 #include "sandbox/linux/system_headers/linux_filter.h"
 #include "sandbox/linux/system_headers/linux_seccomp.h"
 #include "sandbox/linux/system_headers/linux_syscalls.h"
-#if defined(ANDROID)
-#  include "sandbox/linux/system_headers/linux_ucontext.h"
-#endif
 
 #ifndef SECCOMP_FILTER_FLAG_SPEC_ALLOW
 #  define SECCOMP_FILTER_FLAG_SPEC_ALLOW (1UL << 2)

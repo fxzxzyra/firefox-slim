@@ -480,17 +480,10 @@ static bool AllowAccess(int aReqFlags, int aPerms) {
 // the use of MSG_CMSG_CLOEXEC in SandboxBrokerCommon.cpp).
 static const int kRequiredOpenFlags = O_CLOEXEC | O_NOCTTY;
 
-// Linux originally assigned a flag bit to O_SYNC but implemented the
-// semantics standardized as O_DSYNC; later, that bit was renamed and
-// a new bit was assigned to the full O_SYNC, and O_SYNC was redefined
-// to be both bits.  As a result, this #define is needed to compensate
-// for outdated kernel headers like Android's.
-#define O_SYNC_NEW 04010000
 static const int kAllowedOpenFlags =
     O_APPEND | O_DIRECT | O_DIRECTORY | O_EXCL | O_LARGEFILE | O_NOATIME |
-    O_NOCTTY | O_NOFOLLOW | O_NONBLOCK | O_NDELAY | O_SYNC_NEW | O_TRUNC |
+    O_NOCTTY | O_NOFOLLOW | O_NONBLOCK | O_NDELAY | O_SYNC | O_TRUNC |
     O_CLOEXEC | O_CREAT;
-#undef O_SYNC_NEW
 
 static bool AllowOpen(int aReqFlags, int aPerms) {
   if (aReqFlags & ~O_ACCMODE & ~kAllowedOpenFlags) {

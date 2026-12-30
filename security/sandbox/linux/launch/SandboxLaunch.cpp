@@ -5,6 +5,7 @@
 #include "SandboxLaunch.h"
 
 #include <fcntl.h>
+#include <linux/sched.h>
 #include <sched.h>
 #include <setjmp.h>
 #include <signal.h>
@@ -16,7 +17,6 @@
 #include <utility>
 
 #include "LinuxCapabilities.h"
-#include "LinuxSched.h"
 #include "SandboxChrootProto.h"
 #include "SandboxInfo.h"
 #include "SandboxLogging.h"

@@ -113,7 +113,6 @@ SOURCES += [
 ]
 
 SOURCE_HEADERS += [
-    "LinuxSched.h",
     "SandboxBrokerClient.h",
     "SandboxChrootProto.h",
     "SandboxFilter.h",

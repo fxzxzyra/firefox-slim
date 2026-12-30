@@ -145,11 +145,6 @@ static_assert(MFD_HUGE_SHIFT == MAP_HUGE_SHIFT);
 static_assert(F_DUPFD_QUERY == (F_LINUX_SPECIFIC_BASE + 3));
 #endif
 
-// To avoid visual confusion between "ifdef ANDROID" and "ifndef ANDROID":
-#ifndef ANDROID
-#  define DESKTOP
-#endif
-
 namespace {
 static const unsigned long kIoctlTypeMask = _IOC_TYPEMASK << _IOC_TYPESHIFT;
 static const unsigned long kTtyIoctls = TIOCSTI & kIoctlTypeMask;
@@ -246,9 +241,7 @@ class SandboxPolicyCommon : public SandboxPolicyBase {
   }
 
  private:
-  // Bug 1093893: Translate tkill to tgkill for pthread_kill; fixed in
-  // bionic commit 10c8ce59a (in JB and up; API level 16 = Android 4.1).
-  // Bug 1376653: musl also needs this, and security-wise it's harmless.
+  // Bug 1376653: Translate tkill to tgkill for pthread_kill on musl.
   static intptr_t TKillCompatTrap(ArgsRef aArgs, void* aux) {
     auto tid = static_cast<pid_t>(aArgs.args[0]);
     auto sig = static_cast<int>(aArgs.args[1]);
@@ -782,12 +775,7 @@ class SandboxPolicyCommon : public SandboxPolicyBase {
     // don't support seccomp-bpf on those archs yet.
     Arg<int> flags(0);
 
-    // The exact flags used can vary.  CLONE_DETACHED is used by musl
-    // and by old versions of Android (<= JB 4.2), but it's been
-    // ignored by the kernel since the beginning of the Git history.
-    //
-    // If we ever need to support Android <= KK 4.4 again, SETTLS
-    // and the *TID flags will need to be made optional.
+    // musl uses CLONE_DETACHED, which the kernel ignores.
     static const int flags_required =
         CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_THREAD |
         CLONE_SYSVSEM | CLONE_SETTLS | CLONE_PARENT_SETTID |
@@ -1251,10 +1239,6 @@ class SandboxPolicyCommon : public SandboxPolicyBase {
       case __NR_set_robust_list:
         return Allow();
 #endif
-#ifdef ANDROID
-      case __NR_set_tid_address:
-        return Allow();
-#endif
 
         // prctl
       case __NR_prctl: {
@@ -1348,12 +1332,10 @@ class SandboxPolicyCommon : public SandboxPolicyBase {
       CASES_FOR_getegid:
         return Allow();
 
-#ifdef DESKTOP
         // Bug 1543858: glibc's qsort calls sysinfo to check the
         // memory size; it falls back to assuming there's enough RAM.
       case __NR_sysinfo:
         return Error(EPERM);
-#endif
 
         // Bug 1651701: an API for restartable atomic sequences and
         // per-CPU data; exposing information about CPU numbers and
@@ -1433,9 +1415,7 @@ class SandboxPolicyCommon : public SandboxPolicyBase {
 
 // The seccomp-bpf filter for content processes is not a true sandbox
 // on its own; its purpose is attack surface reduction and syscall
-// interception in support of a semantic sandboxing layer.  On B2G
-// this is the Android process permission model; on desktop,
-// namespaces and chroot() will be used.
+// interception alongside namespaces and chroot().
 class ContentSandboxPolicy : public SandboxPolicyCommon {
  private:
   ContentProcessSandboxParams mParams;
@@ -1474,10 +1454,6 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
   Maybe<ResultExpr> EvaluateSocketCall(int aCall,
                                        bool aHasArgs) const override {
     switch (aCall) {
-#ifdef ANDROID
-      case SYS_SOCKET:
-        return Some(Error(EACCES));
-#else  // #ifdef DESKTOP
       case SYS_SOCKET:
       case SYS_CONNECT:
         if (BelowLevel(4)) {
@@ -1501,13 +1477,11 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
           return Some(Allow());
         }
         [[fallthrough]];
-#endif
       default:
         return SandboxPolicyCommon::EvaluateSocketCall(aCall, aHasArgs);
     }
   }
 
-#ifdef DESKTOP
   Maybe<ResultExpr> EvaluateIpcCall(int aCall, int aArgShift) const override {
     switch (aCall) {
         // These are a problem: SysV IPC follows the Unix "same uid
@@ -1533,7 +1507,6 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
         return SandboxPolicyCommon::EvaluateIpcCall(aCall, aArgShift);
     }
   }
-#endif
 
 #ifdef MOZ_PULSEAUDIO
   ResultExpr PrctlPolicy() const override {
@@ -1563,44 +1536,40 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
     MOZ_ASSERT(mBroker);
 
     switch (sysno) {
-#ifdef DESKTOP
       case __NR_getppid:
         return Trap(GetPPidTrap, nullptr);
 
-#  ifdef MOZ_PULSEAUDIO
+#ifdef MOZ_PULSEAUDIO
       CASES_FOR_fchown:
       case __NR_fchmod:
         return AllowBelowLevel(4);
-#  endif
+#endif
       CASES_FOR_fstatfs:  // fontconfig, pulseaudio, GIO (see also statfs)
       case __NR_flock:    // graphics
         return Allow();
 
         // Bug 1354731: proprietary GL drivers try to mknod() their devices
-#  ifdef __NR_mknod
+#ifdef __NR_mknod
       case __NR_mknod:
-#  endif
+#endif
       case __NR_mknodat: {
         Arg<mode_t> mode(sysno == __NR_mknodat ? 2 : 1);
         return If((mode & S_IFMT) == S_IFCHR, Error(EPERM))
             .Else(InvalidSyscall());
       }
       // Bug 1438389: ...and nvidia GL will sometimes try to chown the devices
-#  ifdef __NR_chown
+#ifdef __NR_chown
       case __NR_chown:
-#  endif
+#endif
       case __NR_fchownat:
         return Error(EPERM);
-#endif
 
       CASES_FOR_select:
         return Allow();
 
       case __NR_writev:
-#ifdef DESKTOP
       case __NR_pwrite64:
       case __NR_readahead:
-#endif
         return Allow();
 
       case __NR_ioctl: {
@@ -1686,17 +1655,12 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
       case __NR_sched_setscheduler:
       case __NR_sched_getparam:
       case __NR_sched_setparam:
-#ifdef DESKTOP
       case __NR_sched_getaffinity:
-#endif
         return Allow();
 
-#ifdef DESKTOP
       case __NR_sched_setaffinity:
         return Error(EPERM);
-#endif
 
-#ifdef DESKTOP
       case __NR_pipe2: {
         // Restrict the flags; O_NOTIFICATION_PIPE in particular
         // exposes enough attack surface to be a cause for concern
@@ -1745,9 +1709,9 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
       }
 
       case __NR_wait4:
-#  ifdef __NR_waitpid
+#ifdef __NR_waitpid
       case __NR_waitpid:
-#  endif
+#endif
         // NSPR will start a thread to wait for child processes even if
         // fork() fails; see bug 227246 and bug 1299581.
         return Error(ECHILD);
@@ -1755,13 +1719,13 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
       case __NR_eventfd2:
         return Allow();
 
-#  ifdef __NR_rt_tgsigqueueinfo
+#ifdef __NR_rt_tgsigqueueinfo
         // Only allow to send signals within the process.
       case __NR_rt_tgsigqueueinfo: {
         Arg<pid_t> tgid(0);
         return If(tgid == getpid(), Allow()).Else(InvalidSyscall());
       }
-#  endif
+#endif
 
       case __NR_mlock:
       case __NR_munlock:
@@ -1775,20 +1739,20 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
         // usually do something reasonable on error.
       case __NR_clone:
         return ClonePolicy(Error(EPERM));
-#  ifdef __NR_fork
+#ifdef __NR_fork
       case __NR_fork:
         return Error(ENOSYS);
-#  endif
+#endif
 
-#  ifdef __NR_fadvise64
+#ifdef __NR_fadvise64
       case __NR_fadvise64:
         return Allow();
-#  endif
+#endif
 
-#  ifdef __NR_fadvise64_64
+#ifdef __NR_fadvise64_64
       case __NR_fadvise64_64:
         return Allow();
-#  endif
+#endif
 
       case __NR_fallocate:
         return Allow();
@@ -1803,11 +1767,7 @@ class ContentSandboxPolicy : public SandboxPolicyCommon {
       case __NR_kcmp:
         return KcmpPolicyForMesa();
 
-#endif  // DESKTOP
-
-#ifdef DESKTOP
       case __NR_sysinfo:
-#endif
         return Allow();
 
       default:
@@ -2053,7 +2013,6 @@ class RDDSandboxPolicy final : public SandboxPolicyCommon {
 #endif
   }
 
-#ifndef ANDROID
   Maybe<ResultExpr> EvaluateIpcCall(int aCall, int aArgShift) const override {
     // The Intel media driver uses SysV IPC (semaphores and shared
     // memory) on newer hardware models; it always uses this fixed
@@ -2081,7 +2040,6 @@ class RDDSandboxPolicy final : public SandboxPolicyCommon {
         return SandboxPolicyCommon::EvaluateIpcCall(aCall, aArgShift);
     }
   }
-#endif
 
   Maybe<ResultExpr> EvaluateSocketCall(int aCall,
                                        bool aHasArgs) const override {
@@ -2154,7 +2112,6 @@ class RDDSandboxPolicy final : public SandboxPolicyCommon {
         auto shifted_type = request & kIoctlTypeMask;
         static constexpr unsigned long kDrmType =
             static_cast<unsigned long>('d') << _IOC_TYPESHIFT;
-        // Note: 'b' is also the Binder device on Android.
         static constexpr unsigned long kDmaBufType =
             static_cast<unsigned long>('b') << _IOC_TYPESHIFT;
 #ifdef MOZ_ENABLE_V4L2

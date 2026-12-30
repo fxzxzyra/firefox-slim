@@ -40,16 +40,12 @@ class SandboxPolicyBase : public sandbox::bpf_dsl::Policy {
     return Nothing();
   }
 
-  // Android doesn't use SysV IPC (and doesn't define the selector
-  // constants in its headers), so this isn't implemented there.
-#ifndef ANDROID
   // aArgShift is the offset to add the argument index when
   // constructing `Arg` objects: it's 0 for separate syscalls and 1
   // for ipc().
   virtual Maybe<ResultExpr> EvaluateIpcCall(int aCall, int aArgShift) const {
     return Nothing();
   }
-#endif
 
   // Returns true if the running kernel supports separate syscalls for
   // socket operations, or false if it supports only socketcall(2).
@@ -113,7 +109,6 @@ class SandboxPolicyBase : public sandbox::bpf_dsl::Policy {
     case __NR_fstatfs64:    \
     case __NR_fstatfs
 #  define CASES_FOR_fcntl case __NR_fcntl64
-// FIXME: we might not need the compat cases for these on non-Android:
 #  define CASES_FOR_lseek \
     case __NR_lseek:      \
     case __NR__llseek

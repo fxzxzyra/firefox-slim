@@ -10,17 +10,13 @@
 #include <sys/syscall.h>
 #include <sys/types.h>
 #include <time.h>
+#include <ucontext.h>
 
 #include "SandboxLogging.h"
 #include "mozilla/Assertions.h"
 #include "mozilla/PodOperations.h"
 #include "prenv.h"
 #include "sandbox/linux/bpf_dsl/seccomp_macros.h"
-#ifdef ANDROID
-#  include "sandbox/linux/system_headers/linux_ucontext.h"
-#else
-#  include <ucontext.h>
-#endif
 
 namespace mozilla {
 

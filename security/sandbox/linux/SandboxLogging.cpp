@@ -4,9 +4,6 @@
 
 #include "SandboxLogging.h"
 
-#ifdef ANDROID
-#  include <android/log.h>
-#endif
 #include <stdio.h>
 #include <string.h>
 #include <sys/uio.h>
@@ -39,10 +36,6 @@ static void IOVecDrop(struct iovec* iov, int iovcnt, size_t toDrop) {
 }
 
 void SandboxLogError(const char* message) {
-#ifdef ANDROID
-  // This uses writev internally and appears to be async signal safe.
-  __android_log_write(ANDROID_LOG_ERROR, "Sandbox", message);
-#endif
   static char logPrefixProcess[16];
   static const ssize_t printfSize =
       ::base::strings::SafeSPrintf(logPrefixProcess, "[%d] ", getpid());
