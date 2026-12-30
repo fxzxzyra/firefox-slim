@@ -317,9 +317,7 @@ def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
     )
 
     def find_candidate(candidates):
-        if len(candidates) == 1:
-            return candidates[0].rust_target
-        elif not candidates:
+        if not candidates:
             return None
 
         vendor = (
@@ -344,16 +342,25 @@ def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
                 prefixes.append("armv5te")
             if arm_target.arm_arch >= 4:
                 prefixes.append("armv4t")
-            if arm_target.float_abi == "hard":
-                suffix = "hf"
-            else:
-                suffix = ""
+
+            # A Thumb target can have the right CPU but a different libc or
+            # calling convention. Use the compiler's float ABI for EABI targets.
+            abi = host_or_target.raw_os
+            if abi == "linux":
+                abi = "linux-gnu"
+            if abi in ("linux-gnu", "linux-musl", "linux-uclibc"):
+                abi += "eabi"
+            if abi.endswith(("eabi", "eabihf")):
+                abi = abi.removesuffix("hf")
+                if arm_target.float_abi == "hard":
+                    abi += "hf"
+
             for p in prefixes:
                 matches = [
                     c
                     for c in candidates
                     if c.rust_target.startswith("{}-".format(p))
-                    and c.rust_target.endswith(suffix)
+                    and c.target.raw_os == abi
                 ]
                 if not matches:
                     continue
@@ -362,6 +369,10 @@ def detect_rustc_target(host_or_target, arm_target, rust_supported_targets):
                     if c.target.vendor == vendor:
                         return c.rust_target
                 return matches[0].rust_target
+            return None
+
+        if len(candidates) == 1:
+            return candidates[0].rust_target
 
         # See if we can narrow down on the exact alias.
         narrowed = [

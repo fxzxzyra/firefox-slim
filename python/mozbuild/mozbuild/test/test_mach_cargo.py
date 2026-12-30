@@ -152,11 +152,14 @@ class TestRunCargoCommand(unittest.TestCase):
         # The live substs deliberately disagree with the spec: mach cargo and the
         # run_cargo action must use the same snapshot.
         rc, seen = self._run(
-            spec_config={"CARGO": "spec-cargo", "RUST_TARGET": "aarch64-linux-android"}
+            spec_config={
+                "CARGO": "spec-cargo",
+                "RUST_TARGET": "aarch64-unknown-linux-gnu",
+            }
         )
         self.assertEqual(rc, 0)
         self.assertEqual(seen["substs"]["CARGO"], "spec-cargo")
-        self.assertEqual(seen["substs"]["RUST_TARGET"], "aarch64-linux-android")
+        self.assertEqual(seen["substs"]["RUST_TARGET"], "aarch64-unknown-linux-gnu")
         self.assertEqual(seen["topsrcdir"], "/src")
         self.assertEqual(seen["topobjdir"], "/obj")
 
