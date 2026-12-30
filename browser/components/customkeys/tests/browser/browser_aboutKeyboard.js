@@ -63,6 +63,8 @@ addAboutKbTask(async function testInit(tab) {
       "At least 5 categories"
     );
     for (const id of [
+      "focusURLBar",
+      "focusURLBar2",
       "viewBookmarksKb",
       "key_gotoHistory",
       "viewOpenTabsKb",

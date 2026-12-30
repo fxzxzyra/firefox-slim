@@ -30,7 +30,6 @@
   "BrowserCommands",
   "kSkipCacheFlags",
   "loadOneOrMoreURIs",
-  "openLocation",
   "gLastOpenDirectory",
   "readFromClipboard",
   "UpdateUrlbarSearchSplitterState",

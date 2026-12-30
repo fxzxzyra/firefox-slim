@@ -7,42 +7,9 @@
 #
 # NOTE: For Engineers, please don't reuse these strings outside of the menubar.
 
-## Application Menu (macOS only)
-
-menu-application-preferences =
-    .label = Preferences
-# Starting with macOS Ventura (13), the name of the "Preferences" menu item changed to "Settings".
-menu-application-settings =
-    .label = Settings…
-menu-application-set-as-default =
-    .label = Set { -brand-shorter-name } as Default Browser
-menu-application-services =
-    .label = Services
-menu-application-hide-this =
-    .label = Hide { -brand-shorter-name }
-menu-application-hide-other =
-    .label = Hide Others
-menu-application-show-all =
-    .label = Show All
-
-##
-
-# These menu-quit strings are only used on Windows and Linux.
 menu-quit =
-    .label =
-        { PLATFORM() ->
-            [windows] Exit
-           *[other] Quit
-        }
-    .accesskey =
-        { PLATFORM() ->
-            [windows] x
-           *[other] Q
-        }
-
-# This menu-quit-mac string is only used on macOS.
-menu-quit-mac =
-    .label = Quit { -brand-shorter-name }
+    .label = Quit
+    .accesskey = Q
 
 menu-about =
     .label = About { -brand-shorter-name }
@@ -65,11 +32,6 @@ menu-file-new-window =
 menu-file-new-private-window =
     .label = New Private Window
     .accesskey = W
-# "Open Location" is only displayed on macOS, and only on windows
-# that aren't main browser windows, or when there are no windows
-# but Firefox is still running.
-menu-file-open-location =
-    .label = Open Location…
 menu-file-open-file =
     .label = Open File…
     .accesskey = O
@@ -297,21 +259,10 @@ menu-tools-page-info =
 
 menu-settings =
     .label = Settings
-    .accesskey =
-        { PLATFORM() ->
-            [windows] S
-           *[other] n
-        }
+    .accesskey = n
 menu-tools-layout-debugger =
     .label = Layout Debugger
     .accesskey = L
-
-## Window Menu
-
-menu-window-menu =
-    .label = Window
-menu-window-bring-all-to-front =
-    .label = Bring All to Front
 
 ## Help Menu
 

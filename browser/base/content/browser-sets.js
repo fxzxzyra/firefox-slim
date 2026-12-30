@@ -233,7 +233,7 @@ document.addEventListener(
             gGestureSupport.rotateEnd();
             break;
           case "Browser:OpenLocation":
-            openLocation(event);
+            BrowserCommands.openLocation(event);
             break;
           case "Browser:RestoreLastSession":
             SessionStore.restoreLastSession();

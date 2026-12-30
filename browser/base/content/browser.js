@@ -1177,17 +1177,6 @@ function loadOneOrMoreURIs(
     newWindowLoad = false,
   } = {}
 ) {
-  // we're not a browser window, pass the URI string to a new browser window
-  if (window.location.href != AppConstants.BROWSER_CHROME_URL) {
-    window.openDialog(
-      AppConstants.BROWSER_CHROME_URL,
-      "_blank",
-      "all,dialog=no",
-      aURIString
-    );
-    return;
-  }
-
   // This function throws for certain malformed URIs, so use exception handling
   // so that we don't disrupt startup
   try {
@@ -1198,31 +1187,6 @@ function loadOneOrMoreURIs(
       newWindowLoad,
     });
   } catch (e) {}
-}
-
-function openLocation(event) {
-  if (window.location.href == AppConstants.BROWSER_CHROME_URL) {
-    let focusTarget = UrlbarUtils.getURLBarForFocus(window);
-    focusTarget.select();
-    focusTarget.view.autoOpen({ event });
-    return;
-  }
-
-  // If there's an open browser window, redirect the command there.
-  let win = URILoadingHelper.getTargetWindow(window);
-  if (win) {
-    win.focus();
-    win.openLocation();
-    return;
-  }
-
-  // There are no open browser windows; open a new one.
-  window.openDialog(
-    AppConstants.BROWSER_CHROME_URL,
-    "_blank",
-    "chrome,all,dialog=no",
-    BROWSER_NEW_TAB_URL
-  );
 }
 
 var gLastOpenDirectory = {
@@ -2766,9 +2730,7 @@ function setToolbarVisibility(
   let hidingAttribute;
   if (toolbar.getAttribute("type") == "menubar") {
     hidingAttribute = "autohide";
-    if (AppConstants.platform == "linux") {
-      Services.prefs.setBoolPref("ui.key.menuAccessKeyFocuses", !isVisible);
-    }
+    Services.prefs.setBoolPref("ui.key.menuAccessKeyFocuses", !isVisible);
   } else {
     hidingAttribute = "collapsed";
   }
@@ -4476,7 +4438,7 @@ var gDialogBox = {
   _updateMenuAndCommandState(shouldBeEnabled) {
     let editorCommands = document.getElementById("editMenuCommands");
     // For the following items, set or clear disabled state:
-    // - toplevel menubar items (will affect inner items on macOS)
+    // - toplevel menubar items
     // - command elements
     // - key elements not connected to command elements.
     for (let element of document.querySelectorAll(
@@ -4506,8 +4468,7 @@ var gDialogBox = {
   },
 };
 
-// browser.js loads in the library window, too, but we can only show prompts
-// in the main browser window:
+// Only the main browser window hosts prompts.
 if (window.location.href != AppConstants.BROWSER_CHROME_URL) {
   gDialogBox = null;
 }

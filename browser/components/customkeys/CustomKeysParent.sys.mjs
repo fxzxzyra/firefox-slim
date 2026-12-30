@@ -112,7 +112,8 @@ export class CustomKeysParent extends JSWindowActorParent {
     let cat = label("file-menu");
     add(cat, "key_duplicateTab", "customkeys-file-duplicate-tab");
     add(cat, "key_copyTabURL", "customkeys-file-copy-tab-url");
-    add(cat, "focusURLBar2", label("menu_openLocation"));
+    add(cat, "focusURLBar", "customkeys-file-focus-location");
+    add(cat, "focusURLBar2", "customkeys-file-focus-location");
     add(cat, "key_search", "customkeys-file-focus-search");
     add(cat, "key_search2", "customkeys-file-focus-search");
     cat = label("bookmarksMenu");

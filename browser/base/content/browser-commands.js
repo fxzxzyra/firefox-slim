@@ -284,39 +284,13 @@ var BrowserCommands = {
     );
   },
 
-  openFileWindow() {
-    // The file picker is presented as a sheet attached to its parent
-    // browsingContext's window. When this command is dispatched from a
-    // non-browser chrome window (the macOS hidden menubar window when
-    // all browsers are closed, or auxiliary windows like Library /
-    // About when one of them holds the keyboard focus), we must
-    // redirect the call to a real browser window — otherwise the
-    // sheet either attaches off-screen (hidden window) or to the
-    // wrong window (Library/About). Mirrors openLocation()'s pattern.
-    if (window.location.href != AppConstants.BROWSER_CHROME_URL) {
-      let targetWin = URILoadingHelper.getTargetWindow(window);
-      if (targetWin) {
-        targetWin.focus();
-        targetWin.BrowserCommands.openFileWindow();
-        return;
-      }
-      let newWin = window.openDialog(
-        AppConstants.BROWSER_CHROME_URL,
-        "_blank",
-        "chrome,all,dialog=no",
-        "about:blank"
-      );
-      newWin.addEventListener(
-        "load",
-        () => {
-          newWin.focus();
-          newWin.BrowserCommands.openFileWindow();
-        },
-        { once: true }
-      );
-      return;
-    }
+  openLocation(event) {
+    const focusTarget = UrlbarUtils.getURLBarForFocus(window);
+    focusTarget.select();
+    focusTarget.view.autoOpen({ event });
+  },
 
+  openFileWindow() {
     // Get filepicker component.
     try {
       const nsIFilePicker = Ci.nsIFilePicker;
@@ -353,12 +327,6 @@ var BrowserCommands = {
   },
 
   closeTabOrWindow(event) {
-    // If we're not a browser window, just close the window.
-    if (window.location.href != AppConstants.BROWSER_CHROME_URL) {
-      closeWindow(true);
-      return;
-    }
-
     // In a multi-select context, close all selected tabs
     // pinned tabs excluded if closed using keyboard
     if (gBrowser.multiSelectedTabsCount) {
@@ -562,7 +530,6 @@ var BrowserCommands = {
     // We didn't find a matching window, so open a new one.
     let options = "chrome,toolbar,dialog=no,resizable";
 
-    // Ensure the window groups correctly in the Windows taskbar
     if (isPrivate) {
       options += ",private";
     }
