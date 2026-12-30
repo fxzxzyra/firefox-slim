@@ -18,91 +18,64 @@ add_task(async function snapshotSchema() {
   validateObject(snapshot, SNAPSHOT_SCHEMA);
 });
 
-add_task(async function modifiedPreferences() {
-  let prefs = [
-    "javascript.troubleshoot",
-    "troubleshoot.foo",
-    "network.proxy.troubleshoot",
-    "print.print_to_filename",
-  ];
-  prefs.forEach(function (p) {
-    Services.prefs.setBoolPref(p, true);
-    is(Services.prefs.getBoolPref(p), true, "The pref should be set: " + p);
+add_task(async function preferenceSnapshots() {
+  const portal = "widget.use-xdg-desktop-portal.file-picker";
+  const font = "font.name.sans-serif.x-western";
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["javascript.troubleshoot", true],
+      ["troubleshoot.foo", true],
+      ["network.proxy.troubleshoot", "proxy.example.org"],
+      ["dom.push.userAgentID", "testvalue"],
+      ["prompts.authentication.loglevel", "Debug"],
+      [portal, 0],
+      [font, "Čapkův Krasopis"],
+      ["print.print_bgimages", true],
+      ["print.print_to_filename", "/tmp/private.pdf"],
+      ["javascript.print_to_filename", true],
+    ],
   });
-  Services.prefs.setCharPref("dom.push.userAgentID", "testvalue");
-  Services.prefs.setStringPref("prompts.authentication.loglevel", "Debug");
-  let snapshot = await Troubleshoot.snapshot();
-  let p = snapshot.modifiedPreferences;
-  is(
-    p["javascript.troubleshoot"],
-    true,
-    "The pref should be present because it's in the allowed prefs " +
-      "and not in the pref regexes that are disallowed."
-  );
-  is(
-    p["prompts.authentication.loglevel"],
-    "Debug",
-    "Retained authentication diagnostics should be included"
-  );
-  ok(
-    !("troubleshoot.foo" in p),
-    "The pref should be absent because it's not in the allowed prefs."
-  );
-  ok(
-    !("network.proxy.troubleshoot" in p),
-    "The pref should be absent because it's in the pref regexes " +
-      "that are disallowed."
-  );
-  ok(
-    !("dom.push.userAgentID" in p),
-    "The pref should be absent because it's in the pref regexes " +
-      "that are disallowed."
-  );
-  ok(
-    !("print.print_to_filename" in p),
-    "The pref should be absent because it's not in the allowed prefs."
-  );
-  prefs.forEach(p => Services.prefs.deleteBranch(p));
-  Services.prefs.clearUserPref("dom.push.userAgentID");
-  Services.prefs.clearUserPref("prompts.authentication.loglevel");
-});
+  try {
+    const { modifiedPreferences, printingPreferences } =
+      await Troubleshoot.snapshot();
+    is(modifiedPreferences["javascript.troubleshoot"], true, "Allowed boolean");
+    is(
+      modifiedPreferences["prompts.authentication.loglevel"],
+      "Debug",
+      "Authentication diagnostics"
+    );
+    is(modifiedPreferences[portal], 0, "Desktop portal setting");
+    is(modifiedPreferences[font], "Čapkův Krasopis", "Unicode font name");
+    ok(!("troubleshoot.foo" in modifiedPreferences), "Unlisted branch omitted");
+    ok(
+      !("network.proxy.troubleshoot" in modifiedPreferences),
+      "Proxy details omitted"
+    );
+    ok(
+      !("dom.push.userAgentID" in modifiedPreferences),
+      "Push identifier omitted"
+    );
+    ok(
+      !("print.print_to_filename" in modifiedPreferences),
+      "Print path omitted"
+    );
 
-add_task(async function unicodePreferences() {
-  let name = "font.name.sans-serif.x-western";
-  let utf8Value = "\xc4\x8capk\xc5\xafv Krasopis";
-  let unicodeValue = "\u010Capk\u016Fv Krasopis";
-
-  // set/getCharPref work with 8bit strings (utf8)
-  Services.prefs.setCharPref(name, utf8Value);
-
-  let snapshot = await Troubleshoot.snapshot();
-  let p = snapshot.modifiedPreferences;
-  is(p[name], unicodeValue, "The pref should have correct Unicode value.");
-  Services.prefs.deleteBranch(name);
-});
-
-add_task(async function printingPreferences() {
-  let prefs = [
-    "javascript.print_to_filename",
-    "print.print_bgimages",
-    "print.print_to_filename",
-  ];
-  prefs.forEach(function (p) {
-    Services.prefs.setBoolPref(p, true);
-    is(Services.prefs.getBoolPref(p), true, "The pref should be set: " + p);
-  });
-  let snapshot = await Troubleshoot.snapshot();
-  let p = snapshot.printingPreferences;
-  is(p["print.print_bgimages"], true, "The pref should be present");
-  ok(
-    !("print.print_to_filename" in p),
-    "The pref should not be present (sensitive)"
-  );
-  ok(
-    !("javascript.print_to_filename" in p),
-    "The pref should be absent because it's not a print pref."
-  );
-  prefs.forEach(p => Services.prefs.deleteBranch(p));
+    is(
+      printingPreferences["print.print_bgimages"],
+      true,
+      "Print settings included"
+    );
+    ok(
+      !("print.print_to_filename" in printingPreferences),
+      "Print path omitted"
+    );
+    ok(
+      !("javascript.print_to_filename" in printingPreferences),
+      "Non-print settings omitted"
+    );
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function themes() {

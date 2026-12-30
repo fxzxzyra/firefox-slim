@@ -9,6 +9,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
+  PrefUtils: "moz-src:///toolkit/modules/PrefUtils.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
 });
 
@@ -26,7 +27,6 @@ const PREFS_FOR_DISPLAY = [
   "browser.download.always_ask_before_handling_new_types",
   "browser.download.enable_spam_prevention",
   "browser.download.folderList",
-  "browser.download.improvements_to_download_panel",
   "browser.download.lastDir.savePerSite",
   "browser.download.manager.addToRecentDocs",
   "browser.download.manager.resumeOnWakeDelay",
@@ -35,7 +35,6 @@ const PREFS_FOR_DISPLAY = [
   "browser.download.start_downloads_in_tmp_dir",
   "browser.download.useDownloadDir",
   "browser.fixup.",
-  "browser.history_expire_",
   "browser.link.open_newwindow",
   "browser.places.",
   "browser.privatebrowsing.",
@@ -70,7 +69,6 @@ const PREFS_FOR_DISPLAY = [
   "general.useragent.",
   "gfx.",
   "html5.",
-
   "idle.",
   "image.",
   "javascript.",
@@ -95,8 +93,6 @@ const PREFS_FOR_DISPLAY = [
   "webgl.",
   "widget.dmabuf",
   "widget.use-xdg-desktop-portal",
-  "widget.use-xdg-desktop-portal.file-picker",
-  "widget.use-xdg-desktop-portal.mime-handler",
   "widget.gtk.overlay-scrollbars.enabled",
   "widget.wayland",
 ];
@@ -112,16 +108,6 @@ const PREF_REGEXES_NOT_TO_DISPLAY = [
   /^network[.]proxy[.]/,
 ];
 
-// Table of getters for various preference types.
-const PREFS_GETTERS = {};
-
-PREFS_GETTERS[Ci.nsIPrefBranch.PREF_STRING] = (prefs, name) =>
-  prefs.getStringPref(name);
-PREFS_GETTERS[Ci.nsIPrefBranch.PREF_INT] = (prefs, name) =>
-  prefs.getIntPref(name);
-PREFS_GETTERS[Ci.nsIPrefBranch.PREF_BOOL] = (prefs, name) =>
-  prefs.getBoolPref(name);
-
 // List of unimportant locked prefs (won't be shown on the troubleshooting
 // session). You only need to add prefs here if they are matched by
 // PREFS_FOR_DISPLAY yet not by PREF_REGEXES_NOT_TO_DISPLAY.
@@ -132,14 +118,6 @@ const PREFS_UNIMPORTANT_LOCKED = [
   "security.storage.encryption.sqlite.enabled",
 ];
 
-function getPref(name) {
-  let type = Services.prefs.getPrefType(name);
-  if (!(type in PREFS_GETTERS)) {
-    throw new Error("Unknown preference type " + type + " for " + name);
-  }
-  return PREFS_GETTERS[type](Services.prefs, name);
-}
-
 // Return the preferences filtered by PREF_REGEXES_NOT_TO_DISPLAY and PREFS_FOR_DISPLAY
 // and also by the custom 'filter'-ing function.
 function getPrefList(filter, allowlist = PREFS_FOR_DISPLAY) {
@@ -149,7 +127,7 @@ function getPrefList(filter, allowlist = PREFS_FOR_DISPLAY) {
         filter(name) &&
         !PREF_REGEXES_NOT_TO_DISPLAY.some(re => re.test(name))
       ) {
-        prefs[name] = getPref(name);
+        prefs[name] = lazy.PrefUtils.getPref(name);
       }
     });
     return prefs;
@@ -464,7 +442,7 @@ var dataProviders = {
     // "print." branch... Maybe we should change it to print.printer or
     // something...
     if (filter("print_printer")) {
-      prefs.print_printer = getPref("print_printer");
+      prefs.print_printer = lazy.PrefUtils.getPref("print_printer");
     }
 
     done(prefs);
