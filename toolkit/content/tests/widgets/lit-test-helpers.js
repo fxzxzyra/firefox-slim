@@ -638,6 +638,7 @@ class InputTestHelpers extends LitTestHelpers {
    * @param {string} selector - HTML tag of the element under test.
    */
   async verifyAccesskey(selector) {
+    const modifiers = { altKey: true, shiftKey: true };
     const UNIQUE_ACCESS_KEY = "t";
     const SHARED_ACCESS_KEY = "d";
     let { activatedProperty } = this;
@@ -653,7 +654,7 @@ class InputTestHelpers extends LitTestHelpers {
     let [firstInput, secondInput, thirdInput] =
       renderTarget.querySelectorAll(selector);
 
-    // Wait for elements to be visible  before triggering accesskeys.
+    // Wait for elements to be visible before triggering accesskeys.
     await TestUtils.waitForCondition(
       () => BrowserTestUtils.isVisible(firstInput),
       "Waiting for button to be visible."
@@ -671,12 +672,7 @@ class InputTestHelpers extends LitTestHelpers {
       ok(!firstInput[activatedProperty], `Input is not ${activatedProperty}.`);
     }
 
-    synthesizeKey(
-      UNIQUE_ACCESS_KEY,
-      navigator.platform.includes("Mac")
-        ? { altKey: true, ctrlKey: true }
-        : { altKey: true, shiftKey: true }
-    );
+    synthesizeKey(UNIQUE_ACCESS_KEY, modifiers);
 
     is(
       document.activeElement,
@@ -696,12 +692,7 @@ class InputTestHelpers extends LitTestHelpers {
     }
 
     // Validate that activating a shared accesskey toggles focus between inputs.
-    synthesizeKey(
-      SHARED_ACCESS_KEY,
-      navigator.platform.includes("Mac")
-        ? { altKey: true, ctrlKey: true }
-        : { altKey: true, shiftKey: true }
-    );
+    synthesizeKey(SHARED_ACCESS_KEY, modifiers);
 
     is(
       document.activeElement,
@@ -715,12 +706,7 @@ class InputTestHelpers extends LitTestHelpers {
       );
     }
 
-    synthesizeKey(
-      SHARED_ACCESS_KEY,
-      navigator.platform.includes("Mac")
-        ? { altKey: true, ctrlKey: true }
-        : { altKey: true, shiftKey: true }
-    );
+    synthesizeKey(SHARED_ACCESS_KEY, modifiers);
 
     is(
       document.activeElement,

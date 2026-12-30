@@ -155,25 +155,17 @@ var popupTests = [
   {
     // check that pressing cursor up wraps and highlights the last item
     testname: "cursor up wrap",
-    events() {
-      // No wrapping on menus on Mac
-      return platformIsMac()
-        ? []
-        : ["DOMMenuItemInactive item1", "DOMMenuItemActive last"];
-    },
+    events: ["DOMMenuItemInactive item1", "DOMMenuItemActive last"],
     test() {
       synthesizeKey("KEY_ArrowUp");
     },
     result(testname) {
-      checkActive(gMenuPopup, platformIsMac() ? "item1" : "last", testname);
+      checkActive(gMenuPopup, "last", testname);
     },
   },
   {
     // check that pressing cursor down wraps and highlights the first item
     testname: "cursor down wrap",
-    condition() {
-      return !platformIsMac();
-    },
     events: ["DOMMenuItemInactive last", "DOMMenuItemActive item1"],
     test() {
       synthesizeKey("KEY_ArrowDown");
@@ -227,14 +219,7 @@ var popupTests = [
   {
     // check cursor down when a disabled item exists in the menu
     testname: "cursor down disabled",
-    events() {
-      // On Windows, disabled items are included when navigating, but on
-      // other platforms, disabled items are skipped over
-      if (navigator.platform.indexOf("Win") == 0) {
-        return ["DOMMenuItemInactive item1", "DOMMenuItemActive item2"];
-      }
-      return ["DOMMenuItemInactive item1", "DOMMenuItemActive amenu"];
-    },
+    events: ["DOMMenuItemInactive item1", "DOMMenuItemActive amenu"],
     test() {
       document.getElementById("item2").disabled = true;
       synthesizeKey("KEY_ArrowDown");
@@ -243,27 +228,9 @@ var popupTests = [
   {
     // check cursor up when a disabled item exists in the menu
     testname: "cursor up disabled",
-    events() {
-      if (navigator.platform.indexOf("Win") == 0) {
-        return [
-          "DOMMenuItemInactive item2",
-          "DOMMenuItemActive amenu",
-          "DOMMenuItemInactive amenu",
-          "DOMMenuItemActive item2",
-          "DOMMenuItemInactive item2",
-          "DOMMenuItemActive item1",
-        ];
-      }
-      return ["DOMMenuItemInactive amenu", "DOMMenuItemActive item1"];
-    },
+    events: ["DOMMenuItemInactive amenu", "DOMMenuItemActive item1"],
     test() {
-      if (navigator.platform.indexOf("Win") == 0) {
-        synthesizeKey("KEY_ArrowDown");
-      }
       synthesizeKey("KEY_ArrowUp");
-      if (navigator.platform.indexOf("Win") == 0) {
-        synthesizeKey("KEY_ArrowUp");
-      }
     },
   },
   {
@@ -610,20 +577,6 @@ var popupTests = [
     },
   },
   {
-    testname: "close popup",
-    condition() {
-      return false;
-    },
-    events: [
-      "popuphiding thepopup",
-      "popuphidden thepopup",
-      "DOMMenuInactive thepopup",
-    ],
-    test() {
-      gMenuPopup.hidePopup();
-    },
-  },
-  {
     testname: "open popup at screen",
     events: ["popupshowing thepopup", "popupshown thepopup"],
     test() {
@@ -685,8 +638,8 @@ var popupTests = [
       var openX = 8;
       var openY = 16;
       var rect = gMenuPopup.getBoundingClientRect();
-      is(rect.left, openX + (platformIsMac() ? 1 : 2), testname + " left");
-      is(rect.top, openY + (platformIsMac() ? -6 : 2), testname + " top");
+      is(rect.left, openX + 2, testname + " left");
+      is(rect.top, openY + 2, testname + " top");
       ok(rect.right, testname + " right is " + rect.right);
       ok(rect.bottom, testname + " bottom is " + rect.bottom);
     },
@@ -803,26 +756,14 @@ var popupTests = [
     },
   },
   {
-    // pressing the letter again when the next item is disabled should still
-    // select the disabled item on Windows, but select the next item on other
-    // platforms
+    // Repeated presses skip the disabled item.
     testname: "menuitem with non accelerator disabled",
-    events() {
-      if (navigator.platform.indexOf("Win") == 0) {
-        return [
-          "DOMMenuItemInactive submenu",
-          "DOMMenuItemActive other",
-          "DOMMenuItemInactive other",
-          "DOMMenuItemActive item1",
-        ];
-      }
-      return [
-        "DOMMenuItemInactive submenu",
-        "DOMMenuItemActive last",
-        "DOMMenuItemInactive last",
-        "DOMMenuItemActive item1",
-      ];
-    },
+    events: [
+      "DOMMenuItemInactive submenu",
+      "DOMMenuItemActive last",
+      "DOMMenuItemInactive last",
+      "DOMMenuItemActive item1",
+    ],
     test() {
       sendString("OF");
     },
@@ -1014,7 +955,7 @@ var popupTests = [
     autohide: "thepopup",
     test() {
       gTrigger.focus();
-      synthesizeKey("KEY_ArrowDown", { altKey: !platformIsMac() });
+      synthesizeKey("KEY_ArrowDown", { altKey: true });
     },
     result(testname) {
       checkOpen("trigger", testname);
@@ -1029,7 +970,7 @@ var popupTests = [
     events: ["popupshowing thepopup", "popupshown thepopup"],
     test() {
       gTrigger.focus();
-      synthesizeKey("KEY_ArrowUp", { altKey: !platformIsMac() });
+      synthesizeKey("KEY_ArrowUp", { altKey: true });
     },
     result(testname) {
       checkOpen("trigger", testname);
@@ -1066,7 +1007,7 @@ var popupTests = [
     autohide: "thepopup",
     test() {
       gTrigger.focus();
-      synthesizeKey(platformIsMac() ? " " : "KEY_F4");
+      synthesizeKey("KEY_F4");
     },
     result(testname) {
       checkOpen("trigger", testname);
@@ -1074,18 +1015,13 @@ var popupTests = [
     },
   },
   {
-    // the menu should only open when the meta or alt key is not pressed
-    testname: "focus trigger and key wrong modifier",
+    testname: "Alt+F4 does not open the menu",
     condition() {
       return gIsMenu;
     },
     test() {
       gTrigger.focus();
-      if (platformIsMac()) {
-        synthesizeKey("KEY_F4", { altKey: true });
-      } else {
-        synthesizeKey("", { metaKey: true });
-      }
+      synthesizeKey("KEY_F4", { altKey: true });
     },
     result(testname) {
       checkClosed("trigger", testname);
@@ -1198,7 +1134,3 @@ var popupTests = [
     },
   },
 ];
-
-function platformIsMac() {
-  return navigator.platform.indexOf("Mac") > -1;
-}

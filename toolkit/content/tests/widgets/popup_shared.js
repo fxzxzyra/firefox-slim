@@ -10,8 +10,6 @@
  *            'eventtype' is the event type and 'targetid' is the id of
  *            target of the event. This function will be passed two
  *            arguments, the testname and the step argument.
- *            Alternatively, events may be a function which returns the array
- *            of events. This can be used when the events vary per platform.
  *   result - function to call after all the events have fired to check
  *            for additional results. May be null. This function will be
  *            passed two arguments, the testname and the step argument.
@@ -117,10 +115,7 @@ function eventOccurred(event) {
     return;
   }
 
-  var events = test.events;
-  if (typeof events == "function") {
-    events = events();
-  }
+  const events = test.events;
   if (events) {
     if (events.length <= gTestEventIndex) {
       ok(
@@ -306,8 +301,6 @@ function goNextStepSync() {
 
     // no events to check for so just check the result
     if (!("events" in test)) {
-      checkResult();
-    } else if (typeof test.events == "function" && !test.events().length) {
       checkResult();
     }
   } else {

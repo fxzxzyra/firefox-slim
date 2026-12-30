@@ -1,9 +1,6 @@
 <?xml version="1.0"?>
 <?xml-stylesheet href="chrome://global/skin" type="text/css"?>
 
-<!-- the condition in the focus event handler is because pressing Tab
-     unfocuses and refocuses the window on Windows -->
-
 <window
   title="Popup Tests"
   xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
@@ -103,33 +100,19 @@
       startPopupTests(popupTests);
     }, window);
 
-    const kIsWindows = navigator.platform.indexOf("Win") == 0;
-    const kIsLinux = navigator.platform.includes("Linux");
-
-    // On Linux, the first menu opens when F10 is pressed, but on other platforms
-    // the menubar is focused but no menu is opened. This means that different events
-    // fire.
-    function pressF10Events()
-    {
-      return kIsLinux ?
-        [ "DOMMenuBarActive menubar", "DOMMenuItemActive filemenu", "popupshowing filepopup", "popupshown filepopup"] :
-        [ "DOMMenuBarActive menubar", "DOMMenuItemActive filemenu" ];
-    }
-
-    function closeAfterF10Events()
-    {
-      if (kIsLinux) {
-        return [
-          "popuphiding filepopup",
-          "popuphidden filepopup",
-          "DOMMenuInactive filepopup",
-          "DOMMenuItemInactive filemenu",
-          "DOMMenuBarInactive menubar",
-        ];
-      }
-
-      return [ "DOMMenuItemInactive filemenu", "DOMMenuBarInactive menubar" ];
-    }
+    const openFileEvents = [
+      "DOMMenuBarActive menubar",
+      "DOMMenuItemActive filemenu",
+      "popupshowing filepopup",
+      "popupshown filepopup",
+    ];
+    const closeFileEvents = [
+      "popuphiding filepopup",
+      "popuphidden filepopup",
+      "DOMMenuInactive filepopup",
+      "DOMMenuItemInactive filemenu",
+      "DOMMenuBarInactive menubar",
+    ];
 
     var popupTests = [
     {
@@ -183,60 +166,34 @@
     {
       // cursor right should skip the disabled menu and move to the edit menu
       testname: "cursor right skip disabled",
-      events() {
-        var elist = [
-          // the file menu gets deactivated, the file menu gets hidden, then
-          // the edit menu is activated
-          "DOMMenuItemInactive filemenu", "DOMMenuItemActive editmenu",
-          "popuphiding filepopup", "popuphidden filepopup",
-          // the popupshowing event gets fired when showing the edit menu.
-          "popupshowing editpopup",
-          "DOMMenuItemInactive item1",
-          "DOMMenuInactive filepopup",
-        ];
-        // finally, the first item is activated and popupshown is fired.
-        // On Windows, don't skip disabled items.
-        if (kIsWindows) {
-          elist.push("DOMMenuItemActive cut");
-        } else {
-          elist.push("DOMMenuItemActive copy");
-        }
-        elist.push("popupshown editpopup");
-        return elist;
-      },
+      events: [
+        "DOMMenuItemInactive filemenu", "DOMMenuItemActive editmenu",
+        "popuphiding filepopup", "popuphidden filepopup",
+        // the popupshowing event gets fired when showing the edit menu.
+        "popupshowing editpopup",
+        "DOMMenuItemInactive item1",
+        "DOMMenuInactive filepopup",
+        "DOMMenuItemActive copy",
+        "popupshown editpopup",
+      ],
       test() { synthesizeKey("KEY_ArrowRight"); },
       result(testname) {
-        var expected = kIsWindows ? "cut" : "copy";
-        checkActive(document.getElementById("editpopup"), expected, testname);
+        checkActive(document.getElementById("editpopup"), "copy", testname);
         checkClosed("filemenu", testname);
         checkOpen("editmenu", testname);
         is(document.getElementById("editmenu").openedWithKey, false, testname + " openedWithKey");
       }
     },
     {
-      // on Windows, a disabled item is selected, so pressing RETURN should close
-      // the menu but not fire a command event
-      testname: "enter on disabled",
-      events() {
-        if (kIsWindows) {
-          return [
-            "popuphiding editpopup",
-            "popuphidden editpopup",
-            "DOMMenuItemInactive cut",
-            "DOMMenuInactive editpopup",
-            "DOMMenuItemInactive editmenu",
-            "DOMMenuBarInactive menubar",
-          ];
-        }
-        return [
-          "DOMMenuItemInactive copy",
-          "DOMMenuInactive editpopup",
-          "DOMMenuItemInactive editmenu",
-          "DOMMenuBarInactive menubar",
-          "command copy",
-          "popuphiding editpopup", "popuphidden editpopup",
-        ];
-      },
+      testname: "enter activates the first enabled item",
+      events: [
+        "DOMMenuItemInactive copy",
+        "DOMMenuInactive editpopup",
+        "DOMMenuItemInactive editmenu",
+        "DOMMenuBarInactive menubar",
+        "command copy",
+        "popuphiding editpopup", "popuphidden editpopup",
+      ],
       test() { synthesizeKey("KEY_Enter"); },
       result(testname) {
         checkClosed("editmenu", testname);
@@ -246,15 +203,13 @@
     {
       // pressing Alt + a key should open the corresponding menu
       testname: "open with accelerator",
-      events() {
-        return [
-          "DOMMenuBarActive menubar",
-          "DOMMenuItemActive viewmenu",
-          "popupshowing viewpopup",
-          "DOMMenuItemActive toolbar",
-          "popupshown viewpopup",
-        ];
-      },
+      events: [
+        "DOMMenuBarActive menubar",
+        "DOMMenuItemActive viewmenu",
+        "popupshowing viewpopup",
+        "DOMMenuItemActive toolbar",
+        "popupshown viewpopup",
+      ],
       test() { synthesizeKey("V", { altKey: true }); },
       result(testname) {
         checkOpen("viewmenu", testname);
@@ -264,14 +219,7 @@
     {
       // open the submenu with the cursor right key
       testname: "open submenu with cursor right",
-      events() {
-        // on Windows, the disabled 'navigation' item can still be highlighted
-        if (kIsWindows) {
-          return ["popupshowing toolbarpopup", "DOMMenuItemActive navigation",
-                   "popupshown toolbarpopup" ];
-        }
-        return [ "popupshowing toolbarpopup", "popupshown toolbarpopup" ];
-      },
+      events: [ "popupshowing toolbarpopup", "popupshown toolbarpopup" ],
       test() { synthesizeKey("KEY_ArrowRight"); },
       result(testname) {
         checkOpen("viewmenu", testname);
@@ -281,21 +229,11 @@
     {
       // close the submenu with the cursor left key
       testname: "close submenu with cursor left",
-      events() {
-        if (kIsWindows) {
-          return [
-            "popuphiding toolbarpopup",
-            "popuphidden toolbarpopup",
-            "DOMMenuItemInactive navigation",
-            "DOMMenuInactive toolbarpopup",
-          ];
-        }
-        return [
-          "popuphiding toolbarpopup",
-          "popuphidden toolbarpopup",
-          "DOMMenuInactive toolbarpopup",
-        ];
-      },
+      events: [
+        "popuphiding toolbarpopup",
+        "popuphidden toolbarpopup",
+        "DOMMenuInactive toolbarpopup",
+      ],
       test() {
         synthesizeKey("KEY_ArrowLeft");
       },
@@ -307,14 +245,7 @@
     {
       // open the submenu with the enter key
       testname: "open submenu with enter",
-      events() {
-        if (kIsWindows) {
-          // on Windows, the disabled 'navigation' item can stll be highlighted
-          return [ "popupshowing toolbarpopup", "DOMMenuItemActive navigation",
-                   "popupshown toolbarpopup" ];
-        }
-        return [ "popupshowing toolbarpopup", "popupshown toolbarpopup" ];
-      },
+      events: [ "popupshowing toolbarpopup", "popupshown toolbarpopup" ],
       test() { synthesizeKey("KEY_Enter"); },
       result(testname) {
         checkOpen("viewmenu", testname);
@@ -323,92 +254,20 @@
     },
     {
       testname: "close submenu with escape",
-      events() {
-        if (kIsWindows) {
-          return [
-            "popuphiding toolbarpopup",
-            "popuphidden toolbarpopup",
-            "DOMMenuItemInactive navigation",
-            "DOMMenuInactive toolbarpopup",
-          ];
-        }
-        return [
-          "popuphiding toolbarpopup",
-          "popuphidden toolbarpopup",
-          "DOMMenuInactive toolbarpopup",
-        ];
-      },
-      test() { synthesizeKey("KEY_Escape"); },
-      result(testname) {
-        checkOpen("viewmenu", testname);
-        checkClosed("toolbar", testname);
-      },
-    },
-    {
-      testname: "open submenu with enter again",
-      condition() { return kIsWindows; },
-      events() {
-        // on Windows, the disabled 'navigation' item can stll be highlighted
-        if (kIsWindows) {
-          return [
-            "popupshowing toolbarpopup",
-            "DOMMenuItemActive navigation",
-            "popupshown toolbarpopup"
-          ];
-        }
-        return [ "popupshowing toolbarpopup", "popupshown toolbarpopup" ];
-      },
-      test() { synthesizeKey("KEY_Enter"); },
-      result(testname) {
-        checkOpen("viewmenu", testname);
-        checkOpen("toolbar", testname);
-      },
-    },
-    {
-      // while a submenu is open, switch to the next toplevel menu with the cursor right key
-      testname: "while a submenu is open, switch to the next menu with the cursor right",
-      condition() { return kIsWindows; },
       events: [
-        "DOMMenuItemInactive viewmenu",
-        "DOMMenuItemActive helpmenu",
         "popuphiding toolbarpopup",
         "popuphidden toolbarpopup",
-        "popuphiding viewpopup",
-        "popuphidden viewpopup",
-        "popupshowing helppopup",
-        "DOMMenuItemInactive navigation",
         "DOMMenuInactive toolbarpopup",
-        "DOMMenuItemInactive toolbar",
-        "DOMMenuInactive viewpopup",
-        "DOMMenuItemActive contents",
-        "popupshown helppopup"
-      ],
-      test() { synthesizeKey("KEY_ArrowRight"); },
-      result(testname) {
-        checkOpen("helpmenu", testname);
-        checkClosed("toolbar", testname);
-        checkClosed("viewmenu", testname);
-      }
-    },
-    {
-      // close the main menu with the escape key
-      testname: "close menubar menu with escape",
-      condition() { return kIsWindows; },
-      events: [
-        "popuphiding helppopup",
-        "popuphidden helppopup",
-        "DOMMenuItemInactive contents",
-        "DOMMenuInactive helppopup",
       ],
       test() { synthesizeKey("KEY_Escape"); },
       result(testname) {
-        checkClosed("helpmenu", testname);
+        checkOpen("viewmenu", testname);
+        checkClosed("toolbar", testname);
       },
     },
     {
       // close the main menu with the escape key
       testname: "close menubar menu with escape",
-      condition() { return !kIsWindows; },
       events: [
         "popuphiding viewpopup",
         "popuphidden viewpopup",
@@ -426,13 +285,11 @@
       // Deactivate menubar with the escape key.
       testname: "deactivate menubar menu with escape",
       events: [
-        "DOMMenuItemInactive " + (kIsWindows ? "helpmenu" : "viewmenu"),
+        "DOMMenuItemInactive viewmenu",
         "DOMMenuBarInactive menubar",
       ],
       test() {
         synthesizeKey("KEY_Escape");
-      },
-      result() {
       },
     },
     {
@@ -537,59 +394,38 @@
       result(testname) { checkClosed("helpmenu", testname); }
     },
     {
-      // pressing F10 should highlight the first menu. On Linux, the menu is opened.
       testname: "F10 to activate menubar",
-      events: pressF10Events(),
+      events: openFileEvents,
       test() { synthesizeKey("KEY_F10"); },
       result(testname) {
         is(document.getElementById("filemenu").openedWithKey, true, testname + " openedWithKey");
-        if (kIsLinux) {
-          checkOpen("filemenu", testname);
-        } else {
-          checkClosed("filemenu", testname);
-        }
+        checkOpen("filemenu", testname);
       },
     },
     {
       // pressing cursor left then down should open a menu
       testname: "cursor down on menu",
-      events: kIsLinux ?
-        [
-          "DOMMenuItemInactive filemenu",
-          "DOMMenuItemActive helpmenu",
-          // This is in a different order than the
-          // "accelerator on active menubar" because menus opened from a
-          // shortcut key are fired asynchronously
-          "popuphiding filepopup",
-          "popuphidden filepopup",
-          "popupshowing helppopup",
-          "DOMMenuInactive filepopup",
-          "popupshown helppopup",
-          "DOMMenuItemActive contents",
-        ] : [
-          "popupshowing helppopup",
-          "DOMMenuItemInactive filemenu",
-          "DOMMenuItemActive helpmenu",
-          // This is in a different order than the
-          // "accelerator on active menubar" because menus opened from a
-          // shortcut key are fired asynchronously
-          "DOMMenuItemActive contents",
-          "popupshown helppopup",
-        ],
+      events: [
+        "DOMMenuItemInactive filemenu",
+        "DOMMenuItemActive helpmenu",
+        // This is in a different order than the
+        // "accelerator on active menubar" because menus opened from a
+        // shortcut key are fired asynchronously
+        "popuphiding filepopup",
+        "popuphidden filepopup",
+        "popupshowing helppopup",
+        "DOMMenuInactive filepopup",
+        "popupshown helppopup",
+        "DOMMenuItemActive contents",
+      ],
       async test() {
-        if (kIsLinux) {
-          // On linux we need to wait so that the hiding of the file popup happens
-          // (and the help popup opens) to send the key down.
-          let helpPopupShown = new Promise(r => {
-            document.getElementById("helppopup").addEventListener("popupshown", r, { once: true });
-          });
-          synthesizeKey("KEY_ArrowLeft");
-          await helpPopupShown;
-          synthesizeKey("KEY_ArrowDown");
-        } else {
-          synthesizeKey("KEY_ArrowLeft");
-          synthesizeKey("KEY_ArrowDown");
-        }
+        // Wait for the help popup before navigating its items.
+        let helpPopupShown = new Promise(r => {
+          document.getElementById("helppopup").addEventListener("popupshown", r, { once: true });
+        });
+        synthesizeKey("KEY_ArrowLeft");
+        await helpPopupShown;
+        synthesizeKey("KEY_ArrowDown");
       },
       result(testname) {
         is(document.getElementById("helpmenu").openedWithKey, true, testname + " openedWithKey");
@@ -617,56 +453,22 @@
       }
     },
     {
-      // pressing the letter again when the next item is disabled should still
-      // select the disabled item
-      testname: "menuitem with no accelerator disabled",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuItemInactive only", "DOMMenuItemActive other" ],
-      test() { sendChar("o"); },
-      result() { }
-    },
-    {
       // when only one menuitem starting with that letter exists, it should be
       // selected and the menu closed
       testname: "menuitem with no accelerator single",
-      events() {
-        let elist = [
-          "DOMMenuItemInactive other",
-          "DOMMenuItemActive third",
-          "DOMMenuItemInactive third",
-          "DOMMenuInactive helppopup",
-          "DOMMenuItemInactive helpmenu",
-          "DOMMenuBarInactive menubar",
-          "command third",
-          "popuphiding helppopup",
-          "popuphidden helppopup"
-        ];
-        if (!kIsWindows) {
-          elist[0] = "DOMMenuItemInactive only";
-        }
-        return elist;
-      },
+      events: [
+        "DOMMenuItemInactive only",
+        "DOMMenuItemActive third",
+        "DOMMenuItemInactive third",
+        "DOMMenuInactive helppopup",
+        "DOMMenuItemInactive helpmenu",
+        "DOMMenuBarInactive menubar",
+        "command third",
+        "popuphiding helppopup",
+        "popuphidden helppopup"
+      ],
       test() { sendChar("t"); },
       result(testname) { checkClosed("helpmenu", testname); }
-    },
-    {
-      // pressing F10 should highlight the first menu but not open it
-      testname: "F10 to activate menubar again",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuBarActive menubar", "DOMMenuItemActive filemenu" ],
-      test() { synthesizeKey("KEY_F10"); },
-      result(testname) { checkClosed("filemenu", testname); },
-    },
-    {
-      // pressing an accelerator for a disabled item should deactivate the menubar
-      testname: "accelerator for disabled menu",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuItemInactive filemenu", "DOMMenuBarInactive menubar" ],
-      test() { sendChar("s"); },
-      result(testname) {
-        checkClosed("secretmenu", testname);
-        is(document.getElementById("filemenu").openedWithKey, false, testname + " openedWithKey");
-      },
     },
     {
       testname: "press on disabled menu",
@@ -754,12 +556,12 @@
     },
     {
       testname: "F10 to activate menubar for tab deactivation",
-      events: pressF10Events(),
+      events: openFileEvents,
       test() { synthesizeKey("KEY_F10"); },
     },
     {
       testname: "Deactivate menubar with tab key",
-      events: closeAfterF10Events(),
+      events: closeFileEvents,
       test() { synthesizeKey("KEY_Tab"); },
       result(testname) {
         is(document.getElementById("filemenu").openedWithKey, false, testname + " openedWithKey");
@@ -767,18 +569,16 @@
     },
     {
       testname: "F10 to activate menubar for escape deactivation",
-      events: pressF10Events(),
+      events: openFileEvents,
       test() { synthesizeKey("KEY_F10"); },
     },
     {
       testname: "Deactivate menubar with escape key",
-      events: closeAfterF10Events(),
+      events: closeFileEvents,
       test() {
+        // Close the menu, then deactivate the menubar.
         synthesizeKey("KEY_Escape");
-        if (kIsLinux) {
-          // One to close the menu, one to deactivate the menubar.
-          synthesizeKey("KEY_Escape");
-        }
+        synthesizeKey("KEY_Escape");
       },
       result(testname) {
         is(document.getElementById("filemenu").openedWithKey, false, testname + " openedWithKey");
@@ -786,28 +586,13 @@
     },
     {
       testname: "F10 to activate menubar for f10 deactivation",
-      events: pressF10Events(),
+      events: openFileEvents,
       test() { synthesizeKey("KEY_F10"); },
     },
     {
       testname: "Deactivate menubar with f10 key",
-      events: closeAfterF10Events(),
+      events: closeFileEvents,
       test() { synthesizeKey("KEY_F10"); },
-      result(testname) {
-        is(document.getElementById("filemenu").openedWithKey, false, testname + " openedWithKey");
-      }
-    },
-    {
-      testname: "F10 to activate menubar for alt deactivation",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuBarActive menubar", "DOMMenuItemActive filemenu" ],
-      test() { synthesizeKey("KEY_F10"); },
-    },
-    {
-      testname: "Deactivate menubar with alt key",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuItemInactive filemenu", "DOMMenuBarInactive menubar" ],
-      test() { synthesizeKey("KEY_Alt"); },
       result(testname) {
         is(document.getElementById("filemenu").openedWithKey, false, testname + " openedWithKey");
       }
@@ -856,59 +641,6 @@
       },
       result (testname) {
         checkClosed("filemenu", testname);
-      }
-    },
-
-    // Following 4 tests are a test of bug 616797, don't insert any new tests
-    // between them.
-    {
-      testname: "Open file menu by accelerator",
-      condition() { return kIsWindows; },
-      events: [
-        "DOMMenuBarActive menubar",
-        "DOMMenuItemActive filemenu",
-        "popupshowing filepopup",
-        "DOMMenuItemActive item1",
-        "popupshown filepopup"
-      ],
-      test() {
-        synthesizeKey("KEY_Alt", {type: "keydown"});
-        synthesizeKey("f", {altKey: true});
-        synthesizeKey("KEY_Alt", {type: "keyup"});
-      }
-    },
-    {
-      testname: "Close file menu by click at outside of popup menu",
-      condition() { return kIsWindows; },
-      events: [
-        "popuphiding filepopup",
-        "popuphidden filepopup",
-        "DOMMenuItemInactive item1",
-        "DOMMenuInactive filepopup",
-        "DOMMenuItemInactive filemenu",
-        "DOMMenuBarInactive menubar",
-      ],
-      test() {
-        document.getElementById("filepopup").hidePopup();
-      }
-    },
-    {
-      testname: "Alt keydown set focus the menubar",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuBarActive menubar", "DOMMenuItemActive filemenu" ],
-      test() {
-        synthesizeKey("KEY_Alt");
-      },
-      result (testname) {
-        checkClosed("filemenu", testname);
-      }
-    },
-    {
-      testname: "unset focus the menubar",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuItemInactive filemenu", "DOMMenuBarInactive menubar" ],
-      test() {
-        synthesizeKey("KEY_Alt");
       }
     },
 
@@ -988,31 +720,6 @@
         }, 0);
       }
     },
-
-    // bug 625151
-    {
-      testname: "Alt key state before deactivating the window shouldn't prevent " +
-                "next Alt key handling",
-      condition() { return kIsWindows; },
-      events: [ "DOMMenuBarActive menubar", "DOMMenuItemActive filemenu" ],
-      test() {
-        synthesizeKey("KEY_Alt", {type: "keydown"});
-        synthesizeKey("KEY_Tab", {type: "keydown"}); // cancels the Alt key
-        var thisWindow = window;
-        var newWindow =
-          window.open("javascript:'<html><body>dummy</body></html>';", "_blank", "width=100,height=100");
-        newWindow.addEventListener("focus", function () {
-          thisWindow.addEventListener("focus", function () {
-            setTimeout(function () {
-              synthesizeKey("KEY_Alt", {}, thisWindow);
-            }, 0);
-          }, {once: true});
-          newWindow.close();
-          thisWindow.focus();
-        }, {once: true});
-      }
-    },
-
     ];
 
     ]]>

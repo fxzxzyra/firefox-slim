@@ -364,7 +364,6 @@ void XULButtonElement::PostHandleEventForMenus(
   if (event->mMessage == eKeyPress && !IsDisabled()) {
     WidgetKeyboardEvent* keyEvent = event->AsKeyboardEvent();
     uint32_t keyCode = keyEvent->mKeyCode;
-    // On other platforms, toggle menulist on unmodified F4 or Alt arrow
     if ((keyCode == NS_VK_F4 && !keyEvent->IsAlt()) ||
         ((keyCode == NS_VK_UP || keyCode == NS_VK_DOWN) && keyEvent->IsAlt())) {
       aVisitor.mEventStatus = nsEventStatus_eConsumeNoDefault;
@@ -418,8 +417,7 @@ void XULButtonElement::PostHandleEventForMenus(
             return !menubar->IsActiveByKeyboard();
           }
           if (IsOnMenuList()) {
-            // Don't de-select if on a menu-list. That matches Chromium and our
-            // historical Windows behavior, see bug 1197913.
+            // Keep the selected menu-list item highlighted (bug 1197913).
             return false;
           }
           // De-select elsewhere.

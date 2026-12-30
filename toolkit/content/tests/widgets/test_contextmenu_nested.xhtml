@@ -61,7 +61,6 @@ href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
     },
     {
       testname: "open outer context",
-      condition() { return (!navigator.platform.includes("Mac")); },
       events: [ "popupshowing outercontext", "popupshown outercontext" ],
       test: () => synthesizeMouse($("innermenu"), 4, 4, { type: "contextmenu", button: 2 }),
       result (testname) {
@@ -72,7 +71,6 @@ href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
     },
     {
       testname: "open inner context",
-      condition() { return (!navigator.platform.includes("Mac")); },
       events: [ "DOMMenuItemActive outercontextmenu", "popupshowing innercontext", "popupshown innercontext" ],
       test () {
         synthesizeMouse($("outercontextmenu"), 4, 4, { type: "mousemove" });
@@ -89,7 +87,6 @@ href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
     },
     {
       testname: "close context",
-      condition() { return (!navigator.platform.includes("Mac")); },
       events: [ "popuphiding innercontext", "popuphidden innercontext",
                 "popuphiding outercontext", "popuphidden outercontext",
                 "DOMMenuInactive innercontext",
