@@ -19762,8 +19762,6 @@ interface nsIWebBrowserChrome extends nsISupports {
   readonly CHROME_DOCUMENT_PIP?: 4194304;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_SUPPRESS_INITIAL_FULLSCREEN) --> */
   readonly CHROME_SUPPRESS_INITIAL_FULLSCREEN?: 8388608;
-  /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_SUPPRESS_ANIMATION) --> */
-  readonly CHROME_SUPPRESS_ANIMATION?: 16777216;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_MEDIA_PIP) --> */
   readonly CHROME_MEDIA_PIP?: 33554432;
   /** <!-- binding_to(idl, const, XPIDL_nsIWebBrowserChrome_CHROME_CENTER_SCREEN) --> */

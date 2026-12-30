@@ -800,15 +800,13 @@
         window.moveTo(left, top);
         window.focus();
       } else {
-        let props = {
-          suppressanimation: 1,
+        gBrowser.replaceTabsWithWindow(draggedTab, {
+          screenX: left,
+          screenY: top,
           metricsContext: gBrowser.TabMetrics.userTriggeredContext(
             gBrowser.TabMetrics.METRIC_SOURCE.DRAG_AND_DROP
           ),
-        };
-        props.screenX = left;
-        props.screenY = top;
-        gBrowser.replaceTabsWithWindow(draggedTab, props);
+        });
       }
       event.stopPropagation();
     }

@@ -2001,9 +2001,6 @@ uint32_t nsWindowWatcher::CalculateChromeFlagsForSystem(
   /* Finally, once all the above normal chrome has been divined, deal
      with the features that are more operating hints than appearance
      instructions. (Note modality implies dependence.) */
-  if (aFeatures.GetBoolWithDefault("suppressanimation", false)) {
-    chromeFlags |= nsIWebBrowserChrome::CHROME_SUPPRESS_ANIMATION;
-  }
   if (aFeatures.GetBoolWithDefault("suppressinitialfullscreen", false)) {
     chromeFlags |= nsIWebBrowserChrome::CHROME_SUPPRESS_INITIAL_FULLSCREEN;
   }

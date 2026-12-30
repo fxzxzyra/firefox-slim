@@ -39,7 +39,7 @@ add_task(async function () {
   let win = window.openDialog(
     AppConstants.BROWSER_CHROME_URL,
     "_blank",
-    "chrome,all,dialog=no,remote,suppressanimation",
+    "chrome,all,dialog=no,remote",
     "about:home"
   );
 

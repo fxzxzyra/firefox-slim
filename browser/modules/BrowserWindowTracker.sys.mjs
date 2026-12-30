@@ -342,13 +342,6 @@ export const BrowserWindowTracker = {
       windowFeatures += ",non-fission";
     }
 
-    // If the opener window is maximized, we want to skip the animation, since
-    // we're going to be taking up most of the screen anyways, and we want to
-    // optimize for showing the user a useful window as soon as possible.
-    if (openerWindow?.windowState == openerWindow?.STATE_MAXIMIZED) {
-      windowFeatures += ",suppressanimation";
-    }
-
     let win = Services.ww.openWindow(
       openerWindow,
       AppConstants.BROWSER_CHROME_URL,

@@ -231,10 +231,7 @@ add_task(async function testRestoredWindowFeatures() {
         .QueryInterface(Ci.nsIInterfaceRequestor)
         .getInterface(Ci.nsIAppWindow).chromeFlags,
       // Use |>>> 0| to force unsigned.
-      (chromeFlags |
-        Ci.nsIWebBrowserChrome.CHROME_OPENAS_CHROME |
-        Ci.nsIWebBrowserChrome.CHROME_SUPPRESS_ANIMATION) >>>
-        0,
+      (chromeFlags | Ci.nsIWebBrowserChrome.CHROME_OPENAS_CHROME) >>> 0,
       "unexpected chromeFlags"
     );
 

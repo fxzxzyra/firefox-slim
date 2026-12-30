@@ -461,12 +461,8 @@ nsresult nsAppShellService::JustCreateTopWindow(
 
   RefPtr<AppWindow> window = new AppWindow(aChromeMask);
 
-  // Ignore a persisted sizemode="fullscreen" either when the caller asked for
-  // it, or when the parent is currently fullscreen. Without this a new window
-  // restores that sizemode and takes a Space of its own, so it never appears
-  // where the user is. The parent case is what keeps new browser windows
-  // opening on top of a fullscreen window; the flag covers callers that pass
-  // no parent, such as an extension popup.
+  // Ignore persisted fullscreen state when requested by the caller or
+  // when opening a new window over a fullscreen parent.
   bool shouldIgnoreXULSizeMode =
       aChromeMask & nsIWebBrowserChrome::CHROME_SUPPRESS_INITIAL_FULLSCREEN;
   if (!shouldIgnoreXULSizeMode) {
@@ -488,14 +484,6 @@ nsresult nsAppShellService::JustCreateTopWindow(
         aChromeMask & nsIWebBrowserChrome::CHROME_OPENAS_DIALOG
             ? widget::WindowType::Dialog
             : widget::WindowType::TopLevel;
-  }
-
-  if (aChromeMask & nsIWebBrowserChrome::CHROME_SUPPRESS_ANIMATION) {
-    widgetInitData.mIsAnimationSuppressed = true;
-  }
-
-  if (aChromeMask & nsIWebBrowserChrome::CHROME_SUPPRESS_INITIAL_FULLSCREEN) {
-    widgetInitData.mIsInitialFullscreenSuppressed = true;
   }
 
   if (aChromeMask & nsIWebBrowserChrome::CHROME_ALWAYS_ON_TOP) {

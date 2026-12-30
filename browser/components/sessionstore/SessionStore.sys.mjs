@@ -226,6 +226,8 @@ const WINDOW_ATTRIBUTES = ["width", "height", "screenX", "screenY", "sizemode"];
 /**
  * Chrome flags to the window feature to pass when the flag is set, and
  * optionally the one to pass when it is unset.
+ * Restored windows always open as chrome and inherit neither the remote
+ * nor the fission setting from the previous session.
  *
  * @type {[number, string, string?][]}
  */
@@ -236,13 +238,7 @@ const CHROME_FLAGS_MAP = [
   [Ci.nsIWebBrowserChrome.CHROME_WINDOW_MINIMIZE, "minimizable"],
   [Ci.nsIWebBrowserChrome.CHROME_PRIVATE_WINDOW, "private"],
   [Ci.nsIWebBrowserChrome.CHROME_NON_PRIVATE_WINDOW, "non-private"],
-  // Do not inherit remoteness and fissionness from the previous session.
-  //[Ci.nsIWebBrowserChrome.CHROME_REMOTE_WINDOW, "remote", "non-remote"],
-  //[Ci.nsIWebBrowserChrome.CHROME_FISSION_WINDOW, "fission", "non-fission"],
-  // "chrome" and "suppressanimation" are always set.
-  //[Ci.nsIWebBrowserChrome.CHROME_SUPPRESS_ANIMATION, "suppressanimation"],
   [Ci.nsIWebBrowserChrome.CHROME_ALWAYS_ON_TOP, "alwaysontop"],
-  //[Ci.nsIWebBrowserChrome.CHROME_OPENAS_CHROME, "chrome", "chrome=0"],
   [Ci.nsIWebBrowserChrome.CHROME_CENTER_SCREEN, "centerscreen"],
   [Ci.nsIWebBrowserChrome.CHROME_DEPENDENT, "dependent"],
   [Ci.nsIWebBrowserChrome.CHROME_MODAL, "modal"],
@@ -7403,7 +7399,7 @@ class _SessionStore {
   #openWindowWithState(aState) {
     let args = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
 
-    let features = ["chrome", "suppressanimation"];
+    let features = ["chrome"];
     let winState = aState.windows[0];
     if (winState.chromeFlags) {
       let chromeFlags = winState.chromeFlags;

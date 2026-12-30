@@ -1445,8 +1445,6 @@ pref("browser.crashReports.cleanupCheck.enabled", true);
 // Whether or not to restore a session with lazy-browser tabs.
 pref("browser.sessionstore.restore_tabs_lazily", true);
 
-pref("browser.suppress_first_window_animation", true);
-
 // Preference that determines whether Screenshots uses the dedicated browser component
 pref("screenshots.browser.component.enabled", true);
 

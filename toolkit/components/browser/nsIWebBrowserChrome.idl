@@ -84,16 +84,8 @@ interface nsIWebBrowserChrome : nsISupports
     // Whether this is a Document Picture-in-Picture window
     const unsigned long CHROME_DOCUMENT_PIP           = 1 << 22;
 
-    // Prevents the new window from coming up fullscreen on its initial show.
-    // Two things do that: on macOS a window opened while a fullscreen space is
-    // active is otherwise adopted into its own fullscreen space, and on every
-    // platform AppWindow otherwise restores a persisted sizemode="fullscreen"
-    // from the XUL store. This flag suppresses both.
+    // Ignore a persisted fullscreen size mode when first showing the window.
     const unsigned long CHROME_SUPPRESS_INITIAL_FULLSCREEN = 1 << 23;
-
-    // Prevents new window animations on MacOS and Windows. Currently
-    // ignored for Linux.
-    const unsigned long CHROME_SUPPRESS_ANIMATION     = 1 << 24;
 
     // Whether this is the media Picture-in-Picture player window. Set by
     // PictureInPicture.sys.mjs via the `mediapip` feature, which only chrome

@@ -37,10 +37,6 @@ const DISALLOWED = {
     flag: Ci.nsIWebBrowserChrome.CHROME_ALWAYS_ON_TOP,
     defaults_to: false,
   },
-  suppressanimation: {
-    flag: Ci.nsIWebBrowserChrome.CHROME_SUPPRESS_ANIMATION,
-    defaults_to: false,
-  },
   suppressinitialfullscreen: {
     flag: Ci.nsIWebBrowserChrome.CHROME_SUPPRESS_INITIAL_FULLSCREEN,
     defaults_to: false,
