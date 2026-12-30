@@ -126,7 +126,7 @@ if CONFIG["TARGET_XPCOM_ABI"]:
         CONFIG["TARGET_XPCOM_ABI"],
     )
 
-if CONFIG["OS_ARCH"] == "Linux" and "lib64" in CONFIG["libdir"]:
+if "lib64" in CONFIG["libdir"]:
     DEFINES["HAVE_USR_LIB64_DIR"] = True
 
 DEFINES["GRE_MILESTONE"] = CONFIG["GRE_MILESTONE"]

@@ -13,4 +13,7 @@ UNIFIED_SOURCES = [
 
 LOCAL_INCLUDES += ["/toolkit/xre", "/xpcom/io"]
 
+if "lib64" in CONFIG["libdir"]:
+    DEFINES["HAVE_USR_LIB64_DIR"] = True
+
 FINAL_LIBRARY = "xul-gtest"

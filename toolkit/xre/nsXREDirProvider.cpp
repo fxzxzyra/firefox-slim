@@ -54,28 +54,17 @@
 #include "mozilla/security/lockstore/ProfileKek.h"
 #include "nsPrintfCString.h"
 
-#ifdef MOZ_THUNDERBIRD
-#  include "ScopedNSSTypes.h"
-#  include "nsNSSComponent.h"
-#endif
-
 #include <stdlib.h>
 
 #define PREF_OVERRIDE_DIRNAME "preferences"
 
 nsXREDirProvider* gDirServiceProvider = nullptr;
-nsIFile* gDataDirHomeLocal = nullptr;
-nsIFile* gDataDirHome = nullptr;
 constinit nsCOMPtr<nsIFile> gDataDirProfileLocal{};
 constinit nsCOMPtr<nsIFile> gDataDirProfile{};
 
 nsXREDirProvider::nsXREDirProvider() { gDirServiceProvider = this; }
 
-nsXREDirProvider::~nsXREDirProvider() {
-  gDirServiceProvider = nullptr;
-  gDataDirHomeLocal = nullptr;
-  gDataDirHome = nullptr;
-}
+nsXREDirProvider::~nsXREDirProvider() { gDirServiceProvider = nullptr; }
 
 already_AddRefed<nsXREDirProvider> nsXREDirProvider::GetSingleton() {
   if (!gDirServiceProvider) {
@@ -168,30 +157,13 @@ nsresult nsXREDirProvider::GetBackgroundTasksProfilesRootDir(
   return rv;
 }
 
-/**
- * Get the directory that is the parent of the system-wide directories
- * for extensions and native manifests.
- *
- * On OSX this is /Library/Application Support/Mozilla
- * On Linux this is /usr/{lib,lib64}/mozilla
- *   (for 32- and 64-bit systems respsectively)
- */
+// System extensions and native manifests share the distribution's library root.
 static nsresult GetSystemParentDirectory(nsIFile** aFile) {
-  nsresult rv;
-  nsCOMPtr<nsIFile> localDir;
-  constexpr auto dirname =
 #ifdef HAVE_USR_LIB64_DIR
-      "/usr/lib64/mozilla"_ns
+  return NS_NewNativeLocalFile("/usr/lib64/mozilla"_ns, aFile);
 #else
-      "/usr/lib/mozilla"_ns
+  return NS_NewNativeLocalFile("/usr/lib/mozilla"_ns, aFile);
 #endif
-      ;
-  rv = NS_NewNativeLocalFile(dirname, getter_AddRefs(localDir));
-
-  if (NS_SUCCEEDED(rv)) {
-    localDir.forget(aFile);
-  }
-  return rv;
 }
 
 NS_IMETHODIMP
@@ -456,26 +428,6 @@ nsXREDirProvider::DoStartup() {
       }
     }
 
-#ifdef MOZ_THUNDERBIRD
-    bool bgtaskMode = false;
-    bgtaskMode = mozilla::BackgroundTasks::IsBackgroundTaskMode();
-    if (!bgtaskMode &&
-        mozilla::Preferences::GetBool(
-            "security.prompt_for_master_password_on_startup", false)) {
-      // Prompt for the master password prior to opening application windows,
-      // to avoid the race that triggers multiple prompts (see bug 177175).
-      // We use this code until we have a better solution, possibly as
-      // described in bug 177175 comment 384.
-      // Ensure NSS is initialized; it may not be this early in startup.
-      nsCOMPtr<nsINSSComponent> nssComponent(
-          do_GetService(NS_NSSCOMPONENT_CID));
-      mozilla::UniquePK11SlotInfo slot(PK11_GetInternalKeySlot());
-      if (slot) {
-        (void)PK11_Authenticate(slot.get(), true, nullptr);
-      }
-    }
-#endif
-
     bool initExtensionManager =
         !mozilla::BackgroundTasks::IsBackgroundTaskMode();
     if (initExtensionManager) {
@@ -610,31 +562,6 @@ nsresult nsXREDirProvider::GetProfileDir(nsIFile** aResult) {
   return GetProfileStartupDir(aResult);
 }
 
-NS_IMETHODIMP
-nsXREDirProvider::SetUserDataDirectory(nsIFile* aFile, bool aLocal) {
-  if (aLocal) {
-    NS_IF_RELEASE(gDataDirHomeLocal);
-    NS_IF_ADDREF(gDataDirHomeLocal = aFile);
-  } else {
-    NS_IF_RELEASE(gDataDirHome);
-    NS_IF_ADDREF(gDataDirHome = aFile);
-  }
-
-  return NS_OK;
-}
-
-/* static */
-nsresult nsXREDirProvider::SetUserDataProfileDirectory(nsCOMPtr<nsIFile>& aFile,
-                                                       bool aLocal) {
-  if (aLocal) {
-    gDataDirProfileLocal = aFile;
-  } else {
-    gDataDirProfile = aFile;
-  }
-
-  return NS_OK;
-}
-
 /* static */
 nsresult nsXREDirProvider::ClearUserDataProfileDirectoryFromGTest(
     nsIFile** aLocal, nsIFile** aGlobal) {
@@ -660,19 +587,6 @@ nsresult nsXREDirProvider::RestoreUserDataProfileDirectoryFromGTest(
   return NS_OK;
 }
 
-// Return the home directory that will contain user data
-nsresult nsXREDirProvider::GetUserDataDirectoryHome(nsIFile** aFile,
-                                                  bool aLocal) {
-  if (aLocal && gDataDirHomeLocal) {
-    return gDataDirHomeLocal->Clone(aFile);
-  }
-  if (!aLocal && gDataDirHome) {
-    return gDataDirHome->Clone(aFile);
-  }
-  return GetXDGDirectory(aLocal ? "XDG_CACHE_HOME" : "XDG_DATA_HOME",
-                         aLocal ? ".cache"_ns : ".local/share"_ns, aFile);
-}
-
 nsresult nsXREDirProvider::GetSysUserExtensionsDirectory(nsIFile** aFile) {
   nsCOMPtr<nsIFile> file;
   MOZ_TRY(GetUserAppDataDirectory(getter_AddRefs(file)));
@@ -682,34 +596,26 @@ nsresult nsXREDirProvider::GetSysUserExtensionsDirectory(nsIFile** aFile) {
 }
 
 nsresult nsXREDirProvider::GetSystemExtensionsDirectory(nsIFile** aFile) {
-  nsresult rv;
-  nsCOMPtr<nsIFile> localDir;
-
-  rv = GetSystemParentDirectory(getter_AddRefs(localDir));
-  if (NS_SUCCEEDED(rv)) {
-    constexpr auto sExtensions = "extensions"_ns;
-
-    rv = localDir->AppendNative(sExtensions);
-    if (NS_SUCCEEDED(rv)) {
-      localDir.forget(aFile);
-    }
-  }
-  return rv;
+  nsCOMPtr<nsIFile> file;
+  MOZ_TRY(GetSystemParentDirectory(getter_AddRefs(file)));
+  MOZ_TRY(file->AppendNative("extensions"_ns));
+  file.forget(aFile);
+  return NS_OK;
 }
 
 nsresult nsXREDirProvider::GetUserDataDirectory(nsIFile** aFile, bool aLocal) {
-  if (aLocal && gDataDirProfileLocal) {
-    return gDataDirProfileLocal->Clone(aFile);
-  }
-  if (!aLocal && gDataDirProfile) {
-    return gDataDirProfile->Clone(aFile);
+  auto& cached = aLocal ? gDataDirProfileLocal : gDataDirProfile;
+  if (cached) {
+    return cached->Clone(aFile);
   }
 
   nsCOMPtr<nsIFile> directory;
-  MOZ_TRY(GetUserDataDirectoryHome(getter_AddRefs(directory), aLocal));
+  MOZ_TRY(GetXDGDirectory(aLocal ? "XDG_CACHE_HOME" : "XDG_DATA_HOME",
+                          aLocal ? ".cache"_ns : ".local/share"_ns,
+                          getter_AddRefs(directory)));
   MOZ_TRY(AppendAppDirectory(directory));
   MOZ_TRY(EnsureDirectoryExists(directory));
-  SetUserDataProfileDirectory(directory, aLocal);
+  cached = directory;
   return directory->Clone(aFile);
 }
 

@@ -24269,8 +24269,6 @@ interface nsIControllers extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIXREDirProvider) --> */
 interface nsIXREDirProvider extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIXREDirProvider_setUserDataDirectory) --> */
-  setUserDataDirectory(aFile: nsIFile, aLocal: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIXREDirProvider_getInstallHash) --> */
   getInstallHash(): string;
 }

@@ -118,9 +118,6 @@ export const AppConstants: Readonly<{
   // On unofficial builds, this is an empty string.
   SOURCE_REVISION_URL: string;
 
-  // #ifdef HAVE_USR_LIB64_DIR
-  HAVE_USR_LIB64_DIR: boolean;
-
   HAVE_SHELL_SERVICE: boolean;
 
   MOZ_CODE_COVERAGE: boolean;

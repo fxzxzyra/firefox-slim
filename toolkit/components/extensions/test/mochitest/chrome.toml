@@ -44,8 +44,3 @@ tags = "webextensions in-process-webextensions"
 run-if = [
   "false", # Bug 1404172
 ]
-
-["test_chrome_native_messaging_paths.html"]
-run-if = [
-  "os != 'win'",
-]

@@ -133,13 +133,6 @@ export var AppConstants = Object.freeze({
 #endif
   SOURCE_REVISION_URL: "@MOZ_SOURCE_URL@",
 
-  HAVE_USR_LIB64_DIR:
-#ifdef HAVE_USR_LIB64_DIR
-    true,
-#else
-    false,
-#endif
-
   HAVE_SHELL_SERVICE: @HAVE_SHELL_SERVICE_BOOL@,
 
   MOZ_CODE_COVERAGE: @MOZ_CODE_COVERAGE_BOOL@,

@@ -101,15 +101,11 @@ class nsXREDirProvider final : public nsIDirectoryServiceProvider2,
   static nsresult GetXDGDirectory(const char* aEnvName,
                                  const nsACString& aDefaultPath,
                                  nsIFile** aFile);
-  static nsresult GetUserDataDirectoryHome(nsIFile** aFile, bool aLocal);
   static nsresult GetSysUserExtensionsDirectory(nsIFile** aFile);
   static nsresult GetSystemExtensionsDirectory(nsIFile** aFile);
   static nsresult EnsureDirectoryExists(nsIFile* aDirectory);
 
   static nsresult AppendAppDirectory(nsIFile* aFile);
-
-  static nsresult SetUserDataProfileDirectory(nsCOMPtr<nsIFile>& aFile,
-                                              bool aLocal);
 
   void Append(nsIFile* aDirectory);
 
