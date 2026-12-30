@@ -5,23 +5,14 @@
 #ifndef ClearKeyCDM_h_
 #define ClearKeyCDM_h_
 
-// This include is required in order for content_decryption_module to work
-// on Unix systems.
+#include <stddef.h>
 
 #include "ClearKeySessionManager.h"
 #include "content_decryption_module.h"
 
-#ifdef ENABLE_WMF
-#  include "VideoDecoder.h"
-#  include "WMFUtils.h"
-#endif
-
 class ClearKeyCDM final : public cdm::ContentDecryptionModule_11 {
  private:
   const RefPtr<ClearKeySessionManager> mSessionManager;
-#ifdef ENABLE_WMF
-  RefPtr<VideoDecoder> mVideoDecoder;
-#endif
   bool mIsProtectionQueryEnabled = false;
 
  protected:

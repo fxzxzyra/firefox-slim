@@ -637,7 +637,6 @@ mac-signing:
                       - "/Contents/MacOS/pingsender"
                       - "/Contents/MacOS/nmhproxy"
                       - "/Contents/MacOS/*.dylib"
-                      - "/Contents/Resources/gmp-clearkey/*/*.dylib"
                       - "/Contents/Frameworks/ChannelPrefs.framework"
 
                 - deep: false
@@ -696,7 +695,6 @@ mac-signing:
                   globs:
                       - "/Contents/MacOS/XUL"
                       - "/Contents/MacOS/*.dylib"
-                      - "/Contents/Resources/gmp-clearkey/*/*.dylib"
 
                 - deep: false
                   runtime: true

@@ -279,25 +279,6 @@ static nsCOMPtr<nsIFile> CloneFile(const nsCOMPtr<nsIFile>& aFile) {
                                                                       : nullptr;
 }
 
-static nsCOMPtr<nsIFile> GetParentFile(const nsCOMPtr<nsIFile>& aFile) {
-  nsCOMPtr<nsIFile> parent;
-  return (aFile && NS_SUCCEEDED(aFile->GetParent(getter_AddRefs(parent))))
-             ? parent
-             : nullptr;
-}
-
-
-#  define FIREFOX_FILE MOZ_APP_NAME u""_ns
-#define XUL_LIB_FILE XUL_DLL u""_ns
-
-static nsCOMPtr<nsIFile> GetFirefoxAppPath(
-    nsCOMPtr<nsIFile> aPluginContainerPath) {
-  MOZ_ASSERT(aPluginContainerPath);
-  nsCOMPtr<nsIFile> parent = GetParentFile(aPluginContainerPath);
-  return parent;
-}
-
-
 static bool AppendHostPath(nsCOMPtr<nsIFile>& aFile,
                            nsTArray<std::pair<nsCString, nsCString>>& aPaths) {
   nsString str;
@@ -306,8 +287,7 @@ static bool AppendHostPath(nsCOMPtr<nsIFile>& aFile,
   }
 
   nsCString filePath = NS_ConvertUTF16toUTF8(str);
-  nsCString sigFilePath;
-  sigFilePath = nsCString(NS_ConvertUTF16toUTF8(str) + ".sig"_ns);
+  nsCString sigFilePath(filePath + ".sig"_ns);
   aPaths.AppendElement(
       std::make_pair(std::move(filePath), std::move(sigFilePath)));
   return true;
@@ -337,20 +317,18 @@ GMPChild::MakeCDMHostVerificationPaths(const nsACString& aPluginLibPath) {
     return paths;
   }
 
-  bool addFirefoxBinaryPath = true;
-
-  // Firefox application binary path.
-  nsCOMPtr<nsIFile> appDir = GetFirefoxAppPath(path);
-  if (addFirefoxBinaryPath) {
-    path = AppendFile(CloneFile(appDir), FIREFOX_FILE);
-    if (!AppendHostPath(path, paths)) {
-      return paths;
-    }
+  // Firefox and libxul are installed alongside the plugin container.
+  nsCOMPtr<nsIFile> appDir;
+  if (NS_FAILED(path->GetParent(getter_AddRefs(appDir)))) {
+    return paths;
   }
 
-  // Libxul path. Note: re-using 'appDir' var here, as we assume libxul is in
-  // the same directory as Firefox executable.
-  path = AppendFile(CloneFile(appDir), XUL_LIB_FILE);
+  path = AppendFile(CloneFile(appDir), MOZ_APP_NAME u""_ns);
+  if (!AppendHostPath(path, paths)) {
+    return paths;
+  }
+
+  path = AppendFile(CloneFile(appDir), XUL_DLL u""_ns);
   if (!AppendHostPath(path, paths)) {
     return paths;
   }

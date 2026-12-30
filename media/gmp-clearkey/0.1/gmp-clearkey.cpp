@@ -14,13 +14,10 @@
  * limitations under the License.
  */
 
-#include <assert.h>
-// This include is required in order for content_decryption_module to work
-// on Unix systems.
 #include <stddef.h>
 #include <string.h>
+#include <unistd.h>
 
-#include <string>
 #include <vector>
 
 #include "ClearKeyCDM.h"
@@ -29,16 +26,6 @@
 #include "content_decryption_module_ext.h"
 #include "mozilla/dom/KeySystemNames.h"
 #include "nss.h"
-
-#ifndef XP_WIN
-#  include <sys/stat.h>
-#  include <sys/types.h>
-#  include <unistd.h>
-#endif
-
-#ifdef ENABLE_WMF
-#  include "WMFUtils.h"
-#endif  // ENABLE_WMF
 
 extern "C" {
 
@@ -62,12 +49,6 @@ void* CreateCdmInstance(int cdm_interface_version, const char* key_system,
         cdm_interface_version);
     return nullptr;
   }
-#ifdef ENABLE_WMF
-  if (!wmf::EnsureLibs()) {
-    CK_LOGE("Required libraries were not found");
-    return nullptr;
-  }
-#endif
 
   if (NSS_NoDB_Init(nullptr) == SECFailure) {
     CK_LOGE("Unable to initialize NSS");
@@ -96,74 +77,23 @@ void* CreateCdmInstance(int cdm_interface_version, const char* key_system,
   return clearKey;
 }
 
-const size_t TEST_READ_SIZE = 16 * 1024;
-
-bool CanReadSome(cdm::PlatformFile aFile) {
-  std::vector<uint8_t> data;
-  data.resize(TEST_READ_SIZE);
-#ifdef XP_WIN
-  DWORD bytesRead = 0;
-  return ReadFile(aFile, &data.front(), TEST_READ_SIZE, &bytesRead, nullptr) &&
-         bytesRead > 0;
-#else
-  return read(aFile, &data.front(), TEST_READ_SIZE) > 0;
-#endif
-}
-
-void ClosePlatformFile(cdm::PlatformFile aFile) {
-#ifdef XP_WIN
-  CloseHandle(aFile);
-#else
-  close(aFile);
-#endif
-}
-
-static uint32_t NumExpectedHostFiles(const cdm::HostFile* aHostFiles,
-                                     uint32_t aNumFiles) {
-#if defined(ANDROID)
-  // We expect 1 binary: clearkey
-  return 1;
-#elif !defined(XP_WIN)
-  // We expect 4 binaries: clearkey, libxul, plugin-container, and Firefox.
-  return 4;
-#else
-  // On Windows we might be using the parent binary not plugin-container for the
-  // gmp processes. In which case we will have 3 not 4 files.
-  const std::wstring plugincontainer = L"plugin-container.exe";
-  for (uint32_t i = 0; i < aNumFiles; i++) {
-    const cdm::HostFile& hostFile = aHostFiles[i];
-    if (hostFile.file != cdm::kInvalidPlatformFile) {
-      std::wstring path = hostFile.file_path;
-      auto offset = path.find(plugincontainer);
-      if (offset != std::string::npos &&
-          offset == path.size() - plugincontainer.size()) {
-        // plugin-container found, we expect 4 files in total.
-        return 4;
-      }
-    }
-  }
-
-  // No plugin-container, we expect 3 files in total.
-  return 3;
-#endif
-}
-
 CDM_API
 bool VerifyCdmHost_0(const cdm::HostFile* aHostFiles, uint32_t aNumFiles) {
-  // Check that we've received the expected number of host files.
-  bool rv = (aNumFiles == NumExpectedHostFiles(aHostFiles, aNumFiles));
+  // ClearKey, the plugin container, Firefox and libxul.
+  bool rv = aNumFiles == 4;
+  std::vector<uint8_t> buffer(16 * 1024);
   // Verify that each binary is readable inside the sandbox,
   // and close the handle.
   for (uint32_t i = 0; i < aNumFiles; i++) {
     const cdm::HostFile& hostFile = aHostFiles[i];
     if (hostFile.file != cdm::kInvalidPlatformFile) {
-      if (!CanReadSome(hostFile.file)) {
+      if (read(hostFile.file, buffer.data(), buffer.size()) <= 0) {
         rv = false;
       }
-      ClosePlatformFile(hostFile.file);
+      close(hostFile.file);
     }
     if (hostFile.sig_file != cdm::kInvalidPlatformFile) {
-      ClosePlatformFile(hostFile.sig_file);
+      close(hostFile.sig_file);
     }
   }
 #ifdef MOZILLA_OFFICIAL

@@ -95,45 +95,15 @@ Status ClearKeyCDM::InitializeAudioDecoder(
 
 Status ClearKeyCDM::InitializeVideoDecoder(
     const VideoDecoderConfig_2& aVideoDecoderConfig) {
-#ifdef ENABLE_WMF
-  mVideoDecoder = VideoDecoder::Create(mHost, aVideoDecoderConfig);
-  if (mVideoDecoder) {
-    return Status::kSuccess;
-  }
-#endif
   return Status::kDecodeError;
 }
 
-void ClearKeyCDM::DeinitializeDecoder(StreamType aDecoderType) {
-#ifdef ENABLE_WMF
-  if (mVideoDecoder && aDecoderType == StreamType::kStreamTypeVideo) {
-    mVideoDecoder->DecodingComplete();
-    mVideoDecoder = nullptr;
-  }
-#endif
-}
+void ClearKeyCDM::DeinitializeDecoder(StreamType aDecoderType) {}
 
-void ClearKeyCDM::ResetDecoder(StreamType aDecoderType) {
-#ifdef ENABLE_WMF
-  if (mVideoDecoder && aDecoderType == StreamType::kStreamTypeVideo) {
-    mVideoDecoder->Reset();
-  }
-#endif
-}
+void ClearKeyCDM::ResetDecoder(StreamType aDecoderType) {}
 
 Status ClearKeyCDM::DecryptAndDecodeFrame(const InputBuffer_2& aEncryptedBuffer,
                                           VideoFrame* aVideoFrame) {
-#ifdef ENABLE_WMF
-  if (mIsProtectionQueryEnabled) {
-    // Piggyback this check onto Decrypt + Decode. If Clearkey implements a
-    // timer based approach for firing events, we could instead trigger the
-    // check using that mechanism.
-    mSessionManager->QueryOutputProtectionStatusIfNeeded();
-  }
-  if (mVideoDecoder) {
-    return mVideoDecoder->Decode(aEncryptedBuffer, aVideoFrame);
-  }
-#endif
   return Status::kDecodeError;
 }
 
@@ -173,12 +143,6 @@ void ClearKeyCDM::OnStorageId(uint32_t aVersion, const uint8_t* aStorageId,
 
 void ClearKeyCDM::Destroy() {
   mSessionManager->DecryptingComplete();
-#ifdef ENABLE_WMF
-  // If we have called 'DeinitializeDecoder' mVideoDecoder will be null.
-  if (mVideoDecoder) {
-    mVideoDecoder->DecodingComplete();
-  }
-#endif
   delete this;
 }
 
