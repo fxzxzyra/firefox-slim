@@ -91,6 +91,7 @@ export class InputPickerParentCommon extends JSWindowActorParent {
     debug("Opening picker with details: " + JSON.stringify(detail));
     if (!this.browsingContext.canOpenModalPicker) {
       debug("Not allowed to open picker");
+      this.sendAsyncMessage("InputPicker:Closed", {});
       return;
     }
 

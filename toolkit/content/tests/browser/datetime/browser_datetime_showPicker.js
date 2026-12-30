@@ -8,27 +8,17 @@
  * Test that date picker opens with showPicker.
  */
 add_task(async function test_datepicker_showPicker() {
-  const date = new Date();
-
   await helper.openPicker(
     "data:text/html, <input type='date'>",
     false,
     "showPicker"
   );
 
-  if (date.getMonth() === new Date().getMonth()) {
-    Assert.equal(
-      helper.getElement(MONTH_YEAR).textContent,
-      DATE_FORMAT_LOCAL(date),
-      "Date picker opens when a showPicker method is called"
-    );
-  } else {
-    Assert.ok(
-      true,
-      "Skipping datepicker today test if month changes when opening picker."
-    );
-  }
-
+  Assert.equal(
+    helper.getElement(DAY_TODAY).tabIndex,
+    0,
+    "Today is in the focus order when no date is selected"
+  );
   await helper.tearDown();
 });
 
@@ -42,11 +32,32 @@ add_task(async function test_datepicker_showPicker_value() {
     "showPicker"
   );
 
-  Assert.equal(
-    helper.getElement(MONTH_YEAR).textContent,
-    DATE_FORMAT_LOCAL(new Date("2012-10-12")),
-    "Date picker opens when a showPicker method is called"
-  );
+  Assert.equal(helper.getElement(DAY_SELECTED), getDayEl(15));
+  const changed = helper.promiseChange();
+  helper.click(getDayEl(16));
+  await changed;
+  await SpecialPowers.spawn(helper.tab.linkedBrowser, [], () => {
+    Assert.equal(content.document.querySelector("input").value, "2012-10-16");
+  });
+  await helper.tearDown();
+});
 
+add_task(async function test_showPicker_after_type_change() {
+  await helper.openPicker(
+    "data:text/html,<input type=date><input type=date value=2024-02-29>"
+  );
+  const browser = helper.tab.linkedBrowser;
+  await SpecialPowers.spawn(browser, [], () => {
+    content.document.querySelector("input").type = "text";
+  });
+  await helper.closePicker();
+
+  const shown = helper.waitForPickerReady();
+  await SpecialPowers.spawn(browser, [], () => {
+    content.document.notifyUserGestureActivation();
+    content.document.querySelector("input[type=date]").showPicker();
+  });
+  await shown;
+  Assert.equal(helper.getElement(DAY_SELECTED).tabIndex, 0);
   await helper.tearDown();
 });

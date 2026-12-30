@@ -32,9 +32,14 @@ export class InputPickerChildCommon extends JSWindowActorChild {
    */
   close() {
     this.#abortController.abort();
-    this.closeImpl(this.#inputElement);
+    const input = this.#inputElement;
+    const type = this.#inputType;
     this.#inputElement = null;
     this.#inputType = "";
+    // A type change replaces the widget before the old panel closes.
+    if (input.type === type) {
+      this.closeImpl(input);
+    }
   }
 
   /**
@@ -77,8 +82,7 @@ export class InputPickerChildCommon extends JSWindowActorChild {
    * MessageListener
    */
   receiveMessage(aMessage) {
-    if (!this.#inputElement || this.#inputElement.type !== this.#inputType) {
-      // Either we are already closed by content or the input type is changed
+    if (!this.#inputElement) {
       return;
     }
     switch (aMessage.name) {
@@ -87,7 +91,9 @@ export class InputPickerChildCommon extends JSWindowActorChild {
         break;
       }
       case "InputPicker:ValueChanged": {
-        this.pickerValueChangedImpl(aMessage, this.#inputElement);
+        if (this.#inputElement.type === this.#inputType) {
+          this.pickerValueChangedImpl(aMessage, this.#inputElement);
+        }
         break;
       }
     }
@@ -147,6 +153,9 @@ export class InputPickerChildCommon extends JSWindowActorChild {
         break;
       }
       case `MozClose${this.#namespace}`: {
+        if (aEvent.originalTarget !== this.#inputElement) {
+          return;
+        }
         this.sendAsyncMessage(`InputPicker:Close`, {});
         this.close();
         break;
@@ -170,16 +179,6 @@ export class InputPickerChildCommon extends JSWindowActorChild {
    * @returns An argument object to pass to the picker, or undefined to stop opening one.
    */
   openPickerImpl(_inputElement) {
-    throw new Error("Not implemented");
-  }
-
-  /**
-   * Picker updater function when the input value is updated
-   *
-   * @param {HTMLInputElement} _inputElement
-   * @returns An argument object to pass to the picker
-   */
-  updatePickerImpl(_inputElement) {
     throw new Error("Not implemented");
   }
 }

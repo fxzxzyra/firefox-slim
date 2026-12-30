@@ -28,10 +28,6 @@ export class DateTimePickerChild extends InputPickerChildCommon {
     );
   }
 
-  getTimePickerPref() {
-    return Services.prefs.getBoolPref("dom.forms.datetime.timepicker");
-  }
-
   /**
    * Element updater function called when the picker value is changed.
    *
@@ -63,7 +59,10 @@ export class DateTimePickerChild extends InputPickerChildCommon {
    */
   openPickerImpl(inputElement) {
     // Time picker is disabled when preffed off
-    if (inputElement.type == "time" && !this.getTimePickerPref()) {
+    if (
+      inputElement.type == "time" &&
+      !Services.prefs.getBoolPref("dom.forms.datetime.timepicker")
+    ) {
       return undefined;
     }
 

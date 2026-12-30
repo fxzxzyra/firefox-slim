@@ -75,10 +75,6 @@ this.DateTimeBoxWidget = class {
       capture: true,
       mozSystemGroup: true,
     });
-    this.mInputElement.removeEventListener("click", this, {
-      mozSystemGroup: true,
-    });
-
     this.CONTROL_EVENTS.forEach(eventName => {
       this.mDateTimeBoxElement.removeEventListener(eventName, this);
     });
@@ -87,6 +83,9 @@ this.DateTimeBoxWidget = class {
 
     this.removeEditFields();
     this.removeEventListenersToField(this.mPickerButton);
+    this.mPickerButton.removeEventListener("click", this, {
+      mozSystemGroup: true,
+    });
 
     this.mInputElement = null;
 
@@ -217,18 +216,6 @@ this.DateTimeBoxWidget = class {
       },
       false
     );
-    // This is to open the picker when input element is tapped on Android
-    // or for type=time inputs (this includes padding area).
-    this.isAndroid = this.window.navigator.appVersion.includes("Android");
-    if (this.showPickerOnClick) {
-      this.mInputElement.addEventListener(
-        "click",
-        this,
-        { mozSystemGroup: true },
-        false
-      );
-    }
-
     // Those events are dispatched to <div class="datetimebox"> with bubble set
     // to false. They are trapped inside UA Widget Shadow DOM and are not
     // dispatched to the document.
@@ -296,10 +283,6 @@ this.DateTimeBoxWidget = class {
       "MozSetDateTimePickerState",
       "MozDateTimeShowPickerForJS",
     ];
-  }
-
-  get showPickerOnClick() {
-    return this.isAndroid;
   }
 
   addEventListenersToField(aElement) {
@@ -656,10 +639,6 @@ this.DateTimeBoxWidget = class {
     return !this.isPickerIrrelevantField(this.mLastFocusedElement);
   }
 
-  shouldOpenDateTimePickerOnClick(target) {
-    return !this.isPickerIrrelevantField(target);
-  }
-
   // Whether a given field is irrelevant for the purposes of the datetime
   // picker. This is useful for datetime-local, which as of right now only
   // shows a date picker (not a time picker).
@@ -718,8 +697,6 @@ this.DateTimeBoxWidget = class {
           aEvent.preventDefault();
           break;
         }
-        // Ctrl+Backspace/Delete on non-macOS and
-        // Cmd+Backspace/Delete on macOS to clear the field
         if (aEvent.getModifierState("Accel")) {
           // Clear the input's value
           this.clearInputFields(false);
@@ -773,20 +750,10 @@ this.DateTimeBoxWidget = class {
       return;
     }
 
-    // We toggle the picker on click on the picker button on any platform.
-    // For Android, we also toggle the picker when clicking on the input field.
-    //
-    // We do not toggle the picker when clicking the input field on desktop
-    // to avoid interfering with the default input behavior.
-    if (aEvent.originalTarget == this.mPickerButton || this.showPickerOnClick) {
-      if (
-        !this.mIsPickerOpen &&
-        this.shouldOpenDateTimePickerOnClick(aEvent.originalTarget)
-      ) {
-        this.openDateTimePicker();
-      } else {
-        this.closeDateTimePicker();
-      }
+    if (this.mIsPickerOpen) {
+      this.closeDateTimePicker();
+    } else {
+      this.openDateTimePicker();
     }
   }
 
