@@ -258,14 +258,13 @@ export class LogManager {
 
   static StorageStreamAppender = StorageStreamAppender;
 
-  _cleaningUpFileLogs = false;
+  #cleaningUpFileLogs = false;
 
   #init({
     prefRoot,
     logNames,
     logFilePrefix,
     logFileSubDirectoryEntries,
-    testTopicPrefix,
     fileAppenderChangeTopic,
     overwriteFileOnFlush,
   } = {}) {
@@ -273,7 +272,6 @@ export class LogManager {
     this._prefsBranch = prefRoot;
 
     this.logFilePrefix = logFilePrefix;
-    this._testTopicPrefix = testTopicPrefix;
     this._fileAppenderChangeTopic = fileAppenderChangeTopic;
     this._overwriteFileOnFlush = overwriteFileOnFlush;
 
@@ -295,8 +293,9 @@ export class LogManager {
       defaultLevel,
       findSmallest = false
     ) => {
-      let observer = newVal => {
-        let level = Log.Level[newVal] || defaultLevel;
+      let observer = () => {
+        const value = this._prefs.getStringPref(prefName, null);
+        let level = Log.Level[value] || defaultLevel;
         if (findSmallest) {
           // As some of our appenders have global impact (ie, there is only one
           // place 'dump' goes to), we need to find the smallest value from all
@@ -317,22 +316,16 @@ export class LogManager {
       this._prefs.addObserver(prefName, observer);
       this._prefObservers.push([prefName, observer]);
       // and call the observer now with the current pref value.
-      observer(this._prefs.getStringPref(prefName, null));
-      return observer;
+      observer();
     };
 
-    this._observeConsolePref = setupAppender(
+    setupAppender(
       consoleAppender,
       "log.appender.console",
       Log.Level.Fatal,
       true
     );
-    this._observeDumpPref = setupAppender(
-      dumpAppender,
-      "log.appender.dump",
-      Log.Level.Error,
-      true
-    );
+    setupAppender(dumpAppender, "log.appender.dump", Log.Level.Error, true);
 
     // The file appender doesn't get the special singleton behaviour.
     let fapp = (this._fileAppender = new FlushableStorageAppender(formatter, {
@@ -341,11 +334,7 @@ export class LogManager {
     }));
     // the stream gets a default of Debug as the user must go out of their way
     // to see the stuff spewed to it.
-    this._observeStreamPref = setupAppender(
-      fapp,
-      "log.appender.file.level",
-      Log.Level.Debug
-    );
+    setupAppender(fapp, "log.appender.file.level", Log.Level.Debug);
 
     // now attach the appenders to all our logs.
     for (let logName of logNames) {
@@ -430,12 +419,15 @@ export class LogManager {
         filename,
         this._log
       );
-      if (!this._cleaningUpFileLogs) {
+      if (!this.#cleaningUpFileLogs) {
         this._log.trace("Running cleanup.");
         try {
-          await this.cleanupLogs();
+          this.#cleaningUpFileLogs = true;
+          await this.#cleanupLogs();
         } catch (err) {
-          this._log.error("Failed to cleanup logs", err);
+          this._log.error("Failed to clean up logs", err);
+        } finally {
+          this.#cleaningUpFileLogs = false;
         }
       }
       return reason;
@@ -448,7 +440,7 @@ export class LogManager {
   /**
    * Finds all logs older than maxErrorAge and deletes them using async I/O.
    */
-  cleanupLogs() {
+  async #cleanupLogs() {
     let maxAge = this._prefs.getIntPref(
       "log.appender.file.maxErrorAge",
       DEFAULT_MAX_ERROR_AGE
@@ -456,30 +448,11 @@ export class LogManager {
     let threshold = Date.now() - 1000 * maxAge;
     this._log.debug("Log cleanup threshold time: " + threshold);
 
-    let shouldDelete = fileInfo => {
-      return fileInfo.lastModified < threshold;
-    };
-    return this._deleteLogFiles(shouldDelete);
-  }
-
-  /**
-   * Finds all logs and removes them.
-   */
-  removeAllLogs() {
-    return this._deleteLogFiles(() => true);
-  }
-
-  /**
-   * Delete some log files. A callback is invoked for each found log file to
-   * determine if that file should be removed.
-   */
-  async _deleteLogFiles(cbShouldDelete) {
-    this._cleaningUpFileLogs = true;
-    let logDir = lazy.FileUtils.getDir(
-      "ProfD",
-      this.logFileSubDirectoryEntries
+    const logDir = PathUtils.join(
+      PathUtils.profileDir,
+      ...this.logFileSubDirectoryEntries
     );
-    for (const path of await IOUtils.getChildren(logDir.path)) {
+    for (const path of await IOUtils.getChildren(logDir)) {
       const name = PathUtils.filename(path);
 
       if (!name.startsWith("error-") && !name.startsWith("success-")) {
@@ -488,7 +461,7 @@ export class LogManager {
 
       try {
         const info = await IOUtils.stat(path);
-        if (!cbShouldDelete(info)) {
+        if (info.lastModified >= threshold) {
           continue;
         }
 
@@ -502,15 +475,6 @@ export class LogManager {
         );
       }
     }
-    this._cleaningUpFileLogs = false;
     this._log.debug("Done deleting files.");
-    // This notification is used only for tests.
-    if (this._testTopicPrefix) {
-      Services.obs.notifyObservers(
-        null,
-        `${this._testTopicPrefix}cleanup-logs`
-      );
-      ("cleanup-logs");
-    }
   }
 }

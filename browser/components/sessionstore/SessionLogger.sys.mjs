@@ -129,7 +129,6 @@ export const logManager = new SessionLogManager({
   logNames: loggerNames,
   logFilePrefix: "sessionrestore",
   logFileSubDirectoryEntries: ["sessionstore-logs"],
-  testTopicPrefix: "sessionrestore:log-manager:",
   fileAppenderChangeTopic: "sessionrestore-log-file-append",
   overwriteFileOnFlush: false,
 });

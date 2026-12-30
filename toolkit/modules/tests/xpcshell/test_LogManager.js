@@ -1,9 +1,6 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// NOTE: The sync test_errorhandler_* tests have quite good coverage for
-// other aspects of this.
-
 const { LogManager } = ChromeUtils.importESModule(
   "resource://gre/modules/LogManager.sys.mjs"
 );
@@ -11,8 +8,7 @@ const { Log } = ChromeUtils.importESModule(
   "resource://gre/modules/Log.sys.mjs"
 );
 const logManagerDefaultOptions = {
-  logFileSubDirectoryEntries: ["weave", "logs"],
-  testTopicPrefix: "services-tests:common:log-manager:",
+  logFileSubDirectoryEntries: ["test-logs"],
 };
 
 // Returns an array of [consoleAppender, dumpAppender, [fileAppenders]] for
@@ -80,11 +76,11 @@ add_task(async function test_PrefChanges() {
   Services.prefs.setStringPref("log-manager.test.log.appender.dump", "Debug");
   Services.prefs.setStringPref(
     "log-manager.test.log.appender.file.level",
-    "Debug"
+    "Warn"
   );
   equal(capp.level, Log.Level.Debug);
   equal(dapp.level, Log.Level.Debug);
-  equal(fapp.level, Log.Level.Debug);
+  equal(fapp.level, Log.Level.Warn);
   // and invalid values should cause them to fallback to their defaults.
   Services.prefs.setStringPref("log-manager.test.log.appender.console", "xxx");
   Services.prefs.setStringPref("log-manager.test.log.appender.dump", "xxx");
@@ -161,22 +157,20 @@ add_task(async function test_SharedLogs() {
   lm2.finalize();
 });
 
-// A little helper to test what log files exist.  We expect exactly zero (if
-// prefix is null) or exactly one with the specified prefix.
-function checkLogFile(prefix) {
-  let logsdir = FileUtils.getDir("ProfD", ["weave", "logs"]);
-  let entries = logsdir.directoryEntries;
-  if (!prefix) {
-    // expecting no files.
-    ok(!entries.hasMoreElements());
-  } else {
-    // expecting 1 file.
-    ok(entries.hasMoreElements());
-    let logfile = entries.getNext().QueryInterface(Ci.nsIFile);
-    equal(logfile.leafName.slice(-4), ".txt");
-    ok(logfile.leafName.startsWith(prefix + "-test-"), logfile.leafName);
-    // and remove it ready for the next check.
-    logfile.remove(false);
+async function checkLogFile(prefix) {
+  const dir = PathUtils.join(
+    PathUtils.profileDir,
+    ...logManagerDefaultOptions.logFileSubDirectoryEntries
+  );
+  const files = await IOUtils.getChildren(dir, { ignoreAbsent: true });
+  Assert.equal(files.length, prefix ? 1 : 0);
+  if (prefix) {
+    const name = PathUtils.filename(files[0]);
+    Assert.ok(
+      name.startsWith(prefix + "-test-") && name.endsWith(".txt"),
+      name
+    );
+    await IOUtils.remove(files[0]);
   }
 }
 
@@ -191,9 +185,9 @@ add_task(async function test_logFileErrorDefault() {
 
   let log = Log.repository.getLogger("TestLog2");
   log.error("an error message");
-  await lm.resetFileLog(lm.REASON_ERROR);
+  Assert.equal(await lm.resetFileLog(), lm.ERROR_LOG_WRITTEN);
   // One error log file exists.
-  checkLogFile("error");
+  await checkLogFile("error");
 
   lm.finalize();
 });
@@ -220,7 +214,7 @@ add_task(async function test_logFileSuccess() {
   log.info("an info message");
   await lm.resetFileLog();
   // Zero log files exist.
-  checkLogFile(null);
+  await checkLogFile(null);
 
   // Reset logOnSuccess and do it again - log should appear.
   Services.prefs.setBoolPref(
@@ -230,25 +224,25 @@ add_task(async function test_logFileSuccess() {
   log.info("an info message");
   await lm.resetFileLog();
 
-  checkLogFile("success");
+  await checkLogFile("success");
 
   // Now test with no "reason" specified and no "error" record.
   log.info("an info message");
   await lm.resetFileLog();
   // should get a "success" entry.
-  checkLogFile("success");
+  await checkLogFile("success");
 
   // With no "reason" and an error record - should get no success log.
   log.error("an error message");
   await lm.resetFileLog();
   // should get no entry
-  checkLogFile(null);
+  await checkLogFile(null);
 
   // And finally now with no error, to ensure that the fact we had an error
   // previously doesn't persist after the .resetFileLog call.
   log.info("an info message");
   await lm.resetFileLog();
-  checkLogFile("success");
+  await checkLogFile("success");
 
   lm.finalize();
 });
@@ -276,7 +270,7 @@ add_task(async function test_logFileError() {
   let reason = await lm.resetFileLog();
   Assert.equal(reason, null, "null returned when no file created.");
   // Zero log files exist.
-  checkLogFile(null);
+  await checkLogFile(null);
 
   // Reset logOnSuccess - success logs should appear if no error records.
   Services.prefs.setBoolPref(
@@ -286,7 +280,7 @@ add_task(async function test_logFileError() {
   log.info("an info message");
   reason = await lm.resetFileLog();
   Assert.equal(reason, lm.SUCCESS_LOG_WRITTEN);
-  checkLogFile("success");
+  await checkLogFile("success");
 
   // Set logOnError and unset logOnSuccess - error logs should appear.
   Services.prefs.setBoolPref(
@@ -300,75 +294,72 @@ add_task(async function test_logFileError() {
   log.error("an error message");
   reason = await lm.resetFileLog();
   Assert.equal(reason, lm.ERROR_LOG_WRITTEN);
-  checkLogFile("error");
+  await checkLogFile("error");
 
   // Now test with no "error" record.
   log.info("an info message");
   reason = await lm.resetFileLog();
   // should get no file
   Assert.equal(reason, null);
-  checkLogFile(null);
+  await checkLogFile(null);
 
   // With an error record we should get an error log.
   log.error("an error message");
   reason = await lm.resetFileLog();
   // should get en error log
   Assert.equal(reason, lm.ERROR_LOG_WRITTEN);
-  checkLogFile("error");
+  await checkLogFile("error");
 
   // And finally now with success, to ensure that the fact we had an error
   // previously doesn't persist after the .resetFileLog call.
   log.info("an info message");
   await lm.resetFileLog();
-  checkLogFile(null);
+  await checkLogFile(null);
 
   lm.finalize();
 });
 
-function countLogFiles() {
-  let logsdir = FileUtils.getDir("ProfD", ["weave", "logs"]);
-  let count = 0;
-  for (let entry of logsdir.directoryEntries) {
-    void entry;
-    count += 1;
-  }
-  return count;
-}
-
-// Test that removeAllLogs removes all log files.
-add_task(async function test_logFileError() {
-  Services.prefs.setBoolPref(
-    "log-manager.test.log.appender.file.logOnError",
-    true
-  );
-  Services.prefs.setBoolPref(
-    "log-manager.test.log.appender.file.logOnSuccess",
-    true
-  );
-
-  let lm = new LogManager({
+add_task(async function test_logRetention() {
+  const prefRoot = "log-manager.retention.";
+  const maxAgePref = prefRoot + "log.appender.file.maxErrorAge";
+  const lm = new LogManager({
     ...logManagerDefaultOptions,
-    prefRoot: "log-manager.test.",
-    logNames: ["TestLog2"],
+    prefRoot,
+    logNames: ["TestRetention"],
     logFilePrefix: "test",
   });
-
-  let log = Log.repository.getLogger("TestLog2");
-  log.info("an info message");
-  let reason = await lm.resetFileLog();
-  Assert.equal(reason, lm.SUCCESS_LOG_WRITTEN, "success log was written.");
-
-  log.error("an error message");
-  reason = await lm.resetFileLog();
-  Assert.equal(reason, lm.ERROR_LOG_WRITTEN);
-
-  Assert.equal(countLogFiles(), 2, "expect 2 log files");
-  await lm.removeAllLogs();
-  Assert.equal(
-    countLogFiles(),
-    0,
-    "should be no log files after removing them"
+  const dir = PathUtils.join(
+    PathUtils.profileDir,
+    ...lm.logFileSubDirectoryEntries
   );
+  Services.prefs.setIntPref(maxAgePref, 3600);
+  try {
+    await IOUtils.makeDirectory(dir);
+    const old = Date.now() - 2 * 3600 * 1000;
+    for (const name of [
+      "error-test-1.txt",
+      "success-test-1.txt",
+      "other.txt",
+    ]) {
+      const path = PathUtils.join(dir, name);
+      await IOUtils.writeUTF8(path, "");
+      await IOUtils.setModificationTime(path, old);
+    }
+    const recent = PathUtils.join(dir, "success-test-2.txt");
+    await IOUtils.writeUTF8(recent, "");
 
-  lm.finalize();
+    Log.repository.getLogger("TestRetention").error("Trigger log rotation");
+    Assert.equal(await lm.resetFileLog(), lm.ERROR_LOG_WRITTEN);
+
+    Assert.ok(!(await IOUtils.exists(PathUtils.join(dir, "error-test-1.txt"))));
+    Assert.ok(
+      !(await IOUtils.exists(PathUtils.join(dir, "success-test-1.txt")))
+    );
+    Assert.ok(await IOUtils.exists(recent));
+    Assert.ok(await IOUtils.exists(PathUtils.join(dir, "other.txt")));
+  } finally {
+    lm.finalize();
+    Services.prefs.clearUserPref(maxAgePref);
+    await IOUtils.remove(dir, { recursive: true });
+  }
 });
