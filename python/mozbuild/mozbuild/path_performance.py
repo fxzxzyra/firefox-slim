@@ -7,7 +7,6 @@ from __future__ import annotations
 import fnmatch
 import logging
 import os
-import sys
 import time
 from dataclasses import dataclass
 from enum import Enum, auto
@@ -21,14 +20,13 @@ WARNING_DELAY_SECONDS = 20
 # Where a directory of a given name has to sit to actually be excluded.
 class Scope(Enum):
     ANY_DIRECTORY = auto()
-    USER_HOME_OR_DRIVE_ROOT = auto()
+    USER_HOME_OR_ROOT = auto()
 
 
 class Category(Enum):
     TOPSRCDIR = auto()
     TOPOBJDIR = auto()
     STATE_DIR = auto()
-    MOZILLA_BUILD = auto()
 
 
 @dataclass(frozen=True)
@@ -45,53 +43,39 @@ class Location:
     path: Path
 
 
-def _excluded_dirs(platform):
-    dirs = (
-        ExcludedDir(
-            "firefox*",
-            Scope.USER_HOME_OR_DRIVE_ROOT,
-            (Category.TOPSRCDIR, Category.TOPOBJDIR),
-        ),
-        ExcludedDir(
-            "mozilla-source",
-            Scope.ANY_DIRECTORY,
-            (Category.TOPSRCDIR, Category.TOPOBJDIR),
-        ),
-        ExcludedDir(
-            "mozsrc", Scope.ANY_DIRECTORY, (Category.TOPSRCDIR, Category.TOPOBJDIR)
-        ),
-        ExcludedDir(".gradle", Scope.ANY_DIRECTORY),
-        ExcludedDir(".mozbuild", Scope.ANY_DIRECTORY, (Category.STATE_DIR,)),
-    )
-    if platform == "win32":
-        dirs += (
-            ExcludedDir(
-                "mozilla-build", Scope.ANY_DIRECTORY, (Category.MOZILLA_BUILD,)
-            ),
-        )
-    return dirs
+EXCLUDED_DIRS = (
+    ExcludedDir(
+        "firefox*",
+        Scope.USER_HOME_OR_ROOT,
+        (Category.TOPSRCDIR, Category.TOPOBJDIR),
+    ),
+    ExcludedDir(
+        "mozilla-source",
+        Scope.ANY_DIRECTORY,
+        (Category.TOPSRCDIR, Category.TOPOBJDIR),
+    ),
+    ExcludedDir(
+        "mozsrc", Scope.ANY_DIRECTORY, (Category.TOPSRCDIR, Category.TOPOBJDIR)
+    ),
+    ExcludedDir(".gradle", Scope.ANY_DIRECTORY),
+    ExcludedDir(".mozbuild", Scope.ANY_DIRECTORY, (Category.STATE_DIR,)),
+)
 
 
-def _suggested_dirs_for(location):
-    roots = [Path.home().resolve()]
-    if sys.platform == "win32":
-        roots.append(Path(location.path.anchor))
-    excluded_dirs = _excluded_dirs(sys.platform)
-
+def _suggested_dirs_for(category):
+    home = Path.home().resolve()
     return [
-        root / excluded.pattern
-        for root in roots
-        for excluded in excluded_dirs
-        if location.category in excluded.suggested_for
+        home / excluded.pattern
+        for excluded in EXCLUDED_DIRS
+        if category in excluded.suggested_for
     ]
 
 
 def _is_in_excluded_dir(path):
     home = Path.home().resolve()
-    excluded_dirs = _excluded_dirs(sys.platform)
 
     for ancestor in (path, *path.parents):
-        for excluded in excluded_dirs:
+        for excluded in EXCLUDED_DIRS:
             if not fnmatch.fnmatch(ancestor.name, excluded.pattern):
                 continue
             if excluded.scope == Scope.ANY_DIRECTORY or ancestor.parent in (
@@ -156,14 +140,6 @@ def check_path_performance(topsrcdir, settings):
         locations.append(
             Location(Category.TOPOBJDIR, "your object directory", topobjdir)
         )
-    if sys.platform == "win32":
-        locations.append(
-            Location(
-                Category.MOZILLA_BUILD,
-                "MozillaBuild",
-                Path(os.environ["MOZILLABUILD"]).resolve(),
-            )
-        )
 
     misplaced = [loc for loc in locations if not _is_in_excluded_dir(loc.path)]
     if not misplaced:
@@ -185,7 +161,7 @@ def check_path_performance(topsrcdir, settings):
     )
     for location in misplaced:
         valid_paths = "\n               ".join(
-            str(suggested) for suggested in _suggested_dirs_for(location)
+            str(suggested) for suggested in _suggested_dirs_for(location.category)
         )
         log(
             "  Move {label} ({path}) under one of:\n               {valid_paths}",
