@@ -10,8 +10,6 @@ import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
 
 export var Tabs = {
-  init() {},
-
   configurations: {
     fiveTabs: {
       selectors: ["#tabbrowser-tabs"],

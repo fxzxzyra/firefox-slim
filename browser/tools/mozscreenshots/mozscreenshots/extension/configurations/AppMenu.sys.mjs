@@ -5,8 +5,6 @@
 import { BrowserTestUtils } from "resource://testing-common/BrowserTestUtils.sys.mjs";
 
 export var AppMenu = {
-  init() {},
-
   configurations: {
     appMenuMainView: {
       selectors: ["#appMenu-popup"],

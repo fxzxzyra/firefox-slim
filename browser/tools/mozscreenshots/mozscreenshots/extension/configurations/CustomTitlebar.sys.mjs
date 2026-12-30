@@ -5,8 +5,6 @@
 const PREF_TABS_IN_TITLEBAR = "browser.tabs.inTitlebar";
 
 export var CustomTitlebar = {
-  init() {},
-
   configurations: {
     tabsInTitlebar: {
       selectors: ["#navigator-toolbox"],

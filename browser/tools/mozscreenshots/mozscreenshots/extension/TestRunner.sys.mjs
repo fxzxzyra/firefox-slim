@@ -21,13 +21,8 @@ export var TestRunner = {
   completedCombos: 0,
   currentComboIndex: 0,
   _lastCombo: null,
-  _libDir: null,
   croppingPadding: 0,
   mochitestScope: null,
-
-  init(extensionPath) {
-    this._extensionPath = extensionPath;
-  },
 
   /**
    * Initialize the mochitest interface. This allows TestRunner to integrate
@@ -66,12 +61,6 @@ export var TestRunner = {
       this.mochitestScope.SimpleTest.harnessParameters.utilityPath,
       screenshotPrefix
     );
-    this._libDir = this._extensionPath
-      .QueryInterface(Ci.nsIFileURL)
-      .file.clone();
-    this._libDir.append("chrome");
-    this._libDir.append("mozscreenshots");
-    this._libDir.append("lib");
 
     let sets = this.loadSets(setNames);
 
@@ -147,10 +136,10 @@ export var TestRunner = {
   },
 
   /**
-   * Load sets of configurations from JSMs.
+   * Load sets of screenshot configurations.
    *
    * @param {string[]} setNames - array of set names (e.g. ["Tabs", "WindowSize"].
-   * @returns {object[]} Array of sets containing `name` and `configurations` properties.
+   * @returns {object[]} Configuration maps keyed by configuration name.
    */
   loadSets(setNames) {
     let sets = [];
@@ -161,11 +150,11 @@ export var TestRunner = {
         setName = filteredData.trimmedSetName;
         restrictions = filteredData.restrictions;
       }
-      let imported = ChromeUtils.importESModule(
+      const set = ChromeUtils.importESModule(
         `resource://mozscreenshots/configurations/${setName}.sys.mjs`
-      );
-      imported[setName].init(this._libDir);
-      let configurationNames = Object.keys(imported[setName].configurations);
+      )[setName];
+      set.init?.();
+      let configurationNames = Object.keys(set.configurations);
       if (!configurationNames.length) {
         throw new Error(
           setName + " has no configurations for this environment"
@@ -184,10 +173,10 @@ export var TestRunner = {
       for (let config of configurationNames) {
         // Automatically set the name property of the configuration object to
         // its name from the configuration object.
-        imported[setName].configurations[config].name = config;
+        set.configurations[config].name = config;
         // Filter restricted configurations.
         if (!restrictions || restrictions.has(config)) {
-          configurations[config] = imported[setName].configurations[config];
+          configurations[config] = set.configurations[config];
         }
       }
       sets.push(configurations);

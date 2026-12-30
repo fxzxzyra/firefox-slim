@@ -14,13 +14,8 @@ XPCOMUtils.defineLazyServiceGetter(
 );
 
 this.mozscreenshots = class extends ExtensionAPI {
-  async onStartup() {
+  onStartup() {
     let uri = Services.io.newURI("resources/", null, this.extension.rootURI);
     resProto.setSubstitution("mozscreenshots", uri);
-
-    const { TestRunner } = ChromeUtils.importESModule(
-      "resource://mozscreenshots/TestRunner.sys.mjs"
-    );
-    TestRunner.init(this.extension.rootURI);
   }
 };

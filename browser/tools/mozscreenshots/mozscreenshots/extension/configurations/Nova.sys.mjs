@@ -22,8 +22,6 @@ const AUDIO_URL =
 const AUDIO_PAGE = `data:text/html,<audio src="${AUDIO_URL}" autoplay loop></audio>`;
 
 export var Nova = {
-  init() {},
-
   configurations: {
     // IDs match the shot list attached to bug 2050672. Gaps are scenarios
     // that this configuration set doesn't implement.

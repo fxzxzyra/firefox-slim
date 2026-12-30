@@ -3,8 +3,6 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 export var UIDensities = {
-  init() {},
-
   configurations: {
     compactDensity: {
       selectors: ["#navigator-toolbox", "#appMenu-popup", "#widget-overflow"],

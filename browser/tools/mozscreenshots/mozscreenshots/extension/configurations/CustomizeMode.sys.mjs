@@ -5,8 +5,6 @@
 import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 
 export var CustomizeMode = {
-  init() {},
-
   configurations: {
     notCustomizing: {
       selectors: ["#navigator-toolbox"],
