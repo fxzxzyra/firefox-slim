@@ -32,36 +32,13 @@ add_task(async function test_check_right_prompt() {
       warnOnQuitShortcut: true,
       warnOnClose: true,
       messageSuffix: "with both warnings",
-      // Note: this is somewhat arbitrary; I don't think there's a right/wrong
-      // here, so if this changes due to implementation details, updating the
-      // text expectation to be "tabs" should be OK.
       expectedDialog: "shortcut",
     },
   ];
   let tab = BrowserTestUtils.addTab(gBrowser);
 
-  function checkDialog(dialog, expectedDialog, messageSuffix) {
-    let dialogElement = dialog.document.getElementById("commonDialog");
-    let acceptLabel = dialogElement.getButton("accept").label;
-    is(
-      acceptLabel.startsWith("Quit"),
-      expectedDialog == "shortcut",
-      `dialog label ${
-        expectedDialog == "shortcut" ? "should" : "should not"
-      } start with Quit ${messageSuffix}`
-    );
-    let checkLabel = dialogElement.querySelector("checkbox").label;
-    is(
-      checkLabel.includes("before quitting with"),
-      expectedDialog == "shortcut",
-      `checkbox label ${
-        expectedDialog == "shortcut" ? "should" : "should not"
-      } be for quitting ${messageSuffix}`
-    );
-
-    dialogElement.getButton("cancel").click();
-  }
-
+  const shortcutPref = "browser.warnOnQuitShortcut";
+  const tabsPref = "browser.tabs.warnOnClose";
   let dialogOpened = false;
   function setDialogOpened() {
     dialogOpened = true;
@@ -77,17 +54,13 @@ add_task(async function test_check_right_prompt() {
     let promise = null;
     await SpecialPowers.pushPrefEnv({
       set: [
-        ["browser.tabs.warnOnClose", warnOnClose],
-        ["browser.warnOnQuitShortcut", warnOnQuitShortcut],
         ["browser.warnOnQuit", true],
+        [tabsPref, warnOnClose],
+        [shortcutPref, warnOnQuitShortcut],
       ],
     });
     if (expectedDialog) {
-      promise = BrowserTestUtils.promiseAlertDialogOpen("", undefined, {
-        callback(win) {
-          checkDialog(win, expectedDialog, messageSuffix);
-        },
-      });
+      promise = BrowserTestUtils.promiseAlertDialog("cancel");
     }
     is(
       !canQuitApplication(undefined, "shortcut"),
@@ -104,6 +77,31 @@ add_task(async function test_check_right_prompt() {
         expectedDialog ? "" : "not "
       }have opened a dialog ${messageSuffix}.`
     );
+
+    if (expectedDialog) {
+      let confirmed = BrowserTestUtils.promiseAlertDialog("", undefined, {
+        callback(win) {
+          let dialog = win.document.getElementById("commonDialog");
+          let checkbox = dialog.querySelector("checkbox");
+          ok(checkbox.checked, "The warning is enabled by default");
+          checkbox.click();
+          dialog.getButton("accept").click();
+        },
+      });
+      ok(canQuitApplication(undefined, "shortcut"), "Confirm allows quitting");
+      await confirmed;
+      is(
+        Services.prefs.getBoolPref(shortcutPref),
+        warnOnQuitShortcut && expectedDialog != "shortcut",
+        `Shortcut warning after confirmation ${messageSuffix}`
+      );
+      is(
+        Services.prefs.getBoolPref(tabsPref),
+        warnOnClose && expectedDialog != "tabs",
+        `Multiple-tab warning after confirmation ${messageSuffix}`
+      );
+    }
+    await SpecialPowers.popPrefEnv();
   }
   Services.obs.removeObserver(setDialogOpened, "common-dialog-loaded");
   BrowserTestUtils.removeTab(tab);

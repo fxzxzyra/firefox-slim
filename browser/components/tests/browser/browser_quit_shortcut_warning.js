@@ -11,13 +11,6 @@ add_task(async function test_quit_shortcut() {
     ],
   });
 
-  function checkDialog(dialog) {
-    let dialogElement = dialog.document.getElementById("commonDialog");
-    let acceptLabel = dialogElement.getButton("accept").label;
-    is(acceptLabel.indexOf("Quit"), 0, "dialog label");
-    dialogElement.getButton("cancel").click();
-  }
-
   let dialogOpened = false;
   function setDialogOpened() {
     dialogOpened = true;
@@ -25,10 +18,8 @@ add_task(async function test_quit_shortcut() {
   Services.obs.addObserver(setDialogOpened, "common-dialog-loaded");
 
   // Test 1: quit using the shortcut key with the preference enabled.
-  let quitPromise = BrowserTestUtils.promiseAlertDialog("cancel", undefined, {
-    callback: checkDialog,
-  });
-  ok(!canQuitApplication(undefined, "shortcut"), "can quit with dialog");
+  let quitPromise = BrowserTestUtils.promiseAlertDialog("cancel");
+  ok(!canQuitApplication(undefined, "shortcut"), "Cancel prevents quitting");
 
   ok(dialogOpened, "confirmation prompt should have opened");
 

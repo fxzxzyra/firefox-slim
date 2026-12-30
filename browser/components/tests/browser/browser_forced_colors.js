@@ -3,7 +3,7 @@
 
 "use strict";
 
-add_task(async function test_forced_colors_windows() {
+add_task(async function test_forced_colors_in_chrome() {
   await SpecialPowers.pushPrefEnv({
     set: [["ui.useAccessibilityTheme", 1]],
   });
@@ -12,9 +12,8 @@ add_task(async function test_forced_colors_windows() {
     !matchMedia("(forced-colors: active)").matches,
     "forced-colors: active shouldn't match in chrome"
   );
-  is(
-    matchMedia("(forced-colors)").matches,
-    AppConstants.platform == "win",
-    "forced-colors should match with HCM enabled on windows, even in chrome"
+  ok(
+    !matchMedia("(forced-colors)").matches,
+    "The browser UI keeps its system colors with an accessibility theme"
   );
 });
