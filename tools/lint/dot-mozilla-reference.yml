@@ -41,10 +41,5 @@ avoid-dot-mozilla-without-xdg:
         - docshell/base/URIFixup.sys.mjs
         - netwerk/cookie/CookieCommons.cpp
         - toolkit/components/antitracking/test/browser/browser_thirdPartyChecks_sandboxed_context.js
-        # Files which reference .mozilla and have XDG handling in place
-        - testing/talos/talos/heavy.py
-        - toolkit/crashreporter/crash_helper_server/src/logging.rs
-        - toolkit/moz.configure
-        - toolkit/xre/nsXREDirProvider.cpp
+        # This test creates a legacy directory to verify it is ignored.
         - toolkit/tests/gtest/TestXREAppDir.cpp
-        - xpcom/io/nsAppFileLocationProvider.cpp

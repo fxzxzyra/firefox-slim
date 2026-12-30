@@ -18,23 +18,13 @@ Services.scriptloader.loadSubScript(
 SimpleTest.requestCompleteLog();
 
 add_setup(async function setup() {
-  const xdgConfigHome = Services.env.exists("XDG_CONFIG_HOME");
-  Assert.equal(xdgConfigHome, true, "XDG_CONFIG_HOME is defined");
-
+  const profile = GetProfileDir();
   Assert.ok(GetHomeSubdir(".config").isDirectory());
-  Assert.ok(
-    !GetDir(Services.env.get("XDG_CONFIG_HOME")).contains(GetProfileDir())
-  );
+  Assert.ok(GetDir(Services.env.get("XDG_DATA_HOME")).contains(profile));
+  Assert.ok(!GetDir(Services.env.get("XDG_CONFIG_HOME")).contains(profile));
   sanityChecks();
 });
 
-add_task(async function () {
-  // Make sure we dont break others.
-  add_task(testFileAccessAllPlatforms); // eslint-disable-line no-undef
-
-  // The linux only tests are the ones that can behave differently based on
-  // existence of XDG_CONFIG_HOME
-  add_task(testFileAccessLinuxOnly); // eslint-disable-line no-undef
-
-  add_task(cleanupBrowserTabs); // eslint-disable-line no-undef
-});
+add_task(testFileAccessAllPlatforms); // eslint-disable-line no-undef
+add_task(testFileAccessLinuxOnly); // eslint-disable-line no-undef
+add_task(cleanupBrowserTabs); // eslint-disable-line no-undef

@@ -62,7 +62,6 @@ def test_download_profile_cache(
         "expanduser",
         lambda path: str(home) if path == "~" else expanduser(path),
     )
-    monkeypatch.setenv("MOZ_LEGACY_HOME", "1")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     if cache_home is None:
         monkeypatch.delenv("XDG_CACHE_HOME", raising=False)

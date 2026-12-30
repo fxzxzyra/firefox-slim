@@ -3175,32 +3175,6 @@ with only_when(compile_environment):
     set_config("MOZ_ZIPWRITER", True, when="--enable-zipwriter")
 
 
-# Location of the mozilla user directory
-# ==============================================================
-with only_when(compile_environment):
-    option(
-        "--with-user-appdir",
-        nargs=1,
-        default="mozilla",
-        help="Set user-specific appdir",
-    )
-
-    @depends("--with-user-appdir")
-    def user_appdir(appdir):
-        if not appdir:
-            die("--without-user-appdir is not a valid option.")
-        if "/" in appdir[0]:
-            die("--with-user-appdir must be a single relative path.")
-        return '"{}"'.format(appdir[0])
-
-    @depends(depends("--with-user-appdir")(lambda x: x), when=toolkit_gtk)
-    def forced_or_dotted_user_appdir(value):
-        return value.origin != "default" or value[0].startswith(".")
-
-    set_define("MOZ_USER_DIR", user_appdir)
-    set_define("MOZ_LEGACY_HOME", True, when=forced_or_dotted_user_appdir)
-
-
 # Check for sin_len and sin6_len - used by SCTP; only appears in Mac/*BSD generally
 # ==============================================================
 with only_when(compile_environment):

@@ -547,7 +547,6 @@ interface GleanImpl {
     currentMissing: GleanEventWithExtras<{ profile_count?: string|number }>;
     profileCount: GleanQuantity;
     creationDate: GleanQuantity;
-    creationPlace: Record<"legacy_existing"|"legacy_forced"|"xdg_config"|"xdg_default", GleanCounter>;
     firstUseDate: GleanQuantity;
     otherProfiles: GleanObject;
     pathInProfilesIni: GleanBoolean;
