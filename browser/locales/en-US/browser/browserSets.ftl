@@ -32,29 +32,16 @@ search-find-again-shortcut =
 search-find-again-shortcut-alt =
     .keycode = VK_F3
 
-# Verify what shortcut for that operation
-# are recommended by the Human Interface Guidelines
-# of each platform for your locale.
+# Follow Linux shortcut conventions for your locale.
 search-focus-shortcut-alt =
-    .key = { PLATFORM() ->
-        [linux] J
-       *[other] E
-    }
+    .key = J
 
-# Verify what shortcut for that operation
-# are recommended by the Human Interface Guidelines
-# of each platform for your locale.
+# Follow Linux shortcut conventions for your locale.
 downloads-shortcut =
-    .key = { PLATFORM() ->
-        [linux] Y
-       *[other] J
-    }
+    .key = Y
 
 addons-shortcut-2 =
-    .key = { PLATFORM() ->
-        [macos] E
-       *[other] F
-    }
+    .key = F
 
 file-open-shortcut =
     .key = O

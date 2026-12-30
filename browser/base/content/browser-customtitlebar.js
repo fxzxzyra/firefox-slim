@@ -24,16 +24,7 @@ var CustomTitlebar = {
   },
 
   get systemSupported() {
-    let isSupported = false;
-    switch (AppConstants.MOZ_WIDGET_TOOLKIT) {
-      case "windows":
-      case "cocoa":
-        isSupported = true;
-        break;
-      case "gtk":
-        isSupported = window.matchMedia("(-moz-gtk-csd-available)").matches;
-        break;
-    }
+    const isSupported = window.matchMedia("(-moz-gtk-csd-available)").matches;
     delete this.systemSupported;
     return (this.systemSupported = isSupported);
   },

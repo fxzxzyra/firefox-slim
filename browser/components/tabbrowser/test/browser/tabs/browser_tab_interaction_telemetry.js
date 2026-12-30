@@ -173,7 +173,7 @@ add_task(async function test_activate_keyboard_ctrl_pagedown() {
   await resetTelemetry();
 });
 
-add_task(async function test_activate_keyboard_index_ctrl_1() {
+add_task(async function test_activate_keyboard_index_alt_1() {
   let initialTab = gBrowser.tabs[0];
   await resetTelemetry();
 
@@ -181,17 +181,11 @@ add_task(async function test_activate_keyboard_index_ctrl_1() {
   await BrowserTestUtils.switchTab(gBrowser, tab);
   Assert.equal(getInteractionEvents().length, 0, "No events before keypress");
 
-  // On GTK (Linux/GNOME) the shortcut is Alt+1; on other platforms it is Ctrl/Cmd+1.
-  let keyModifiers =
-    AppConstants.MOZ_WIDGET_TOOLKIT == "gtk"
-      ? { altKey: true }
-      : { accelKey: true };
-
   let tabSelectEvent = BrowserTestUtils.waitForEvent(
     gBrowser.tabContainer,
     "TabSelect"
   );
-  EventUtils.synthesizeKey("1", keyModifiers, window);
+  EventUtils.synthesizeKey("1", { altKey: true }, window);
   await tabSelectEvent;
 
   Assert.equal(gBrowser.selectedTab, initialTab, "Switched to first tab");
