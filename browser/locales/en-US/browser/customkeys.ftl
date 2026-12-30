@@ -72,6 +72,7 @@ customkeys-history-reopen-tab-current-window = Reopen Last Closed Tab of the Cur
 
 customkeys-sidebar-toggle = Toggle Sidebar
 
+customkeys-view-open-tabs = Show Open Tabs
 customkeys-view-bookmarks-toolbar = Toggle Bookmarks Toolbar
 customkeys-view-picture-in-picture = Picture-in-Picture
 customkeys-view-add-split-view = Add Split View

@@ -62,8 +62,17 @@ addAboutKbTask(async function testInit(tab) {
       5,
       "At least 5 categories"
     );
-    const numKeys = content.document.querySelectorAll(".key").length;
-    Assert.greater(numKeys, 50, "At least 50 keys");
+    for (const id of [
+      "viewBookmarksKb",
+      "key_gotoHistory",
+      "viewOpenTabsKb",
+      "toggleSidebarKb",
+      "viewBookmarksToolbarKb",
+    ]) {
+      const rows = content.document.querySelectorAll(`.key[data-id="${id}"]`);
+      is(rows.length, 1, `${id} is listed once`);
+      ok(rows[0].classList.contains("assigned"), `${id} has a shortcut`);
+    }
     is(
       content.document.querySelectorAll(
         "moz-card.category[hidden], .key[hidden]"
@@ -208,14 +217,14 @@ addAboutKbTask(async function testSearch(tab) {
     );
     EventUtils.sendString("download", content);
     await updated;
-    let visibleKeys = content.document.querySelectorAll(".key:not([hidden])");
+    const visibleKeys = content.document.querySelectorAll(".key:not([hidden])");
     is(visibleKeys.length, 1, "1 visible key");
     is(
       visibleKeys[0].dataset.id,
       "key_openDownloads",
       "Visible key is key_openDownloads"
     );
-    let visibleCategories = content.document.querySelectorAll(
+    const visibleCategories = content.document.querySelectorAll(
       "moz-card.category:not([hidden])"
     );
     is(visibleCategories.length, 1, "1 visible category");
@@ -256,13 +265,11 @@ addAboutKbTask(async function testSearch(tab) {
     );
     EventUtils.sendString("history", content);
     await updated;
-    // This gives us results from both the Sidebars and History categories.
-    visibleKeys = content.document.querySelectorAll(".key:not([hidden])");
-    is(visibleKeys.length, 3, "3 visible keys");
-    visibleCategories = content.document.querySelectorAll(
-      "moz-card.category:not([hidden])"
-    );
-    is(visibleCategories.length, 2, "2 visible categories");
+    for (const id of ["key_gotoHistory", "showAllHistoryKb"]) {
+      const row = content.document.querySelector(`.key[data-id="${id}"]`);
+      ok(!row.hidden, `Search finds ${id}`);
+      ok(!row.closest("moz-card").hidden, "The matching category is visible");
+    }
     checkStateOfCategories(categories);
   });
 });

@@ -80,16 +80,17 @@ export class CustomKeysParent extends JSWindowActorParent {
     const topWin = this.browsingContext.topChromeWindow;
     Services.obs.notifyObservers(topWin, "customkeys-ui-showing");
 
+    const keys = Object.create(null);
+    const label = id => topWin.document.getElementById(id).label;
     const add = (category, id, title) => {
       const data = this.getKeyData(id);
       if (data) {
         data.title = title;
-        category[id] = data;
+        (keys[category] ??= {})[id] = data;
       }
     };
 
-    const keys = {};
-    const toolsCat = topWin.document.getElementById("tools-menu").label;
+    const toolsCat = label("tools-menu");
     // Gather as many keys as we can from the menu bar menus.
     const mainMenuBar = topWin.document.getElementById("main-menubar");
     for (const item of mainMenuBar.querySelectorAll("menuitem[key]")) {
@@ -104,26 +105,20 @@ export class CustomKeysParent extends JSWindowActorParent {
       }
       // Items outside a menu are listed under the "tools" category.
       const category = menu ? menu.label : toolsCat;
-      if (!keys[category]) {
-        keys[category] = {};
-      }
-      add(keys[category], item.getAttribute("key"), item.label);
+      add(category, item.getAttribute("key"), item.label);
     }
 
     // Add some shortcuts that aren't available in menus.
-    const fileCat = topWin.document.getElementById("file-menu").label;
-    let cat = keys[fileCat];
+    let cat = label("file-menu");
     add(cat, "key_duplicateTab", "customkeys-file-duplicate-tab");
     add(cat, "key_copyTabURL", "customkeys-file-copy-tab-url");
-    add(
-      cat,
-      "focusURLBar2",
-      topWin.document.getElementById("menu_openLocation").label
-    );
+    add(cat, "focusURLBar2", label("menu_openLocation"));
     add(cat, "key_search", "customkeys-file-focus-search");
     add(cat, "key_search2", "customkeys-file-focus-search");
-    const historyCat = topWin.document.getElementById("history-menu").label;
-    cat = keys[historyCat];
+    cat = label("bookmarksMenu");
+    add(cat, "viewBookmarksKb", label("bookmarksShowAll"));
+    cat = label("history-menu");
+    add(cat, "key_gotoHistory", label("menu_showAllHistory"));
     add(
       cat,
       "key_restoreLastClosedTabOrWindowOrSession",
@@ -135,13 +130,10 @@ export class CustomKeysParent extends JSWindowActorParent {
       "key_undoCloseTab",
       "customkeys-history-reopen-tab-current-window"
     );
-    const sidebarCat = topWin.document.getElementById(
-      "viewSidebarMenuMenu"
-    ).label;
-    cat = keys[sidebarCat];
+    cat = label("viewSidebarMenuMenu");
     add(cat, "toggleSidebarKb", "customkeys-sidebar-toggle");
-    const viewCat = topWin.document.getElementById("view-menu").label;
-    cat = keys[viewCat];
+    cat = label("view-menu");
+    add(cat, "viewOpenTabsKb", "customkeys-view-open-tabs");
     add(cat, "viewBookmarksToolbarKb", "customkeys-view-bookmarks-toolbar");
     add(
       cat,
@@ -150,20 +142,13 @@ export class CustomKeysParent extends JSWindowActorParent {
     );
     add(cat, "key_addTabSplitView", "customkeys-view-add-split-view");
     add(cat, "key_separateTabSplitView", "customkeys-view-separate-split-view");
-    const editCat = topWin.document.getElementById("edit-menu").label;
-    cat = keys[editCat];
-    add(
-      cat,
-      "key_findAgain2",
-      topWin.document.getElementById("menu_findAgain").label
-    );
+    cat = label("edit-menu");
+    add(cat, "key_findAgain2", label("menu_findAgain"));
     add(cat, "key_findPrevious", "customkeys-edit-find-previous");
     add(cat, "key_findPrevious2", "customkeys-edit-find-previous");
-    cat = keys[toolsCat];
+    cat = toolsCat;
     add(cat, "key_screenshot", "customkeys-tools-screenshot");
-    const browserToolsCat =
-      topWin.document.getElementById("browserToolsMenu").label;
-    cat = keys[browserToolsCat];
+    cat = label("browserToolsMenu");
     add(cat, "key_toggleToolboxF12", "customkeys-dev-tools");
     add(cat, "key_inspector", "customkeys-dev-inspector");
     add(cat, "key_webconsole", "customkeys-dev-webconsole");
@@ -182,7 +167,7 @@ export class CustomKeysParent extends JSWindowActorParent {
     );
     add(cat, "key_profilerCapture", "customkeys-dev-profiler-capture");
     add(cat, "key_profilerCaptureAlternate", "customkeys-dev-profiler-capture");
-    cat = keys["customkeys-category-navigation-2"] = {};
+    cat = "customkeys-category-navigation-2";
     add(cat, "goBackKb", "customkeys-nav-back");
     add(cat, "goForwardKb", "customkeys-nav-forward");
     add(cat, "goHome", "customkeys-nav-home");
