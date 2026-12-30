@@ -138,7 +138,6 @@ category browser-window-final-unload resource:///modules/BrowserDOMWindow.sys.mj
 category browser-first-window-ready resource:///modules/ContentCrashHandlers.sys.mjs TabCrashHandler.init
 category browser-first-window-ready resource:///modules/ProcessHangMonitor.sys.mjs ProcessHangMonitor.init
 category browser-first-window-ready resource://gre/modules/PageThumbs.sys.mjs PageThumbs.init
-category browser-first-window-ready resource://gre/modules/NewTabUtils.sys.mjs NewTabUtils.init
 category browser-first-window-ready resource:///modules/PageActions.sys.mjs PageActions.init
 category browser-first-window-ready moz-src:///toolkit/profile/ProfilesDatastoreService.sys.mjs ProfilesDatastoreService.init
 category browser-first-window-ready resource:///modules/profiles/SelectableProfileService.sys.mjs SelectableProfileService.init
@@ -149,7 +148,7 @@ category browser-first-window-ready moz-src:///toolkit/components/widgets/Widget
 #ifdef MOZ_SANDBOX
 category browser-first-window-ready resource://gre/modules/SandboxUtils.sys.mjs SandboxUtils.maybeWarnAboutMissingUserNamespaces
 category browser-window-delayed-startup resource://gre/modules/SandboxUtils.sys.mjs SandboxUtils.maybeWarnAboutDisabledContentSandbox
-category browser-first-window-ready resource://gre/modules/SandboxUtils.sys.mjs SandboxUtils.observeContentSandboxPref
+category browser-first-window-ready resource://gre/modules/SandboxUtils.sys.mjs#observeContentSandboxPref SandboxUtils.observeContentSandboxPref
 #endif
 
 category browser-idle-startup moz-src:///browser/components/places/PlacesUIUtils.sys.mjs PlacesUIUtils.unblockToolbars
@@ -174,7 +173,6 @@ category browser-best-effort-idle-startup moz-src:///browser/components/StartupT
 category browser-quit-application-granted resource:///modules/BrowserUsageTelemetry.sys.mjs BrowserUsageTelemetry.uninit
 category browser-quit-application-granted moz-src:///browser/components/places/Interactions.sys.mjs Interactions.uninit
 category browser-quit-application-granted resource://gre/modules/PageThumbs.sys.mjs PageThumbs.uninit
-category browser-quit-application-granted resource://gre/modules/NewTabUtils.sys.mjs NewTabUtils.uninit
 category browser-quit-application-granted resource://gre/modules/RFPHelper.sys.mjs RFPHelper.uninit
 category browser-quit-application-granted moz-src:///browser/components/search/SERPCategorization.sys.mjs SERPCategorization.uninit
 category browser-quit-application-granted moz-src:///browser/components/search/SearchSERPTelemetry.sys.mjs SearchSERPTelemetry.uninit

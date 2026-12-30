@@ -211,31 +211,21 @@ add_task(async function test_callModulesFromCategory_errors() {
   Services.catMan.addCategoryEntry(
     OTHER_CAT,
     MODULE1,
-    `Module1.nonExistantFunction`,
+    "Module1.missingMethod",
     false,
     false
   );
   await catManUpdated;
-  let catEntries = Array.from(Services.catMan.enumerateCategory(OTHER_CAT));
-  Assert.equal(catEntries.length, 1);
-
-  let consolePromise = TestUtils.consoleMessageObserved(m => {
-    let firstArg = m.wrappedJSObject.arguments?.[0]?.message;
-    return typeof firstArg == "string" && firstArg.includes("not a function");
+  const consolePromise = TestUtils.consoleMessageObserved(m =>
+    m.wrappedJSObject.arguments?.[0]?.message?.includes(MODULE1)
+  );
+  const failureHandler = sinon.spy();
+  await BrowserUtils.callModulesFromCategory({
+    categoryName: OTHER_CAT,
+    failureHandler,
   });
-  BrowserUtils.callModulesFromCategory(
-    {
-      categoryName: OTHER_CAT,
-    },
-    "Hello"
-  );
-  let reportedError = await consolePromise;
-  let firstArg = reportedError.wrappedJSObject.arguments?.[0]?.message;
-  Assert.stringContains(
-    firstArg,
-    MODULE1,
-    "Error message should include module URL."
-  );
+  sinon.assert.calledOnce(failureHandler);
+  await consolePromise;
   Services.catMan.deleteCategoryEntry(OTHER_CAT, MODULE1, false);
 
   // Check that custom exception handling from extant methods works:
@@ -243,23 +233,19 @@ add_task(async function test_callModulesFromCategory_errors() {
   Services.catMan.addCategoryEntry(
     OTHER_CAT,
     MODULE1,
-    `Module1.throwingFunction`,
+    "Module1.throwingFunction",
     false,
     false
   );
   await catManUpdated;
-  Assert.equal(catEntries.length, 1);
-  let exHandler = Promise.withResolvers();
-  BrowserUtils.callModulesFromCategory({
-    categoryName: OTHER_CAT,
-    failureHandler: exHandler.resolve,
-  });
-  let caughtException = await exHandler.promise;
-  Assert.stringContains(
-    caughtException.message,
-    "Uh oh",
-    "Exceptions should be handled."
+  const error = new Error();
+  failureHandler.resetHistory();
+  await BrowserUtils.callModulesFromCategory(
+    { categoryName: OTHER_CAT, failureHandler },
+    error
   );
+  sinon.assert.calledOnce(failureHandler);
+  Assert.strictEqual(failureHandler.firstCall.args[0], error);
 
   // Now clean up our category for later tests.
   Services.catMan.deleteCategory(OTHER_CAT);
@@ -336,6 +322,18 @@ add_task(async function test_callModulesFromCategory_error_telemetry() {
   );
   await catManUpdated;
 
+  // A second method in the same module needs a distinct category entry.
+  // It should run even when the other consumers fail.
+  catManUpdated = TestUtils.topicObserved("xpcom-category-entry-added");
+  Services.catMan.addCategoryEntry(
+    TELEMETRY_CAT,
+    MODULE1 + "#test",
+    "Module1.test",
+    false,
+    false
+  );
+  await catManUpdated;
+
   await BrowserUtils.callModulesFromCategory({ categoryName: TELEMETRY_CAT });
 
   Assert.equal(
@@ -349,6 +347,14 @@ add_task(async function test_callModulesFromCategory_error_telemetry() {
       .testGetValue(),
     4,
     "Each failing consumer of a dispatch is counted, not each dispatch."
+  );
+
+  Assert.equal(
+    Glean.browserUtils.categoryConsumerResult
+      .get("__other__", "success")
+      .testGetValue(),
+    1,
+    "The other method in the same module ran once."
   );
 
   Services.catMan.deleteCategory(TELEMETRY_CAT);
@@ -497,10 +503,11 @@ add_task(
         },
       },
     };
-    await BrowserUtils.callModulesFromCategory({
-      categoryName: LOCATION_CAT,
-      jsGlobal,
-    });
+    const error = new Error("", MODULE, 42);
+    await BrowserUtils.callModulesFromCategory(
+      { categoryName: LOCATION_CAT, jsGlobal },
+      error
+    );
 
     let locations = Object.fromEntries(
       Glean.browserUtils.categoryDispatchError
@@ -513,7 +520,10 @@ add_task(
     Assert.deepEqual(
       locations,
       {
-        "Module1.throwingFunction": { fileName: MODULE, lineNumber: "10" },
+        "Module1.throwingFunction": {
+          fileName: MODULE,
+          lineNumber: String(error.lineNumber),
+        },
         "LocalObj.fail": { fileName: "other", lineNumber: undefined },
         "ChainedObj.fail": { fileName: "other", lineNumber: undefined },
         "EvalObj.fail": { fileName: "other", lineNumber: undefined },
@@ -706,24 +716,35 @@ add_task(async function test_callModulesFromCategory_jsGlobal_errors() {
   );
   await catManUpdated;
 
-  // Omitting jsGlobal for a .js entry should log an error.
-  let consolePromise = TestUtils.consoleMessageObserved(m => {
-    let firstArg = m.wrappedJSObject.arguments?.[0];
-    return typeof firstArg == "string" && firstArg.includes(CATEGORY);
-  });
-  BrowserUtils.callModulesFromCategory({ categoryName: CATEGORY }, "hello");
-  await consolePromise;
+  const failureHandler = sinon.spy();
+  for (const jsGlobal of [undefined, {}]) {
+    const consolePromise = TestUtils.consoleMessageObserved(m => {
+      const arg = m.wrappedJSObject.arguments?.[0];
+      return typeof arg == "string" && arg.includes(CATEGORY);
+    });
+    await BrowserUtils.callModulesFromCategory({
+      categoryName: CATEGORY,
+      jsGlobal,
+      failureHandler,
+    });
+    await consolePromise;
+    sinon.assert.calledOnce(failureHandler);
+    failureHandler.resetHistory();
+  }
 
-  // Providing a jsGlobal that lacks the expected object should log an error.
-  consolePromise = TestUtils.consoleMessageObserved(m => {
-    let firstArg = m.wrappedJSObject.arguments?.[0];
-    return typeof firstArg == "string" && firstArg.includes(CATEGORY);
-  });
-  BrowserUtils.callModulesFromCategory(
-    { categoryName: CATEGORY, jsGlobal: {} },
+  // A failed lookup must not poison the cached listener for another window.
+  const doThing = sinon.spy();
+  await BrowserUtils.callModulesFromCategory(
+    {
+      categoryName: CATEGORY,
+      jsGlobal: { FakeObj: { doThing } },
+      failureHandler,
+    },
     "hello"
   );
-  await consolePromise;
+  sinon.assert.notCalled(failureHandler);
+  sinon.assert.calledOnce(doThing);
+  sinon.assert.calledWithExactly(doThing, "hello");
 
   Services.catMan.deleteCategory(CATEGORY);
 });

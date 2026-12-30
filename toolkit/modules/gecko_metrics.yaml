@@ -39,8 +39,9 @@ browser_utils:
       consumer:
         description: >
           The failing consumer's `object.method` identifier as registered in
-          the category manager, e.g. "gSync.init". "other" if it is not an
-          identifier, which an entry registered at runtime can pick freely.
+          the category manager, e.g. "DownloadsCommon.initializeForWindow".
+          A runtime entry can choose any value, so non-identifiers are
+          recorded as "other".
         type: string
       errorName:
         description: >
