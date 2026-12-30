@@ -85,7 +85,7 @@ class TestSccacheMozconfig(unittest.TestCase):
         bootstrapper.instance.prompt_yesno.return_value = True
         builder = MozconfigBuilder()
 
-        bootstrapper.maybe_install_private_packages_or_exit("browser", "git", builder)
+        bootstrapper.install_private_packages("browser", builder)
 
         self.assertIn("ac_add_options --with-ccache=sccache", builder.generate())
         bootstrapper.instance.auto_bootstrap.assert_called_once_with("browser", [])

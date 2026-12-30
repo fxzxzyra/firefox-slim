@@ -195,14 +195,7 @@ class Bootstrapper:
 
         self.instance = cls(**args)
 
-    def maybe_install_private_packages_or_exit(
-        self, application, checkout_type, mozconfig_builder
-    ):
-        # Install the clang packages needed for building the style system, as
-        # well as the version of NodeJS that we currently support.
-        # Also install the clang static-analysis package by default
-        # The best place to install our packages is in the state directory
-        # we have.  We should have created one above in non-interactive mode.
+    def install_private_packages(self, application, mozconfig_builder):
         self.instance.auto_bootstrap(application, self.exclude)
         self.instance.install_toolchain_artifact("fix-stacks")
         self.instance.install_toolchain_artifact("minidump-stackwalk")
@@ -212,8 +205,6 @@ class Bootstrapper:
             self._maybe_configure_sccache(mozconfig_builder)
             self.instance.install_toolchain_artifact("clang-tools/clang-tidy")
             self.instance.ensure_sccache_packages()
-        # Like 'ensure_browser_packages' or 'ensure_js_packages'
-        getattr(self.instance, "ensure_%s_packages" % application)()
 
     def _maybe_configure_sccache(self, mozconfig_builder):
         """Offer to enable sccache for non-artifact builds."""
@@ -271,7 +262,6 @@ class Bootstrapper:
 
         if self.choice is None:
             applications = APPLICATIONS
-            # Like ['1. Firefox for Desktop', '2. Firefox for Android Artifact Mode', ...].
             labels = [
                 "%s. %s" % (i, name) for i, name in enumerate(applications.keys(), 1)
             ]
@@ -336,9 +326,7 @@ class Bootstrapper:
                     state_dir, no_system_changes=self.instance.no_system_changes
                 )
 
-        self.maybe_install_private_packages_or_exit(
-            application, checkout_type, mozconfig_builder
-        )
+        self.install_private_packages(application, mozconfig_builder)
         self.check_code_submission(checkout_root)
         # Wait until after moz-phab setup to check telemetry so that employees
         # will be automatically opted-in.

@@ -23,7 +23,6 @@ if (major < 3) or (major == 3 and minor < MINIMUM_MINOR_VERSION):
     )
     sys.exit(1)
 
-import ctypes
 import os
 import shutil
 import subprocess
@@ -31,7 +30,6 @@ import tempfile
 from optparse import OptionParser
 from pathlib import Path
 
-WINDOWS = sys.platform.startswith("win32") or sys.platform.startswith("msys")
 VCS_HUMAN_READABLE = {
     "git": "Git",
     "git-cinnabar": "Git",
@@ -40,47 +38,8 @@ GIT_REPO = "https://github.com/mozilla-firefox/firefox"
 HG_REPO = "https://hg.mozilla.org/mozilla-unified"
 
 
-def which(name):
-    """Python implementation of which.
-
-    It returns the path of an executable or None if it couldn't be found.
-    """
-    search_dirs = os.environ["PATH"].split(os.pathsep)
-    potential_names = [name]
-    if WINDOWS:
-        potential_names.insert(0, name + ".exe")
-
-    for path in search_dirs:
-        for executable_name in potential_names:
-            test = Path(path) / executable_name
-            if test.is_file() and os.access(test, os.X_OK):
-                return test
-
-    return None
-
-
 def validate_clone_dest(dest: Path):
     dest = dest.resolve()
-
-    if WINDOWS:
-        # Keep in sync with the path length checks in configure.py.
-        WIN32_MAX_PATH = 260
-        LONGEST_KNOWN_OBJDIR_RELATIVE_PATH = 170
-        DEFAULT_OBJDIR_NAME_LEN = 28  # /obj-x86_64-pc-windows-msvc/
-        max_srcdir_len = (
-            WIN32_MAX_PATH
-            - LONGEST_KNOWN_OBJDIR_RELATIVE_PATH
-            - DEFAULT_OBJDIR_NAME_LEN
-        )
-        dest_len = len(str(dest))
-        if dest_len > max_srcdir_len:
-            print(
-                f"ERROR! Destination path ({dest}) is {dest_len} characters, "
-                f"which exceeds the Windows limit of {max_srcdir_len}. "
-                f"This will cause build failures due to path length restrictions.\n"
-                f"Please choose a shorter path (e.g. D:\\mozilla-source\\firefox)."
-            )
-            return None
 
     if not dest.exists():
         return dest
@@ -119,31 +78,31 @@ def input_clone_dest(vcs, no_interactive):
             return None
 
 
-def git_clone_firefox(git: Path, dest: Path, head_repo, head_rev):
+def git_clone_firefox(git: str, dest: Path, head_repo, head_rev):
     if head_repo and "hg.mozilla.org" in head_repo:
         print("GECKO_HEAD_REPOSITORY cannot be a Mercurial repository when using Git")
         return None
 
     subprocess.check_call(
         [
-            str(git),
+            git,
             "clone",
             "-n",
             GIT_REPO,
             str(dest),
         ],
     )
-    subprocess.check_call([str(git), "config", "pull.ff", "only"], cwd=str(dest))
+    subprocess.check_call([git, "config", "pull.ff", "only"], cwd=str(dest))
 
     if head_repo:
         subprocess.check_call(
-            [str(git), "fetch", head_repo, head_rev],
+            [git, "fetch", head_repo, head_rev],
             cwd=str(dest),
         )
 
     subprocess.check_call(
         [
-            str(git),
+            git,
             "-c",
             "checkout.workers=0",
             "checkout",
@@ -156,13 +115,11 @@ def git_clone_firefox(git: Path, dest: Path, head_repo, head_rev):
     return dest
 
 
-def git_cinnabar_clone_firefox(git: Path, dest: Path, head_repo, head_rev):
+def git_cinnabar_clone_firefox(git: str, dest: Path, head_repo, head_rev):
     tempdir = None
-    cinnabar = None
     env = dict(os.environ)
     try:
-        cinnabar = which("git-cinnabar")
-        if not cinnabar:
+        if not shutil.which("git-cinnabar"):
             from urllib.request import urlopen
 
             cinnabar_url = "https://github.com/glandium/git-cinnabar/"
@@ -193,7 +150,7 @@ def git_cinnabar_clone_firefox(git: Path, dest: Path, head_repo, head_rev):
         # Configure git per the git-cinnabar requirements.
         subprocess.check_call(
             [
-                str(git),
+                git,
                 "-c",
                 "fetch.prune=true",
                 "-c",
@@ -210,14 +167,14 @@ def git_cinnabar_clone_firefox(git: Path, dest: Path, head_repo, head_rev):
             env=env,
         )
         subprocess.check_call(
-            [str(git), "config", "fetch.prune", "true"], cwd=str(dest), env=env
+            [git, "config", "fetch.prune", "true"], cwd=str(dest), env=env
         )
         subprocess.check_call(
-            [str(git), "config", "cinnabar.refs", "bookmarks"], cwd=str(dest), env=env
+            [git, "config", "cinnabar.refs", "bookmarks"], cwd=str(dest), env=env
         )
         subprocess.check_call(
             [
-                str(git),
+                git,
                 "config",
                 "--add",
                 "remote.origin.fetch",
@@ -227,19 +184,19 @@ def git_cinnabar_clone_firefox(git: Path, dest: Path, head_repo, head_rev):
             env=env,
         )
         subprocess.check_call(
-            [str(git), "config", "pull.ff", "only"], cwd=str(dest), env=env
+            [git, "config", "pull.ff", "only"], cwd=str(dest), env=env
         )
 
         if head_repo:
             subprocess.check_call(
-                [str(git), "cinnabar", "fetch", f"hg::{head_repo}", head_rev],
+                [git, "cinnabar", "fetch", f"hg::{head_repo}", head_rev],
                 cwd=str(dest),
                 env=env,
             )
 
         subprocess.check_call(
             [
-                str(git),
+                git,
                 "-c",
                 "checkout.workers=0",
                 "checkout",
@@ -256,56 +213,11 @@ def git_cinnabar_clone_firefox(git: Path, dest: Path, head_repo, head_rev):
             shutil.rmtree(str(tempdir))
 
 
-def add_microsoft_defender_antivirus_exclusions(dest, no_system_changes):
-    if no_system_changes:
-        return
-
-    if not WINDOWS:
-        return
-
-    powershell_exe = which("powershell")
-
-    if not powershell_exe:
-        return
-
-    def print_attempt_exclusion(path):
-        print(
-            f"Attempting to add exclusion path to Microsoft Defender Antivirus for: {path}"
-        )
-
-    powershell_exe = str(powershell_exe)
-    paths = []
-
-    # mozilla-unified / clone dest
-    repo_dir = Path.cwd() / dest
-    paths.append(repo_dir)
-    print_attempt_exclusion(repo_dir)
-
-    # MOZILLABUILD
-    mozillabuild_dir = os.getenv("MOZILLABUILD")
-    if mozillabuild_dir:
-        paths.append(mozillabuild_dir)
-        print_attempt_exclusion(mozillabuild_dir)
-
-    # .mozbuild
-    mozbuild_dir = Path.home() / ".mozbuild"
-    paths.append(mozbuild_dir)
-    print_attempt_exclusion(mozbuild_dir)
-
-    args = ";".join(f"Add-MpPreference -ExclusionPath '{path}'" for path in paths)
-    command = f'-Command "{args}"'
-
-    # This will attempt to run as administrator by triggering a UAC prompt
-    # for admin credentials. If "No" is selected, no exclusions are added.
-    ctypes.windll.shell32.ShellExecuteW(None, "runas", powershell_exe, command, None, 0)
-
-
 def clone(options):
     vcs = options.vcs
     no_interactive = options.no_interactive
-    no_system_changes = options.no_system_changes
 
-    binary = which("git")
+    binary = shutil.which("git")
     if not binary:
         print("Git is not installed.")
         print("Try installing git using your system package manager.")
@@ -314,8 +226,6 @@ def clone(options):
     dest = input_clone_dest(vcs, no_interactive)
     if not dest:
         return None
-
-    add_microsoft_defender_antivirus_exclusions(dest, no_system_changes)
 
     print(f"Cloning Firefox {VCS_HUMAN_READABLE[vcs]} repository to {dest}")
 
