@@ -16,17 +16,19 @@
   <script type="text/javascript">
 
 async function test() {
-  let transformEndPromise = promiseTransformEnd();
-  let scrollbarPresent = await promiseVerticalScrollbarTouchDrag(window, 20);
-  if (!scrollbarPresent) {
-    ok(true, "No scrollbar, can't do this test");
-    return;
+  const start = await scrollbarDragStart(window, 1);
+  if (!start) {
+    throw new Error("Expected a visible vertical scrollbar");
+  }
+  const thumb = APZHitResultFlags.SCROLLBAR_VERTICAL | APZHitResultFlags.SCROLLBAR_THUMB;
+  if ((hitTest(start).hitInfo & thumb) != thumb) {
+    throw new Error("Touch drag must start on the vertical scrollbar thumb");
   }
 
-  await transformEndPromise;
-
-  // Flush everything just to be safe
-  await promiseOnlyApzControllerFlushed();
+  const scrollEnd = promiseScrollend();
+  await promiseNativeTouchDrag(window, start.x, start.y, 0, 20);
+  await scrollEnd;
+  await promiseApzFlushedRepaints();
 
   // After dragging the scrollbar 20px on a 1000px-high viewport, we should
   // have scrolled approx 2% of the 5000px high content. There might have been

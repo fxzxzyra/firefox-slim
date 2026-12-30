@@ -724,7 +724,7 @@ function promiseNativeTouchDrag(
   aDeltaY,
   aTouchId = 0
 ) {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
     synthesizeNativeTouchDrag(
       aTarget,
       aX,
@@ -733,7 +733,7 @@ function promiseNativeTouchDrag(
       aDeltaY,
       resolve,
       aTouchId
-    );
+    ).catch(reject);
   });
 }
 
@@ -1037,42 +1037,6 @@ async function promiseVerticalScrollbarDrag(
       type: "mouseup",
     });
   };
-}
-
-// This is similar to promiseVerticalScrollbarDrag except this triggers
-// the vertical scrollbar drag with a touch drag input. This function
-// returns true if a scrollbar was present and false if no scrollbar
-// was found for the given element.
-async function promiseVerticalScrollbarTouchDrag(
-  aTarget,
-  aDistance = 20,
-  aScaleFactor = 1
-) {
-  var startPoint = await scrollbarDragStart(aTarget, aScaleFactor);
-  var targetElement = elementForTarget(aTarget);
-  if (startPoint == null) {
-    return false;
-  }
-
-  dump(
-    "Starting touch drag at " +
-      startPoint.x +
-      ", " +
-      startPoint.y +
-      " from top-left of #" +
-      targetElement.id +
-      "\n"
-  );
-
-  await promiseNativeTouchDrag(
-    aTarget,
-    startPoint.x,
-    startPoint.y,
-    0,
-    aDistance
-  );
-
-  return true;
 }
 
 // Synthesizes a native mouse drag, starting at offset (mouseX, mouseY) from

@@ -4,7 +4,6 @@
   <meta charset="utf-8">
   <title>Various touch tests that spawn in new windows (5)</title>
   <script src="/tests/SimpleTest/SimpleTest.js"></script>
-  <script type="application/javascript" src="apz_test_native_event_utils.js"></script>
   <script type="application/javascript" src="apz_test_utils.js"></script>
   <link rel="stylesheet" type="text/css" href="/tests/SimpleTest/test.css"/>
   <script type="application/javascript">
@@ -35,17 +34,16 @@ var subtests = [
   // not this file.
 ];
 
-// The following tests intermittently fail on Linux.
-// See bug 1909710 for re-enabling these subtests.
-if (getPlatform() != "linux") {
-  subtests.push(
-    {"file": "helper_touch_drag_root_scrollbar.html", "prefs": [["apz.allow_zooming", true]]});
-
-  // apz.allow_zooming=false is quite broken on Android
-  if (getPlatform() != "android") {
-    subtests.push(
-      {"file": "helper_touch_drag_root_scrollbar.html", "prefs": [["apz.allow_zooming", false]]});
-  }
+for (const allowZooming of [true, false]) {
+  subtests.push({
+    file: "helper_touch_drag_root_scrollbar.html",
+    prefs: [
+      ...getPrefs("SCROLLBAR_BUTTONS"),
+      ["apz.allow_zooming", allowZooming],
+      ["test.events.async.enabled", true],
+      ["apz.test.logging_enabled", true],
+    ],
+  });
 }
 
 if (isApzEnabled()) {
