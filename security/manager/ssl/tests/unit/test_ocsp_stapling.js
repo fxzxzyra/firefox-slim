@@ -365,9 +365,7 @@ add_task(async function run_test() {
   Services.fog.testResetFOG();
 
   Services.prefs.setIntPref("security.OCSP.enabled", 1);
-  // This test may sometimes fail on android due to an OCSP request timing out.
-  // That aspect of OCSP requests is not what we're testing here, so we can just
-  // bump the timeout and hopefully avoid these failures.
+  // Allow slow responses so a timeout does not mask the stapling result.
   Services.prefs.setIntPref("security.OCSP.timeoutMilliseconds.soft", 5000);
 
   let fakeOCSPResponder = new HttpServer();

@@ -55,24 +55,12 @@ run-sequentially = ["true"] # hardcoded ports
 ["test_baseline_requirements_subject_common_name.js"]
 
 ["test_blocklist_onecrl.js"]
-# Skip signature tests for Thunderbird (Bug 1341983).
-run-if = [
-  "appname != 'thunderbird'",
-]
 tags = "remote-settings blocklist psm"
 
 ["test_broken_fips.js"]
 prefs = [
   "security.storage.encryption.sqlite.enabled=false",
   "security.utility_pkcs11_module_process.enabled=false",
-]
-# FIPS has never been a thing on Android, so the workaround doesn't
-# exist on that platform.
-# FIPS still works on Linux, so this test doesn't make any sense there.
-# FIPS still works on Windows, but running the test to ensure that it does not
-# break with a non-ASCII profile path.
-run-if = [
-  "os != 'android'",
 ]
 
 ["test_certDB_export_pkcs12.js"]
@@ -182,12 +170,8 @@ prefs = ["security.storage.encryption.sqlite.enabled=false"]
 
 ["test_db_format_pref_new.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "os != 'android'", # Android always has and always will use the new format, so this test doesn't apply.
-]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && opt && condprof",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64' && opt && condprof",
 ]
 
 ["test_delegated_credentials.js"]
@@ -276,7 +260,7 @@ run-sequentially = ["true"] # hardcoded ports
 run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_timeout.js"]
-requesttimeoutfactor = 2  # Slow on Linux and Windows
+requesttimeoutfactor = 2
 run-sequentially = ["true"] # hardcoded ports
 
 ["test_ocsp_url.js"]
@@ -295,15 +279,9 @@ run-sequentially = ["true"] # hardcoded ports
 
 ["test_sdr_preexisting.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "os != 'android'", # Not relevant to Android. See the comment in the test.
-]
 
 ["test_sdr_preexisting_with_password.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-run-if = [
-  "os != 'android'", # Not relevant to Android. See the comment in the test.
-]
 
 ["test_self_signed_certs.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
@@ -362,10 +340,6 @@ run-if = [
 ["test_sss_sanitizeOnShutdown_v2.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
 firefox-appdir = "browser"
-skip-if = [
-  "appname == 'thunderbird'", # browser/modules/Sanitizer.sys.mjs used by the test isn't available in Thunderbird.
-  "os == 'android'", # Sanitization works differently on Android - this doesn't apply.
-]
 
 ["test_sss_savestate.js"]
 

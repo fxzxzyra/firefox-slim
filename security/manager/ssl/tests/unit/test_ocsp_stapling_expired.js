@@ -56,9 +56,7 @@ function add_ocsp_test(
 do_get_profile();
 Services.prefs.setBoolPref("security.ssl.enable_ocsp_stapling", true);
 Services.prefs.setIntPref("security.OCSP.enabled", 1);
-// Sometimes this test will fail on android due to an OCSP request timing out.
-// That aspect of OCSP requests is not what we're testing here, so we can just
-// bump the timeout and hopefully avoid these failures.
+// Allow slow responses so a timeout does not mask the stapling result.
 Services.prefs.setIntPref("security.OCSP.timeoutMilliseconds.soft", 5000);
 var args = [
   ["good", "default-ee", "unused", 0],

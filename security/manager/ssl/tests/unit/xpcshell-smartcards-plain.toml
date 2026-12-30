@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "head_psm.js"
 tags = "psm"
 support-files = [

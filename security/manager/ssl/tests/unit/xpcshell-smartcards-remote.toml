@@ -1,8 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-  "nightly_build",
-]
 head = "head_psm.js"
 tags = "psm"
 dupe-manifest = true
