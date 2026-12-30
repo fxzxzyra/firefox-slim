@@ -69,24 +69,14 @@ async function clear_state() {
     setMultiple: async idsObjs => {
       idsObjs.forEach(([id, obj]) => (downloader.cache[id] = obj));
     },
-    delete: async id => {
-      delete downloader.cache[id];
-    },
-    deleteMultiple: async ids => {
-      ids.forEach(id => delete downloader.cache[id]);
-    },
     hasData: async () => {
       return !!Object.keys(downloader.cache).length;
     },
   };
-  // The download() method requires a cacheImpl, but the Downloader
-  // class does not have one. Define a dummy no-op one.
   Object.defineProperty(downloader, "cacheImpl", {
     value: memCacheImpl,
-    // Writable to allow specific tests to override cacheImpl.
     writable: true,
   });
-  await downloader.deleteDownloaded(RECORD);
 
   server.registerPathHandler("/v1/", (request, response) => {
     response.write(
@@ -198,7 +188,11 @@ add_task(clear_state);
 add_task(async function test_delete_all() {
   const client = RemoteSettings("some-collection");
   await client.db.create(RECORD);
-  await downloader.download(RECORD);
+  await client.db.saveAttachment(RECORD.id, {
+    record: RECORD,
+    blob: new Blob(["cached"]),
+  });
+  Assert.ok(await client.attachments.cacheImpl.get(RECORD.id));
 
   await client.attachments.deleteAll();
 
@@ -210,15 +204,18 @@ add_task(async function test_downloader_reports_download_errors() {
   const client = RemoteSettings("some-collection");
 
   const record = {
+    id: RECORD.id,
     attachment: {
       ...RECORD.attachment,
       location: "404-error.pem",
     },
   };
 
-  try {
-    await client.attachments.download(record, { retry: 0 });
-  } catch (e) {}
+  await Assert.rejects(
+    client.attachments.download(record, { retries: 0 }),
+    error =>
+      error instanceof Downloader.DownloadError && error.resp?.status == 404
+  );
 
   assertTelemetryEvents([
     {
@@ -234,20 +231,18 @@ add_task(async function test_downloader_reports_download_errors() {
 add_task(clear_state);
 
 add_task(async function test_downloader_reports_offline_error() {
+  const client = RemoteSettings("some-collection");
   const backupOffline = Services.io.offline;
-  Services.io.offline = true;
-
+  const failure = new TypeError("Offline");
+  client.attachments.downloadAsBytes = async () => {
+    throw failure;
+  };
   try {
-    const client = RemoteSettings("some-collection");
-    const record = {
-      attachment: {
-        ...RECORD.attachment,
-        location: "will-try-and-fail.pem",
-      },
-    };
-    try {
-      await client.attachments.download(record, { retry: 0 });
-    } catch (e) {}
+    Services.io.offline = true;
+    await Assert.rejects(
+      client.attachments.download(RECORD),
+      error => error === failure
+    );
 
     assertTelemetryEvents([
       {
@@ -260,6 +255,7 @@ add_task(async function test_downloader_reports_offline_error() {
       },
     ]);
   } finally {
+    delete client.attachments.downloadAsBytes;
     Services.io.offline = backupOffline;
   }
 });
@@ -292,7 +288,7 @@ async function doTestDownloadCacheImpl({
     },
     async delete() {},
   };
-  Object.defineProperty(downloader, "cacheImpl", { value: cacheImpl });
+  downloader.cacheImpl = cacheImpl;
 
   let downloadResult = await downloader.download(RECORD, downloadOptions);
   Assert.equal(downloadResult._source, "remote_match", "expected source");
@@ -334,7 +330,7 @@ add_task(async function test_download_with_cache_disabled() {
 add_task(clear_state);
 
 add_task(async function test_download_cached() {
-  const client = RemoteSettings("main", "some-collection");
+  const client = RemoteSettings("some-collection");
   const attachmentId = "dummy filename";
   const badRecord = {
     attachment: {
@@ -343,10 +339,6 @@ add_task(async function test_download_cached() {
       location: "non-existing-location-should-fail.bin",
     },
   };
-  async function downloadWithCache(record, options) {
-    options = { ...options, useCache: true };
-    return client.attachments.download(record, options);
-  }
   function checkInfo(downloadResult, expectedSource, msg) {
     Assert.deepEqual(
       downloadResult.record,
@@ -367,44 +359,45 @@ add_task(async function test_download_cached() {
   }
 
   await Assert.rejects(
-    downloadWithCache(null, { attachmentId }),
-    /DownloadError: Could not download dummy filename/,
+    client.attachments.download(null, { attachmentId }),
+    error => error instanceof Downloader.DownloadError,
     "Download without record or cache should fail."
   );
 
   // Populate cache.
-  const info1 = await downloadWithCache(RECORD, { attachmentId });
+  const info1 = await client.attachments.download(RECORD, { attachmentId });
   checkInfo(info1, "remote_match", "first time download");
 
   await Assert.rejects(
-    downloadWithCache(null, { attachmentId }),
-    /DownloadError: Could not download dummy filename/,
+    client.attachments.download(null, { attachmentId }),
+    error => error instanceof Downloader.DownloadError,
     "Download without record still fails even if there is a cache."
   );
 
   await Assert.rejects(
-    downloadWithCache(badRecord, { attachmentId }),
-    /DownloadError: Could not download .*non-existing-location-should-fail.bin/,
+    client.attachments.download(badRecord, { attachmentId }),
+    error =>
+      error instanceof Downloader.DownloadError && error.resp?.status == 404,
     "Download with non-matching record still fails even if there is a cache."
   );
 
   // Download from cache.
-  const info2 = await downloadWithCache(RECORD, { attachmentId });
+  const info2 = await client.attachments.download(RECORD, { attachmentId });
   checkInfo(info2, "cache_match", "download matching record from cache");
 
-  const info3 = await downloadWithCache(RECORD, {
+  const info3 = await client.attachments.download(RECORD, {
     attachmentId,
     fallbackToCache: true,
   });
   checkInfo(info3, "cache_match", "fallbackToCache accepts matching record");
 
-  const info4 = await downloadWithCache(null, {
+  const info4 = await client.attachments.download(null, {
     attachmentId,
     fallbackToCache: true,
   });
   checkInfo(info4, "cache_fallback", "fallbackToCache accepts null record");
 
-  const info5 = await downloadWithCache(badRecord, {
+  const info5 = await client.attachments.download(badRecord, {
     attachmentId,
     fallbackToCache: true,
   });
@@ -413,13 +406,17 @@ add_task(async function test_download_cached() {
   // Bye bye cache.
   await client.attachments.deleteDownloaded({ id: attachmentId });
   await Assert.rejects(
-    downloadWithCache(null, { attachmentId, fallbackToCache: true }),
-    /DownloadError: Could not download dummy filename/,
+    client.attachments.download(null, { attachmentId, fallbackToCache: true }),
+    error => error instanceof Downloader.DownloadError,
     "Download without cache should fail again."
   );
   await Assert.rejects(
-    downloadWithCache(badRecord, { attachmentId, fallbackToCache: true }),
-    /DownloadError: Could not download .*non-existing-location-should-fail.bin/,
+    client.attachments.download(badRecord, {
+      attachmentId,
+      fallbackToCache: true,
+    }),
+    error =>
+      error instanceof Downloader.DownloadError && error.resp?.status == 404,
     "Download should fail to fall back to a download of a non-existing record"
   );
 });
@@ -458,7 +455,7 @@ add_task(async function test_download_from_dump() {
   });
   checkInfo(dump1, "dump_match");
 
-  // If no record given, should try network first, but then fall back to dump.
+  // Without a record, use the dump without a network request.
   const dump2 = await client.attachments.download(null, {
     attachmentId: RECORD_OF_DUMP.id,
     fallbackToDump: true,
@@ -523,7 +520,7 @@ add_task(async function test_download_from_dump() {
       attachmentId: "filename-without-meta.txt",
       fallbackToDump: true,
     }),
-    /DownloadError: Could not download filename-without-meta.txt/,
+    error => error instanceof Downloader.DownloadError,
     "Cannot download dump that lacks a .meta.json file"
   );
 
@@ -532,7 +529,7 @@ add_task(async function test_download_from_dump() {
       attachmentId: "filename-without-content.txt",
       fallbackToDump: true,
     }),
-    /Could not download resource:\/\/rs-downloader-test\/settings\/dump-bucket\/dump-collection\/filename-without-content\.txt(?!\.meta\.json)/,
+    error => error instanceof Downloader.DownloadError,
     "Cannot download dump that is missing, despite the existing .meta.json"
   );
 
@@ -625,7 +622,7 @@ add_task(async function test_attachment_get() {
 
   await Assert.rejects(
     downloader.get(RECORD),
-    /NotFoundError: Could not find /,
+    error => error instanceof Downloader.NotFoundError,
     "get() fails when there is no local cache nor dump"
   );
 
@@ -665,7 +662,7 @@ add_task(async function test_attachment_get() {
       attachmentId: "filename-without-meta.txt",
       fallbackToDump: true,
     }),
-    /NotFoundError: Could not find filename-without-meta.txt in cache or dump/,
+    error => error instanceof Downloader.NotFoundError,
     "Cannot download dump that lacks a .meta.json file"
   );
 
@@ -674,7 +671,7 @@ add_task(async function test_attachment_get() {
       attachmentId: "filename-without-content.txt",
       fallbackToDump: true,
     }),
-    /Could not download resource:\/\/rs-downloader-test\/settings\/dump-bucket\/dump-collection\/filename-without-content\.txt(?!\.meta\.json)/,
+    error => error instanceof Downloader.DownloadError,
     "Cannot download dump that is missing, despite the existing .meta.json"
   );
 

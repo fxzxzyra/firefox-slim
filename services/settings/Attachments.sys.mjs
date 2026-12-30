@@ -124,8 +124,7 @@ export class Downloader {
     return NotFoundError;
   }
 
-  constructor(bucketName, collectionName, ...subFolders) {
-    this.folders = ["settings", bucketName, collectionName, ...subFolders];
+  constructor(bucketName, collectionName) {
     this.bucketName = bucketName;
     this.collectionName = collectionName;
   }
@@ -331,26 +330,14 @@ export class Downloader {
    * @param {object} record A Remote Settings entry with attachment.
    *                        If omitted, the attachmentId option must be set.
    * @param {object} options Some download options.
-   * @param {number} [options.retries] Number of times download should be retried (default: `3`)
-   * @param {boolean} [options.checkHash] Check content integrity (default: `true`)
    * @param {string} [options.attachmentId] The attachment identifier to use for
    *                                      caching and accessing the attachment.
    *                                      (default: `record.id`)
-   * @throws {Downloader.DownloadError} if the file could not be fetched.
-   * @throws {Downloader.BadContentError} if the downloaded content integrity is not valid.
-   * @throws {Downloader.ServerInfoError} if the server response is not valid.
-   * @throws {NetworkError} if fetching the server infos and fetching the attachment fails.
-   * @returns {object} An object with two properties:
-   *   `buffer` `ArrayBuffer`: the file content.
-   *   `record` `Object`: record associated with the attachment.
-   *   `_source` `String`: identifies the source of the result. Used for testing.
+   * @throws {Downloader.NotFoundError} if no local attachment is available.
+   * @throws {Downloader.DownloadError} if the packaged attachment cannot be read.
+   * @returns {Promise<object>} The same result as download(), without a network request.
    */
-  async get(
-    record,
-    options = {
-      attachmentId: record?.id,
-    }
-  ) {
+  async get(record, options) {
     return this.#fetchAttachment(record, {
       ...options,
       avoidDownload: true,
@@ -507,19 +494,6 @@ export class Downloader {
   }
 
   /**
-   * Is the record downloaded? This does not check if it was bundled.
-   *
-   * @param record A Remote Settings entry with attachment.
-   * @returns {Promise<boolean>}
-   */
-  isDownloaded(record) {
-    const cacheInfo = new LazyRecordAndBuffer(() =>
-      this._readAttachmentCache(record.id)
-    );
-    return cacheInfo.isMatchingRequestedRecord(record);
-  }
-
-  /**
    * Delete the record attachment downloaded locally.
    * No-op if the attachment does not exist.
    *
@@ -640,8 +614,7 @@ export class Downloader {
         throw new Downloader.DownloadError(resourceUrl);
       }
     }
-    const resourceUrlPrefix =
-      Downloader._RESOURCE_BASE_URL + "/" + this.folders.join("/") + "/";
+    const resourceUrlPrefix = `${Downloader._RESOURCE_BASE_URL}/settings/${this.bucketName}/${this.collectionName}/`;
     const recordUrl = `${resourceUrlPrefix}${attachmentId}.meta.json`;
     const attachmentUrl = `${resourceUrlPrefix}${attachmentId}`;
     const record = await (await fetchResource(recordUrl)).json();
@@ -655,23 +628,4 @@ export class Downloader {
 
   // Separate variable to allow tests to override this.
   static _RESOURCE_BASE_URL = "resource://app/defaults";
-}
-
-/**
- * A bare downloader that does not store anything in cache.
- */
-export class UnstoredDownloader extends Downloader {
-  get cacheImpl() {
-    const cacheImpl = {
-      get: async () => {},
-      set: async () => {},
-      setMultiple: async () => {},
-      delete: async () => {},
-      deleteMultiple: async () => {},
-      prune: async () => {},
-      hasData: async () => false,
-    };
-    Object.defineProperty(this, "cacheImpl", { value: cacheImpl });
-    return cacheImpl;
-  }
 }
