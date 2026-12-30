@@ -13,7 +13,7 @@
  * Detailed documentation of these options is in dom/docs/ipc/jsactors.rst,
  * available at https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html
  */
-let JSPROCESSACTORS = {
+const JSPROCESSACTORS = {
   AsyncPrefs: {
     parent: {
       esModuleURI: "resource://gre/modules/AsyncPrefs.sys.mjs",
@@ -72,7 +72,7 @@ let JSPROCESSACTORS = {
  * Detailed documentation of these options is in dom/docs/ipc/jsactors.rst,
  * available at https://firefox-source-docs.mozilla.org/dom/ipc/jsactors.html
  */
-let JSWINDOWACTORS = {
+const JSWINDOWACTORS = {
   AboutCertViewer: {
     parent: {
       esModuleURI:
@@ -124,10 +124,6 @@ let JSWINDOWACTORS = {
   AutoComplete: {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/AutoCompleteParent.sys.mjs",
-      // These two messages are also used, but are currently synchronous calls
-      // through the per-process message manager.
-      // "AutoComplete:GetSelectedIndex",
-      // "AutoComplete:SelectBy"
     },
 
     child: {
@@ -512,144 +508,139 @@ let JSWINDOWACTORS = {
     allFrames: true,
     safeForUntrustedWebProcess: true,
   },
-};
 
-/**
- * Note that turning on page data collection for snapshots currently disables
- * collection of generic page info for normal history entries. See bug 1740234.
- */
-
-JSWINDOWACTORS.ContentMeta = {
-  parent: {
-    esModuleURI: "moz-src:///toolkit/actors/ContentMetaParent.sys.mjs",
-  },
-
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/ContentMetaChild.sys.mjs",
-    events: {
-      DOMContentLoaded: {},
-      DOMMetaAdded: { createActor: false },
+  ContentMeta: {
+    parent: {
+      esModuleURI: "moz-src:///toolkit/actors/ContentMetaParent.sys.mjs",
     },
-  },
 
-  messageManagerGroups: ["browsers"],
-  safeForUntrustedWebProcess: true,
-};
-
-JSWINDOWACTORS.Select = {
-  parent: {
-    esModuleURI: "moz-src:///toolkit/actors/SelectParent.sys.mjs",
-  },
-
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/SelectChild.sys.mjs",
-    events: {
-      mozshowdropdown: {},
-      "mozshowdropdown-sourcetouch": {},
-      mozhidedropdown: { mozSystemGroup: true },
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/ContentMetaChild.sys.mjs",
+      events: {
+        DOMContentLoaded: {},
+        DOMMetaAdded: { createActor: false },
+      },
     },
+
+    messageManagerGroups: ["browsers"],
+    safeForUntrustedWebProcess: true,
   },
 
-  includeChrome: true,
-  allFrames: true,
-  safeForUntrustedWebProcess: true,
-};
-
-JSWINDOWACTORS.DateTimePicker = {
-  parent: {
-    esModuleURI: "moz-src:///toolkit/actors/DateTimePickerParent.sys.mjs",
-  },
-
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/DateTimePickerChild.sys.mjs",
-    events: {
-      MozOpenDateTimePicker: {},
-      MozCloseDateTimePicker: {},
+  Select: {
+    parent: {
+      esModuleURI: "moz-src:///toolkit/actors/SelectParent.sys.mjs",
     },
-  },
 
-  includeChrome: true,
-  allFrames: true,
-  safeForUntrustedWebProcess: true,
-};
-
-JSWINDOWACTORS.PictureInPictureLauncher = {
-  parent: {
-    esModuleURI:
-      "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
-  },
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
-    events: {
-      MozTogglePictureInPicture: { capture: true },
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/SelectChild.sys.mjs",
+      events: {
+        mozshowdropdown: {},
+        "mozshowdropdown-sourcetouch": {},
+        mozhidedropdown: { mozSystemGroup: true },
+      },
     },
-  },
-  messageManagerGroups: ["browsers"],
-  allFrames: true,
-  safeForUntrustedWebProcess: true,
-};
 
-JSWINDOWACTORS.PictureInPicture = {
-  parent: {
-    esModuleURI:
-      "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+    includeChrome: true,
+    allFrames: true,
+    safeForUntrustedWebProcess: true,
   },
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
-  },
-  messageManagerGroups: ["browsers", "pip-player"],
-  allFrames: true,
-  safeForUntrustedWebProcess: true,
-};
 
-JSWINDOWACTORS.PictureInPictureToggle = {
-  parent: {
-    esModuleURI:
-      "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
-  },
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
-    events: {
-      UAWidgetSetupOrChange: {},
-      contextmenu: { capture: true },
+  DateTimePicker: {
+    parent: {
+      esModuleURI: "moz-src:///toolkit/actors/DateTimePickerParent.sys.mjs",
     },
-  },
-  messageManagerGroups: ["browsers"],
-  allFrames: true,
-  safeForUntrustedWebProcess: true,
-};
 
-JSWINDOWACTORS.ColorPicker = {
-  parent: {
-    esModuleURI: "moz-src:///toolkit/actors/ColorPickerParent.sys.mjs",
-  },
-
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/ColorPickerChild.sys.mjs",
-    events: {
-      MozOpenColorPicker: {},
-      MozCloseColorPicker: {},
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/DateTimePickerChild.sys.mjs",
+      events: {
+        MozOpenDateTimePicker: {},
+        MozCloseDateTimePicker: {},
+      },
     },
+
+    includeChrome: true,
+    allFrames: true,
+    safeForUntrustedWebProcess: true,
   },
 
-  includeChrome: true,
-  allFrames: true,
-  safeForUntrustedWebProcess: true,
-};
-
-JSWINDOWACTORS.WebChannel = {
-  parent: {
-    esModuleURI: "moz-src:///toolkit/actors/WebChannelParent.sys.mjs",
-  },
-  child: {
-    esModuleURI: "moz-src:///toolkit/actors/WebChannelChild.sys.mjs",
-    events: {
-      WebChannelMessageToChrome: { capture: true, wantUntrusted: true },
+  PictureInPictureLauncher: {
+    parent: {
+      esModuleURI:
+        "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
     },
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
+      events: {
+        MozTogglePictureInPicture: { capture: true },
+      },
+    },
+    messageManagerGroups: ["browsers"],
+    allFrames: true,
+    safeForUntrustedWebProcess: true,
   },
 
-  allFrames: true,
-  safeForUntrustedWebProcess: true,
+  PictureInPicture: {
+    parent: {
+      esModuleURI:
+        "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+    },
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
+    },
+    messageManagerGroups: ["browsers", "pip-player"],
+    allFrames: true,
+    safeForUntrustedWebProcess: true,
+  },
+
+  PictureInPictureToggle: {
+    parent: {
+      esModuleURI:
+        "moz-src:///toolkit/components/pictureinpicture/PictureInPicture.sys.mjs",
+    },
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/PictureInPictureChild.sys.mjs",
+      events: {
+        UAWidgetSetupOrChange: {},
+        contextmenu: { capture: true },
+      },
+    },
+    messageManagerGroups: ["browsers"],
+    allFrames: true,
+    safeForUntrustedWebProcess: true,
+  },
+
+  ColorPicker: {
+    parent: {
+      esModuleURI: "moz-src:///toolkit/actors/ColorPickerParent.sys.mjs",
+    },
+
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/ColorPickerChild.sys.mjs",
+      events: {
+        MozOpenColorPicker: {},
+        MozCloseColorPicker: {},
+      },
+    },
+
+    includeChrome: true,
+    allFrames: true,
+    safeForUntrustedWebProcess: true,
+  },
+
+  WebChannel: {
+    parent: {
+      esModuleURI: "moz-src:///toolkit/actors/WebChannelParent.sys.mjs",
+    },
+    child: {
+      esModuleURI: "moz-src:///toolkit/actors/WebChannelChild.sys.mjs",
+      events: {
+        WebChannelMessageToChrome: { capture: true, wantUntrusted: true },
+      },
+    },
+
+    allFrames: true,
+    safeForUntrustedWebProcess: true,
+  },
 };
 
 export var ActorManagerParent = {
@@ -667,51 +658,32 @@ export var ActorManagerParent = {
       default:
         throw new Error("Invalid JSActor kind " + kind);
     }
-    for (let [actorName, actor] of Object.entries(actors)) {
-      let actorRegistered = false;
-      const registerActor = () => {
-        if (!actorRegistered) {
-          register(actorName, actor);
-          actorRegistered = true;
-        }
-      };
-      const unregisterActor = () => {
-        if (actorRegistered) {
-          unregister(actorName, actor);
-          actorRegistered = false;
-        }
-      };
-
-      // The actor defines its own register/unregister logic.
-      if (actor.onAddActor) {
-        actor.onAddActor(registerActor, unregisterActor);
+    for (const [actorName, actor] of Object.entries(actors)) {
+      const { enablePreference } = actor;
+      if (!enablePreference) {
+        register(actorName, actor);
         continue;
       }
 
-      // If enablePreference is set, only register the actor while the
-      // preference is set to true.
-      if (actor.enablePreference) {
-        Services.prefs.addObserver(actor.enablePreference, () => {
-          const isEnabled = Services.prefs.getBoolPref(
-            actor.enablePreference,
-            false
-          );
-          if (isEnabled) {
-            registerActor();
+      let registered = false;
+      const updateRegistration = () => {
+        const enabled = Services.prefs.getBoolPref(enablePreference, false);
+        if (enabled !== registered) {
+          if (enabled) {
+            register(actorName, actor);
           } else {
-            unregisterActor();
+            unregister(actorName);
           }
-          if (actor.onPreferenceChanged) {
-            actor.onPreferenceChanged(isEnabled);
-          }
-        });
-
-        if (!Services.prefs.getBoolPref(actor.enablePreference, false)) {
-          continue;
+          registered = enabled;
         }
-      }
+        return enabled;
+      };
 
-      registerActor();
+      Services.prefs.addObserver(enablePreference, () => {
+        const enabled = updateRegistration();
+        actor.onPreferenceChanged?.(enabled);
+      });
+      updateRegistration();
     }
   },
 
