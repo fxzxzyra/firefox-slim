@@ -1,5 +1,4 @@
 ChromeUtils.defineESModuleGetters(this, {
-  FormHistory: "resource://gre/modules/FormHistory.sys.mjs",
   NetErrorParent: "moz-src:///toolkit/actors/NetErrorParent.sys.mjs",
   SEARCH_CTA_ACTIONS: "resource://gre/modules/URLKeywordAnalyzer.sys.mjs",
   SEARCH_CTA_REASONS: "resource://gre/modules/URLKeywordAnalyzer.sys.mjs",
@@ -9,21 +8,71 @@ ChromeUtils.defineESModuleGetters(this, {
 
 SearchTestUtils.init(this);
 
-/**
- * Decode ui.key.contentAccess into the modifier set a content access key needs,
- * so tests synthesize the right combination on every platform (Alt+Shift on
- * Windows and Linux, Control+Option on macOS).
- *
- * @returns {object} Modifiers for EventUtils.synthesizeKey().
- */
-function getAccessKeyModifiers() {
+async function checkErrorPageAccessKeys(
+  browser,
+  buttons,
+  { openAdvanced = false } = {}
+) {
   const contentAccess = Services.prefs.getIntPref("ui.key.contentAccess", 5);
-  return {
+  const modifiers = {
     shiftKey: !!(contentAccess & 1),
     ctrlKey: !!(contentAccess & 2),
     altKey: !!(contentAccess & 4),
     metaKey: !!(contentAccess & 8),
   };
+
+  await waitForSettledNetErrorCard(browser);
+  await SpecialPowers.spawn(
+    browser,
+    [buttons, modifiers, openAdvanced],
+    async (names, mods, expand) => {
+      const card =
+        content.document.querySelector("net-error-card").wrappedJSObject;
+      if (expand) {
+        card.advancedButton.click();
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            card.advancedContainer &&
+            ContentTaskUtils.isVisible(card.advancedContainer),
+          "Advanced container is visible"
+        );
+        await ContentTaskUtils.waitForCondition(
+          () => card.exceptionButton && !card.exceptionButton.disabled,
+          "Exception button is enabled after the security delay"
+        );
+      }
+
+      // Capture before the card handles the click so the test cannot grant an exception.
+      const keys = new Set();
+      let clicked;
+      function onClick(event) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        clicked = event.target;
+      }
+
+      card.shadowRoot.addEventListener("click", onClick, true);
+      try {
+        for (const name of names) {
+          const button = card[name];
+          Assert.ok(button, `${name} is available`);
+          await ContentTaskUtils.waitForCondition(
+            () => button.accessKey,
+            `Waiting for ${name}'s access key`
+          );
+          await button.updateComplete;
+          const key = button.accessKey.toLowerCase();
+          Assert.ok(!keys.has(key), `${name} has a distinct access key`);
+          keys.add(key);
+          clicked = null;
+          EventUtils.synthesizeKey(key, mods, content);
+          Assert.equal(clicked, button, `Access key activates ${name}`);
+        }
+      } finally {
+        card.shadowRoot.removeEventListener("click", onClick, true);
+      }
+    }
+  );
 }
 
 // Force the search CTA to accept the test's default engine as a supported

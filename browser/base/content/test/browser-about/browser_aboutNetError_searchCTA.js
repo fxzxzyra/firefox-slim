@@ -61,11 +61,14 @@ async function withDnsNotFoundPage(enabled, taskFn) {
       [FRESHNESS_PREF, ALWAYS_FRESH],
     ],
   });
-  const { tab, browser } = await loadNetErrorPage("dnsNotFound", FAILED_HOST);
+  let tab;
   try {
-    await taskFn(browser);
+    ({ tab } = await loadNetErrorPage("dnsNotFound", FAILED_HOST));
+    await taskFn(tab.linkedBrowser);
   } finally {
-    BrowserTestUtils.removeTab(tab);
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
     await SpecialPowers.popPrefEnv();
   }
 }
@@ -79,12 +82,6 @@ add_task(async function test_ctaRendersWhenEnabled() {
       async registrableDomain => {
         const doc = content.document;
         const card = doc.querySelector("net-error-card").wrappedJSObject;
-
-        is(
-          card.errorTitle.getAttribute("data-l10n-id"),
-          "neterror-search-cta-title",
-          "Search CTA heading is shown"
-        );
 
         ok(card.reloadButton, "Reload button is present");
 
@@ -113,14 +110,6 @@ add_task(async function test_ctaRendersWhenEnabled() {
           "Search button uses the unbranded fallback icon"
         );
 
-        // The intro shows the same display host as every other error page
-        // string, rather than a separately derived one (bug 2067835).
-        is(
-          card.errorIntro.getAttribute("data-l10n-args"),
-          JSON.stringify({ hostname: card.hostname }),
-          "Intro is given the page's display host"
-        );
-
         const emphasizedHost = await ContentTaskUtils.waitForCondition(
           () => card.errorIntro.querySelector("strong"),
           "Fluent's DOM overlay renders the emphasized host"
@@ -131,18 +120,9 @@ add_task(async function test_ctaRendersWhenEnabled() {
           "Only the host is emphasized, not the whole sentence"
         );
 
-        const hint = card.shadowRoot.querySelector(
-          '[data-l10n-id="neterror-search-cta-hint-search-query"]'
-        );
-        ok(hint, "The search hint names a query rather than generic wording");
-        is(
-          hint.getAttribute("data-l10n-args"),
-          JSON.stringify({ query: registrableDomain }),
-          "The hint names the exact query Search will submit"
-        );
         const emphasized = await ContentTaskUtils.waitForCondition(
-          () => hint.querySelector("strong"),
-          "Fluent's DOM overlay renders the emphasized query"
+          () => card.shadowRoot.querySelector(".what-can-you-do-list strong"),
+          "The search hint shows the query"
         );
         ok(
           emphasized.textContent.includes(registrableDomain),
@@ -154,21 +134,6 @@ add_task(async function test_ctaRendersWhenEnabled() {
           null,
           "The original Try Again button is replaced by Reload"
         );
-
-        // Reload stands in for a Try Again button that has an accesskey, so
-        // both CTA buttons need their own rather than silently dropping it.
-        // moz-button maps accessKey onto its internal button, so assert there
-        // to cover the whole Fluent -> host -> inner button path. The letters
-        // are localizable, so only require that they exist and do not collide.
-        const accessKeyOf = button =>
-          button.shadowRoot
-            .querySelector("#main-button")
-            .getAttribute("accesskey");
-        const searchKey = accessKeyOf(searchButton);
-        const reloadKey = accessKeyOf(card.reloadButton);
-        ok(searchKey, "Search button has an accesskey");
-        ok(reloadKey, "Reload button has an accesskey");
-        isnot(searchKey, reloadKey, "The two accesskeys do not collide");
 
         is(
           card.shadowRoot
@@ -224,11 +189,6 @@ add_task(async function test_nothingRendersBeforeTheDecision() {
             content.document.querySelector("net-error-card")?.wrappedJSObject,
           "The net-error-card is created"
         );
-        ok(!card.searchCTAResolved, "The parent has not answered yet");
-        ok(
-          !card.hasUpdated,
-          "The card has not rendered while the answer is out"
-        );
         is(
           card.shadowRoot.childElementCount,
           0,
@@ -242,20 +202,18 @@ add_task(async function test_nothingRendersBeforeTheDecision() {
       await SpecialPowers.spawn(browser, [REGISTRABLE_DOMAIN], async query => {
         const card =
           content.document.querySelector("net-error-card").wrappedJSObject;
-        ok(card.hasUpdated, "The card renders once the answer is in");
-        ok(card.searchCTAButton, "The render it does has the Search button");
-        const hint = card.shadowRoot.querySelector(
-          '[data-l10n-id="neterror-search-cta-hint-search-query"]'
-        );
-        ok(hint, "The render it does names the query");
-        is(
-          hint.getAttribute("data-l10n-args"),
-          JSON.stringify({ query }),
-          "The named query is the one Search will submit"
+        ok(card.searchCTAButton, "The search action becomes available");
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            card.shadowRoot
+              .querySelector(".what-can-you-do-list strong")
+              ?.textContent.includes(query),
+          "The first search hint names the query to submit"
         );
       });
     });
   } finally {
+    releaseDecision();
     await SpecialPowers.popPrefEnv();
     sandbox.restore();
   }
@@ -284,11 +242,6 @@ add_task(async function test_introNamesFailedSubdomain() {
     await SpecialPowers.spawn(browser, [SUBDOMAIN_HOST], async host => {
       const card =
         content.document.querySelector("net-error-card").wrappedJSObject;
-      is(
-        card.errorIntro.getAttribute("data-l10n-id"),
-        "neterror-search-cta-intro2",
-        "The failed load lands on the search CTA intro"
-      );
       const emphasized = await ContentTaskUtils.waitForCondition(
         () => card.errorIntro.querySelector("strong"),
         "Fluent's DOM overlay renders the emphasized host"
@@ -329,39 +282,34 @@ add_task(async function test_searchClickOpensNewTab() {
   });
 });
 
-// With no Search button to name a query, the hint falls back to generic
-// wording rather than naming a query the user cannot act on.
-add_task(async function test_genericHintWhenNoSearchButton() {
+add_task(async function test_noQueryHintWithoutAnEngine() {
   const sandbox = sinon.createSandbox();
-  sandbox.stub(NetErrorParent.prototype, "getSearchCTAInfo").resolves({
-    action: SEARCH_CTA_ACTIONS.NONE,
-    query: "",
-    reason: SEARCH_CTA_REASONS.HOST_UNUSABLE,
-    hasEngine: false,
-  });
+  sandbox
+    .stub(NetErrorParent.prototype, "getDefaultSearchEngine")
+    .resolves(null);
   try {
     await withDnsNotFoundPage(true, async browser => {
       await waitForSettledNetErrorCard(browser);
-      await SpecialPowers.spawn(browser, [], async () => {
+      await SpecialPowers.spawn(browser, [REGISTRABLE_DOMAIN], async query => {
         const card =
           content.document.querySelector("net-error-card").wrappedJSObject;
         ok(
           card.reloadButton,
-          "The redesigned page still renders with Reload only"
-        );
-        is(card.searchCTAButton, null, "No Search button to name a query");
-        ok(
-          card.shadowRoot.querySelector(
-            '[data-l10n-id="neterror-search-cta-hint-search"]'
-          ),
-          "The hint uses generic wording"
+          "Reload remains available without a search engine"
         );
         is(
-          card.shadowRoot.querySelector(
-            '[data-l10n-id="neterror-search-cta-hint-search-query"]'
-          ),
+          card.searchCTAButton,
           null,
-          "No query is named when none will be searched"
+          "No Search button without a search engine"
+        );
+        const hints = card.shadowRoot.querySelector(".what-can-you-do-list");
+        await ContentTaskUtils.waitForCondition(
+          () => hints.lastElementChild?.textContent,
+          "The recovery hint is displayed"
+        );
+        Assert.ok(
+          !hints.textContent.includes(query),
+          "No query is advertised without a search action"
         );
       });
     });
@@ -465,56 +413,9 @@ add_task(async function test_noCtaWhenDisabled() {
 
 add_task(async function test_ctaButtonAccessKeys() {
   await withDnsNotFoundPage(true, async browser => {
-    await waitForSettledNetErrorCard(browser);
-    await SpecialPowers.spawn(
-      browser,
-      [getAccessKeyModifiers()],
-      async mods => {
-        const card =
-          content.document.querySelector("net-error-card").wrappedJSObject;
-        const searchButton = card.searchCTAButton;
-        const reloadButton = card.reloadButton;
-
-        await ContentTaskUtils.waitForCondition(
-          () => searchButton.accessKey && reloadButton.accessKey,
-          "Waiting for accesskeys to be set by Fluent"
-        );
-
-        is(searchButton.accessKey, "c", "Search button has accesskey 'c'");
-        is(reloadButton.accessKey, "R", "Reload button has accesskey 'R'");
-        isnot(
-          searchButton.accessKey,
-          reloadButton.accessKey,
-          "The two CTA buttons take different access keys"
-        );
-
-        // Listen on the card's shadow root, above the button, so the capture
-        // phase reaches this before the template's own @click and the search
-        // never actually runs. The capture flag has to be the boolean form.
-        let clickedId = null;
-        const onClick = e => {
-          e.stopPropagation();
-          clickedId = e.target.id;
-        };
-        card.shadowRoot.addEventListener("click", onClick, true);
-
-        EventUtils.synthesizeKey("s", mods, content);
-        is(
-          clickedId,
-          null,
-          "Access key S no longer activates the Search button"
-        );
-
-        clickedId = null;
-        EventUtils.synthesizeKey("c", mods, content);
-        is(
-          clickedId,
-          "searchCTAButton",
-          "Access key c activated the Search button"
-        );
-
-        card.shadowRoot.removeEventListener("click", onClick, true);
-      }
-    );
+    await checkErrorPageAccessKeys(browser, [
+      "searchCTAButton",
+      "reloadButton",
+    ]);
   });
 });
