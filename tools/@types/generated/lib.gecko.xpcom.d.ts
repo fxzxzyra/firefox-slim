@@ -4206,14 +4206,8 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   readonly NATIVE_MODIFIER_COMMAND_LEFT?: 16384;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MODIFIER_COMMAND_RIGHT) --> */
   readonly NATIVE_MODIFIER_COMMAND_RIGHT?: 32768;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MODIFIER_HELP) --> */
-  readonly NATIVE_MODIFIER_HELP?: 65536;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MODIFIER_ALT_GRAPH) --> */
   readonly NATIVE_MODIFIER_ALT_GRAPH?: 131072;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MODIFIER_FUNCTION) --> */
-  readonly NATIVE_MODIFIER_FUNCTION?: 1048576;
-  /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MODIFIER_NUMERIC_KEY_PAD) --> */
-  readonly NATIVE_MODIFIER_NUMERIC_KEY_PAD?: 16777216;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MOUSE_MESSAGE_BUTTON_DOWN) --> */
   readonly NATIVE_MOUSE_MESSAGE_BUTTON_DOWN?: 1;
   /** <!-- binding_to(idl, const, XPIDL_nsIDOMWindowUtils_NATIVE_MOUSE_MESSAGE_BUTTON_UP) --> */

@@ -397,15 +397,7 @@ interface nsIDOMWindowUtils : nsISupports {
   const unsigned long NATIVE_MODIFIER_ALT_RIGHT       = 0x00002000;
   const unsigned long NATIVE_MODIFIER_COMMAND_LEFT    = 0x00004000;
   const unsigned long NATIVE_MODIFIER_COMMAND_RIGHT   = 0x00008000;
-  const unsigned long NATIVE_MODIFIER_HELP            = 0x00010000;
-  // On Windows, AltGraph key emulates the AltRight key on specific keyboard
-  // layouts.
   const unsigned long NATIVE_MODIFIER_ALT_GRAPH       = 0x00020000;
-  // Available only on macOS.
-  const unsigned long NATIVE_MODIFIER_FUNCTION        = 0x00100000;
-  // Available only on macOS.  When pressing a key in numeric key pad, this
-  // must be included.
-  const unsigned long NATIVE_MODIFIER_NUMERIC_KEY_PAD = 0x01000000;
 
   /**
    * See nsIWidget::SynthesizeNativeMouseEvent

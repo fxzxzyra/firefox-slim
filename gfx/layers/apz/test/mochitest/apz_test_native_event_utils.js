@@ -71,7 +71,7 @@ function nativeScrollUnits(aTarget, aDimen) {
   return aDimen / (parseInt(lineHeight) * 3);
 }
 
-function parseNativeModifiers(aModifiers, aWindow = window) {
+function parseNativeModifiers(aModifiers) {
   let modifiers = 0;
   if (aModifiers.capsLockKey) {
     modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CAPS_LOCK;
@@ -85,11 +85,11 @@ function parseNativeModifiers(aModifiers, aWindow = window) {
   if (aModifiers.shiftRightKey) {
     modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_SHIFT_RIGHT;
   }
-  if (aModifiers.ctrlKey) {
+  if (aModifiers.ctrlKey || aModifiers.accelKey) {
     modifiers |=
       SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_LEFT;
   }
-  if (aModifiers.ctrlRightKey) {
+  if (aModifiers.ctrlRightKey || aModifiers.accelRightKey) {
     modifiers |=
       SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_RIGHT;
   }
@@ -107,31 +107,8 @@ function parseNativeModifiers(aModifiers, aWindow = window) {
     modifiers |=
       SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_COMMAND_RIGHT;
   }
-  if (aModifiers.helpKey) {
-    modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_HELP;
-  }
-  if (aModifiers.fnKey) {
-    modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_FUNCTION;
-  }
-  if (aModifiers.numericKeyPadKey) {
-    modifiers |=
-      SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_NUMERIC_KEY_PAD;
-  }
-
-  if (aModifiers.accelKey) {
-    modifiers |= _EU_isMac(aWindow)
-      ? SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_COMMAND_LEFT
-      : SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_LEFT;
-  }
-  if (aModifiers.accelRightKey) {
-    modifiers |= _EU_isMac(aWindow)
-      ? SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_COMMAND_RIGHT
-      : SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_RIGHT;
-  }
   if (aModifiers.altGrKey) {
-    modifiers |= _EU_isMac(aWindow)
-      ? SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_ALT_LEFT
-      : SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_ALT_GRAPH;
+    modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_ALT_GRAPH;
   }
   return modifiers;
 }

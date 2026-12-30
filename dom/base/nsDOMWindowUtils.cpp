@@ -872,27 +872,10 @@ static_assert(
     "Need to sync CommandRight value between nsIWidget::NativeModifiers "
     "and nsIDOMWindowUtils");
 static_assert(
-    static_cast<uint32_t>(nsIWidget::NativeModifiers::HELP) ==
-        static_cast<uint32_t>(nsIDOMWindowUtils::NATIVE_MODIFIER_HELP),
-    "Need to sync Help value between nsIWidget::NativeModifiers and "
-    "nsIDOMWindowUtils");
-static_assert(
     static_cast<uint32_t>(nsIWidget::NativeModifiers::ALTGRAPH) ==
         static_cast<uint32_t>(nsIDOMWindowUtils::NATIVE_MODIFIER_ALT_GRAPH),
     "Need to sync AltGraph value between nsIWidget::NativeModifiers and "
     "nsIDOMWindowUtils");
-static_assert(
-    static_cast<uint32_t>(nsIWidget::NativeModifiers::FUNCTION) ==
-        static_cast<uint32_t>(nsIDOMWindowUtils::NATIVE_MODIFIER_FUNCTION),
-    "Need to sync Function value between nsIWidget::NativeModifiers and "
-    "nsIDOMWindowUtils");
-static_assert(
-    static_cast<uint32_t>(nsIWidget::NativeModifiers::NUMERIC_KEY_PAD) ==
-        static_cast<uint32_t>(
-            nsIDOMWindowUtils::NATIVE_MODIFIER_NUMERIC_KEY_PAD),
-    "Need to sync NumericKeyPad value between nsIWidget::NativeModifiers "
-    "and nsIDOMWindowUtils");
-
 static nsIWidget::NativeModifiers GetWidgetModifiers(
     uint32_t aNativeModifiers) {
   nsIWidget::NativeModifiers widgetModifiers =

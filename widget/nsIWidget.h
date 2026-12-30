@@ -1417,40 +1417,16 @@ class nsIWidget : public nsSupportsWeakReference {
     SHIFT_R = 0x00000200,
     CTRL_L = 0x00000400,
     CTRL_R = 0x00000800,
-    ALT_L = 0x00001000,  // includes Option
+    ALT_L = 0x00001000,
     ALT_R = 0x00002000,
     COMMAND_L = 0x00004000,
     COMMAND_R = 0x00008000,
-    HELP = 0x00010000,
-    ALTGRAPH = 0x00020000,  // AltGr key on Windows.  This emulates
-                            // AltRight key behavior of keyboard
-                            // layouts which maps AltGr to AltRight
-                            // key.
-    FUNCTION = 0x00100000,
-    NUMERIC_KEY_PAD = 0x01000000,  // when the key is coming from the keypad
+    ALTGRAPH = 0x00020000,
 
     ALL_BITS = CAPS_LOCK | NUM_LOCK | SHIFT_L | SHIFT_R | CTRL_L | CTRL_R |
-               ALT_L | ALT_R | COMMAND_L | COMMAND_R | HELP | ALTGRAPH |
-               FUNCTION | NUMERIC_KEY_PAD
+               ALT_L | ALT_R | COMMAND_L | COMMAND_R | ALTGRAPH
   };
 
-  /**
-   * Utility method intended for testing. Dispatches native mouse events
-   * may even move the mouse cursor. On Mac the events are guaranteed to
-   * be sent to the window containing this widget, but on Windows they'll go
-   * to whatever's topmost on the screen at that position, so for
-   * cross-platform testing ensure that your window is at the top of the
-   * z-order.
-   * @param aPoint screen location of the mouse, in device
-   * pixels, with origin at the top left
-   * @param aNativeMessage abstract native message.
-   * @param aButton Mouse button defined by DOM UI Events.
-   * @param aModifierFlags Some values of nsIWidget::NativeModifiers.
-   *                       FYI: On Windows, Android and Headless widget on all
-   *                       platroms, this hasn't been handled yet.
-   * @param aCallback the callback that will get notified once the events
-   * have been dispatched.
-   */
   enum class NativeMouseMessage : uint32_t {
     ButtonDown,   // button down
     ButtonUp,     // button up
@@ -1458,6 +1434,11 @@ class nsIWidget : public nsSupportsWeakReference {
     EnterWindow,  // mouse cursor comes into a window
     LeaveWindow,  // mouse cursor leaves from a window
   };
+  /**
+   * Dispatch a native mouse event for testing. This may move the cursor.
+   * aPoint is in screen device pixels. GTK applies aModifierFlags to button
+   * events. The headless widget ignores them.
+   */
   virtual nsresult SynthesizeNativeMouseEvent(
       LayoutDeviceIntPoint aPoint, NativeMouseMessage aNativeMessage,
       mozilla::MouseButton aButton, nsIWidget::NativeModifiers aModifierFlags,

@@ -18,7 +18,7 @@
 // placebo for compat. An easy way to differentiate this from the real thing
 // is whether the property is read-only or not.  The real |Components| property
 // is read-only.
-/* global _EU_Ci, _EU_Cc, _EU_Cu, _EU_ChromeUtils, _EU_OS */
+/* global _EU_Ci, _EU_Cc, _EU_Cu, _EU_ChromeUtils */
 window.__defineGetter__("_EU_Ci", function () {
   var c = Object.getOwnPropertyDescriptor(window, "Components");
   return c && c.value && !c.writable ? Ci : SpecialPowers.Ci;
@@ -38,66 +38,6 @@ window.__defineGetter__("_EU_ChromeUtils", function () {
   var c = Object.getOwnPropertyDescriptor(window, "ChromeUtils");
   return c && c.value && !c.writable ? ChromeUtils : SpecialPowers.ChromeUtils;
 });
-
-window.__defineGetter__("_EU_OS", function () {
-  delete this._EU_OS;
-  try {
-    this._EU_OS = _EU_ChromeUtils.importESModule(
-      "resource://gre/modules/AppConstants.sys.mjs"
-    ).platform;
-  } catch (ex) {
-    this._EU_OS = null;
-  }
-  return this._EU_OS;
-});
-
-function _EU_isMac(aWindow = window) {
-  if (window._EU_OS) {
-    return window._EU_OS == "macosx";
-  }
-  if (aWindow) {
-    try {
-      return aWindow.navigator.platform.indexOf("Mac") > -1;
-    } catch (ex) {}
-  }
-  return navigator.platform.indexOf("Mac") > -1;
-}
-
-function _EU_isWin(aWindow = window) {
-  if (window._EU_OS) {
-    return window._EU_OS == "win";
-  }
-  if (aWindow) {
-    try {
-      return aWindow.navigator.platform.indexOf("Win") > -1;
-    } catch (ex) {}
-  }
-  return navigator.platform.indexOf("Win") > -1;
-}
-
-function _EU_isLinux(aWindow = window) {
-  if (window._EU_OS) {
-    return window._EU_OS == "linux";
-  }
-  if (aWindow) {
-    try {
-      return aWindow.navigator.platform.startsWith("Linux");
-    } catch (ex) {}
-  }
-  return navigator.platform.startsWith("Linux");
-}
-
-function _EU_isAndroid(aWindow = window) {
-  if (window._EU_OS) {
-    return window._EU_OS == "android";
-  }
-  if (aWindow) {
-    try {
-      return aWindow.navigator.userAgent.includes("Android");
-    } catch (ex) {}
-  }
-  return navigator.userAgent.includes("Android");
-}
 
 function _EU_maybeWrap(o) {
   // We're used in some contexts where there is no SpecialPowers and also in
@@ -130,22 +70,6 @@ function _EU_maybeUnwrap(o) {
   }
   var c = Object.getOwnPropertyDescriptor(window, "Components");
   return c && c.value && !c.writable ? o : SpecialPowers.unwrap(o);
-}
-
-function _EU_getPlatform() {
-  if (_EU_isWin()) {
-    return "windows";
-  }
-  if (_EU_isMac()) {
-    return "mac";
-  }
-  if (_EU_isAndroid()) {
-    return "android";
-  }
-  if (_EU_isLinux()) {
-    return "linux";
-  }
-  return "unknown";
 }
 
 function _EU_roundDevicePixels(aMaybeFractionalPixels) {
@@ -473,13 +397,13 @@ function sendKey(aKey, aWindow) {
  * Parse the key modifier flags from aEvent. Used to share code between
  * synthesizeMouse and synthesizeKey.
  */
-function _parseModifiers(aEvent, aWindow = window) {
+function _parseModifiers(aEvent) {
   var nsIDOMWindowUtils = _EU_Ci.nsIDOMWindowUtils;
   var mval = 0;
   if (aEvent.shiftKey) {
     mval |= nsIDOMWindowUtils.MODIFIER_SHIFT;
   }
-  if (aEvent.ctrlKey) {
+  if (aEvent.ctrlKey || aEvent.accelKey) {
     mval |= nsIDOMWindowUtils.MODIFIER_CONTROL;
   }
   if (aEvent.altKey) {
@@ -487,11 +411,6 @@ function _parseModifiers(aEvent, aWindow = window) {
   }
   if (aEvent.metaKey) {
     mval |= nsIDOMWindowUtils.MODIFIER_META;
-  }
-  if (aEvent.accelKey) {
-    mval |= _EU_isMac(aWindow)
-      ? nsIDOMWindowUtils.MODIFIER_META
-      : nsIDOMWindowUtils.MODIFIER_CONTROL;
   }
   if (aEvent.altGrKey) {
     mval |= nsIDOMWindowUtils.MODIFIER_ALTGRAPH;
@@ -564,7 +483,7 @@ function _maybeEndDragSession(left, top, aEvent, aWindow) {
   // need to synthesize a "drop" event or call setDragEndPointForTests here to
   // set proper left/top to `dragend` event.
   try {
-    dragSession.endDragSession(false, _parseModifiers(aEvent, aWindow));
+    dragSession.endDragSession(false, _parseModifiers(aEvent));
   } catch (e) {}
   return true;
 }
@@ -726,7 +645,7 @@ function synthesizeMouseAtPoint(
   if (utils) {
     var button = computeButton(aEvent);
     var clickCount = aEvent.clickCount || 1;
-    var modifiers = _parseModifiers(aEvent, aWindow);
+    var modifiers = _parseModifiers(aEvent);
 
     // aWindow might be cross-origin from us.
     var MouseEvent = _EU_maybeWrap(aWindow).MouseEvent;
@@ -1115,7 +1034,7 @@ function synthesizeTouchAtPoint(
 
   const args = [
     touches,
-    _parseModifiers(aEvent, aWindow),
+    _parseModifiers(aEvent),
     {
       isAsyncEnabled: aEvent.asyncEnabled || false,
       isPen: aEvent.mozInputSource === "pen",
@@ -1209,7 +1128,7 @@ function synthesizeWheelAtPoint(
     return;
   }
 
-  var modifiers = _parseModifiers(aEvent, aWindow);
+  var modifiers = _parseModifiers(aEvent);
   var options = 0;
 
   if (aEvent.isNoLineOrPageDelta) {
@@ -1784,10 +1703,7 @@ function synthesizeAndWaitNativeMouseMove(
  *        synthesize.
  * @param {string} [aEvent.code]
  *        If you don't specify this explicitly, it'll be guessed from aKey
- *        of US keyboard layout.  Note that this value may be different
- *        between browsers.  For example, "Insert" is never set only on
- *        macOS since actual key operation won't cause this code value.
- *        In such case, the value becomes empty string.
+ *        of US keyboard layout.
  *        If you need to emulate non-US keyboard layout or virtual keyboard
  *        which doesn't emulate hardware key input, you should set this value
  *        to empty string explicitly.
@@ -1934,7 +1850,7 @@ function synthesizeAndWaitKey(
   return keyReceivedPromise;
 }
 
-function _parseNativeModifiers(aModifiers, aWindow = window) {
+function _parseNativeModifiers(aModifiers) {
   let modifiers = 0;
   if (aModifiers.capsLockKey) {
     modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CAPS_LOCK;
@@ -1948,11 +1864,11 @@ function _parseNativeModifiers(aModifiers, aWindow = window) {
   if (aModifiers.shiftRightKey) {
     modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_SHIFT_RIGHT;
   }
-  if (aModifiers.ctrlKey) {
+  if (aModifiers.ctrlKey || aModifiers.accelKey) {
     modifiers |=
       SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_LEFT;
   }
-  if (aModifiers.ctrlRightKey) {
+  if (aModifiers.ctrlRightKey || aModifiers.accelRightKey) {
     modifiers |=
       SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_RIGHT;
   }
@@ -1970,31 +1886,8 @@ function _parseNativeModifiers(aModifiers, aWindow = window) {
     modifiers |=
       SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_COMMAND_RIGHT;
   }
-  if (aModifiers.helpKey) {
-    modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_HELP;
-  }
-  if (aModifiers.fnKey) {
-    modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_FUNCTION;
-  }
-  if (aModifiers.numericKeyPadKey) {
-    modifiers |=
-      SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_NUMERIC_KEY_PAD;
-  }
-
-  if (aModifiers.accelKey) {
-    modifiers |= _EU_isMac(aWindow)
-      ? SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_COMMAND_LEFT
-      : SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_LEFT;
-  }
-  if (aModifiers.accelRightKey) {
-    modifiers |= _EU_isMac(aWindow)
-      ? SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_COMMAND_RIGHT
-      : SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_CONTROL_RIGHT;
-  }
   if (aModifiers.altGrKey) {
-    modifiers |= _EU_isMac(aWindow)
-      ? SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_ALT_LEFT
-      : SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_ALT_GRAPH;
+    modifiers |= SpecialPowers.Ci.nsIDOMWindowUtils.NATIVE_MODIFIER_ALT_GRAPH;
   }
   return modifiers;
 }
@@ -2520,7 +2413,7 @@ function _emulateToActivateModifiers(aTIP, aKeyEvent, aWindow = window) {
       { key: "Meta", attr: "metaKey" },
       { key: "Shift", attr: "shiftKey" },
       { key: "Symbol", attr: "symbolKey" },
-      { key: _EU_isMac(aWindow) ? "Meta" : "Control", attr: "accelKey" },
+      { key: "Control", attr: "accelKey" },
     ],
     lockable: [
       { key: "CapsLock", attr: "capsLockKey" },
