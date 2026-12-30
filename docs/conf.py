@@ -136,7 +136,7 @@ html_sidebars = {
     ]
 }
 html_logo = str(topsrcdir / "browser/branding/nightly/content/firefox-wordmark.svg")
-html_favicon = str(topsrcdir / "browser/branding/nightly/firefox.ico")
+html_favicon = str(topsrcdir / "browser/branding/nightly/default32.png")
 
 exclude_patterns = ["_build", "_staging", "_venv", "**security/nss/legacy/**"]
 pygments_style = "sphinx"

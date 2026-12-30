@@ -12,9 +12,3 @@ Brandings are stored in the {searchfox}`branding subdirectory <browser/branding>
 - `aurora` is used for Developer Edition builds
 - `nightly` is used for Nightly and Try builds
 - `unofficial` is used when no other branding is specified (eg: local developer builds)
-
-## Additional reading
-
-```{toctree}
-UpdatingMacIcons
-```
