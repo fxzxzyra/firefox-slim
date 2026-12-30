@@ -1139,10 +1139,8 @@ FinderHighlighter.prototype = {
     // precise cut-outs. range.getBoundingClientRect() returns the fully
     // encompassing rectangle, which is too much for our purpose here.
     let { rectList, textList } = range.getClientRectsAndTexts();
-    for (let rect of rectList) {
-      rect = lazy.Rect.fromRect(rect);
-      rect.x += bounds.x;
-      rect.y += bounds.y;
+    for (const clientRect of rectList) {
+      const rect = lazy.Rect.fromRect(clientRect).translate(bounds.x, bounds.y);
       // If the rect is not even visible from the top document, we can ignore it.
       if (rect.intersects(topBounds)) {
         rects.push(rect);
