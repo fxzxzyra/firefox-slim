@@ -11,6 +11,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserTestUtils: "resource://testing-common/BrowserTestUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SidebarTestUtils: "resource://testing-common/SidebarTestUtils.sys.mjs",
+  WindowSize: "resource://mozscreenshots/configurations/WindowSize.sys.mjs",
 });
 
 const PRINCIPAL = Services.scriptSecurityManager.getSystemPrincipal();
@@ -226,8 +227,7 @@ export var Nova = {
       async applyConfig() {
         let win = await reset();
         await navigateTo(win, HOME_PAGE);
-        await toggleFullScreen(win, true);
-        await settle();
+        await lazy.WindowSize.setWindowState(win, win.STATE_FULLSCREEN);
       },
     },
 
@@ -238,8 +238,7 @@ export var Nova = {
       async applyConfig() {
         let win = await reset();
         await navigateTo(win, HOME_PAGE);
-        win.maximize();
-        await settle();
+        await lazy.WindowSize.setWindowState(win, win.STATE_MAXIMIZED);
       },
     },
 
@@ -494,16 +493,6 @@ async function enterCustomizeMode(win) {
   );
 }
 
-function toggleFullScreen(win, wantsFS) {
-  win.fullScreen = wantsFS;
-  return TestUtils.waitForCondition(
-    () => wantsFS == win.document.documentElement.hasAttribute("inFullscreen"),
-    "waiting for @inFullscreen change"
-  );
-}
-
-// Some window-state transitions (maximize, resize) have no completion event;
-// this mirrors the fixed wait used by the WindowSize configuration set.
 function settle() {
   return new Promise(resolve => setTimeout(resolve, 1000));
 }
@@ -545,13 +534,7 @@ async function reset() {
     win.gFindBar.close();
   }
 
-  // Restore window state. Fullscreen must be exited before maximizing or
-  // resizing, or the transition doesn't take effect.
-  if (win.fullScreen) {
-    await toggleFullScreen(win, false);
-    await settle();
-  }
-  win.restore();
+  await lazy.WindowSize.setWindowState(win, win.STATE_NORMAL);
   if (win.outerWidth != 1280 || win.outerHeight != 1040) {
     win.resizeTo(1280, 1040);
     await settle();

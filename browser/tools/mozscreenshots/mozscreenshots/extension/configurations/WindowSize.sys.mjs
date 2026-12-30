@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
 
 export var WindowSize = {
@@ -10,59 +9,53 @@ export var WindowSize = {
     Services.prefs.setBoolPref("browser.fullscreen.autohide", false);
   },
 
+  async setWindowState(win, state) {
+    const fullscreen = state === win.STATE_FULLSCREEN;
+    if (win.fullScreen !== fullscreen) {
+      win.fullScreen = fullscreen;
+    }
+    await TestUtils.waitForCondition(
+      () =>
+        (win.windowState === win.STATE_FULLSCREEN) === fullscreen &&
+        win.document.documentElement.hasAttribute("inFullscreen") === fullscreen,
+      "Waiting for fullscreen transition"
+    );
+
+    if (win.windowState === state) {
+      return;
+    }
+    if (state === win.STATE_MAXIMIZED) {
+      win.maximize();
+    } else {
+      win.restore();
+    }
+    await TestUtils.waitForCondition(
+      () => win.windowState === state,
+      "Waiting for window state change"
+    );
+  },
+
   configurations: {
     maximized: {
       selectors: [":root"],
       async applyConfig() {
-        let browserWindow =
-          Services.wm.getMostRecentWindow("navigator:browser");
-        await toggleFullScreen(browserWindow, false);
-
-        // Wait for the Lion fullscreen transition to end as there doesn't seem to be an event
-        // and trying to maximize while still leaving fullscreen doesn't work.
-        await new Promise(resolve => {
-          setTimeout(function waitToLeaveFS() {
-            browserWindow.maximize();
-            resolve();
-          }, 5000);
-        });
+        const win = Services.wm.getMostRecentWindow("navigator:browser");
+        await WindowSize.setWindowState(win, win.STATE_MAXIMIZED);
       },
     },
-
     normal: {
       selectors: [":root"],
       async applyConfig() {
-        let browserWindow =
-          Services.wm.getMostRecentWindow("navigator:browser");
-        await toggleFullScreen(browserWindow, false);
-        browserWindow.restore();
-        await new Promise(resolve => {
-          setTimeout(resolve, 5000);
-        });
+        const win = Services.wm.getMostRecentWindow("navigator:browser");
+        await WindowSize.setWindowState(win, win.STATE_NORMAL);
       },
     },
-
     fullScreen: {
       selectors: [":root"],
       async applyConfig() {
-        let browserWindow =
-          Services.wm.getMostRecentWindow("navigator:browser");
-        await toggleFullScreen(browserWindow, true);
-        // OS X Lion fullscreen transition takes a while
-        await new Promise(resolve => {
-          setTimeout(resolve, 5000);
-        });
+        const win = Services.wm.getMostRecentWindow("navigator:browser");
+        await WindowSize.setWindowState(win, win.STATE_FULLSCREEN);
       },
     },
   },
 };
-
-function toggleFullScreen(browserWindow, wantsFS) {
-  browserWindow.fullScreen = wantsFS;
-  return TestUtils.waitForCondition(() => {
-    return (
-      wantsFS ==
-      browserWindow.document.documentElement.hasAttribute("inFullscreen")
-    );
-  }, "waiting for @inFullscreen change");
-}
