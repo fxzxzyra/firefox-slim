@@ -16,10 +16,6 @@ prefs = ["browser.chrome.guess_favicon=true"]
 ["browser_bug550565.js"]
 
 ["browser_favicon_accept.js"]
-support-files = [
-  "accept.html",
-  "accept.sjs",
-]
 
 ["browser_favicon_auth.js"]
 support-files = [
