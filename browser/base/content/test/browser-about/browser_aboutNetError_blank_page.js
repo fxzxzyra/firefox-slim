@@ -3,198 +3,111 @@
 
 "use strict";
 
-const BLANK_PAGE =
-  "https://example.com/browser/browser/base/content/test/browser-about/blank_page.sjs";
+const HTTP_ERROR_URL =
+  getRootDirectory(gTestPath).replace(
+    "chrome://mochitests/content",
+    "https://example.com"
+  ) + "http_error.sjs";
 
-async function getConnectionState() {
-  document.getElementById("trust-icon-container").click();
-  let popup = await TestUtils.waitForCondition(
-    () => document.getElementById("trustpanel-popup"),
-    "Waiting for trustpanel-popup to be instantiated"
+async function checkSecureConnection() {
+  const shown = BrowserTestUtils.waitForEvent(
+    window,
+    "popupshown",
+    true,
+    event => event.target.id == "trustpanel-popup"
   );
-  await BrowserTestUtils.waitForEvent(popup, "popupshown");
-
-  return popup.getAttribute("connection");
+  document.getElementById("trust-icon-container").click();
+  const { target: popup } = await shown;
+  is(
+    popup.getAttribute("connection"),
+    "secure",
+    "HTTP errors preserve HTTPS security"
+  );
+  const hidden = BrowserTestUtils.waitForEvent(popup, "popuphidden");
+  PanelMultiView.hidePopup(popup);
+  await hidden;
 }
 
-async function test_blankPage(
-  page,
-  expectedL10nID,
-  responseStatus,
-  responseStatusText,
-  header = "show" // show (zero content-length), hide (no content-length), or lie (non-empty content-length)
-) {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.http.blank_page_with_error_response.enabled", false]],
-  });
-
-  let browser;
-  let pageLoaded;
-  const uri = `${page}?status=${encodeURIComponent(
-    responseStatus
-  )}&message=${encodeURIComponent(responseStatusText)}&header=${encodeURIComponent(header)}`;
-
-  // Simulating loading the page
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, uri);
-      browser = gBrowser.selectedBrowser;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-
-  info("Loading and waiting for the net error");
-  await pageLoaded;
-
-  is(
-    await getConnectionState(),
-    "secure",
-    "httpErrorPage/serverError should be a secure neterror"
-  );
-
-  await SpecialPowers.spawn(
-    browser,
-    [expectedL10nID, responseStatus, responseStatusText],
-    async function (l10nID, expectedStatus, expectedText) {
-      const doc = content.document;
-      ok(
-        doc.documentURI.startsWith("about:neterror"),
-        "Should be showing error page"
-      );
-
-      let titleEl;
-      let actualDataL10nID;
-
-      const netErrorCard = doc.querySelector("net-error-card");
-      if (netErrorCard) {
-        const card = netErrorCard.wrappedJSObject;
-        await card.getUpdateComplete();
-
-        titleEl = card.errorTitle;
-
-        const introEl = card.shadowRoot.getElementById("error-intro");
-        is(
-          introEl?.getAttribute("data-l10n-id"),
-          "fp-neterror-http-error-intro",
-          "Intro element has correct l10n id"
+async function checkHttpError(status, reason, length) {
+  const url = HTTP_ERROR_URL + "?" + status + (length ? "&" + length : "");
+  info("Checking " + url);
+  const tab = await openErrorPage(url);
+  try {
+    await checkSecureConnection();
+    await SpecialPowers.spawn(
+      tab.linkedBrowser,
+      [status, reason],
+      async (code, text) => {
+        const doc = content.document;
+        Assert.ok(
+          doc.documentURI.startsWith("about:neterror"),
+          "Empty HTTP error opens the error page"
         );
-        const introArgs = JSON.parse(introEl?.getAttribute("data-l10n-args"));
-        ok(introArgs?.hostname, "Intro has hostname arg");
-        is(
-          introArgs?.responsestatus,
-          expectedStatus,
-          "Intro has correct responsestatus"
+        const card = doc.querySelector("net-error-card")?.wrappedJSObject;
+        if (card) {
+          await card.getUpdateComplete();
+        }
+        const label = card
+          ? card.shadowRoot.getElementById("error-intro")
+          : doc.getElementById("response-status-label");
+        const args = JSON.parse(label.getAttribute("data-l10n-args"));
+        Assert.equal(
+          args.responsestatus,
+          code,
+          "Status reaches the error page"
         );
-        is(
-          introArgs?.responsestatustext,
-          expectedText,
-          "Intro has correct responsestatustext"
+        Assert.equal(
+          args.responsestatustext,
+          text,
+          "Server reason reaches the error page"
         );
-      } else {
-        titleEl = doc.querySelector(".title-text");
-
-        const expectedLabel =
-          "Error code: " + expectedStatus.toString() + " " + expectedText;
-        const responseStatusLabel = await ContentTaskUtils.waitForCondition(
-          () => doc.getElementById("response-status-label"),
-          "Waiting for response-status-label"
-        );
-        is(
-          responseStatusLabel.textContent,
-          expectedLabel,
-          "Correct response status message is set"
+        if (card) {
+          Assert.equal(
+            args.hostname,
+            "example.com",
+            "The error identifies the affected host"
+          );
+        }
+        const retry = card
+          ? card.tryAgainButton
+          : doc.getElementById("neterrorTryAgainButton");
+        Assert.ok(
+          retry?.checkVisibility() && !retry.disabled,
+          "Retry is available"
         );
       }
-
-      actualDataL10nID = titleEl.getAttribute("data-l10n-id");
-      is(actualDataL10nID, l10nID, "Correct error page title is set");
-    }
-  );
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  await SpecialPowers.popPrefEnv();
+    );
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+  }
 }
 
-add_task(async function test_blankPage_4xx() {
-  await test_blankPage(
-    BLANK_PAGE,
-    "problem-with-this-site-title",
-    400,
-    "Bad Request"
-  );
+add_task(async function test_binaryHttpErrors() {
+  await checkHttpError(404, "Not Found");
+  await checkHttpError(500, "Internal Server Error");
 });
 
-add_task(async function test_blankPage_5xx() {
-  await test_blankPage(
-    BLANK_PAGE,
-    "problem-with-this-site-title",
-    503,
-    "Service Unavailable"
-  );
-});
-
-add_task(async function test_blankPage_withoutHeader_4xx() {
-  await test_blankPage(
-    BLANK_PAGE,
-    "problem-with-this-site-title",
-    400,
-    "Bad Request",
-    "hide"
-  );
-});
-
-add_task(async function test_blankPage_withoutHeader_5xx() {
-  await test_blankPage(
-    BLANK_PAGE,
-    "problem-with-this-site-title",
-    503,
-    "Service Unavailable",
-    "hide"
-  );
-});
-
-add_task(async function test_blankPage_lyingHeader_4xx() {
-  await test_blankPage(
-    BLANK_PAGE,
-    "problem-with-this-site-title",
-    400,
-    "Bad Request",
-    "lie"
-  );
-});
-
-add_task(async function test_blankPage_lyingHeader_5xx() {
-  await test_blankPage(
-    BLANK_PAGE,
-    "problem-with-this-site-title",
-    503,
-    "Service Unavailable",
-    "lie"
-  );
-});
-
-add_task(async function test_emptyPage_viewSource() {
+add_task(async function test_emptyHttpErrors() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.http.blank_page_with_error_response.enabled", false]],
   });
+  try {
+    for (const length of ["0", "missing", "100"]) {
+      await checkHttpError(400, "Bad Request", length);
+      await checkHttpError(503, "Service Unavailable", length);
+    }
 
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    `view-source:${BLANK_PAGE}?status=503&message=Service%20Unavailable&header=show`,
-    true // wait for the load to complete
-  );
-  let browser = tab.linkedBrowser;
-
-  await SpecialPowers.spawn(browser, [], () => {
-    const doc = content.document;
-    ok(
-      !doc.documentURI.startsWith("about:neterror"),
-      "Should not be showing error page since the scheme is view-source"
+    await BrowserTestUtils.withNewTab(
+      "view-source:" + HTTP_ERROR_URL + "?503&0",
+      browser =>
+        SpecialPowers.spawn(browser, [], () => {
+          Assert.ok(
+            !content.document.documentURI.startsWith("about:neterror"),
+            "View source bypasses the error page"
+          );
+        })
     );
-  });
-
-  BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 });

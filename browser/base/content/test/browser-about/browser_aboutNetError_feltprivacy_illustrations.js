@@ -4,7 +4,7 @@
 "use strict";
 
 const SERVER_ERROR_PAGE =
-  "https://example.com/browser/browser/base/content/test/browser-about/server_error.sjs";
+  "https://example.com/browser/browser/base/content/test/browser-about/http_error.sjs?500";
 
 add_setup(async function () {
   await setSecurityCertErrorsFeltPrivacyToTrue();
@@ -15,20 +15,8 @@ registerCleanupFunction(() => {
 });
 
 add_task(async function test_noConnection_illustration() {
-  let browser, tab;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(
-        gBrowser,
-        SERVER_ERROR_PAGE
-      );
-      browser = gBrowser.selectedBrowser;
-      tab = gBrowser.selectedTab;
-    },
-    false
-  );
-  await BrowserTestUtils.waitForErrorPage(browser);
+  const tab = await openErrorPage(SERVER_ERROR_PAGE);
+  const browser = tab.linkedBrowser;
 
   await SpecialPowers.spawn(browser, [], async () => {
     const netErrorCard = content.document.querySelector("net-error-card");
@@ -144,20 +132,8 @@ add_task(async function test_illustrationPrefOff_noConnection() {
     set: [["browser.netError.illustration.enabled", false]],
   });
 
-  let browser, tab;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(
-        gBrowser,
-        SERVER_ERROR_PAGE
-      );
-      browser = gBrowser.selectedBrowser;
-      tab = gBrowser.selectedTab;
-    },
-    false
-  );
-  await BrowserTestUtils.waitForErrorPage(browser);
+  const tab = await openErrorPage(SERVER_ERROR_PAGE);
+  const browser = tab.linkedBrowser;
 
   await SpecialPowers.spawn(browser, [], async () => {
     const netErrorCard = content.document.querySelector("net-error-card");

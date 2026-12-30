@@ -51,7 +51,7 @@ support-files = [
 
 ["browser_aboutNetError_blank_page.js"]
 support-files = [
-  "blank_page.sjs",
+  "http_error.sjs",
 ]
 
 ["browser_aboutNetError_connectionFailure.js"]
@@ -65,7 +65,7 @@ support-files = [
 
 ["browser_aboutNetError_feltprivacy_illustrations.js"]
 support-files = [
-  "server_error.sjs",
+  "http_error.sjs",
 ]
 
 ["browser_aboutNetError_fileNotFound.js"]
@@ -102,12 +102,6 @@ support-files = [
 ["browser_aboutNetError_searchCTA_pbm.js"]
 
 ["browser_aboutNetError_searchCTA_telemetry.js"]
-
-["browser_aboutNetError_server_error.js"]
-support-files = [
-  "http_error.sjs",
-  "server_error.sjs",
-]
 
 ["browser_aboutNetError_sslKeyLoggingDisabled.js"]
 
