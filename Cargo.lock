@@ -1859,17 +1859,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "extend"
-version = "1.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "311a6d2f1f9d60bff73d2c78a0af97ed27f79672f15c238192a5bbb64db56d00"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn",
-]
-
-[[package]]
 name = "failspot"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7374,14 +7363,12 @@ dependencies = [
  "camino",
  "cargo_metadata",
  "clap",
- "extend",
  "heck",
  "indexmap",
  "mozilla-central-workspace-hack",
  "serde",
  "textwrap",
  "toml 1.1.5+spec-1.1.0",
- "uniffi",
  "uniffi_bindgen",
  "uniffi_pipeline",
 ]
