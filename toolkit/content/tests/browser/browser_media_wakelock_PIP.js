@@ -1,5 +1,5 @@
 /**
- * Test the wakelock usage for video being used in the picture-in-picuture (PIP)
+ * Test the wakelock usage for video being used in the picture-in-picture (PIP)
  * mode. When video is playing in PIP window, we would always request a video
  * wakelock, and request audio wakelock only when video is audible.
  */
@@ -32,8 +32,6 @@ add_task(async function testCheckWakelockForPIPVideo() {
  */
 const PAGE_URL =
   "https://example.com/browser/toolkit/content/tests/browser/file_video.html";
-const AUDIO_WAKELOCK_NAME = "audio-playing";
-const VIDEO_WAKELOCK_NAME = "video-playing";
 const TEST_VIDEO_ID = "v";
 
 // Import this in order to use `triggerPictureInPicture()`.
@@ -49,107 +47,31 @@ async function checkWakelockWhenChangeTabVisibility({
   lockVideo,
 }) {
   const originalTab = gBrowser.selectedTab;
-  info(`start a new tab for '${description}'`);
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    window.gBrowser,
-    PAGE_URL
-  );
+  const locks = { audio: lockAudio, video: lockVideo };
+  info(description);
+  await BrowserTestUtils.withNewTab(PAGE_URL, async browser => {
+    const tab = gBrowser.getTabForBrowser(browser);
+    const pipWindow = await triggerPictureInPicture(browser, TEST_VIDEO_ID);
+    try {
+      await playMediaForWakeLock(browser, TEST_VIDEO_ID, additionalParams);
+      await waitForMediaWakeLocks(locks);
 
-  info(`wait for PIP video starting playing`);
-  await startPIPVideo(tab, additionalParams);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: lockAudio,
-    isForegroundLock: true,
-  });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: lockVideo,
-    isForegroundLock: true,
-  });
+      // The visible picture-in-picture window keeps the locks in the foreground.
+      await BrowserTestUtils.switchTab(gBrowser, originalTab);
+      await waitForMediaWakeLocks(locks);
 
-  info(
-    `switch tab to background and still own foreground locks due to visible PIP video`
-  );
-  await BrowserTestUtils.switchTab(window.gBrowser, originalTab);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: lockAudio,
-    isForegroundLock: true,
-  });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: lockVideo,
-    isForegroundLock: true,
-  });
+      await SpecialPowers.spawn(browser, [TEST_VIDEO_ID], id => {
+        content.document.getElementById(id).pause();
+      });
+      await waitForMediaWakeLocks({ audio: false, video: false });
 
-  info(`pausing PIP video should release all locks`);
-  await pausePIPVideo(tab);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: false,
-  });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: false,
-  });
+      await playMediaForWakeLock(browser, TEST_VIDEO_ID);
+      await waitForMediaWakeLocks(locks);
 
-  info(`resuming PIP video should request locks again`);
-  await resumePIPVideo(tab);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: lockAudio,
-    isForegroundLock: true,
-  });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: lockVideo,
-    isForegroundLock: true,
-  });
-
-  info(`switch tab to foreground again`);
-  await BrowserTestUtils.switchTab(window.gBrowser, tab);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: lockAudio,
-    isForegroundLock: true,
-  });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: lockVideo,
-    isForegroundLock: true,
-  });
-
-  info(`remove tab`);
-  await BrowserTestUtils.closeWindow(tab.PIPWindow);
-  BrowserTestUtils.removeTab(tab);
-}
-
-async function startPIPVideo(tab, { muted, volume } = {}) {
-  tab.PIPWindow = await triggerPictureInPicture(
-    tab.linkedBrowser,
-    TEST_VIDEO_ID
-  );
-  await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [muted, volume, TEST_VIDEO_ID],
-    async (muted, volume, Id) => {
-      const video = content.document.getElementById(Id);
-      if (muted) {
-        video.muted = muted;
-      }
-      if (volume !== undefined) {
-        video.volume = volume;
-      }
-      ok(
-        await video.play().then(
-          () => true,
-          () => false
-        ),
-        `video started playing.`
-      );
+      await BrowserTestUtils.switchTab(gBrowser, tab);
+      await waitForMediaWakeLocks(locks);
+    } finally {
+      await BrowserTestUtils.closeWindow(pipWindow);
     }
-  );
-}
-
-function pausePIPVideo(tab) {
-  return SpecialPowers.spawn(tab.linkedBrowser, [TEST_VIDEO_ID], Id => {
-    content.document.getElementById(Id).pause();
-  });
-}
-
-function resumePIPVideo(tab) {
-  return SpecialPowers.spawn(tab.linkedBrowser, [TEST_VIDEO_ID], async Id => {
-    await content.document.getElementById(Id).play();
   });
 }

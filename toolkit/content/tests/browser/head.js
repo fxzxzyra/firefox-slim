@@ -88,134 +88,76 @@ function pushPrefs(...aPrefs) {
   });
 }
 
-/**
- * Used to check whether the audio unblocking icon is in the tab.
- */
 async function waitForTabBlockEvent(tab, expectBlocked) {
-  if (tab.activeMediaBlocked == expectBlocked) {
-    ok(true, "The tab should " + (expectBlocked ? "" : "not ") + "be blocked");
-  } else {
-    info("Block state doens't match, wait for attributes changes.");
-    await BrowserTestUtils.waitForEvent(
-      tab,
-      "TabAttrModified",
-      false,
-      event => {
-        if (event.detail.changed.includes("activemedia-blocked")) {
-          is(
-            tab.activeMediaBlocked,
-            expectBlocked,
-            "The tab should " + (expectBlocked ? "" : "not ") + "be blocked"
-          );
-          return true;
-        }
-        return false;
-      }
+  if (tab.activeMediaBlocked != expectBlocked) {
+    await BrowserTestUtils.waitForEvent(tab, "TabAttrModified", false, event =>
+      event.detail.changed.includes("activemedia-blocked")
     );
   }
+  is(tab.activeMediaBlocked, expectBlocked, "The tab reflects blocked media");
 }
 
-/**
- * Used to check whether the tab has soundplaying attribute.
- */
 async function waitForTabPlayingEvent(tab, expectPlaying) {
-  if (tab.soundPlaying == expectPlaying) {
-    ok(true, "The tab should " + (expectPlaying ? "" : "not ") + "be playing");
-  } else {
-    info("Playing state doesn't match, wait for attributes changes.");
-    await BrowserTestUtils.waitForEvent(
-      tab,
-      "TabAttrModified",
-      false,
-      event => {
-        if (event.detail.changed.includes("soundplaying")) {
-          is(
-            tab.soundPlaying,
-            expectPlaying,
-            "The tab should " + (expectPlaying ? "" : "not ") + "be playing"
-          );
-          return true;
-        }
-        return false;
-      }
+  if (tab.soundPlaying != expectPlaying) {
+    await BrowserTestUtils.waitForEvent(tab, "TabAttrModified", false, event =>
+      event.detail.changed.includes("soundplaying")
     );
   }
+  is(tab.soundPlaying, expectPlaying, "The tab reflects sound playback");
 }
 
-function disable_non_test_mouse(disable) {
-  let utils = window.windowUtils;
-  utils.disableNonTestMouseEvents(disable);
+function playMediaForWakeLock(browser, id, { muted, volume } = {}) {
+  return SpecialPowers.spawn(
+    browser,
+    [id, muted, volume],
+    async (id, muted, volume) => {
+      const media = content.document.getElementById(id);
+      if (muted !== undefined) {
+        media.muted = muted;
+      }
+      if (volume !== undefined) {
+        media.volume = volume;
+      }
+      await media.play();
+      ok(!media.paused, "Media is playing");
+    }
+  );
 }
 
-/**
- * Used to listen events if you just need it once
- */
-function once(target, name) {
-  var p = new Promise(function (resolve) {
-    target.addEventListener(
-      name,
-      function () {
-        resolve();
-      },
-      { once: true }
-    );
-  });
-  return p;
+async function checkWakeLocksAcrossTabs(browser, originalTab, locks) {
+  const tab = gBrowser.getTabForBrowser(browser);
+  await waitForMediaWakeLocks(locks);
+  await BrowserTestUtils.switchTab(gBrowser, originalTab);
+  await waitForMediaWakeLocks({ ...locks, foreground: false });
+  await BrowserTestUtils.switchTab(gBrowser, tab);
+  await waitForMediaWakeLocks(locks);
 }
 
-/**
- * check if current wakelock is equal to expected state, if not, then wait until
- * the wakelock changes its state to expected state.
- *
- * @param needLock
- *        the wakolock should be locked or not
- * @param isForegroundLock
- *        when the lock is on, the wakelock should be in the foreground or not
- */
-async function waitForExpectedWakeLockState(
-  topic,
-  { needLock, isForegroundLock }
-) {
-  const powerManagerService = Cc["@mozilla.org/power/powermanagerservice;1"];
-  const powerManager = powerManagerService.getService(
+async function waitForMediaWakeLocks({ audio, video, foreground = true }) {
+  const locked = foreground ? "locked-foreground" : "locked-background";
+  await waitForWakeLockState("audio-playing", audio ? locked : "unlocked");
+  await waitForWakeLockState("video-playing", video ? locked : "unlocked");
+}
+
+async function waitForWakeLockState(topic, expected) {
+  const manager = Cc["@mozilla.org/power/powermanagerservice;1"].getService(
     Ci.nsIPowerManagerService
   );
-  const wakelockState = powerManager.getWakeLockState(topic);
-  let expectedLockState = "unlocked";
-  if (needLock) {
-    expectedLockState = isForegroundLock
-      ? "locked-foreground"
-      : "locked-background";
+  if (manager.getWakeLockState(topic) != expected) {
+    await new Promise(resolve => {
+      const listener = {
+        QueryInterface: ChromeUtils.generateQI(["nsIDOMMozWakeLockListener"]),
+        callback(changedTopic, state) {
+          if (changedTopic == topic && state == expected) {
+            manager.removeWakeLockListener(listener);
+            resolve();
+          }
+        },
+      };
+      manager.addWakeLockListener(listener);
+    });
   }
-  if (wakelockState != expectedLockState) {
-    info(`wait until wakelock becomes ${expectedLockState}`);
-    await wakeLockObserved(
-      powerManager,
-      topic,
-      state => state == expectedLockState
-    );
-  }
-  is(
-    powerManager.getWakeLockState(topic),
-    expectedLockState,
-    `the wakelock state for '${topic}' is equal to '${expectedLockState}'`
-  );
-}
-
-function wakeLockObserved(powerManager, observeTopic, checkFn) {
-  return new Promise(resolve => {
-    function wakeLockListener() {}
-    wakeLockListener.prototype = {
-      QueryInterface: ChromeUtils.generateQI(["nsIDOMMozWakeLockListener"]),
-      callback(topic, state) {
-        if (topic == observeTopic && checkFn(state)) {
-          powerManager.removeWakeLockListener(wakeLockListener.prototype);
-          resolve();
-        }
-      },
-    };
-    powerManager.addWakeLockListener(wakeLockListener.prototype);
-  });
+  is(manager.getWakeLockState(topic), expected, `Wake lock for ${topic}`);
 }
 
 function getTestWebBasedURL(fileName, { crossOrigin = false } = {}) {

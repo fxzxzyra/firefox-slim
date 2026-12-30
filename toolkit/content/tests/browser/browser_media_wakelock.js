@@ -7,15 +7,7 @@
  */
 "use strict";
 
-// Import this in order to use `triggerPictureInPicture()`.
-Services.scriptloader.loadSubScript(
-  "chrome://mochitests/content/browser/toolkit/components/pictureinpicture/tests/head.js",
-  this
-);
-
 const LOCATION = "https://example.com/browser/toolkit/content/tests/browser/";
-const AUDIO_WAKELOCK_NAME = "audio-playing";
-const VIDEO_WAKELOCK_NAME = "video-playing";
 
 add_task(async function testCheckWakelockWhenChangeTabVisibility() {
   await checkWakelockWhenChangeTabVisibility({
@@ -74,9 +66,6 @@ add_task(async function testCheckWakelockWhenChangeTabVisibility() {
   });
 });
 
-/**
- * Following are helper functions.
- */
 async function checkWakelockWhenChangeTabVisibility({
   description,
   url,
@@ -85,75 +74,10 @@ async function checkWakelockWhenChangeTabVisibility({
   lockVideo,
 }) {
   const originalTab = gBrowser.selectedTab;
-  info(`start a new tab for '${description}'`);
-  const mediaTab = await BrowserTestUtils.openNewForegroundTab(
-    window.gBrowser,
-    LOCATION + url
-  );
-
-  info(`wait for media starting playing`);
-  await waitUntilVideoStarted(mediaTab, additionalParams);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: lockAudio,
-    isForegroundLock: true,
+  const locks = { audio: lockAudio, video: lockVideo };
+  info(description);
+  await BrowserTestUtils.withNewTab(LOCATION + url, async browser => {
+    await playMediaForWakeLock(browser, "v", additionalParams);
+    await checkWakeLocksAcrossTabs(browser, originalTab, locks);
   });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: lockVideo,
-    isForegroundLock: true,
-  });
-
-  info(`switch media tab to background`);
-  await BrowserTestUtils.switchTab(window.gBrowser, originalTab);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: lockAudio,
-    isForegroundLock: false,
-  });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: lockVideo,
-    isForegroundLock: false,
-  });
-
-  info(`switch media tab to foreground again`);
-  await BrowserTestUtils.switchTab(window.gBrowser, mediaTab);
-  await waitForExpectedWakeLockState(AUDIO_WAKELOCK_NAME, {
-    needLock: lockAudio,
-    isForegroundLock: true,
-  });
-  await waitForExpectedWakeLockState(VIDEO_WAKELOCK_NAME, {
-    needLock: lockVideo,
-    isForegroundLock: true,
-  });
-
-  info(`remove tab`);
-  if (mediaTab.PIPWindow) {
-    await BrowserTestUtils.closeWindow(mediaTab.PIPWindow);
-  }
-  BrowserTestUtils.removeTab(mediaTab);
-}
-
-async function waitUntilVideoStarted(tab, { muted, volume } = {}) {
-  await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [muted, volume],
-    async (muted, volume) => {
-      const video = content.document.getElementById("v");
-      if (!video) {
-        ok(false, "can't get media element!");
-        return;
-      }
-      if (muted) {
-        video.muted = muted;
-      }
-      if (volume !== undefined) {
-        video.volume = volume;
-      }
-      ok(
-        await video.play().then(
-          () => true,
-          () => false
-        ),
-        `video started playing.`
-      );
-    }
-  );
 }
