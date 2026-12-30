@@ -1854,12 +1854,6 @@ gc:
       setPref:
         branch: user
         pref: "javascript.options.mem.gc_malloc_threshold_base_mb"
-    gc_max_empty_chunk_count:
-      description: Do not keep more than this many unused chunks in the free chunk pool.
-      type: int
-      setPref:
-        branch: user
-        pref: "javascript.options.mem.gc_max_empty_chunk_count"
     gc_max_helper_threads:
       description: The maximum number of background threads to use for parallel GC work.
       type: int
@@ -2508,15 +2502,6 @@ bounceTrackingProtection:
       description: >-
         Mode to run the feature in. See nsIBounceTrackingProtection.idl for
         documentation.
-    requireStatefulBounces:
-      type: boolean
-      setPref:
-        branch: default
-        pref: privacy.bounceTrackingProtection.requireStatefulBounces
-      description: >-
-        If true, only bounce redirects where the middle hop/s access cookies or
-        storage will be considered to be bounce trackers. If false, all
-        redirects that fit the bounce tracker heuristic will be considered.
 
 crlite:
   description: Prefs that control the use of CRLite

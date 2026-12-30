@@ -2127,14 +2127,6 @@ export const FeatureManifest: {
                     pref: string;
                 };
             };
-            gc_max_empty_chunk_count: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
             gc_max_helper_threads: {
                 description: string;
                 type: string;
@@ -2876,14 +2868,6 @@ export const FeatureManifest: {
         exposureDescription: string;
         variables: {
             mode: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-            requireStatefulBounces: {
                 type: string;
                 setPref: {
                     branch: string;
