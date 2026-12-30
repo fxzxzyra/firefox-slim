@@ -6,49 +6,31 @@ from marionette_harness import MarionetteTestCase
 
 
 class TestFirstStartup(MarionetteTestCase):
-    def setUp(self):
-        MarionetteTestCase.setUp(self)
+    def start_and_check(self, expected):
+        self.marionette.start_session()
+        with self.marionette.using_context("chrome"):
+            state, expected_state = self.marionette.execute_script(
+                """
+                const { FirstStartup } = ChromeUtils.importESModule(
+                  "resource://gre/modules/FirstStartup.sys.mjs"
+                );
+                return [FirstStartup.state, FirstStartup[arguments[0]]];
+                """,
+                script_args=[expected],
+            )
+        self.assertEqual(state, expected_state, f"Expected FirstStartup.{expected}")
+
+    def test_first_startup_only_once_per_profile(self):
         self.marionette.quit()
-        self.marionette.instance.prefs = {
-            "browser.startup.lastVersion": ""
-        }
-        self.marionette.instance.app_args = ["-first-startup"]
+        instance = self.marionette.instance
+        instance.switch_profile()
+        original_args = instance.app_args
+        try:
+            instance.app_args = [*original_args, "-first-startup"]
+            self.start_and_check("SUCCESS")
 
-    def test_new_profile(self):
-        """Test launching with --first-startup when a new profile was created.
-
-        Launches the browser with --first-startup on a freshly created profile
-        and then ensures that FirstStartup.init ran successfully.
-        """
-
-        self.marionette.instance.switch_profile()
-        self.marionette.start_session()
-        self.marionette.set_context("chrome")
-        firstStartupInittedSuccessfully = self.marionette.execute_script(
-            """
-          const { FirstStartup } = ChromeUtils.importESModule("resource://gre/modules/FirstStartup.sys.mjs");
-          return FirstStartup.state == FirstStartup.SUCCESS
-        """
-        )
-
-        self.assertTrue(
-            firstStartupInittedSuccessfully, "FirstStartup initted successfully"
-        )
-
-    def test_existing_profile(self):
-        """Test launching with --first-startup with a pre-existing profile.
-
-        Launches the browser with --first-startup on a profile that has been
-        run before. Ensures that FirstStartup.init was never run.
-        """
-
-        self.marionette.start_session()
-        self.marionette.set_context("chrome")
-        firstStartupSkipped = self.marionette.execute_script(
-            """
-          const { FirstStartup } = ChromeUtils.importESModule("resource://gre/modules/FirstStartup.sys.mjs");
-          return FirstStartup.state == FirstStartup.NOT_STARTED
-        """
-        )
-
-        self.assertTrue(firstStartupSkipped, "FirstStartup init skipped")
+            # Reuse the profile as written by the first launch.
+            self.marionette.quit()
+            self.start_and_check("NOT_STARTED")
+        finally:
+            instance.app_args = original_args
