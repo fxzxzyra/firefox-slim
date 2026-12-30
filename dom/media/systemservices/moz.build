@@ -32,7 +32,6 @@ if CONFIG["MOZ_WEBRTC"]:
         "/tools/profiler/public",
     ]
 
-
     SOURCES += [
         "video_engine/desktop_capture_impl.cc",
         "video_engine/tab_capturer.cc",
@@ -46,8 +45,6 @@ if CONFIG["MOZ_WEBRTC"]:
             "video_engine/placeholder_device_info.cc",
         ]
         CXXFLAGS += CONFIG["MOZ_GTK3_CFLAGS"]
-
-
 
 EXPORTS.mozilla += [
     "ShmemPool.h",
