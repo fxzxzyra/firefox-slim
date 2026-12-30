@@ -134,12 +134,12 @@ add_task(async function test_SelectableProfileLifecycle() {
   );
 
   Assert.equal(
-    (await IOUtils.stat(profilePath)).permissions,
+    (await IOUtils.stat(rootDir.path)).permissions,
     EXPECTED_PERMISSIONS,
     "Profile dir should have the correct permissions"
   );
   Assert.equal(
-    (await IOUtils.stat(profileLocalPath)).permissions,
+    (await IOUtils.stat(localDir)).permissions,
     EXPECTED_PERMISSIONS,
     "Profile local dir should have the correct permissions"
   );
@@ -152,32 +152,25 @@ add_task(async function test_SelectableProfileLifecycle() {
     "Should have been created roughly now."
   );
 
-  let prefs = PathUtils.join(rootDir.path, "prefs.js");
-  Assert.ok(await IOUtils.exists(prefs), "prefs.js should exist");
-  let contents = (await IOUtils.readUTF8(prefs)).split("\n");
-
-  let sawStoreID = false;
-  let sawEnabled = false;
-  for (let line of contents) {
-    // Strip the windows \r
-    line = line.trim();
-
-    if (line == `user_pref("browser.profiles.enabled", true);`) {
-      sawEnabled = true;
+  const prefs = new Map();
+  const addPref = (_kind, name, value) => prefs.set(name, value);
+  Services.prefs.parsePrefsFromBuffer(
+    await IOUtils.read(PathUtils.join(rootDir.path, "prefs.js")),
+    {
+      onStringPref: addPref,
+      onBoolPref: addPref,
+      onIntPref: addPref,
+      onError(message) {
+        Assert.ok(false, message);
+      },
     }
-
-    if (
-      line ==
-      `user_pref("toolkit.profiles.storeID", "${
-        getProfileService().currentProfile.storeID
-      }");`
-    ) {
-      sawStoreID = true;
-    }
-  }
-
-  Assert.ok(sawStoreID, "Should have seen the store ID defined in prefs.js");
-  Assert.ok(sawEnabled, "Should have seen the service enabled in prefs.js");
+  );
+  Assert.strictEqual(prefs.get("browser.profiles.enabled"), true);
+  Assert.strictEqual(prefs.get("browser.profiles.created"), true);
+  Assert.strictEqual(
+    prefs.get("toolkit.profiles.storeID"),
+    getProfileService().currentProfile.storeID
+  );
 
   profiles = await SelectableProfileService.getAllProfiles();
   Assert.equal(profiles.length, 2, "Should now be two profiles.");

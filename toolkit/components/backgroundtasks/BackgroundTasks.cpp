@@ -256,9 +256,6 @@ nsresult BackgroundTasks::CreateNonEphemeralProfileDirectoryImpl(
   } else {
     file = aRootDir;
 
-    // The base path is
-    // /{UAppData}/Background Tasks
-    // Profiles/[salt].[vendor]BackgroundTask-[pathHash]-[taskName].
     rv = file->AppendNative(aProfilePrefix);
     NS_ENSURE_SUCCESS(rv, rv);
 

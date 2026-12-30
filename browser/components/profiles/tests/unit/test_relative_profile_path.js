@@ -3,8 +3,6 @@ https://creativecommons.org/publicdomain/zero/1.0/ */
 
 "use strict";
 
-const PATH_SEPARATOR = "/";
-
 add_setup(() => {
   Services.prefs.setBoolPref("browser.profiles.enabled", true);
 });
@@ -13,7 +11,7 @@ add_task(async function test_create_profile() {
   let hash = xreDirProvider.getInstallHash();
 
   // In the test harness gProfD is outside of the mocked app data directory so
-  // this will will use a relative profile path starting with `..`.
+  // this will use a relative profile path starting with `..`.
   let absolutePath = gProfD.clone();
   absolutePath.append("absoluteProfile");
   absolutePath.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
@@ -62,14 +60,7 @@ add_task(async function test_create_profile() {
   await db.close();
 
   Assert.equal(rows.length, 1, "There should be one row for the profile");
-  Assert.ok(
-    rows[0].getResultByName("path").startsWith(`..${PATH_SEPARATOR}`),
-    "The profile path in the database should be relative"
-  );
-  Assert.ok(
-    rows[0]
-      .getResultByName("path")
-      .endsWith(`${PATH_SEPARATOR}absoluteProfile`),
-    "The profile path in the database should be relative"
-  );
+  const path = rows[0].getResultByName("path");
+  Assert.ok(path.startsWith("../"), "The profile is outside UAppData");
+  Assert.equal(path, getRelativeProfilePath(absolutePath));
 });

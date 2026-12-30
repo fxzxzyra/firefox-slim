@@ -64,15 +64,7 @@ async function initSelectableProfileService() {
 }
 
 function getRelativeProfilePath(path) {
-  let relativePath = path.getRelativePath(
-    Services.dirsvc.get("UAppData", Ci.nsIFile)
-  );
-
-  if (AppConstants.platform === "win") {
-    relativePath = relativePath.replaceAll("/", "\\");
-  }
-
-  return relativePath;
+  return path.getRelativePath(gDataHome);
 }
 
 // Waits for the profile service to update about a change

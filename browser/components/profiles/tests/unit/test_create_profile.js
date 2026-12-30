@@ -98,5 +98,9 @@ add_task(async function test_create_profile() {
 
   Assert.equal(rows.length, 1, "There should be one row for the profile");
   const path = rows[0].getResultByName("path");
-  Assert.equal(path, leafName, "The profile path should be relative");
+  Assert.equal(
+    path,
+    `profiles/${leafName}`,
+    "The new profile path is relative to UAppData"
+  );
 });

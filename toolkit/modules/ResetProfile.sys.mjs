@@ -137,20 +137,15 @@ export var ResetProfile = {
       );
     }
 
-    if (lazy.SelectableProfileService?.currentProfile) {
-      Services.env.set(
-        "SELECTABLE_PROFILE_RESET_PATH",
-        lazy.SelectableProfileService?.currentProfile.path
-      );
-      Services.env.set(
-        "SELECTABLE_PROFILE_RESET_STORE_ID",
-        lazy.SelectableProfileService?.storeID
-      );
-      lazy.SelectableProfileService.setDefaultProfileForGroup().then(() =>
-        doRestart()
-      );
-    } else {
+    const service = lazy.SelectableProfileService;
+    const profile = service?.currentProfile;
+    if (!profile) {
       doRestart();
+      return;
     }
+
+    Services.env.set("SELECTABLE_PROFILE_RESET_PATH", profile.path);
+    Services.env.set("SELECTABLE_PROFILE_RESET_STORE_ID", service.storeID);
+    service.setDefaultProfileForGroup(profile).then(doRestart);
   },
 };

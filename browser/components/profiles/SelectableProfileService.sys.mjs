@@ -1395,7 +1395,7 @@ class SelectableProfileServiceClass extends EventEmitter {
   }
 
   /**
-   * Get a relative to the Profiles directory for the given profile directory.
+   * Return the profile path relative to the application data directory.
    *
    * @param {nsIFile} aProfilePath Path to profile directory.
    *

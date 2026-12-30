@@ -44,11 +44,7 @@ let gConfigHome = updateDirSvc("UAppCfg");
 let gProfilesRoot = updateDirSvc("DefProfRt");
 let gProfilesTemp = updateDirSvc("DefProfLRt");
 let gDataHome = updateDirSvc("UAppData");
-let gDataHomeLocal = gProfilesTemp.clone();
-
-if (!gProfilesRoot.equals(gDataHome)) {
-  gDataHomeLocal = gProfilesTemp.parent;
-}
+let gDataHomeLocal = gProfilesTemp.parent;
 
 let gProfD = do_get_profile();
 Services.fog.initializeFOG();
