@@ -6142,7 +6142,6 @@ interface GleanImpl {
 
   securityUiCerterror: {
     clickAdvancedButton: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
-    clickAutoReportCb: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
     clickClipboardButtonBot: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
     clickClipboardButtonTop: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
     clickErrorCodeLink: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
