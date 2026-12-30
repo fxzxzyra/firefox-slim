@@ -18,10 +18,6 @@ const ACTOR_NAME = "UserCharacteristicsCanvasRendering";
 
 function registerActor() {
   ChromeUtils.registerWindowActor(ACTOR_NAME, {
-    parent: {
-      esModuleURI:
-        "moz-src:///toolkit/actors/UserCharacteristicsParent.sys.mjs",
-    },
     child: {
       esModuleURI:
         "moz-src:///toolkit/actors/UserCharacteristicsCanvasRenderingChild.sys.mjs",

@@ -28,12 +28,6 @@ const BUNDLED_FONT_URL =
  *
  */
 export class UserCharacteristicsCanvasRenderingChild extends JSWindowActorChild {
-  constructor() {
-    super();
-
-    this.destroyed = false;
-  }
-
   async render(hwRenderingExpected) {
     // I couldn't think of a good name. Recipes as in instructions to render.
     const runRecipe = async (isAccelerated, recipe) => {
@@ -245,18 +239,6 @@ export class UserCharacteristicsCanvasRenderingChild extends JSWindowActorChild 
       );
       return null;
     }
-  }
-
-  sendMessage(name, obj, transferables) {
-    if (this.destroyed) {
-      return;
-    }
-
-    this.sendAsyncMessage(name, obj, transferables);
-  }
-
-  didDestroy() {
-    this.destroyed = true;
   }
 
   async receiveMessage(msg) {

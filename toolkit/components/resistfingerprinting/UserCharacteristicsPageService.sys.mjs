@@ -664,10 +664,6 @@ export class UserCharacteristicsPageService {
   async populateCanvasData() {
     const actorName = "UserCharacteristicsCanvasRendering";
     ChromeUtils.registerWindowActor(actorName, {
-      parent: {
-        esModuleURI:
-          "moz-src:///toolkit/actors/UserCharacteristicsParent.sys.mjs",
-      },
       child: {
         esModuleURI:
           "moz-src:///toolkit/actors/UserCharacteristicsCanvasRenderingChild.sys.mjs",
