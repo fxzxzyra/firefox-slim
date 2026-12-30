@@ -261,14 +261,10 @@ TEST_HARNESS_FILES.testing.mochitest.NativeDNS.node_ip.lib += [
     "../xpcshell/node_ip/lib/ip.js",
 ]
 
-if CONFIG["MOZ_BUILD_APP"] != "mobile/android":
-    TEST_HARNESS_FILES.testing.mochitest += [
-        "extensions/**.xpi",
-    ]
+TEST_HARNESS_FILES.testing.mochitest += [
+    "extensions/**.xpi",
+]
 
 with Files("**"):
     BUG_COMPONENT = ("Testing", "Mochitest")
     SCHEDULES.exclusive = ["mochitest"]
-
-with Files("*remote*"):
-    BUG_COMPONENT = ("GeckoView", "General")

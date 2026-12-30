@@ -1,9 +1,5 @@
 "use strict";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 let listener = msg => {
   void (msg instanceof Ci.nsIConsoleMessage);
   dump(`Console message: ${msg}\n`);
@@ -11,18 +7,9 @@ let listener = msg => {
 
 Services.console.registerListener(listener);
 
-let getBrowserApp, getTabBrowser;
-if (AppConstants.MOZ_BUILD_APP === "mobile/android") {
-  getBrowserApp = win => win.BrowserApp;
-  getTabBrowser = tab => tab.browser;
-} else {
-  getBrowserApp = win => win.gBrowser;
-  getTabBrowser = tab => tab.linkedBrowser;
-}
-
 function* iterBrowserWindows() {
   for (let win of Services.wm.getEnumerator("navigator:browser")) {
-    if (!win.closed && getBrowserApp(win)) {
+    if (!win.closed && win.gBrowser) {
       yield win;
     }
   }
@@ -30,7 +17,7 @@ function* iterBrowserWindows() {
 
 let initialTabs = new Map();
 for (let win of iterBrowserWindows()) {
-  initialTabs.set(win, new Set(getBrowserApp(win).tabs));
+  initialTabs.set(win, new Set(win.gBrowser.tabs));
 }
 
 addMessageListener("check-cleanup", () => {
@@ -45,14 +32,14 @@ addMessageListener("check-cleanup", () => {
     if (initialTabs.has(win)) {
       let tabs = initialTabs.get(win);
 
-      for (let tab of getBrowserApp(win).tabs) {
+      for (let tab of win.gBrowser.tabs) {
         if (!tabs.has(tab)) {
-          results.extraTabs.push(getTabBrowser(tab).currentURI.spec);
+          results.extraTabs.push(tab.linkedBrowser.currentURI.spec);
         }
       }
     } else {
       results.extraWindows.push(
-        Array.from(win.gBrowser.tabs, tab => getTabBrowser(tab).currentURI.spec)
+        Array.from(win.gBrowser.tabs, tab => tab.linkedBrowser.currentURI.spec)
       );
     }
   }
