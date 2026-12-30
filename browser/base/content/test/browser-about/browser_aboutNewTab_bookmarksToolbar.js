@@ -131,61 +131,44 @@ add_task(async function bookmarks_toolbar_open_persisted() {
   ok(!isBookmarksToolbarVisible(), "Toolbar is hidden");
   ok(!isToolbarPersistedOpen(), "Toolbar is not persisted open");
 
-  let contextMenu = document.querySelector("#toolbar-context-menu");
-  let popupShown = BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
-  let menuButton = document.getElementById("PanelUI-menu-button");
-  EventUtils.synthesizeMouseAtCenter(
-    menuButton,
-    { type: "contextmenu" },
-    window
-  );
-  await popupShown;
-  let bookmarksToolbarMenu = document.querySelector("#toggle_PersonalToolbar");
-  let subMenu = bookmarksToolbarMenu.querySelector("menupopup");
-  popupShown = BrowserTestUtils.waitForEvent(subMenu, "popupshown");
-  bookmarksToolbarMenu.openMenu(true);
-  await popupShown;
-  let alwaysMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="always"]'
-  );
-  let neverMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="never"]'
-  );
-  let newTabMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="newtab"]'
-  );
-  ok(!alwaysMenuItem.hasAttribute("checked"), "Menuitem isn't checked");
-  ok(!neverMenuItem.hasAttribute("checked"), "Menuitem isn't checked");
-  ok(newTabMenuItem.hasAttribute("checked"), "Menuitem is checked");
+  async function checkToolbarMenu(expected, select) {
+    const contextMenu = document.getElementById("toolbar-context-menu");
+    const shown = BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
+    EventUtils.synthesizeMouseAtCenter(
+      document.getElementById("PanelUI-menu-button"),
+      { type: "contextmenu" },
+      window
+    );
+    await shown;
+    const menu = contextMenu.querySelector("#toggle_PersonalToolbar");
+    const submenu = menu.querySelector("menupopup");
+    const opened = BrowserTestUtils.waitForEvent(submenu, "popupshown");
+    menu.openMenu(true);
+    await opened;
 
-  subMenu.activateItem(alwaysMenuItem);
+    const item = state =>
+      submenu.querySelector(`menuitem[data-visibility-enum="${state}"]`);
+    for (const state of ["always", "newtab", "never"]) {
+      is(item(state).hasAttribute("checked"), state == expected, state);
+    }
 
+    const hidden = BrowserTestUtils.waitForEvent(
+      contextMenu,
+      "popuphidden",
+      false,
+      event => event.target == contextMenu
+    );
+    if (select) {
+      submenu.activateItem(item(select));
+    } else {
+      contextMenu.hidePopup();
+    }
+    await hidden;
+  }
+
+  await checkToolbarMenu("newtab", "always");
   await waitForBookmarksToolbarVisibility({ visible: true });
-  popupShown = BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
-  EventUtils.synthesizeMouseAtCenter(
-    menuButton,
-    { type: "contextmenu" },
-    window
-  );
-  await popupShown;
-  bookmarksToolbarMenu = document.querySelector("#toggle_PersonalToolbar");
-  subMenu = bookmarksToolbarMenu.querySelector("menupopup");
-  popupShown = BrowserTestUtils.waitForEvent(subMenu, "popupshown");
-  bookmarksToolbarMenu.openMenu(true);
-  await popupShown;
-  alwaysMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="always"]'
-  );
-  neverMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="never"]'
-  );
-  newTabMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="newtab"]'
-  );
-  ok(alwaysMenuItem.hasAttribute("checked"), "Menuitem is checked");
-  ok(!neverMenuItem.hasAttribute("checked"), "Menuitem isn't checked");
-  ok(!newTabMenuItem.hasAttribute("checked"), "Menuitem isn't checked");
-  contextMenu.hidePopup();
+  await checkToolbarMenu("always");
   ok(isBookmarksToolbarVisible(), "Toolbar is visible");
   ok(isToolbarPersistedOpen(), "Toolbar is persisted open");
   await BrowserTestUtils.switchTab(gBrowser, newtab);
@@ -193,31 +176,7 @@ add_task(async function bookmarks_toolbar_open_persisted() {
   await BrowserTestUtils.switchTab(gBrowser, example);
   ok(isBookmarksToolbarVisible(), "Toolbar is visible");
 
-  popupShown = BrowserTestUtils.waitForEvent(contextMenu, "popupshown");
-  EventUtils.synthesizeMouseAtCenter(
-    menuButton,
-    { type: "contextmenu" },
-    window
-  );
-  await popupShown;
-  bookmarksToolbarMenu = document.querySelector("#toggle_PersonalToolbar");
-  subMenu = bookmarksToolbarMenu.querySelector("menupopup");
-  popupShown = BrowserTestUtils.waitForEvent(subMenu, "popupshown");
-  bookmarksToolbarMenu.openMenu(true);
-  await popupShown;
-  alwaysMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="always"]'
-  );
-  neverMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="never"]'
-  );
-  newTabMenuItem = document.querySelector(
-    'menuitem[data-visibility-enum="newtab"]'
-  );
-  ok(alwaysMenuItem.hasAttribute("checked"), "Menuitem is checked");
-  ok(!neverMenuItem.hasAttribute("checked"), "Menuitem isn't checked");
-  ok(!newTabMenuItem.hasAttribute("checked"), "Menuitem isn't checked");
-  subMenu.activateItem(newTabMenuItem);
+  await checkToolbarMenu("always", "newtab");
   await waitForBookmarksToolbarVisibility({
     visible: false,
     message: "Toolbar is hidden",
@@ -238,25 +197,20 @@ add_task(async function bookmarks_toolbar_open_persisted() {
 });
 
 add_task(async function test_blank_newtab_content() {
-  let tabCount = gBrowser.tabs.length;
+  const opened = BrowserTestUtils.waitForNewTab(gBrowser, "about:newtab", true);
   document.getElementById("cmd_newNavigatorTab").doCommand();
-  await TestUtils.waitForCondition(() => gBrowser.tabs.length == tabCount + 1);
-  let newtab = gBrowser.selectedTab;
-  is(
-    newtab.linkedBrowser.currentURI.spec,
-    "about:newtab",
-    "Blank new tab is loaded"
-  );
+  const newtab = await opened;
+  is(gBrowser.selectedTab, newtab, "The new tab is selected");
   await waitForBookmarksToolbarVisibility({
     visible: true,
     message: "Toolbar is visible on the blank new tab",
   });
-  let firstChild = await SpecialPowers.spawn(
+  const empty = await SpecialPowers.spawn(
     newtab.linkedBrowser,
     [],
-    () => content.document.body.firstElementChild
+    () => !content.document.body.firstElementChild
   );
-  ok(!firstChild, "Blank new tab contains no content");
+  ok(empty, "Blank new tab contains no content");
   await BrowserTestUtils.removeTab(newtab);
 });
 

@@ -6,69 +6,51 @@
 requestLongerTimeout(3);
 
 add_task(async function test_with_different_pref_states() {
-  // [prefName, prefValue, toolbarVisibleExampleCom, toolbarVisibleNewTab]
-  let bookmarksToolbarVisibilityStates = [
-    ["browser.toolbars.bookmarks.visibility", "newtab"],
-    ["browser.toolbars.bookmarks.visibility", "always"],
-    ["browser.toolbars.bookmarks.visibility", "never"],
-  ];
-  for (let visibilityState of bookmarksToolbarVisibilityStates) {
+  for (const visibility of ["newtab", "always", "never"]) {
     await SpecialPowers.pushPrefEnv({
-      set: [visibilityState],
+      set: [["browser.toolbars.bookmarks.visibility", visibility]],
     });
-
-    for (let privateWin of [true, false]) {
-      info(
-        `Testing with ${visibilityState} in a ${
-          privateWin ? "private" : "non-private"
-        } window`
-      );
-      let win = await BrowserTestUtils.openNewBrowserWindow({
-        private: privateWin,
-      });
-      is(
-        win.gBrowser.currentURI.spec,
-        privateWin ? "about:privatebrowsing" : "about:blank",
-        "Expecting about:privatebrowsing or about:blank as URI of new window"
-      );
-
-      if (!privateWin) {
-        await waitForBookmarksToolbarVisibility({
-          win,
-          visible: visibilityState[1] == "always",
-          message:
-            "Toolbar should be visible only if visibilityState is 'always'. State: " +
-            visibilityState[1],
+    try {
+      for (const privateWin of [true, false]) {
+        info(`Testing ${visibility} with private browsing ${privateWin}`);
+        const win = await BrowserTestUtils.openNewBrowserWindow({
+          private: privateWin,
         });
-        await BrowserTestUtils.openNewForegroundTab({
-          gBrowser: win.gBrowser,
-          opening: "about:newtab",
-          waitForLoad: false,
-        });
+        try {
+          const { gBrowser } = win;
+          is(
+            gBrowser.currentURI.spec,
+            privateWin ? "about:privatebrowsing" : "about:blank",
+            "Expected initial page"
+          );
+          if (!privateWin) {
+            await waitForBookmarksToolbarVisibility({
+              win,
+              visible: visibility == "always",
+            });
+            await BrowserTestUtils.openNewForegroundTab({
+              gBrowser,
+              opening: "about:newtab",
+            });
+          }
+          await waitForBookmarksToolbarVisibility({
+            win,
+            visible: visibility != "never",
+          });
+          await BrowserTestUtils.openNewForegroundTab({
+            gBrowser,
+            opening: "https://example.com",
+          });
+          await waitForBookmarksToolbarVisibility({
+            win,
+            visible: visibility == "always",
+          });
+        } finally {
+          await BrowserTestUtils.closeWindow(win);
+        }
       }
-
-      await waitForBookmarksToolbarVisibility({
-        win,
-        visible:
-          visibilityState[1] == "newtab" || visibilityState[1] == "always",
-        message:
-          "Toolbar should be visible as long as visibilityState isn't set to 'never'. State: " +
-          visibilityState[1],
-      });
-
-      await BrowserTestUtils.openNewForegroundTab({
-        gBrowser: win.gBrowser,
-        // eslint-disable-next-line sdl/no-insecure-url
-        opening: "http://example.com",
-      });
-      await waitForBookmarksToolbarVisibility({
-        win,
-        visible: visibilityState[1] == "always",
-        message:
-          "Toolbar should be visible only if visibilityState is 'always'. State: " +
-          visibilityState[1],
-      });
-      await BrowserTestUtils.closeWindow(win);
+    } finally {
+      await SpecialPowers.popPrefEnv();
     }
   }
 });
