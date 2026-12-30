@@ -16,7 +16,7 @@ export const COOP_MDN_DOCS =
 export const COEP_MDN_DOCS =
   "https://developer.mozilla.org/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy";
 
-export const DESCRIPTION_PARTS_MAP = {
+const DESCRIPTION_PARTS_MAP = {
   dnsNotFoundDescription(context) {
     if (context.noConnectivity) {
       return [
@@ -374,7 +374,6 @@ export const NET_ERRORS = [
       learnMoreSupportPage: "server-not-found-connection-problem",
     },
     hasNoUserFix: false,
-    checkTrrOnly: true,
     image: NET_ERROR_ILLUSTRATIONS.noConnection,
   },
   {

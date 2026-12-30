@@ -59,11 +59,9 @@ It's still important to report these bugs but they should include additional inf
 
 ## Additional Questions
 
-- Are you using a proxy? What kind?
--  Are you using DNS-over-HTTPS?
-    -  If the `DoH mode` at about:networking#dns is `TRR first` or `TRR only` then the answer is yes.
--  What platform are you using? (Operating system, Linux distribution, etc)
-    - It's best to simply copy the output of `about:support`
+- Does the connection use a proxy from your desktop settings, environment variables or an extension?
+- For name resolution failures, does the hostname resolve in the DNS lookup tool at `about:networking#dnslookuptool` and through your system resolver?
+- Which Linux distribution and desktop environment are you using?
 
 ## MozRegression
 
@@ -107,6 +105,10 @@ If the website you're loading to reproduce the bug is over HTTPS, then it might 
 
 Sometimes a website breaks because its assumptions about executing JavaScript in Firefox are wrong. When that happens the JavaScript engine might throw exceptions which could break the website you're viewing.
 
-When reporting a broken website or a proxy issue, also check the [web console](https://developer.mozilla.org/en-US/docs/Tools/Web_Console) `Press the Ctrl+Shift+K (Command+Option+K on OS X) keyboard shortcut` and [browser console](https://developer.mozilla.org/en-US/docs/Tools/Browser_Console) `keyboard: press Ctrl+Shift+J (or Cmd+Shift+J on a Mac).`
+When reporting a broken website or a proxy issue, also check the
+[web console](https://developer.mozilla.org/en-US/docs/Tools/Web_Console)
+(`Ctrl+Shift+K`) and the
+[browser console](https://developer.mozilla.org/en-US/docs/Tools/Browser_Console)
+(`Ctrl+Shift+J`).
 
 If they contain errors or warnings, it would be good to add them to the bug report (As text is best, but a screenshot is also acceptable).

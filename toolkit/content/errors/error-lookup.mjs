@@ -103,6 +103,11 @@ export function resolveL10nArgs(l10nConfig, l10nArgValues) {
     return l10nConfig;
   }
 
+  // Registry entries are shared across lookups. Resolve only this request.
+  const resolved = {
+    ...l10nConfig,
+    dataL10nArgs: { ...l10nConfig.dataL10nArgs },
+  };
   const values = {
     hostname: l10nArgValues.hostname,
     path: l10nArgValues.filePath,
@@ -117,17 +122,17 @@ export function resolveL10nArgs(l10nConfig, l10nArgValues) {
   };
 
   if (typeof l10nConfig.dataL10nId === "function") {
-    l10nConfig.dataL10nId = l10nConfig.dataL10nId(l10nArgValues);
+    resolved.dataL10nId = l10nConfig.dataL10nId(l10nArgValues);
   }
 
   for (const [key, value] of Object.entries(l10nConfig.dataL10nArgs)) {
     if (value === null || value === "") {
-      l10nConfig.dataL10nArgs[key] = values[key];
+      resolved.dataL10nArgs[key] = values[key];
     } else if (typeof value === "function") {
-      l10nConfig.dataL10nArgs[key] = value(l10nArgValues);
+      resolved.dataL10nArgs[key] = value(l10nArgValues);
     }
   }
-  return l10nConfig;
+  return resolved;
 }
 
 /**
@@ -141,10 +146,7 @@ export function resolveManyL10nArgs(l10nConfigs, l10nArgValues) {
   if (!l10nConfigs) {
     return null;
   }
-  for (let i = 0; i < l10nConfigs.length; i++) {
-    l10nConfigs[i] = resolveL10nArgs(l10nConfigs[i], l10nArgValues);
-  }
-  return l10nConfigs;
+  return l10nConfigs.map(config => resolveL10nArgs(config, l10nArgValues));
 }
 
 /**
@@ -197,11 +199,10 @@ function resolveCustomNetError(customNetError, l10nArgValues) {
     resolved.whatCanYouDoItems = resolved.whatCanYouDoItems(l10nArgValues);
   }
   if (customNetError.whatCanYouDoL10nArgs) {
-    const argsClone = {
-      dataL10nArgs: { ...customNetError.whatCanYouDoL10nArgs },
-    };
-    resolveL10nArgs(argsClone, l10nArgValues);
-    resolved.whatCanYouDoL10nArgs = argsClone.dataL10nArgs;
+    resolved.whatCanYouDoL10nArgs = resolveL10nArgs(
+      { dataL10nArgs: customNetError.whatCanYouDoL10nArgs },
+      l10nArgValues
+    ).dataL10nArgs;
   }
   return resolved;
 }

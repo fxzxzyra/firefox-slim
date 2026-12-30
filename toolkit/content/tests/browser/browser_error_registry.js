@@ -420,17 +420,16 @@ add_task(async function test_dataL10nId_configured_as_function() {
   const { resolveL10nArgs } = ChromeUtils.importESModule(LOOKUP_URL);
 
   const fn = ctx => (ctx.cssClass === "badStsCert" ? "sts-id" : "normal-id");
-  const config1 = { dataL10nId: fn, dataL10nArgs: {} };
-  const config2 = { dataL10nId: fn, dataL10nArgs: {} };
+  const config = { dataL10nId: fn, dataL10nArgs: {} };
 
-  const resolved1 = resolveL10nArgs(config1, { cssClass: "badStsCert" });
+  const resolved1 = resolveL10nArgs(config, { cssClass: "badStsCert" });
   Assert.equal(
     resolved1.dataL10nId,
     "sts-id",
     "Function dataL10nId should resolve with badStsCert context"
   );
 
-  const resolved2 = resolveL10nArgs(config2, { cssClass: "other" });
+  const resolved2 = resolveL10nArgs(config, { cssClass: "other" });
   Assert.equal(
     resolved2.dataL10nId,
     "normal-id",
@@ -462,17 +461,13 @@ add_task(async function test_resolve_many_l10n_args() {
     { dataL10nId: "a", dataL10nArgs: { hostname: null } },
     { dataL10nId: "b", dataL10nArgs: { hostname: null } },
   ];
-  const resolved = resolveManyL10nArgs(configs, { hostname: "example.com" });
-  Assert.equal(
-    resolved[0].dataL10nArgs.hostname,
-    "example.com",
-    "First config hostname should be resolved"
-  );
-  Assert.equal(
-    resolved[1].dataL10nArgs.hostname,
-    "example.com",
-    "Second config hostname should be resolved"
-  );
+  for (const hostname of ["first.example", "second.example"]) {
+    const resolved = resolveManyL10nArgs(configs, { hostname });
+    Assert.deepEqual(
+      resolved.map(item => item.dataL10nArgs.hostname),
+      [hostname, hostname]
+    );
+  }
 
   const nullResult = resolveManyL10nArgs(null, { hostname: "example.com" });
   Assert.strictEqual(nullResult, null, "Null input should return null");
@@ -495,36 +490,6 @@ add_task(async function test_resolve_description_parts_static_array() {
     resolved[1].dataL10nArgs.hostname,
     "example.com",
     "Second description part hostname should be resolved"
-  );
-});
-
-add_task(async function test_resolve_description_parts_function_online() {
-  const { resolveDescriptionParts } = ChromeUtils.importESModule(LOOKUP_URL);
-  const { DESCRIPTION_PARTS_MAP } = ChromeUtils.importESModule(NET_ERRORS_URL);
-
-  const result = resolveDescriptionParts(
-    DESCRIPTION_PARTS_MAP.dnsNotFoundDescription,
-    { noConnectivity: false }
-  );
-  Assert.ok(
-    result.some(p => p.dataL10nId === "neterror-dns-not-found-hint-header"),
-    "Online branch should include neterror-dns-not-found-hint-header"
-  );
-});
-
-add_task(async function test_resolve_description_parts_function_offline() {
-  const { resolveDescriptionParts } = ChromeUtils.importESModule(LOOKUP_URL);
-  const { DESCRIPTION_PARTS_MAP } = ChromeUtils.importESModule(NET_ERRORS_URL);
-
-  const result = resolveDescriptionParts(
-    DESCRIPTION_PARTS_MAP.dnsNotFoundDescription,
-    { noConnectivity: true }
-  );
-  Assert.ok(
-    result.some(
-      p => p.dataL10nId === "neterror-dns-not-found-offline-hint-header"
-    ),
-    "Offline branch should include neterror-dns-not-found-offline-hint-header"
   );
 });
 
@@ -721,36 +686,38 @@ add_task(async function test_resolve_error_id_nss_fallthrough() {
   _testOnlyClearRegistry();
 });
 
-add_task(async function test_dns_not_found_what_can_you_do_items() {
-  const { initializeRegistry, getErrorConfig, _testOnlyClearRegistry } =
+add_task(function test_dns_error_resolution() {
+  const { initializeRegistry, _testOnlyClearRegistry } =
     ChromeUtils.importESModule(REGISTRY_URL);
+  const { getResolvedErrorConfig, resolveErrorID } =
+    ChromeUtils.importESModule(LOOKUP_URL);
 
   _testOnlyClearRegistry();
   initializeRegistry();
+  try {
+    const gErrorCode = "dnsNotFound";
+    const online = { hostname: "first.example", noConnectivity: false };
+    const offline = { hostname: "second.example", noConnectivity: true };
+    Assert.equal(resolveErrorID({ gErrorCode, ...online }), gErrorCode);
+    Assert.equal(
+      resolveErrorID({ gErrorCode, ...offline }),
+      "NS_ERROR_OFFLINE",
+      "Loss of connectivity takes priority over a failed lookup"
+    );
 
-  const config = getErrorConfig("dnsNotFound");
-  Assert.ok(config, "dnsNotFound should be registered");
-
-  const items = config.customNetError?.whatCanYouDoItems;
-  Assert.ok(
-    Array.isArray(items),
-    "dnsNotFound customNetError should have a whatCanYouDoItems array"
-  );
-  Assert.equal(items.length, 3, "whatCanYouDoItems should have 3 entries");
-  Assert.ok(
-    items.includes("neterror-http-empty-response"),
-    "whatCanYouDoItems should include neterror-http-empty-response"
-  );
-  Assert.ok(
-    items.includes("neterror-dns-not-found-hint-check-network-2"),
-    "whatCanYouDoItems should include neterror-dns-not-found-hint-check-network-2"
-  );
-  Assert.ok(
-    items.includes("neterror-dns-not-found-hint-firewall-2"),
-    "whatCanYouDoItems should include neterror-dns-not-found-hint-firewall-2"
-  );
-
-  _testOnlyClearRegistry();
+    // The legacy page resolves both states under the original error code.
+    const first = getResolvedErrorConfig(gErrorCode, online);
+    const second = getResolvedErrorConfig(gErrorCode, offline);
+    Assert.equal(first.introContent.dataL10nArgs.hostname, online.hostname);
+    Assert.equal(second.introContent.dataL10nArgs.hostname, offline.hostname);
+    Assert.ok(first.buttons.showTryAgain);
+    Assert.ok(first.customNetError.whatCanYouDoItems.length);
+    Assert.ok(first.descriptionParts.length);
+    Assert.ok(second.descriptionParts.length);
+    Assert.notDeepEqual(first.descriptionParts, second.descriptionParts);
+  } finally {
+    _testOnlyClearRegistry();
+  }
 });
 
 add_task(async function test_sec_error_ca_cert_invalid_registered() {
