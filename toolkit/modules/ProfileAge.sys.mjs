@@ -2,31 +2,25 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { Log } from "resource://gre/modules/Log.sys.mjs";
-
 const FILE_TIMES = "times.json";
 
 /**
  * Traverse the contents of the profile directory, finding the oldest file
  * and returning its last modification time.
  */
-async function getOldestProfileTimestamp(profilePath, log) {
-  let start = Date.now();
-  let oldest = start + 1000;
-  log.debug("Iterating over profile " + profilePath);
+async function getOldestProfileTimestamp(profilePath) {
+  let oldest = Date.now() + 1000;
 
   try {
     for (const childPath of await IOUtils.getChildren(profilePath)) {
       try {
         const { lastModified: timestamp } = await IOUtils.stat(childPath);
 
-        log.debug(`Using date: ${childPath} = ${timestamp}`);
         if (timestamp < oldest) {
           oldest = timestamp;
         }
-      } catch (e) {
-        // Never mind.
-        log.debug("Stat failure", e);
+      } catch {
+        // A file may disappear while we scan the profile.
       }
     }
   } catch (reason) {
@@ -42,24 +36,17 @@ async function getOldestProfileTimestamp(profilePath, log) {
  * to a shared location in the future.
  */
 class ProfileAgeImpl {
+  #profilePath;
+
   constructor(profile, times) {
-    this._profilePath = profile;
+    this.#profilePath = profile;
     this._times = times;
-    this._log = Log.repository.getLogger("Toolkit.ProfileAge");
 
     if ("firstUse" in this._times && this._times.firstUse === null) {
       // Indicates that this is a new profile that needs a first use timestamp.
       this._times.firstUse = Date.now();
       this.writeTimes();
     }
-  }
-
-  get profilePath() {
-    if (!this._profilePath) {
-      this._profilePath = Services.dirsvc.get("ProfD", Ci.nsIFile).path;
-    }
-
-    return this._profilePath;
   }
 
   /**
@@ -93,10 +80,7 @@ class ProfileAgeImpl {
    * undefined if the first use time is unknown.
    */
   get firstUse() {
-    if ("firstUse" in this._times) {
-      return Promise.resolve(this._times.firstUse);
-    }
-    return Promise.resolve(undefined);
+    return Promise.resolve(this._times.firstUse);
   }
 
   get source() {
@@ -109,7 +93,7 @@ class ProfileAgeImpl {
   async writeTimes() {
     try {
       await IOUtils.writeJSON(
-        PathUtils.join(this.profilePath, FILE_TIMES),
+        PathUtils.join(this.#profilePath, FILE_TIMES),
         this._times
       );
     } catch (e) {
@@ -129,7 +113,7 @@ class ProfileAgeImpl {
    * that resolves when all of that is complete.
    */
   async computeAndPersistCreated() {
-    let oldest = await getOldestProfileTimestamp(this.profilePath, this._log);
+    let oldest = await getOldestProfileTimestamp(this.#profilePath);
     this._times.created = oldest;
     await this.writeTimes();
     return oldest;
@@ -161,10 +145,7 @@ class ProfileAgeImpl {
    * or undefined if not recorded.
    */
   get reset() {
-    if ("reset" in this._times) {
-      return Promise.resolve(this._times.reset);
-    }
-    return Promise.resolve(undefined);
+    return Promise.resolve(this._times.reset);
   }
 
   /**
@@ -183,10 +164,7 @@ class ProfileAgeImpl {
    * a backup or undefined if not recorded.
    */
   get recoveredFromBackup() {
-    if ("recoveredFromBackup" in this._times) {
-      return Promise.resolve(this._times.recoveredFromBackup);
-    }
-    return Promise.resolve(undefined);
+    return Promise.resolve(this._times.recoveredFromBackup);
   }
 }
 

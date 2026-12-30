@@ -156,3 +156,22 @@ add_task(
     );
   })
 );
+
+add_task(
+  withDummyProfile(async profile => {
+    const path = PathUtils.join(profile, "times.json");
+    const created = Date.now() - 2000;
+    const firstUse = created + 1000;
+    await IOUtils.writeJSON(path, { created, firstUse, source: "backup" });
+
+    const times = await ProfileAge(profile);
+    await times.recordProfileCopied();
+
+    Assert.equal(times.source, "copy");
+    Assert.deepEqual(await IOUtils.readJSON(path), {
+      created,
+      firstUse,
+      source: "copy",
+    });
+  })
+);
