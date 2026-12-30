@@ -392,8 +392,6 @@ export default [
       "browser/components/storybook/.storybook/markdown-story-utils.js",
       "browser/components/storybook/.storybook/moz-styles-loader.js",
       "browser/components/storybook/.storybook/moz-uri-utils.js",
-      "browser/tools/mozsrcUriPlugin.js",
-      "browser/tools/resourceUriPlugin.js",
       "dom/media/webrtc/tests/mochitests/helpers_from_wpt/sdp.js",
       "dom/media/webvtt/update-webvtt.js",
       "netwerk/test/perf/perftest_http3_cloudflareblog.js",
