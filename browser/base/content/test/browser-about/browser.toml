@@ -34,8 +34,6 @@ support-files = [
 
 ["browser_aboutCertError_offlineSupport.js"]
 
-["browser_aboutCertError_offlineSupport_feltPrivacyV1.js"]
-
 ["browser_aboutCertError_revoked.js"]
 
 ["browser_aboutCertError_telemetry.js"]
@@ -63,13 +61,6 @@ support-files = [
   "invalid_content_encoding.sjs",
 ]
 
-["browser_aboutNetError_csp_iframe.js"]
-https_first_disabled = true
-support-files = [
-  "iframe_page_csp.html",
-  "csp_iframe.sjs",
-]
-
 ["browser_aboutNetError_emptyResponse.js"]
 
 ["browser_aboutNetError_feltprivacy_illustrations.js"]
@@ -78,6 +69,12 @@ support-files = [
 ]
 
 ["browser_aboutNetError_fileNotFound.js"]
+
+["browser_aboutNetError_framePolicy.js"]
+support-files = [
+  "csp_iframe.sjs",
+  "xfo_iframe.sjs",
+]
 
 ["browser_aboutNetError_internet_connection_offline.js"]
 
@@ -118,13 +115,6 @@ support-files = [
 support-files = ["basic_auth_route.sjs"]
 
 ["browser_aboutNetError_timeout.js"]
-
-["browser_aboutNetError_xfo_iframe.js"]
-https_first_disabled = true
-support-files = [
-  "iframe_page_xfo.html",
-  "xfo_iframe.sjs",
-]
 
 ["browser_aboutNewTab_bookmarksToolbar.js"]
 skip-if = [

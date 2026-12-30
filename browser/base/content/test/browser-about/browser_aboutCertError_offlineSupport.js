@@ -3,56 +3,65 @@
 
 "use strict";
 
-const BAD_CERT_PAGE = "https://expired.example.com";
-const DUMMY_SUPPORT_BASE_PATH = "/1/firefox/fxVersion/OSVersion/language/";
-const DUMMY_SUPPORT_URL = BAD_CERT_PAGE + DUMMY_SUPPORT_BASE_PATH;
-const OFFLINE_SUPPORT_PAGE =
-  "chrome://global/content/neterror/supportpages/time-errors.html";
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.certerrors.felt-privacy-v1", false]],
-  });
-});
+const SUPPORT_BASE =
+  "https://expired.example.com/1/firefox/fxVersion/OSVersion/language/";
 
 add_task(async function testOfflineSupportPage() {
-  // Cache the original value of app.support.baseURL pref to reset later
-  let originalBaseURL = Services.prefs.getCharPref("app.support.baseURL");
-
-  Services.prefs.setCharPref("app.support.baseURL", DUMMY_SUPPORT_URL);
-  let errorTab = await openErrorPage(BAD_CERT_PAGE);
-
-  let offlineSupportPromise = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    DUMMY_SUPPORT_URL + "time-errors"
-  );
-  await SpecialPowers.spawn(
-    errorTab.linkedBrowser,
-    [DUMMY_SUPPORT_URL],
-    async expectedURL => {
-      let doc = content.document;
-
-      let learnMoreLink = doc.getElementById("learnMoreLink");
-      let supportPageURL = learnMoreLink.getAttribute("href");
-      Assert.equal(
-        supportPageURL,
-        expectedURL + "time-errors",
-        "Correct support page URL has been set"
-      );
-      EventUtils.synthesizeMouseAtCenter(learnMoreLink, {}, content);
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["app.support.baseURL", SUPPORT_BASE],
+        ["security.certerrors.felt-privacy-v1", useCard],
+      ],
+    });
+    try {
+      for (const [url, page] of [
+        ["https://expired.example.com/", "time-errors"],
+        [
+          "https://badchain.include-subdomains.pinning.example.com:443",
+          "connection-not-secure",
+        ],
+      ]) {
+        const tab = await openErrorPage(url);
+        try {
+          const loaded = BrowserTestUtils.waitForNewTab(
+            gBrowser,
+            `chrome://global/content/neterror/supportpages/${page}.html`,
+            true
+          );
+          await SpecialPowers.spawn(
+            tab.linkedBrowser,
+            [useCard, SUPPORT_BASE + page],
+            async (cardEnabled, expectedURL) => {
+              const doc = content.document;
+              let link;
+              if (cardEnabled) {
+                const card =
+                  doc.querySelector("net-error-card").wrappedJSObject;
+                await card.getUpdateComplete();
+                card.advancedButton.click();
+                await card.getUpdateComplete();
+                link = card.learnMoreLink;
+              } else {
+                link = doc.getElementById("learnMoreLink");
+              }
+              Assert.equal(
+                link.href,
+                expectedURL,
+                "The online help matches the certificate error"
+              );
+              link.scrollIntoView();
+              Assert.ok(ContentTaskUtils.isVisible(link));
+              EventUtils.synthesizeMouseAtCenter(link, {}, content);
+            }
+          );
+          BrowserTestUtils.removeTab(await loaded);
+        } finally {
+          BrowserTestUtils.removeTab(tab);
+        }
+      }
+    } finally {
+      await SpecialPowers.popPrefEnv();
     }
-  );
-  let offlineSupportTab = await offlineSupportPromise;
-  await BrowserTestUtils.browserLoaded(
-    gBrowser.selectedBrowser,
-    false,
-    OFFLINE_SUPPORT_PAGE
-  );
-
-  // Reset this pref instead of clearing it to maintain globally set
-  // custom value for testing purposes.
-  Services.prefs.setCharPref("app.support.baseURL", originalBaseURL);
-
-  await BrowserTestUtils.removeTab(offlineSupportTab);
-  await BrowserTestUtils.removeTab(errorTab);
+  }
 });

@@ -930,9 +930,9 @@ export const NET_ERRORS = [
     },
     hasNoUserFix: true,
   },
-  {
-    id: "cspBlocked",
-    errorCode: "cspBlocked",
+  ...["cspBlocked", "xfoBlocked"].map(id => ({
+    id,
+    errorCode: id,
     category: "blocked",
     bodyTitleL10nId: "csp-xfo-error-title",
     introContent: {
@@ -947,27 +947,9 @@ export const NET_ERRORS = [
       titleL10nId: "csp-xfo-error-title",
       whatCanYouDoL10nId: "csp-xfo-blocked-long-desc",
       whatCanYouDoL10nArgs: { hostname: null },
+      learnMoreL10nId: "neterror-learn-more-link",
+      learnMoreSupportPage: "xframe-neterror-page",
     },
     hasNoUserFix: true,
-  },
-  {
-    id: "xfoBlocked",
-    errorCode: "xfoBlocked",
-    category: "blocked",
-    bodyTitleL10nId: "csp-xfo-error-title",
-    introContent: {
-      dataL10nId: "csp-xfo-blocked-long-desc",
-      dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: false,
-    },
-    customNetError: {
-      titleL10nId: "csp-xfo-error-title",
-      whatCanYouDoL10nId: "csp-xfo-blocked-long-desc",
-      whatCanYouDoL10nArgs: { hostname: null },
-    },
-    hasNoUserFix: true,
-  },
+  })),
 ];

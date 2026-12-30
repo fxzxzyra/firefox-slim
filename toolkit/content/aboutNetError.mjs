@@ -32,6 +32,7 @@ import {
 const formatter = new Intl.DateTimeFormat();
 
 const HOST_NAME = getHostName();
+const SUPPORT_BASE_URL = RPMGetFormatURLPref("app.support.baseURL");
 
 // Used to check if we have a specific localized message for an error.
 const KNOWN_ERROR_TITLE_IDS = new Set([
@@ -257,14 +258,14 @@ function setResponseStatus(shortDesc) {
 }
 
 // Returns pageTitleId, bodyTitle, bodyTitleId, and longDesc as an object
-function initTitleAndBodyIds(baseURL) {
+function initTitleAndBodyIds() {
   let bodyTitle = document.querySelector(".title-text");
   let longDesc = document.getElementById("errorLongDesc");
   const tryAgain = document.getElementById("netErrorButtonContainer");
   tryAgain.hidden = false;
   const learnMore = document.getElementById("learnMoreContainer");
   const learnMoreLink = document.getElementById("learnMoreLink");
-  learnMoreLink.setAttribute("href", baseURL + "connection-not-secure");
+  learnMoreLink.href = SUPPORT_BASE_URL + "connection-not-secure";
 
   let pageTitleId = "neterror-page-title";
   let bodyTitleId = gErrorCode + "-title";
@@ -302,8 +303,6 @@ function initTitleAndBodyIds(baseURL) {
       // since it's almost certainly useless. (Bug 553180)
       tryAgain.hidden = true;
 
-      // Adding a button for opening websites blocked for CSP and XFO violations
-      // in a new window. (Bug 1461195)
       document.getElementById("errorShortDesc").hidden = true;
 
       document.l10n.setAttributes(longDesc, "csp-xfo-blocked-long-desc", {
@@ -313,7 +312,7 @@ function initTitleAndBodyIds(baseURL) {
 
       // Add a learn more link
       learnMore.hidden = false;
-      learnMoreLink.setAttribute("href", baseURL + "xframe-neterror-page");
+      learnMoreLink.href = SUPPORT_BASE_URL + "xframe-neterror-page";
       break;
     }
 
@@ -357,22 +356,6 @@ function initTitleAndBodyIds(baseURL) {
 }
 
 function initPage() {
-  // We show an offline support page in case of a system-wide error,
-  // when a user cannot connect to the internet and access the SUMO website.
-  // For example, clock error, which causes certerrors across the web or
-  // a security software conflict where the user is unable to connect
-  // to the internet.
-  // The URL that prompts us to show an offline support page should have the following
-  // format: "https://support.mozilla.org/1/firefox/%VERSION%/%OS%/%LOCALE%/supportPageSlug",
-  // so we can extract the support page slug.
-  let baseURL = RPMGetFormatURLPref("app.support.baseURL");
-  if (document.location.href.startsWith(baseURL)) {
-    let supportPageSlug = document.location.pathname.split("/").pop();
-    RPMSendAsyncMessage("DisplayOfflineSupportPage", {
-      supportPageSlug,
-    });
-  }
-
   const className = getCSSClass();
   if (className) {
     document.body.classList.add(className);
@@ -432,12 +415,7 @@ function initPage() {
     } catch (ex) {}
   }
 
-  const tryAgain = document.getElementById("netErrorButtonContainer");
-  tryAgain.hidden = false;
-  const learnMoreLink = document.getElementById("learnMoreLink");
-  learnMoreLink.setAttribute("href", baseURL + "connection-not-secure");
-  let { pageTitleId, bodyTitle, bodyTitleId, longDesc } =
-    initTitleAndBodyIds(baseURL);
+  let { pageTitleId, bodyTitle, bodyTitleId, longDesc } = initTitleAndBodyIds();
 
   // We can handle the offline page separately.
   if (gNoConnectivity) {
@@ -712,8 +690,7 @@ function setCertErrorDetails() {
   const learnMore = document.getElementById("learnMoreContainer");
   learnMore.hidden = false;
   const learnMoreLink = document.getElementById("learnMoreLink");
-  const baseURL = RPMGetFormatURLPref("app.support.baseURL");
-  learnMoreLink.href = baseURL + "connection-not-secure";
+  learnMoreLink.href = SUPPORT_BASE_URL + "connection-not-secure";
 
   const bodyTitle = document.querySelector(".title-text");
   const shortDesc = document.getElementById("errorShortDesc");
@@ -739,7 +716,7 @@ function setCertErrorDetails() {
       break;
 
     case "MOZILLA_PKIX_ERROR_MITM_DETECTED": {
-      learnMoreLink.href = baseURL + "security-error";
+      learnMoreLink.href = SUPPORT_BASE_URL + "security-error";
 
       document.l10n.setAttributes(bodyTitle, "certerror-mitm-title");
 
@@ -760,7 +737,7 @@ function setCertErrorDetails() {
     }
 
     case "MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT":
-      learnMoreLink.href = baseURL + "security-error";
+      learnMoreLink.href = SUPPORT_BASE_URL + "security-error";
       break;
 
     // In case the certificate expired we make sure the system clock
@@ -770,7 +747,7 @@ function setCertErrorDetails() {
     case "SEC_ERROR_EXPIRED_ISSUER_CERTIFICATE":
     case "MOZILLA_PKIX_ERROR_NOT_YET_VALID_CERTIFICATE":
     case "MOZILLA_PKIX_ERROR_NOT_YET_VALID_ISSUER_CERTIFICATE": {
-      learnMoreLink.href = baseURL + "time-errors";
+      learnMoreLink.href = SUPPORT_BASE_URL + "time-errors";
 
       const difference = RPMGetIntPref(
         "services.settings.clock_skew_seconds",
@@ -1140,6 +1117,12 @@ function maybeShowSSLKeyLoggingWarning() {
 
 async function main() {
   await ensureCertErrorCode();
+  if (document.location.href.startsWith(SUPPORT_BASE_URL)) {
+    RPMSendAsyncMessage("DisplayOfflineSupportPage", {
+      supportPageSlug: document.location.pathname.split("/").pop(),
+    });
+  }
+
   if (!NetErrorCard.isSupported()) {
     // Initialize the error registry for legacy path
     initializeRegistry();
