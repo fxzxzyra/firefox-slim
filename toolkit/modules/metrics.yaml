@@ -46,63 +46,12 @@ first_startup:
     send_in_pings:
       - first-startup
 
-  normandy_init_time:
-    type: quantity
-    unit: milliseconds
-    description: >
-      Number of milliseconds until Normandy.init resolved in FirstStartup.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1841138
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1841138
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - mconley@mozilla.com
-    expires: never
-    send_in_pings:
-      - first-startup
-
-  nimbus_store_init_time: &nimbus_startup_metric
-    type: quantity
-    unit: milliseconds
-    description: >
-      Number of milliseconds until the Nimbus ExperimentStore is initialized.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2043752
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=2043752
-    data_sensitivity:
-      - technical
-    notification_emails:
-      - beth@mozilla.com
-      - project-nimbus@mozilla.com
-    expires: never
-    send_in_pings:
-      - first-startup
-
-  nimbus_manager_init_time:
-    <<: *nimbus_startup_metric
-    description: >
-      Number of milliseconds until the Nimbus ExperimentManager is initialized.
-
-  nimbus_loader_init_time:
-    <<: *nimbus_startup_metric
-    description: >
-      Number of milliseconds until the Nimbus RemoteSettingsExperimentLoader is
-      initialized (including the AFTER_REMOTE_SETTINGS_UPDATE migration phase).
-
-  nimbus_init_time:
-    <<: *nimbus_startup_metric
-    description: >
-      Number of milliseconds until Nimbus is fully initialized.
-
   category_tasks_time:
     type: quantity
     unit: milliseconds
     description: >
-      Number of milliseconds until the tasks registered for first-startup-new-profile-task
-      have resolved.
+      Milliseconds spent waiting for first-startup-new-profile tasks to finish
+      or time out.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2001387
     data_reviews:

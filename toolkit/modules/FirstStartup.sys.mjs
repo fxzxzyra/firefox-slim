@@ -48,66 +48,31 @@ export var FirstStartup = {
 
     Glean.firstStartup.newProfile.set(true);
 
-    this._state = this.IN_PROGRESS;
-    const timeout = Services.prefs.getIntPref(PREF_TIMEOUT, 30000); // default to 30 seconds
-    let startingTime = ChromeUtils.now();
-    let initialized = false;
-
-    let promises = [];
-
-    // Very important things that need to run before we launch the first window
-    // during new profile setup can register a hook with CATEGORY_NAME.
-    //
-    // Consumers should be aware that:
-    //
-    // * This blocks the first window only for the first created default profile.
-    // * If PREF_TIMEOUT elapses before all of these promises complete, the
-    //   registered category entries might not have all had a chance to
-    //   successfully complete before the first browser window appears.
-    const CATEGORY_TASKS_ENABLED = Services.prefs.getBoolPref(
-      PREF_CATEGORY_TASKS,
-      false
-    );
-    let categoryTasksEndTime = null;
-    if (CATEGORY_TASKS_ENABLED) {
-      promises.push(
-        lazy.BrowserUtils.callModulesFromCategory({
-          categoryName: CATEGORY_NAME,
-          profileMarker: "first-startup-new-profile-tasks",
-          idleDispatch: false,
-        }).finally(() => {
-          categoryTasksEndTime = ChromeUtils.now();
-        })
-      );
-    }
-
-    if (promises.length) {
-      Promise.allSettled(promises).then(() => (initialized = true));
-
-      this.elapsed = 0;
-      Services.tm.spinEventLoopUntil("FirstStartup.sys.mjs:init", () => {
-        this.elapsed = Math.ceil(ChromeUtils.now() - startingTime);
-        if (this.elapsed >= timeout) {
-          this._state = this.TIMED_OUT;
-          return true;
-        } else if (initialized) {
-          this._state = this.SUCCESS;
-          return true;
-        }
-        return false;
+    let elapsed = 0;
+    if (Services.prefs.getBoolPref(PREF_CATEGORY_TASKS, false)) {
+      this._state = this.IN_PROGRESS;
+      const timeout = Services.prefs.getIntPref(PREF_TIMEOUT, 30000);
+      const start = ChromeUtils.now();
+      let taskElapsed;
+      lazy.BrowserUtils.callModulesFromCategory({
+        categoryName: CATEGORY_NAME,
+        profilerMarker: "first-startup-new-profile-tasks",
+      }).then(() => {
+        taskElapsed = Math.ceil(ChromeUtils.now() - start);
       });
+
+      Services.tm.spinEventLoopUntil("FirstStartup.sys.mjs:init", () => {
+        elapsed = Math.ceil(ChromeUtils.now() - start);
+        return elapsed >= timeout || taskElapsed !== undefined;
+      });
+      this._state = elapsed >= timeout ? this.TIMED_OUT : this.SUCCESS;
+      Glean.firstStartup.categoryTasksTime.set(taskElapsed ?? elapsed);
     } else {
       this._state = this.UNSUPPORTED;
     }
 
-    if (CATEGORY_TASKS_ENABLED) {
-      Glean.firstStartup.categoryTasksTime.set(
-        Math.ceil(categoryTasksEndTime || ChromeUtils.now() - startingTime)
-      );
-    }
-
     Glean.firstStartup.statusCode.set(this._state);
-    Glean.firstStartup.elapsed.set(this.elapsed);
+    Glean.firstStartup.elapsed.set(elapsed);
     GleanPings.firstStartup.submit();
   },
 

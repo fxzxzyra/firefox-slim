@@ -6194,11 +6194,6 @@ interface GleanImpl {
     categoryTasksTime: GleanQuantity;
     elapsed: GleanQuantity;
     newProfile: GleanBoolean;
-    nimbusInitTime: GleanQuantity;
-    nimbusLoaderInitTime: GleanQuantity;
-    nimbusManagerInitTime: GleanQuantity;
-    nimbusStoreInitTime: GleanQuantity;
-    normandyInitTime: GleanQuantity;
     statusCode: GleanQuantity;
   }
 
