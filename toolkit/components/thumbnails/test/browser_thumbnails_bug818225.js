@@ -6,10 +6,9 @@ const URL =
   "test/background_red.html?" +
   Date.now();
 
-// Test PageThumbs API function getThumbnailPath
-add_task(async function thumbnails_bg_bug818225() {
-  let path = PageThumbs.getThumbnailPath(URL);
-  await testIfExists(path, false, "Thumbnail file does not exist");
+add_task(async function test_capture_creates_thumbnail() {
+  let file = thumbnailFile(URL);
+  ok(!file.exists(), "No thumbnail before capture");
   await PlacesTestUtils.addVisits(makeURI(URL));
 
   await BrowserTestUtils.withNewTab(
@@ -23,20 +22,8 @@ add_task(async function thumbnails_bg_bug818225() {
     }
   );
 
-  path = PageThumbs.getThumbnailPath(URL);
-  let expectedPath = PageThumbsStorageService.getFilePathForURL(URL);
-  is(path, expectedPath, "Thumbnail file has correct path");
-
-  await testIfExists(path, true, "Thumbnail file exists");
-});
-
-function testIfExists(aPath, aExpected, aMessage) {
-  return IOUtils.exists(aPath).then(
-    function onSuccess(exists) {
-      is(exists, aExpected, aMessage);
-    },
-    function onFailure(error) {
-      ok(false, `IOUtils.exists() failed ${error}`);
-    }
+  ok(
+    file.fileSize > 0,
+    "Capture wrote a nonempty thumbnail at the expected path"
   );
-}
+});

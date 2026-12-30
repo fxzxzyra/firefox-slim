@@ -89,14 +89,8 @@ var Agent = {
       // If a file cannot be removed, we should still continue.
       // This can happen at least for any of the following reasons:
       // - access denied;
-      // - file has been removed recently during a previous wipe
-      //  and the file system has not flushed that yet (yes, this
-      //  can happen under Windows);
+      // - a previous wipe already removed the file;
       // - file has been removed by the user or another process.
     }
-  },
-
-  exists(path) {
-    return IOUtils.exists(path);
   },
 };

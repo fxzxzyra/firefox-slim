@@ -116,18 +116,6 @@ export var PageThumbs = {
   },
 
   /**
-   * Gets the path of the thumbnail file for a given web page's
-   * url. This file may or may not exist depending on whether the
-   * thumbnail has been captured or not.
-   *
-   * @param aUrl The web page's url.
-   * @return The path of the thumbnail file.
-   */
-  getThumbnailPath: function PageThumbs_getThumbnailPath(aUrl) {
-    return lazy.PageThumbsStorageService.getFilePathForURL(aUrl);
-  },
-
-  /**
    * Asynchronously returns a thumbnail as a blob for the given
    * window.
    *
@@ -672,12 +660,6 @@ export var PageThumbsStorage = {
       // so let's not hoard blockers.
       IOUtils.profileBeforeChange.removeBlocker(blocker);
     }
-  },
-
-  fileExistsForURL: function Storage_fileExistsForURL(aURL) {
-    return PageThumbsWorker.post("exists", [
-      lazy.PageThumbsStorageService.getFilePathForURL(aURL),
-    ]);
   },
 
   /**

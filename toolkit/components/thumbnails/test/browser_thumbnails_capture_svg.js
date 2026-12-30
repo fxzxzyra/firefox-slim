@@ -22,6 +22,10 @@ add_task(async function test_capture_svg() {
       url: getSVGUrl("red"),
     },
     async browser => {
+      ok(
+        !(await PageThumbs.shouldStoreThumbnail(browser)),
+        "SVG documents are excluded from automatic thumbnail storage"
+      );
       await captureAndCheckColor(255, 0, 0, "we have a red thumbnail");
 
       // Load a page with a green background.

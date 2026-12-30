@@ -32,14 +32,14 @@ export class ThumbnailsChild extends JSWindowActorChild {
       }
       case "Browser:Thumbnail:CheckState": {
         /**
-         * Remote isSafeForCapture request handler for PageThumbs.
+         * Remote shouldStoreThumbnail request handler for PageThumbs.
          */
         return new Promise(resolve =>
           Services.tm.idleDispatchToMainThread(() => {
             if (!this.manager) {
               // If we have no manager, our actor has been destroyed, which
               // means we can't respond, and trying to touch
-              // `this.contentWindow` or `this.browsingContext` will throw.
+              // `this.document` or `this.browsingContext` will throw.
               // The `sendQuery` call in the parent will already have been
               // rejected when the actor was destroyed, so there's no need to
               // reject our promise or log an additional error.
@@ -47,7 +47,7 @@ export class ThumbnailsChild extends JSWindowActorChild {
             }
 
             let result = lazy.PageThumbUtils.shouldStoreContentThumbnail(
-              this.contentWindow,
+              this.document,
               this.browsingContext.docShell
             );
             resolve(result);
