@@ -115,6 +115,7 @@ class MigrationUtils {
         "about:preferences",
         "about:settings",
         "chrome://browser/content/migration/migration-dialog-window.html",
+        "about:downloads",
         "about:firefoxview",
       ],
       remoteTypes: ["parent", "privilegedabout"],

@@ -27,6 +27,10 @@ add_task(async function test_about_downloads() {
           ?._placesView?._waitingForInitialData === false,
       "The downloads alias loads the unified management page and list"
     );
+    ok(
+      document.getElementById("cmd_find").hasAttribute("disabled"),
+      "The downloads view handles search instead of the browser find bar"
+    );
     await SpecialPowers.spawn(browser, [], async function () {
       const downloads = content.document.querySelector("view-downloads");
       ok(downloads, "Downloads are hosted in Firefox View");

@@ -405,6 +405,7 @@ let JSWINDOWACTORS = {
     matches: [
       "chrome://browser/content/firefoxview/bookmarks-tree.html",
       "chrome://browser/content/sidebar/sidebar-customize.html",
+      "about:downloads",
       "about:firefoxview",
       "about:editprofile",
       "about:deleteprofile",
