@@ -677,10 +677,6 @@ var gIdentityHandler = {
     return result;
   },
 
-  _getIsSecureContext() {
-    return gBrowser.securityUI.isSecureContext;
-  },
-
   /**
    * Update the identity user interface for the page currently being displayed.
    *
@@ -701,7 +697,7 @@ var gIdentityHandler = {
     // the documentation of the individual properties for details.
     this.setURI(uri);
     this._secInfo = gBrowser.securityUI.secInfo;
-    this._isSecureContext = this._getIsSecureContext();
+    this._isSecureContext = gBrowser.securityUI.isSecureContext;
     if (locationChanged) {
       this._qwac = null;
       this._qwacStatusPromise = null;

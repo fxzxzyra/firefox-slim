@@ -371,7 +371,7 @@ class TrustPanel {
     this.#initializePopup();
 
     // Kick off background determination of QWAC status.
-    if (this.#isSecureContext && !this.#qwacStatusPromise) {
+    if (gBrowser.securityUI.isSecureContext && !this.#qwacStatusPromise) {
       let qwacStatusPromise = QWACs.determineQWACStatus(
         this.#secInfo,
         this.#uri,
@@ -1214,10 +1214,6 @@ class TrustPanel {
     return result;
   }
 
-  get #isSecureContext() {
-    return gBrowser.securityUI.isSecureContext;
-  }
-
   /**
    * Returns whether the issuer of the current certificate chain is
    * built-in (returns false) or imported (returns true).
@@ -1383,7 +1379,7 @@ class TrustPanel {
   get #isPotentiallyTrustworthy() {
     return (
       !this.#isBrokenConnection &&
-      (this.#isSecureContext ||
+      (gBrowser.securityUI.isSecureContext ||
         gBrowser.selectedBrowser.documentURI?.scheme == "chrome")
     );
   }
