@@ -42,7 +42,7 @@ const OBSERVER_TOPIC_SUBSCRIPTION_MODIFIED = "push-subscription-modified";
  * similar to the Push DOM API, but does not require service workers.
  *
  * Push service methods may be called from the parent or content process. The
- * parent process implementation loads `PushService.sys.mjs` at app startup, and
+ * parent process implementation loads `PushService.sys.mjs` on demand and
  * calls its methods directly. The content implementation forwards calls to
  * the parent Push service via IPC.
  *
@@ -57,7 +57,6 @@ PushServiceBase.prototype = {
   classID: Components.ID("{daaa8d73-677e-4233-8acd-2c404bd01658}"),
   contractID: "@mozilla.org/push/Service;1",
   QueryInterface: ChromeUtils.generateQI([
-    "nsIObserver",
     "nsISupportsWeakReference",
     "nsIPushService",
     "nsIPushQuotaManager",
@@ -69,10 +68,6 @@ PushServiceBase.prototype = {
   subscriptionChangeTopic: OBSERVER_TOPIC_SUBSCRIPTION_CHANGE,
   subscriptionModifiedTopic: OBSERVER_TOPIC_SUBSCRIPTION_MODIFIED,
 
-  ensureReady() {},
-
-  ignoreNewMessages() {},
-
   _addListeners() {
     for (let message of this._messages) {
       this._mm.addMessageListener(message, this);
@@ -81,13 +76,6 @@ PushServiceBase.prototype = {
 
   _isValidMessage(message) {
     return this._messages.includes(message.name);
-  },
-
-  observe(subject, topic) {
-    if (topic === "android-push-service") {
-      // Load PushService immediately.
-      this.ensureReady();
-    }
   },
 
   _deliverSubscription(request, props) {
@@ -107,7 +95,7 @@ PushServiceBase.prototype = {
 
 /**
  * The parent process implementation of `nsIPushService`. This version loads
- * `PushService.sys.mjs` at startup and calls its methods directly. It also
+ * `PushService.sys.mjs` on demand and calls its methods directly. It also
  * receives and responds to requests from the content process.
  */
 let parentInstance;
@@ -275,13 +263,6 @@ Object.assign(PushServiceParent.prototype, {
    */
   ensureReady() {
     return this.service.init();
-  },
-
-  /**
-   * Stop handling new push messages. See PushService.ignoreNewMessages.
-   */
-  ignoreNewMessages() {
-    this.service.ignoreNewMessages();
   },
 
   _toPageRecord(principal, data) {

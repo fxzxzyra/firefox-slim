@@ -12,7 +12,6 @@ support-files = [
 
 ["test_data.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin",  # We block cross origin worker subscriptions
 ]
 scheme = "https"
@@ -23,19 +22,14 @@ skip-if = [
 ]
 
 ["test_has_permissions.html"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_multiple_register.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin", # We block cross origin subscriptions
 ]
 
 ["test_multiple_register_different_scope.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin", # We block cross origin subscriptions
 ]
 
@@ -51,19 +45,14 @@ skip-if = [
 ]
 
 ["test_permissions.html"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_register.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin",  # We block cross origin worker subscriptions
 ]
 
 ["test_register_key.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin",  # We block cross origin worker subscriptions
 ]
 scheme = "https"
@@ -75,18 +64,15 @@ skip-if = [
 
 ["test_subscription_change.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin", # We block cross origin subscriptions
 ]
 
 ["test_try_registering_offline_disabled.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin", # We block cross origin subscriptions
 ]
 
 ["test_unregister.html"]
 skip-if = [
-  "os == 'android'",
   "xorigin", # We block cross origin subscriptions
 ]

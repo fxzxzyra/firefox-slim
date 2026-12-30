@@ -1,9 +1,6 @@
 [DEFAULT]
 head = "head.js"
 support-files = ["broadcast_handler.sys.mjs"]
-skip-if = [
-  "os == 'android'", # bug 1214362
-]
 
 ["test_broadcast_success.js"]
 

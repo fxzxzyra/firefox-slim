@@ -78,13 +78,7 @@ export class Push {
       this._window.document.hasValidTransientUserGestureActivation;
 
     return new this._window.Promise((resolve, reject) => {
-      // Test permission before requesting to support GeckoView:
-      // * GeckoViewPermissionChild wants to return early when requested without user activation
-      //   before doing actual permission check:
-      //   https://searchfox.org/mozilla-central/rev/0ba4632ee85679a1ccaf652df79c971fa7e9b9f7/mobile/android/actors/GeckoViewPermissionChild.sys.mjs#46-56
-      //   which is partly because:
-      // * GeckoView test runner has no real permission check but just returns VALUE_ALLOW.
-      //   https://searchfox.org/mozilla-central/rev/6e5b9a5a1edab13a1b2e2e90944b6e06b4d8149c/mobile/android/test_runner/src/main/java/org/mozilla/geckoview/test_runner/TestRunnerActivity.java#108-123
+      // An existing grant does not require a new user gesture.
       if (this.#testPermission() === Ci.nsIPermissionManager.ALLOW_ACTION) {
         resolve();
         return;

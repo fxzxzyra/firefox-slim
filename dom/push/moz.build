@@ -5,10 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Core", "DOM: Push Subscriptions")
 
-EXTRA_COMPONENTS += [
-    "Push.manifest",
-]
-
 MOZ_SRC_FILES += [
     "ChromePushSubscription.sys.mjs",
     "Push.sys.mjs",
