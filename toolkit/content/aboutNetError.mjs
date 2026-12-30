@@ -81,7 +81,7 @@ const KNOWN_ERROR_TITLE_IDS = new Set([
 const ERROR_MESSAGES_FTL = "toolkit/neterror/nsserrors.ftl";
 
 // If the location of the favicon changes, FAVICON_CERTERRORPAGE_URL and/or
-// FAVICON_ERRORPAGE_URL in toolkit/components/places/nsFaviconService.idl
+// FAVICON_ERRORPAGE_URL in toolkit/components/places/nsIFaviconService.idl
 // should also be updated.
 document.getElementById("favicon").href =
   gIsCertError || gErrorCode == "nssFailure2"
