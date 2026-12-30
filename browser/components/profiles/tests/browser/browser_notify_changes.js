@@ -3,113 +3,77 @@
 
 "use strict";
 
-add_task(async function test_selector_window() {
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
+);
+
+function waitForUpdate(source) {
+  return TestUtils.topicObserved(
+    "sps-profiles-updated",
+    (_, data) => data === source
+  );
+}
+
+add_task(async function test_profile_notifications() {
+  const initialized = waitForUpdate("local");
   await initGroupDatabase();
+  await initialized;
 
-  let notifications = [];
-  let observer = (subject, topic, data) => {
-    notifications.push(data);
-  };
-  Services.obs.addObserver(observer, "sps-profiles-updated");
-  registerCleanupFunction(() => {
-    Services.obs.removeObserver(observer, "sps-profiles-updated");
-  });
+  const send = sinon.stub(SelectableProfileService, "sendCommandLine");
+  registerCleanupFunction(() => send.restore());
 
-  // We inject an additional profile using the same profile path. This will be
-  // the target of the notification but since it uses the same path it will
-  // actually send the message to this running instance. But in order to do this
-  // we must remove the UNIQUE constraint from the database...
-  let connection = await openDatabase();
-  // SQLite is a bit tiresome in that we can't alter existing columns but we can
-  // somewhat fake it.
-  await connection.executeTransaction(async () => {
-    await connection.execute(`ALTER TABLE "Profiles" RENAME TO "old"`);
-    await connection.execute(
-      `CREATE TABLE IF NOT EXISTS "Profiles" (
-         id  INTEGER NOT NULL,
-         path	TEXT NOT NULL,
-         name	TEXT NOT NULL,
-         avatar	TEXT NOT NULL,
-         themeId	TEXT NOT NULL,
-         themeFg	TEXT NOT NULL,
-         themeBg	TEXT NOT NULL,
-         PRIMARY KEY(id)
-      )`
+  let profile;
+  async function checkLocalChange(change) {
+    send.resetHistory();
+    const updated = waitForUpdate("local");
+    await change();
+    await updated;
+    await TestUtils.waitForCondition(() => send.called);
+    Assert.equal(send.callCount, 1);
+    Assert.deepEqual(send.firstCall.args, [
+      profile.path,
+      ["--profiles-updated"],
+      false,
+    ]);
+  }
+
+  await checkLocalChange(async () => {
+    profile = await SelectableProfileService.createNewProfile(
+      false,
+      null,
+      "tests"
     );
-    await connection.execute(`INSERT INTO "Profiles" SELECT * FROM "old"`);
-    await connection.execute(`DROP TABLE "old"`);
   });
+  Assert.notEqual(profile.path, SelectableProfileService.currentProfile.path);
+  await checkLocalChange(() => profile.setNameAsync("Renamed"));
 
-  let profileData = {
-    name: "New Profile",
-    avatar: "book",
-    themeId: "default",
-    themeFg: "var(--text-color)",
-    themeBg: "var(--background-color-box)",
-    path: SelectableProfileService.getRelativeProfilePath(
-      Services.dirsvc.get("ProfD", Ci.nsIFile)
-    ),
-  };
+  const pref = "test.profiles.shared";
+  registerCleanupFunction(() => Services.prefs.clearUserPref(pref));
+  Services.prefs.setCharPref(pref, "local");
+  await checkLocalChange(() => SelectableProfileService.trackPref(pref));
 
-  let profile = await SelectableProfileService.insertProfile(profileData);
+  // Model a write by another instance, then deliver its update command.
+  const connection = await openDatabase();
+  try {
+    await connection.execute(
+      "UPDATE SharedPrefs SET value = :value WHERE name = :name",
+      { name: pref, value: "remote" }
+    );
+  } finally {
+    await connection.close();
+  }
 
-  // This will have caused notifications both to the current profile and the
-  // "new" profile (though in reality the new profile will normally never be
-  // running).
-  await TestUtils.waitForCondition(() => notifications.length >= 2);
-
-  Assert.equal(notifications[0], "local");
-  Assert.equal(notifications[1], "remote");
-  Assert.equal(notifications.length, 2);
-
-  // Changing the name should notify.
-  notifications = [];
-  profile.name = "Foo";
-
-  await TestUtils.waitForCondition(() => notifications.length >= 2);
-
-  Assert.equal(notifications[0], "local");
-  Assert.equal(notifications[1], "remote");
-  Assert.equal(notifications.length, 2);
-
-  // Setting shared prefs should notify.
-  notifications = [];
-  Services.prefs.setCharPref("test.pref1", "hello");
-  await SelectableProfileService.trackPref("test.pref1");
-
-  await TestUtils.waitForCondition(() => notifications.length >= 2);
-
-  Assert.equal(notifications[0], "local");
-  Assert.equal(notifications[1], "remote");
-  // Notifications should be debounced
-  Assert.equal(notifications.length, 2);
-
-  // Properly simulate a set from another instance.
-  notifications = [];
-  await connection.execute(
-    "INSERT INTO SharedPrefs(id, name, value, isBoolean) VALUES (NULL, :name, :value, :isBoolean) ON CONFLICT(name) DO UPDATE SET value=excluded.value, isBoolean=excluded.isBoolean;",
-    {
-      name: "test.pref4",
-      value: "remoted",
-      isBoolean: false,
-    }
-  );
-
-  let remoteService = Cc["@mozilla.org/remote;1"].getService(
-    Ci.nsIRemoteService
-  );
-  remoteService.sendCommandLine(
-    Services.dirsvc.get("ProfD", Ci.nsIFile).path,
+  send.resetHistory();
+  const updated = waitForUpdate("remote");
+  const cmdLine = Cu.createCommandLine(
     ["--profiles-updated"],
-    false
+    null,
+    Ci.nsICommandLine.STATE_REMOTE_AUTO
   );
-
-  await TestUtils.waitForCondition(() => notifications.length >= 1);
-
-  Assert.equal(notifications[0], "remote");
-  Assert.equal(notifications.length, 1);
-
-  Assert.equal(Services.prefs.getCharPref("test.pref4", null), "remoted");
-
-  await connection.close();
+  Cc["@mozilla.org/browser/selectable-profiles-service-clh;1"]
+    .createInstance(Ci.nsICommandLineHandler)
+    .handle(cmdLine);
+  await updated;
+  Assert.equal(Services.prefs.getCharPref(pref), "remote");
+  Assert.ok(send.notCalled, "Remote changes are not sent back");
 });

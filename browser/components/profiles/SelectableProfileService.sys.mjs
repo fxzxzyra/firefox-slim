@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { DeferredTask } from "resource://gre/modules/DeferredTask.sys.mjs";
 import { EventEmitter } from "resource://gre/modules/EventEmitter.sys.mjs";
 import { ProfilesDatastoreService } from "moz-src:///toolkit/profile/ProfilesDatastoreService.sys.mjs";
 import { SelectableProfile } from "resource:///modules/profiles/SelectableProfile.sys.mjs";
@@ -324,7 +323,6 @@ class SelectableProfileServiceClass extends EventEmitter {
   ];
   #initPromise = null;
   #observedPrefs = null;
-  #windowActivated = null;
   #isEnabled = false;
   // This is a rough number of the current profiles. It is not always correct.
   #cachedProfileCount = null;
@@ -596,16 +594,6 @@ class SelectableProfileServiceClass extends EventEmitter {
       await this.#attemptFlushProfileService();
     }
 
-    // On macOS when other applications request we open a url the most recent
-    // window becomes activated first. This would cause the default profile to
-    // change before we determine which profile to open the url in. By
-    // introducing a small delay we can process the urls before changing the
-    // default profile.
-    this.#windowActivated = new DeferredTask(
-      async () => this.setDefaultProfileForGroup(),
-      500
-    );
-
     // The 'activate' event listeners use #currentProfile, so this line has
     // to come after #currentProfile has been set.
     this.initWindowTracker();
@@ -723,7 +711,7 @@ class SelectableProfileServiceClass extends EventEmitter {
 
   handleEvent(event) {
     if (event.type === "activate") {
-      this.#windowActivated.arm();
+      this.setDefaultProfileForGroup().catch(console.error);
     }
   }
 
@@ -1926,152 +1914,7 @@ export { SelectableProfileService };
  * the profiles database has been updated.
  */
 export class CommandLineHandler {
-  static classID = Components.ID("{38971986-c834-4f52-bf17-5123fbc9dde5}");
-  static contractID = "@mozilla.org/browser/selectable-profiles-service-clh;1";
-
   QueryInterface = ChromeUtils.generateQI([Ci.nsICommandLineHandler]);
-
-  /**
-   * Finds the current default profile path for the current profile group.
-   *
-   * @returns {Promise<string|null>}
-   */
-  async findDefaultProfilePath() {
-    try {
-      let profilesRoot =
-        ProfilesDatastoreService.constructor.getDirectory("UAppData");
-
-      let configRoot =
-        ProfilesDatastoreService.constructor.getDirectory("UAppCfg");
-      let iniPath = PathUtils.join(configRoot.path, "profiles.ini");
-
-      let iniData = await IOUtils.readUTF8(iniPath);
-
-      let iniParser = Cc["@mozilla.org/xpcom/ini-parser-factory;1"]
-        .getService(Ci.nsIINIParserFactory)
-        .createINIParser(null);
-      iniParser.initFromString(iniData);
-
-      // loop is guaranteed to exit once it finds a profile section with no path.
-      // eslint-disable-next-line no-constant-condition
-      for (let i = 0; true; i++) {
-        let section = `Profile${i}`;
-
-        let path;
-        try {
-          path = iniParser.getString(section, "Path");
-        } catch (e) {
-          // No path means this section doesn't exist so we've seen them all.
-          break;
-        }
-
-        try {
-          let storeID = iniParser.getString(section, "StoreID");
-
-          if (storeID != SelectableProfileService.storeID) {
-            continue;
-          }
-
-          let isRelative = iniParser.getString(section, "IsRelative") == "1";
-          if (isRelative) {
-            let profileDir = Cc["@mozilla.org/file/local;1"].createInstance(
-              Ci.nsIFile
-            );
-            profileDir.setRelativeDescriptor(profilesRoot, path);
-            path = profileDir.path;
-          }
-
-          return path;
-        } catch (e) {
-          // Ignore missing keys and just continue to the next section.
-          continue;
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-
-    return null;
-  }
-
-  /**
-   * Attempts to parse the arguments expected when opening URLs from other
-   * applications on macOS.
-   *
-   * @param {Array<string>} args The command line arguments.
-   * @returns {boolean} True if the arguments matched the expected form.
-   */
-  openUrls(args) {
-    // Arguments are expected to be URL flag and URL pairs.
-    if (args.length % 2 != 0) {
-      return false;
-    }
-
-    for (let i = 0; i < args.length; i += 2) {
-      if (args[i] != "-url" && args[i] != "-url-background") {
-        return false;
-      }
-    }
-
-    // Now the arguments are verified to only be URL arguments we can pass
-    // them directly to the only handler for those arguments.
-    let workingDir = Services.dirsvc.get("CurWorkD", Ci.nsIFile);
-    let cmdLine = Cu.createCommandLine(
-      args,
-      workingDir,
-      Ci.nsICommandLine.STATE_REMOTE_EXPLICIT
-    );
-
-    try {
-      let handler = Cc["@mozilla.org/browser/final-clh;1"].createInstance(
-        Ci.nsICommandLineHandler
-      );
-      handler.handle(cmdLine);
-    } catch (e) {
-      console.error(e);
-      return false;
-    }
-
-    return true;
-  }
-
-  async redirectCommandLine(args) {
-    let shouldActivate =
-      !args.length ||
-      args.length % 2 != 0 ||
-      args.some((arg, index) => index % 2 == 0 && arg != "-url-background");
-    let defaultPath = await this.findDefaultProfilePath();
-
-    if (defaultPath) {
-      if (
-        defaultPath == SelectableProfileService.currentProfile?.path &&
-        this.openUrls(args)
-      ) {
-        return;
-      }
-
-      // Attempt to use the remoting service to send the arguments to any
-      // existing instance of this profile (this even works for the current
-      // instance on macOS which is the only platform we call this for).
-      try {
-        SelectableProfileService.sendCommandLine(
-          defaultPath,
-          args,
-          shouldActivate
-        );
-
-        return;
-      } catch (e) {
-        // This is expected to fail if no instance is running with the profile.
-      }
-    }
-
-    // Fall back to re-launching.
-    SelectableProfileService.execProcess([
-      ...(shouldActivate ? ["-foreground"] : []),
-      ...args,
-    ]);
-  }
 
   handle(cmdLine) {
     // This is only ever sent when the application is already running.
@@ -2095,44 +1938,7 @@ export class CommandLineHandler {
       if (win) {
         win.focus();
         cmdLine.preventDefault = true;
-        return;
       }
-    }
-
-    // On macOS requests to open URLs from other applications in an already running Firefox are
-    // passed directly to the running instance via the
-    // [MacApplicationDelegate::openURLs](https://searchfox.org/mozilla-central/rev/b0b003e992b199fd8e13999bd5d06d06c84a3fd2/toolkit/xre/MacApplicationDelegate.mm#323-326)
-    // API. This means it skips over the step in startup where we choose the correct profile to open
-    // the link in. Here we intercept such requests.
-    if (
-      cmdLine.state == Ci.nsICommandLine.STATE_REMOTE_EXPLICIT &&
-      Services.appinfo.OS === "Darwin"
-    ) {
-      // If we aren't enabled or initialized there can't be other profiles.
-      if (
-        !SelectableProfileService.isEnabled ||
-        !SelectableProfileService.initialized
-      ) {
-        return;
-      }
-
-      if (!cmdLine.length) {
-        return;
-      }
-
-      // We need to parse profiles.ini to determine whether this profile is the
-      // current default and this requires async I/O. So we're just going to
-      // tell other command line handlers that this command line has been handled
-      // as we can't wait for the async operation to complete.
-      let args = [];
-      for (let i = 0; i < cmdLine.length; i++) {
-        args.push(cmdLine.getArgument(i));
-      }
-
-      this.redirectCommandLine(args).catch(console.error);
-
-      cmdLine.removeArguments(0, cmdLine.length - 1);
-      cmdLine.preventDefault = true;
     }
   }
 }

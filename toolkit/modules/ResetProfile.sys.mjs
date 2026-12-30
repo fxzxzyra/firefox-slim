@@ -27,7 +27,6 @@ ChromeUtils.defineLazyGetter(lazy, "MigrationUtils", () => {
 // Bug 1958916. Migrate profiles code to toolkit
 ChromeUtils.defineLazyGetter(lazy, "SelectableProfileService", () => {
   // SelectableProfileService is currently only available in browser builds.
-  // Bug 1958916: Migratre browser/profiles code to toolkit
   if (AppConstants.MOZ_BUILD_APP != "browser") {
     return undefined;
   }
@@ -73,11 +72,7 @@ export var ResetProfile = {
     let profileService = Cc[
       "@mozilla.org/toolkit/profile-service;1"
     ].getService(Ci.nsIToolkitProfileService);
-    if (profileService.currentProfile) {
-      return true;
-    }
-
-    return false;
+    return !!profileService.currentProfile;
   },
 
   /**
@@ -124,28 +119,21 @@ export var ResetProfile = {
       return;
     }
 
-    this.doReset();
+    await this.doReset();
   },
 
-  doReset() {
-    function doRestart() {
-      // Set the reset profile environment variable.
-      Services.env.set("MOZ_RESET_PROFILE_RESTART", "1");
-
-      Services.startup.quit(
-        Ci.nsIAppStartup.eForceQuit | Ci.nsIAppStartup.eRestart
-      );
-    }
-
+  async doReset() {
     const service = lazy.SelectableProfileService;
     const profile = service?.currentProfile;
-    if (!profile) {
-      doRestart();
-      return;
+    if (profile) {
+      await service.setDefaultProfileForGroup(profile);
+      Services.env.set("SELECTABLE_PROFILE_RESET_PATH", profile.path);
+      Services.env.set("SELECTABLE_PROFILE_RESET_STORE_ID", service.storeID);
     }
 
-    Services.env.set("SELECTABLE_PROFILE_RESET_PATH", profile.path);
-    Services.env.set("SELECTABLE_PROFILE_RESET_STORE_ID", service.storeID);
-    service.setDefaultProfileForGroup(profile).then(doRestart);
+    Services.env.set("MOZ_RESET_PROFILE_RESTART", "1");
+    Services.startup.quit(
+      Ci.nsIAppStartup.eForceQuit | Ci.nsIAppStartup.eRestart
+    );
   },
 };

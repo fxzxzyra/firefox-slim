@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "../../../../../toolkit/profile/test/xpcshell/head.js head.js"
 firefox-appdir = "browser"
 
@@ -13,7 +10,6 @@ prefs = [
 ["test_TelemetryLockCount.js"]
 
 ["test_command_line_handler.js"]
-run-sequentially = ["os == 'mac'"] # frequent fail in parallel on Mac
 
 ["test_copy_profile.js"]
 
@@ -40,9 +36,6 @@ run-sequentially = ["os == 'mac'"] # frequent fail in parallel on Mac
 ["test_selectable_profile_service_exists.js"]
 
 ["test_selectable_profiles_lifecycle.js"]
-skip-if = [
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # Bug 1952514
-]
 
 ["test_shared_prefs_lifecycles_methods.js"]
 

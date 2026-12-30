@@ -43,10 +43,10 @@ add_task(async function test_updateDefaultProfileOnWindowSwitch() {
     "asyncFlushCurrentProfile"
   );
   let asyncFlush = sinon.stub(gProfileService, "asyncFlush");
-  let setDefaultProfileForGroup = sinon.stub(
-    SelectableProfileService,
-    "setDefaultProfileForGroup"
-  );
+  const setDefaultProfileForGroup = sinon
+    .stub(SelectableProfileService, "setDefaultProfileForGroup")
+    .callThrough();
+  registerCleanupFunction(() => setDefaultProfileForGroup.restore());
 
   ok(
     SelectableProfileService.currentProfile instanceof SelectableProfile,

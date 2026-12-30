@@ -1,57 +1,53 @@
 /* Any copyright is dedicated to the Public Domain.
    https://creativecommons.org/publicdomain/zero/1.0/ */
 
-add_task(
-  async function test_activate_expects_no_new_window_when_browser_opened() {
-    let sawWindow = false;
-    let observer = () => (sawWindow = true);
+"use strict";
 
-    Services.ww.registerNotification(observer);
-    let profile = Services.dirsvc.get("ProfD", Ci.nsIFile).path;
-
-    let process = Cc["@mozilla.org/process/util;1"].createInstance(
-      Ci.nsIProcess
-    );
-    let executable = Services.dirsvc.get("XREExeF", Ci.nsIFile);
-    process.init(executable);
-
-    await new Promise(resolve =>
-      process.runwAsync(
-        ["--profile", profile, "--profiles-activate"],
-        3,
-        resolve
-      )
-    );
-
-    Services.ww.unregisterNotification(observer);
-
-    Assert.ok(!sawWindow, "Should not see a new window open");
-  }
+const { sinon } = ChromeUtils.importESModule(
+  "resource://testing-common/Sinon.sys.mjs"
 );
 
-add_task(async function test_activate_expects_new_window_when_browser_closed() {
+function activateProfile(state) {
+  const cmdLine = Cu.createCommandLine(["--profiles-activate"], null, state);
+  const handler = Cc[
+    "@mozilla.org/browser/selectable-profiles-service-clh;1"
+  ].createInstance(Ci.nsICommandLineHandler);
+  handler.handle(cmdLine);
+  Assert.equal(cmdLine.length, 0);
+  return cmdLine;
+}
+
+add_task(function test_activate_existing_window() {
+  const focus = sinon.spy(window, "focus");
+  try {
+    const initial = activateProfile(Ci.nsICommandLine.STATE_INITIAL_LAUNCH);
+    Assert.ok(!initial.preventDefault);
+    Assert.ok(focus.notCalled);
+
+    const remote = activateProfile(Ci.nsICommandLine.STATE_REMOTE_AUTO);
+    Assert.ok(remote.preventDefault);
+    Assert.ok(focus.calledOnce);
+  } finally {
+    focus.restore();
+  }
+});
+
+add_task(async function test_activate_without_browser_window() {
   const root = document.documentElement;
   const origType = root.getAttribute("windowtype");
   root.setAttribute("windowtype", "test:nonbrowser");
-  registerCleanupFunction(() => root.setAttribute("windowtype", origType));
+  try {
+    const cmdLine = activateProfile(Ci.nsICommandLine.STATE_REMOTE_AUTO);
+    Assert.ok(!cmdLine.preventDefault);
 
-  let windowOpenedPromise = BrowserTestUtils.waitForNewWindow();
-
-  let profile = Services.dirsvc.get("ProfD", Ci.nsIFile).path;
-  let process = Cc["@mozilla.org/process/util;1"].createInstance(Ci.nsIProcess);
-  let executable = Services.dirsvc.get("XREExeF", Ci.nsIFile);
-  process.init(executable);
-
-  await new Promise(resolve =>
-    process.runwAsync(["--profile", profile, "--profiles-activate"], 3, resolve)
-  );
-
-  const newWindow = await windowOpenedPromise;
-  Assert.ok(newWindow, "Got reference to new browser window");
-  Assert.notStrictEqual(
-    newWindow,
-    window,
-    "Most recent window is not the test runner window"
-  );
-  await BrowserTestUtils.closeWindow(newWindow);
+    const opened = BrowserTestUtils.waitForNewWindow();
+    Cc["@mozilla.org/browser/final-clh;1"]
+      .getService(Ci.nsICommandLineHandler)
+      .handle(cmdLine);
+    const newWindow = await opened;
+    Assert.notStrictEqual(newWindow, window);
+    await BrowserTestUtils.closeWindow(newWindow);
+  } finally {
+    root.setAttribute("windowtype", origType);
+  }
 });

@@ -33,6 +33,16 @@ add_setup(() => {
   });
 });
 
+function checkLaunch(profile, args) {
+  Assert.equal(sendCommandLine.callCount, 1);
+  Assert.deepEqual(sendCommandLine.firstCall.args, [profile.path, args, true]);
+  // No running instance accepted the command, so launch the selected profile.
+  Assert.equal(execProcess.callCount, 1);
+  Assert.deepEqual(execProcess.firstCall.args, [
+    ["--profile", profile.path, ...args],
+  ]);
+}
+
 add_task(async function test_selector_window() {
   await initGroupDatabase();
   let profile = SelectableProfileService.currentProfile;
@@ -173,37 +183,11 @@ add_task(async function test_selector_window() {
   );
 
   sendCommandLine.resetHistory();
+  execProcess.resetHistory();
 
   profileSelector.profileCards[0].click();
 
-  let expected = ["--profiles-activate"];
-
-  Assert.equal(
-    sendCommandLine.callCount,
-    1,
-    "Should have attempted to remote to one instance"
-  );
-  Assert.deepEqual(
-    sendCommandLine.firstCall.args,
-    [profile.path, expected, true],
-    "Expected sendCommandLine arguments"
-  );
-
-  expected.unshift("--profile", profile.path);
-
-  if (Services.appinfo.OS === "Darwin") {
-    expected.unshift("-foreground");
-  }
-
-  // Our mock remote service claims the instance is not running so we will fall back to launching
-  // a new process.
-
-  Assert.equal(execProcess.callCount, 1, "Should have called execProcess once");
-  Assert.deepEqual(
-    execProcess.firstCall.args,
-    [expected],
-    "Expected execProcess arguments"
-  );
+  checkLaunch(profile, ["--profiles-activate"]);
 
   await assertGlean("profiles", "selector_window", "launch");
 
@@ -266,6 +250,7 @@ add_task(async function test_selector_window_launch_profile_with_keyboard() {
     await profileSelector.updateComplete;
 
     sendCommandLine.resetHistory();
+    execProcess.resetHistory();
 
     let profileCard = profileSelector.profileCards[0].profileCard;
     // Focus the profile card
@@ -276,24 +261,7 @@ add_task(async function test_selector_window_launch_profile_with_keyboard() {
 
     EventUtils.synthesizeKey(key, {}, dialog);
 
-    let expected = ["--profiles-activate"];
-
-    Assert.equal(
-      sendCommandLine.callCount,
-      1,
-      "Should have attempted to remote to one instance"
-    );
-    Assert.deepEqual(
-      sendCommandLine.firstCall.args,
-      [profile.path, expected, true],
-      "Expected sendCommandLine arguments"
-    );
-
-    expected.unshift("--profile", profile.path);
-
-    if (Services.appinfo.OS === "Darwin") {
-      expected.unshift("-foreground");
-    }
+    checkLaunch(profile, ["--profiles-activate"]);
 
     await closed;
   }
@@ -356,6 +324,7 @@ add_task(
       await profileSelector.updateComplete;
 
       sendCommandLine.resetHistory();
+      execProcess.resetHistory();
 
       let editButton = profileSelector.profileCards[0].editButton;
       // Focus the profile card edit button
@@ -366,24 +335,7 @@ add_task(
 
       EventUtils.synthesizeKey(key, {}, dialog);
 
-      let expected = ["-new-tab", "about:editprofile"];
-
-      Assert.equal(
-        sendCommandLine.callCount,
-        1,
-        "Should have attempted to remote to one instance"
-      );
-      Assert.deepEqual(
-        sendCommandLine.firstCall.args,
-        [profile.path, expected, true],
-        "Expected sendCommandLine arguments"
-      );
-
-      expected.unshift("--profile", profile.path);
-
-      if (Services.appinfo.OS === "Darwin") {
-        expected.unshift("-foreground");
-      }
+      checkLaunch(profile, ["-new-tab", "about:editprofile"]);
 
       await closed;
     }
@@ -447,6 +399,7 @@ add_task(
       await profileSelector.updateComplete;
 
       sendCommandLine.resetHistory();
+      execProcess.resetHistory();
 
       let deleteButton = profileSelector.profileCards[0].deleteButton;
       // Focus the profile card delete button
@@ -457,24 +410,7 @@ add_task(
 
       EventUtils.synthesizeKey(key, {}, dialog);
 
-      let expected = ["-new-tab", "about:deleteprofile"];
-
-      Assert.equal(
-        sendCommandLine.callCount,
-        1,
-        "Should have attempted to remote to one instance"
-      );
-      Assert.deepEqual(
-        sendCommandLine.firstCall.args,
-        [profile.path, expected, true],
-        "Expected sendCommandLine arguments"
-      );
-
-      expected.unshift("--profile", profile.path);
-
-      if (Services.appinfo.OS === "Darwin") {
-        expected.unshift("-foreground");
-      }
+      checkLaunch(profile, ["-new-tab", "about:deleteprofile"]);
 
       await closed;
     }

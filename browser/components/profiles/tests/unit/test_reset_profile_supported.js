@@ -11,18 +11,16 @@ add_task(async function test_resetSupportForProfiles() {
   let profileService = Cc["@mozilla.org/toolkit/profile-service;1"].getService(
     Ci.nsIToolkitProfileService
   );
-  let currentToolkitProfile = profileService.currentProfile;
 
   const SelectableProfileService = getSelectableProfileService();
-  let currentSelectableProfile = SelectableProfileService.currentProfile;
 
   Assert.equal(
-    currentSelectableProfile,
+    SelectableProfileService.currentProfile,
     null,
     "Should not have a current selectable profile"
   );
   Assert.equal(
-    currentToolkitProfile,
+    profileService.currentProfile,
     null,
     "Should not have a current toolkit profile"
   );
@@ -33,14 +31,12 @@ add_task(async function test_resetSupportForProfiles() {
 
   selectStartupProfile();
 
-  currentToolkitProfile = profileService.currentProfile;
-
   Assert.equal(
-    currentSelectableProfile,
+    SelectableProfileService.currentProfile,
     null,
     "Should not have a current selectable profile"
   );
-  Assert.ok(currentToolkitProfile, "Should now have a current profile");
+  Assert.ok(profileService.currentProfile, "Should now have a current profile");
   Assert.ok(
     ResetProfile.resetSupported(),
     "Reset should now be supported because we have a current toolkit profile"
@@ -51,11 +47,8 @@ add_task(async function test_resetSupportForProfiles() {
   await SelectableProfileService.init();
   await SelectableProfileService.maybeSetupDataStore();
 
-  currentToolkitProfile = profileService.currentProfile;
-  currentSelectableProfile = SelectableProfileService.currentProfile;
-
   Assert.ok(
-    currentSelectableProfile,
+    SelectableProfileService.currentProfile,
     "Should now have a current selectable profile"
   );
   Assert.ok(

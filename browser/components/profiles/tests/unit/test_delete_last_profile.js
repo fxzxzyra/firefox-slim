@@ -97,10 +97,6 @@ add_task(async function test_delete_last_profile() {
 
   expected.unshift("--profile", profile.path);
 
-  if (Services.appinfo.OS === "Darwin") {
-    expected.unshift("-foreground");
-  }
-
   // Our mock remote service claims the instance is not running so we will fall back to launching
   // a new process.
 
