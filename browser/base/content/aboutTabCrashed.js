@@ -31,16 +31,10 @@ var AboutTabCrashed = {
   get pageData() {
     delete this.pageData;
 
-    let URL = document.documentURI;
-    let queryString = URL.replace(/^about:tabcrashed?e=tabcrashed/, "");
-
-    let titleMatch = queryString.match(/d=([^&]*)/);
-    let URLMatch = queryString.match(/u=([^&]*)/);
-
+    const uri = document.documentURI;
     return (this.pageData = {
-      title:
-        titleMatch && titleMatch[1] ? decodeURIComponent(titleMatch[1]) : "",
-      URL: URLMatch && URLMatch[1] ? decodeURIComponent(URLMatch[1]) : "",
+      title: decodeURIComponent(uri.match(/[?&]d=([^&]*)/)?.[1] ?? ""),
+      URL: decodeURIComponent(uri.match(/[?&]u=([^&]*)/)?.[1] ?? ""),
     });
   },
 
@@ -90,10 +84,6 @@ var AboutTabCrashed = {
       el.addEventListener("click", this);
     });
 
-    // Error pages are loaded as LOAD_BACKGROUND, so they don't get load events.
-    let event = new CustomEvent("AboutTabCrashedLoad", { bubbles: true });
-    document.dispatchEvent(event);
-
     RPMSendAsyncMessage("Load");
   },
 
@@ -134,7 +124,7 @@ var AboutTabCrashed = {
    *          Whether or not there is a crash report.
    *
    *        sendReport (bool):
-   *          Whether or not the the user prefers to send the report
+   *          Whether or not the user prefers to send the report
    *          by default.
    *
    *        includeURL (bool):

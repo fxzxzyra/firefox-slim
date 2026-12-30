@@ -18,15 +18,10 @@
   margin-top: 0;
 }
 
-input[type="text"],
 textarea {
   width: 100%;
   box-sizing: border-box;
   resize: none;
-}
-
-input[type="text"] {
-  margin-inline-start: 0;
 }
 
 #options {
@@ -34,7 +29,6 @@ input[type="text"] {
   margin-inline-start: 0;
 }
 
-#options > li,
-#email {
+#options > li {
   margin-top: 11px;
 }
