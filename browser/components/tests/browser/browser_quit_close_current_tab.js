@@ -8,30 +8,6 @@
  * "Close current tab" button actually closes the current tab.
  */
 add_task(async function test_close_current_tab() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-
-  async function observer(subject) {
-    let dialogElement = subject.document.getElementById("commonDialog");
-    const buttons = dialogElement.buttonBox.getElementsByTagName("button");
-    is(
-      buttons[2],
-      dialogElement.getButton("cancel"),
-      "Cancel is the third button"
-    );
-
-    let closePromise = BrowserTestUtils.waitForTabClosing(tab);
-    dialogElement.getButton("extra1").click();
-    await closePromise;
-
-    is(
-      gBrowser.tabs.find(t => t === tab),
-      undefined,
-      "Tab should no longer be open"
-    );
-  }
-
-  Services.obs.addObserver(observer, "common-dialog-loaded");
-
   await SpecialPowers.pushPrefEnv({
     set: [
       ["browser.warnOnQuitShortcut", true],
@@ -39,8 +15,22 @@ add_task(async function test_close_current_tab() {
     ],
   });
 
-  // triggers quit-application-requested
-  canQuitApplication(undefined, "shortcut");
+  const originalTab = gBrowser.selectedTab;
+  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
+  const dialogClosed = BrowserTestUtils.promiseAlertDialog("", undefined, {
+    callback(win) {
+      const dialog = win.document.getElementById("commonDialog");
+      const buttons = dialog.buttonBox.getElementsByTagName("button");
+      is(buttons[2], dialog.getButton("cancel"), "Cancel is the third button");
+      dialog.getButton("extra1").click();
+    },
+  });
 
-  Services.obs.removeObserver(observer, "common-dialog-loaded");
+  ok(!canQuitApplication(undefined, "shortcut"), "Closing a tab cancels quit");
+  await dialogClosed;
+  await TestUtils.waitForCondition(
+    () => !tab.isConnected,
+    "The current tab should be removed"
+  );
+  ok(originalTab.isConnected, "The original tab should remain open");
 });
