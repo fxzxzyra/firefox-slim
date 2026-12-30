@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -67,7 +65,6 @@ export class ThemePickerParent extends JSWindowActorParent {
     const { activeThemeId } = this.getActiveThemeId();
     const { nativeTheme } = this.getNativeTheme();
     const appearance = this.getAppearanceFromPref();
-    const showNativeThemeOption = AppConstants.platform === "linux";
     const deviceAppearance = Services.appinfo
       .contentThemeDerivedColorSchemeIsDark
       ? "dark"
@@ -78,7 +75,6 @@ export class ThemePickerParent extends JSWindowActorParent {
       activeThemeId,
       nativeTheme,
       appearance,
-      showNativeThemeOption,
       deviceAppearance,
     };
   }

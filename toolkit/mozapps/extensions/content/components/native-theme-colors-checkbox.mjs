@@ -6,10 +6,6 @@ import { html, nothing } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 import { isBrowserNovaEnabled } from "../aboutaddons-utils.mjs";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 const PREF_NATIVE_THEME = "browser.theme.native-theme";
 const DEFAULT_THEME_ID = "default-theme@mozilla.org";
 
@@ -18,11 +14,7 @@ const DEFAULT_THEME_ID = "default-theme@mozilla.org";
  * related to the given add-on.
  */
 export function shouldShowNativeThemeCheckbox(addon) {
-  return (
-    isBrowserNovaEnabled() &&
-    AppConstants.platform === "linux" &&
-    addon?.id === DEFAULT_THEME_ID
-  );
+  return isBrowserNovaEnabled() && addon?.id === DEFAULT_THEME_ID;
 }
 
 /**

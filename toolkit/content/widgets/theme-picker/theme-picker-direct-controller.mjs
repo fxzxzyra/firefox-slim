@@ -5,9 +5,6 @@
 const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
 const lazy = XPCOMUtils.declareLazy({
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   // eslint-disable-next-line mozilla/no-browser-refs-in-toolkit
@@ -156,7 +153,6 @@ export class ThemePickerDirectController {
     } else {
       this.host.appearance = "device";
     }
-    this.host.showNativeThemeOption = AppConstants.platform === "linux";
     this.host.deviceAppearance = Services.appinfo
       .contentThemeDerivedColorSchemeIsDark
       ? "dark"

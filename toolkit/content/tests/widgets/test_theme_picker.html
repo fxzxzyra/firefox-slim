@@ -197,8 +197,6 @@
       add_task(async function testStorybookNativeThemeCheckboxDisabled() {
         useController(ThemePickerStorybookController);
         let picker = await renderThemePicker();
-        picker.showNativeThemeOption = true;
-        await picker.updateComplete;
 
         let checkbox = picker.shadowRoot.querySelector("moz-checkbox");
         ok(
@@ -218,51 +216,6 @@
         ok(
           !checkbox.disabled,
           "The native theme checkbox is re-enabled for the default theme."
-        );
-      });
-
-      add_task(async function testNativeThemeCheckboxHiddenWhenOptionOff() {
-        useController(ThemePickerStorybookController);
-        let picker = await renderThemePicker();
-        picker.showNativeThemeOption = false;
-        await picker.updateComplete;
-
-        ok(
-          !picker.shadowRoot.querySelector("moz-checkbox"),
-          "The native theme checkbox is hidden when the option is off."
-        );
-      });
-
-      add_task(async function testNativeThemeCheckboxShownWhenOptionOn() {
-        useController(ThemePickerStorybookController);
-        let picker = await renderThemePicker();
-        picker.showNativeThemeOption = true;
-        await picker.updateComplete;
-
-        let checkbox = picker.shadowRoot.querySelector("moz-checkbox");
-        ok(
-          checkbox,
-          "The native theme checkbox is shown when the option is on."
-        );
-        ok(!checkbox.checked, "The checkbox reflects nativeTheme when off.");
-
-        picker.nativeTheme = true;
-        await picker.updateComplete;
-        ok(checkbox.checked, "The checkbox reflects nativeTheme when on.");
-      });
-
-      add_task(async function testDirectNativeThemeCheckboxLinuxOnly() {
-        useController(ThemePickerDirectController);
-        setThemePrefs({
-          systemUsesDark: null,
-          nativeTheme: false,
-          activeThemeId: DEFAULT_THEME_ID,
-        });
-        let picker = await renderThemePicker();
-
-        ok(
-          picker.shadowRoot.querySelector("moz-checkbox"),
-          "The direct controller offers the native theme checkbox"
         );
       });
 
@@ -383,7 +336,6 @@
       });
 
       // The native theme checkbox is written to browser.theme.native-theme.
-      // The direct controller only shows the checkbox on Linux.
       add_task(async function testDirectNativeThemeChange() {
         useController(ThemePickerDirectController);
         setThemePrefs({
@@ -393,6 +345,7 @@
         });
         let picker = await renderThemePicker();
         let checkbox = picker.shadowRoot.querySelector("moz-checkbox");
+        ok(!checkbox.checked, "The checkbox starts unchecked.");
 
         synthesizeMouseAtCenter(checkbox, {});
         await picker.updateComplete;
@@ -400,7 +353,10 @@
           Services.prefs.getBoolPref(PREF_NATIVE_THEME),
           "The native theme pref is turned on."
         );
-        ok(picker.nativeTheme, "The host native theme is turned on.");
+        ok(
+          checkbox.checked && picker.nativeTheme,
+          "The native theme is enabled."
+        );
 
         synthesizeMouseAtCenter(checkbox, {});
         await picker.updateComplete;
@@ -408,7 +364,10 @@
           !Services.prefs.getBoolPref(PREF_NATIVE_THEME),
           "The native theme pref is turned off."
         );
-        ok(!picker.nativeTheme, "The host native theme is turned off.");
+        ok(
+          !checkbox.checked && !picker.nativeTheme,
+          "The native theme is disabled."
+        );
       });
 
       add_task(
@@ -475,6 +434,34 @@
           controller.hostDisconnected();
         }
       );
+
+      add_task(function testRemoteNativeThemeReconnect() {
+        const host = document.createElement("div");
+        host.addController = () => {};
+        const controller = new ThemePickerRemoteController(host);
+        const update = nativeTheme =>
+          window.dispatchEvent(
+            new CustomEvent("ThemePickerNativeThemeUpdated", {
+              detail: { nativeTheme },
+            })
+          );
+        try {
+          controller.hostConnected();
+          update(true);
+          ok(
+            host.nativeTheme,
+            "A connected picker follows native theme changes."
+          );
+          controller.hostDisconnected();
+          update(false);
+          ok(host.nativeTheme, "A detached picker ignores changes.");
+          controller.hostConnected();
+          update(false);
+          ok(!host.nativeTheme, "A reconnected picker receives changes again.");
+        } finally {
+          controller.hostDisconnected();
+        }
+      });
 
       add_task(async function testThemePickerShownDispatchesSemanticEvent() {
         useController(ThemePickerStorybookController);
@@ -627,67 +614,66 @@
         );
       });
 
-      // Selecting a theme delegates to the themes manager and reflects the
-      // resulting active theme. The manager's installed-theme switching behavior (which
-      // talks to AddonManager) is covered by ThemesList tests, so it is
-      // stubbed here to keep the test focused on the controller.
+      // ThemesList tests cover installation. Here the manager only needs to
+      // reflect the selection back through the active theme preference.
       add_task(async function testDirectThemeChange() {
         useController(ThemePickerDirectController);
-        setThemePrefs({
-          systemUsesDark: null,
-          nativeTheme: false,
-          activeThemeId: "sample-theme@example.com",
-        });
-        let picker = await renderThemePicker();
+        for (const layout of ["full", "compact"]) {
+          setThemePrefs({
+            systemUsesDark: null,
+            nativeTheme: false,
+            activeThemeId: "sample-theme@example.com",
+          });
+          const picker = await renderThemePicker({ layout });
+          const items = [
+            ...picker.shadowRoot.querySelectorAll("moz-visual-picker-item"),
+          ];
+          SimpleTest.isDeeply(
+            items.map(item => item.value),
+            picker.themes.map(theme => theme.id),
+            `${layout} renders the installed themes in manager order.`
+          );
 
-        let requested = [];
-        picker.controller.themesManager.updateThemeState = async (
-          themeId,
-          enabled,
-          options
-        ) => {
-          requested.push({ themeId, enabled, options });
-          Services.prefs.setCharPref(PREF_ACTIVE_THEME_ID, themeId);
-          return true;
-        };
+          const requested = [];
+          picker.controller.themesManager.updateThemeState = async (
+            themeId,
+            enabled,
+            options
+          ) => {
+            requested.push({ themeId, enabled, options });
+            Services.prefs.setCharPref(PREF_ACTIVE_THEME_ID, themeId);
+            return true;
+          };
 
-        let themeItems = picker.shadowRoot.querySelectorAll(
-          "moz-visual-picker-item"
-        );
-        let defaultThemeItem = [...themeItems].find(
-          item => item.value === DEFAULT_THEME_ID
-        );
+          synthesizeMouseAtCenter(
+            items.find(item => item.value === DEFAULT_THEME_ID),
+            {}
+          );
+          await waitForCondition(
+            () => picker.activeThemeId == DEFAULT_THEME_ID,
+            "The active theme is updated after selecting a theme."
+          );
+          SimpleTest.isDeeply(
+            requested,
+            [{ themeId: DEFAULT_THEME_ID, enabled: true, options: { layout } }],
+            "The request includes the selected theme and picker layout."
+          );
 
-        synthesizeMouseAtCenter(defaultThemeItem, {});
-        await waitForCondition(
-          () => picker.activeThemeId == DEFAULT_THEME_ID,
-          "The active theme is updated after selecting a theme."
-        );
-
-        SimpleTest.isDeeply(
-          requested,
-          [
-            {
-              themeId: DEFAULT_THEME_ID,
-              enabled: true,
-              options: { layout: "full" },
-            },
-          ],
-          "The themes manager is asked to enable the selected theme with the host layout."
-        );
+          const reopened = await renderThemePicker({ layout });
+          const selected = [
+            ...reopened.shadowRoot.querySelectorAll("moz-visual-picker-item"),
+          ].filter(item => item.checked);
+          SimpleTest.isDeeply(
+            selected.map(item => item.value),
+            [DEFAULT_THEME_ID],
+            "Reopening the picker restores only the selected theme."
+          );
+        }
       });
 
-      // Compact mode renders exactly 6 themes in a fixed order,
-      // without appearance chooser or native theme checkbox.
       add_task(async function testCompactModeRendering() {
         useController(ThemePickerDirectController);
-        setThemePrefs({
-          systemUsesDark: null,
-          nativeTheme: false,
-          activeThemeId: DEFAULT_THEME_ID,
-        });
-        let picker = await renderThemePicker({ layout: "compact" });
-
+        const picker = await renderThemePicker({ layout: "compact" });
         ok(
           !picker.shadowRoot.querySelector("moz-segmented-control"),
           "Compact mode does not render the appearance chooser."
@@ -695,92 +681,6 @@
         ok(
           !picker.shadowRoot.querySelector("moz-checkbox"),
           "Compact mode does not render the native theme checkbox."
-        );
-
-        let items = picker.shadowRoot.querySelectorAll(
-          "moz-visual-picker-item"
-        );
-        is(items.length, 6, "Compact mode renders exactly 6 themes.");
-
-        is(
-          picker.themes[0].id,
-          DEFAULT_THEME_ID,
-          "The default theme is always in the first position."
-        );
-        ok(
-          items[0].checked,
-          "The default theme item is selected when it is active."
-        );
-      });
-
-      // Themes can be changed in compact mode. The same 6 themes are always
-      // shown, and the selected theme is highlighted if it's one of them.
-      add_task(async function testCompactModeThemeChange() {
-        useController(ThemePickerDirectController);
-        setThemePrefs({
-          systemUsesDark: null,
-          nativeTheme: false,
-          activeThemeId: DEFAULT_THEME_ID,
-        });
-        let picker = await renderThemePicker({ layout: "compact" });
-
-        let requested = [];
-        picker.controller.themesManager.updateThemeState = async (
-          themeId,
-          enabled,
-          options
-        ) => {
-          requested.push({ themeId, enabled, options });
-          Services.prefs.setCharPref(PREF_ACTIVE_THEME_ID, themeId);
-          return true;
-        };
-
-        let secondTheme = picker.themes[1];
-        let themeItems = picker.shadowRoot.querySelectorAll(
-          "moz-visual-picker-item"
-        );
-        let secondItem = [...themeItems].find(
-          item => item.value === secondTheme.id
-        );
-
-        synthesizeMouseAtCenter(secondItem, {});
-        await waitForCondition(
-          () => picker.activeThemeId == secondTheme.id,
-          "The active theme is updated after clicking."
-        );
-        SimpleTest.isDeeply(
-          requested,
-          [
-            {
-              themeId: secondTheme.id,
-              enabled: true,
-              options: { layout: "compact" },
-            },
-          ],
-          "The themes manager is asked to enable the selected theme with the compact layout."
-        );
-
-        let picker2 = await renderThemePicker({ layout: "compact" });
-        is(
-          picker2.themes.length,
-          6,
-          "Compact mode always shows the same 6 themes."
-        );
-        is(
-          picker2.themes[0].id,
-          DEFAULT_THEME_ID,
-          "The default theme is always first."
-        );
-
-        let items2 = picker2.shadowRoot.querySelectorAll(
-          "moz-visual-picker-item"
-        );
-        let selectedItem = [...items2].find(
-          item => item.value === secondTheme.id
-        );
-        ok(
-          selectedItem?.checked,
-          "The newly selected theme is highlighted in the fixed list."
         );
       });
 

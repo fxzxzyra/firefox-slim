@@ -44,10 +44,6 @@ export class ThemePickerRemoteController {
       /** @param {ThemechangeEvent} e */
       e => this.onThemechange(e.detail)
     );
-
-    for (const eventType of WINDOW_EVENTS) {
-      window.addEventListener(eventType, this);
-    }
   }
 
   onThemePickerShown() {
@@ -67,6 +63,9 @@ export class ThemePickerRemoteController {
   }
 
   hostConnected() {
+    for (const eventType of WINDOW_EVENTS) {
+      window.addEventListener(eventType, this);
+    }
     this.installSource = this.host.getAttribute("installsource") || "unknown";
     this.dispatchActorEvent("ThemePickerGetInitialState", {
       installSource: this.installSource,
@@ -96,7 +95,6 @@ export class ThemePickerRemoteController {
         this.host.activeThemeId = event.detail.activeThemeId;
         this.host.nativeTheme = event.detail.nativeTheme;
         this.host.appearance = event.detail.appearance;
-        this.host.showNativeThemeOption = event.detail.showNativeThemeOption;
         this.host.deviceAppearance = event.detail.deviceAppearance;
         break;
       case "ThemePickerThemeUpdated":

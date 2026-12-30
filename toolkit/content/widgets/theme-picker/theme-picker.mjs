@@ -72,8 +72,6 @@ const DEFAULT_THEME_ID = "default-theme@mozilla.org";
  * @property {boolean} showLabels
  *   Whether to show visible text labels outside the theme swatches. When false,
  *   aria-labels are provided for accessibility.
- * @property {boolean} showNativeThemeOption
- *   Whether to show the native theme checkbox. Only applies on Linux.
  * @property {string} deviceAppearance
  *   The device's system appearance: "light" or "dark". Used to display the
  *   correct theme colors when appearance is set to "device".
@@ -88,7 +86,6 @@ export class ThemePicker extends MozLitElement {
     themes: { type: Array },
     layout: { type: String },
     showLabels: { type: Boolean },
-    showNativeThemeOption: { type: Boolean },
     deviceAppearance: { type: String },
   };
 
@@ -106,7 +103,6 @@ export class ThemePicker extends MozLitElement {
     this.showLabels = true;
     this.controller = ThemePicker.createController(this);
     this.layout = "full";
-    this.showNativeThemeOption = false;
     this.deviceAppearance = "light";
   }
 
@@ -226,7 +222,7 @@ export class ThemePicker extends MozLitElement {
   }
 
   defaultThemeTemplate() {
-    if (this.layout == "compact" || !this.showNativeThemeOption) {
+    if (this.layout == "compact") {
       return "";
     }
     return html`<moz-checkbox

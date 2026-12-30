@@ -3,11 +3,6 @@
 
 "use strict";
 
-// Verifies the native-theme-colors-checkbox component behavior on the
-// default theme's addon-card in about:addons. The component only renders
-// on Linux, and so on non-Linux platform this test files only verifies
-// that the component is not rendered as expected.
-
 const { AddonTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/AddonTestUtils.sys.mjs"
 );
@@ -17,8 +12,6 @@ AddonTestUtils.initMochitest(this);
 const PREF_NATIVE_THEME = "browser.theme.native-theme";
 const DEFAULT_THEME_ID = "default-theme@mozilla.org";
 const OTHER_THEME_ID = "other-theme@mozilla.org";
-
-const IS_OS_LINUX = AppConstants.platform === "linux";
 
 function getNativeThemeCheckbox(win) {
   return getAddonCard(win, DEFAULT_THEME_ID).querySelector(
@@ -52,32 +45,7 @@ registerCleanupFunction(async () => {
   }
 });
 
-add_task(async function test_checkbox_hidden_when_os_is_not_linux() {
-  if (IS_OS_LINUX) {
-    info("SKIPPED. This test is only meant to run on non-Linux platforms");
-    return;
-  }
-
-  const win = await loadInitialView("theme");
-  const checkbox = getNativeThemeCheckbox(win);
-  Assert.ok(
-    checkbox,
-    "native-theme-colors-checkbox element is present on the default theme card"
-  );
-  Assert.ok(
-    !BrowserTestUtils.isVisible(checkbox),
-    "native-theme-colors-checkbox should be hidden when the OS is not Linux"
-  );
-
-  await closeView(win);
-});
-
-add_task(async function test_checkbox_not_hidden_on_linux() {
-  if (!IS_OS_LINUX) {
-    info("SKIPPED. This test is only meant to run on Linux");
-    return;
-  }
-
+add_task(async function test_checkbox_visibility() {
   await SpecialPowers.pushPrefEnv({
     set: [
       // Set a non-default starting value (it defaults to true on Linux/GTK).
@@ -173,11 +141,6 @@ add_task(async function test_checkbox_not_hidden_on_linux() {
 });
 
 add_task(async function test_checkbox_pref_changes() {
-  if (!IS_OS_LINUX) {
-    info("SKIPPED. This test is only meant to run on Linux");
-    return;
-  }
-
   await SpecialPowers.pushPrefEnv({
     set: [[PREF_NATIVE_THEME, false]],
   });
@@ -229,11 +192,6 @@ add_task(async function test_checkbox_pref_changes() {
 });
 
 add_task(async function test_checkbox_change_telemetry() {
-  if (!IS_OS_LINUX) {
-    info("SKIPPED. This test is only meant to run on Linux");
-    return;
-  }
-
   await SpecialPowers.pushPrefEnv({
     set: [[PREF_NATIVE_THEME, false]],
   });
