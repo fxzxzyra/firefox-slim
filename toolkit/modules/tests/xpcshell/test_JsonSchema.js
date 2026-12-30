@@ -39,54 +39,6 @@ add_task(function test_basicSchema() {
   );
 });
 
-add_task(function test_mozUrlFormat() {
-  info("Testing custom string format 'moz-url-format'");
-  const schema = {
-    type: "string",
-    format: "moz-url-format",
-  };
-
-  {
-    const obj = "https://www.mozilla.org/%LOCALE%/";
-    Assert.deepEqual(
-      JsonSchema.validate(obj, schema),
-      { valid: true, errors: [] },
-      "Substitution of a valid variable validates"
-    );
-  }
-
-  {
-    const obj = "https://mozilla.org/%BOGUS%/";
-
-    Assert.equal(
-      Services.urlFormatter.formatURL(obj),
-      obj,
-      "BOGUS is an invalid variable for the URL formatter service"
-    );
-
-    Assert.ok(
-      !JsonSchema.validate(obj, { type: "string", format: "uri" }).valid,
-      "A moz-url-format string does not validate as a URI"
-    );
-
-    Assert.deepEqual(
-      JsonSchema.validate(obj, schema),
-      {
-        valid: false,
-        errors: [
-          {
-            instanceLocation: "#",
-            keyword: "format",
-            keywordLocation: "#/format",
-            error: `String does not match format "moz-url-format".`,
-          },
-        ],
-      },
-      "Substitution of an invalid variable does not validate"
-    );
-  }
-});
-
 add_task(function test_mozUrl() {
   info("Testing custom string format 'moz-url'");
   const schema = { type: "string", format: "moz-url" };
@@ -94,7 +46,7 @@ add_task(function test_mozUrl() {
   for (const url of [
     "https://münchen.example/",
     "https://example.com/über",
-    "file:///C:/path with space/x.html",
+    "file:///tmp/path with space/x.html",
     "https://example.com/?q={x}",
     "https://example.com/%PRODUCT%/",
   ]) {

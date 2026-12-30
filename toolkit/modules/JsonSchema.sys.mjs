@@ -3,8 +3,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * A facade around @cfworker/json-schema that provides additional formats and
- * convenience methods whil executing inside a sandbox.
+ * A facade around @cfworker/json-schema that provides a custom format and
+ * convenience methods while executing inside a sandbox.
  */
 
 const sandbox = new Cu.Sandbox(null, {
@@ -15,22 +15,6 @@ const sandbox = new Cu.Sandbox(null, {
 Services.scriptloader.loadSubScript(
   "chrome://global/content/third_party/cfworker/json-schema.js",
   sandbox
-);
-
-/**
- * A JSON Schema string format for URLs intended to go through Services.urlFormatter.
- */
-Cu.exportFunction(
-  function validateMozUrlFormat(input) {
-    try {
-      const formatted = Services.urlFormatter.formatURL(input);
-      return Cu.waiveXrays(sandbox.fastFormat).uri(formatted);
-    } catch {
-      return false;
-    }
-  },
-  sandbox.fastFormat,
-  { defineAs: "moz-url-format" }
 );
 
 /**
