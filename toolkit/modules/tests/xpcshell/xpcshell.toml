@@ -1,15 +1,6 @@
 [DEFAULT]
 head = "head.js"
 firefox-appdir = "browser"
-support-files = [
-  "chromeappsstore.sqlite",
-  "corrupt.sqlite",
-  "zips/dummy_gmp.zip",
-  "zips/zen.zip",
-  "regions/mls-lookup-results.csv",
-  "regions/world.geojson",
-  "regions/world-buffered.geojson",
-]
 
 ["test_AuthLogger.js"]
 
@@ -48,6 +39,7 @@ support-files = ["test_DeferredTask_window/*"]
 
 ["test_GMPInstallManager.js"]
 support-files = [
+  "zips/dummy_gmp.zip",
   "../../../mozapps/extensions/test/xpcshell/data/productaddons/content_signing_aus_ee.pem",
   "../../../mozapps/extensions/test/xpcshell/data/productaddons/content_signing_int.pem",
   "../../../mozapps/extensions/test/xpcshell/data/productaddons/bad.xml",
@@ -108,6 +100,11 @@ skip-if = ["tsan"]
 ["test_Region.js"]
 
 ["test_Region_geocoding.js"]
+support-files = [
+  "regions/mls-lookup-results.csv",
+  "regions/world.geojson",
+  "regions/world-buffered.geojson",
+]
 requesttimeoutfactor = 4  # Slow and high CPU use on debug builds
 
 ["test_Services.js"]
@@ -132,6 +129,7 @@ tags = "os_integration"
 ["test_servicerequest_xhr.js"]
 
 ["test_sqlite.js"]
+support-files = ["corrupt.sqlite"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
 
 ["test_sqlite_autoVacuum.js"]
