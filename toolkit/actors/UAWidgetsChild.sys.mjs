@@ -8,7 +8,6 @@ export class UAWidgetsChild extends JSWindowActorChild {
 
     this.widgets = new WeakMap();
     this.prefsCache = new Map();
-    this.observedPrefs = [];
 
     // Bug 1570744 - JSWindowActorChild's cannot be used as nsIObserver's
     // directly, so we create a new function here instead to act as our
@@ -19,9 +18,12 @@ export class UAWidgetsChild extends JSWindowActorChild {
   }
 
   didDestroy() {
-    for (let pref in this.observedPrefs) {
-      Services.prefs.removeObserver(pref, this.observerFunction);
+    for (const prefs of this.prefsCache.values()) {
+      for (const key of Object.keys(prefs)) {
+        Services.prefs.removeObserver(key, this.observerFunction);
+      }
     }
+    this.prefsCache.clear();
   }
 
   unwrap(obj) {
@@ -175,16 +177,11 @@ export class UAWidgetsChild extends JSWindowActorChild {
     result = {};
     for (let key of aPrefKeys) {
       result[key] = this.getPref(key);
-      this.observePref(key);
+      Services.prefs.addObserver(key, this.observerFunction);
     }
 
     this.prefsCache.set(aWidgetName, result);
     return result;
-  }
-
-  observePref(prefKey) {
-    Services.prefs.addObserver(prefKey, this.observerFunction);
-    this.observedPrefs.push(prefKey);
   }
 
   getPref(prefKey) {

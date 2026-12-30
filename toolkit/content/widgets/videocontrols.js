@@ -34,25 +34,18 @@ this.VideoControlsWidget = class {
     this.switchImpl();
   }
 
-  /*
-   * Actually switch the implementation.
-   * - With "controls" set, the VideoControlsImplWidget controls should load.
-   * - Without it, the NoControlsPictureInPictureImpleWidget should load
-   *   if the video is being viewed in Picture-in-Picture.
-   * - Otherwise, HTTP(S) videos use the Picture-in-Picture toggle widget.
-   */
   switchImpl() {
     let newImpl;
     let pageURI = this.document.documentURI;
     if (this.element.controls) {
       newImpl = VideoControlsImplWidget;
     } else if (VideoControlsWidget.isPictureInPictureVideo(this.element)) {
-      newImpl = NoControlsPictureInPictureImplWidget;
+      newImpl = PictureInPictureMessageWidget;
     } else if (
       pageURI.startsWith("http://") ||
       pageURI.startsWith("https://")
     ) {
-      newImpl = NoControlsDesktopImplWidget;
+      newImpl = PictureInPictureToggleWidget;
     }
 
     // Skip if we are asked to load the same implementation, and
@@ -63,22 +56,11 @@ this.VideoControlsWidget = class {
       this.impl.onchange();
       return;
     }
-    if (this.impl) {
-      this.impl.teardown();
-      this.shadowRoot.firstChild.remove();
-    }
+    this.teardown();
     if (newImpl) {
       this.impl = new newImpl(this.shadowRoot, this.prefs);
-
-      this.mDirection = "ltr";
-      let intlUtils = this.window.intlUtils;
-      if (intlUtils) {
-        this.mDirection = intlUtils.isAppLocaleRTL() ? "rtl" : "ltr";
-      }
-
-      this.impl.onsetup(this.mDirection);
-    } else {
-      this.impl = undefined;
+      const direction = this.window.intlUtils?.isAppLocaleRTL() ? "rtl" : "ltr";
+      this.impl.onsetup(direction);
     }
   }
 
@@ -94,11 +76,7 @@ this.VideoControlsWidget = class {
   onPrefChange(prefName, prefValue) {
     this.prefs[prefName] = prefValue;
 
-    if (!this.impl) {
-      return;
-    }
-
-    this.impl.onPrefChange(prefName, prefValue);
+    this.impl?.onPrefChange();
   }
 
   // If you change this, also change SEEK_TIME_SECS in PictureInPictureChild.sys.mjs
@@ -233,16 +211,10 @@ this.VideoControlsWidget = class {
   }
 
   /**
-   * Some variations on the Picture-in-Picture toggle are being experimented with.
-   * These variations have slightly different setup parameters from the currently
-   * shipping toggle, so this method sets up the experimental toggles in the event
-   * that they're being used. It also will enable the appropriate stylesheet for
-   * the preferred toggle experiment.
+   * Apply the toggle layout, position and first-use state.
    *
    * @param {object} prefs
    *   The preferences set that was passed to the UAWidget.
-   * @param {ShadowRoot} shadowRoot
-   *   The shadowRoot of the <video> element where the video controls are.
    * @param {Element} toggle
    *   The toggle element.
    * @param {object} reflowedDimensions
@@ -278,7 +250,7 @@ this.VideoControlsWidget = class {
   }
 };
 
-this.VideoControlsImplWidget = class {
+this.VideoControlsBase = class {
   constructor(shadowRoot, prefs) {
     this.shadowRoot = shadowRoot;
     this.prefs = prefs;
@@ -287,10 +259,33 @@ this.VideoControlsImplWidget = class {
     this.window = this.document.defaultView;
   }
 
-  onsetup(direction) {
-    this.generateContent();
-
+  onsetup(direction, sync = false) {
+    const template = this.getTemplate();
+    this.l10n = new this.window.DOMLocalization(
+      ["branding/brand.ftl", "toolkit/global/videocontrols.ftl"],
+      sync
+    );
+    this.l10n.connectRoot(this.shadowRoot);
+    this.shadowRoot.importNodeAndAppendChildAt(this.shadowRoot, template, true);
+    this.l10n.translateRoots();
     this.shadowRoot.firstElementChild.setAttribute("localedir", direction);
+  }
+
+  onchange() {}
+
+  teardown() {
+    this.Utils?.terminate();
+    this.l10n.disconnectRoot(this.shadowRoot);
+  }
+
+  onPrefChange() {
+    this.Utils?.updatePictureInPictureToggleDisplay();
+  }
+};
+
+this.VideoControlsImplWidget = class extends VideoControlsBase {
+  onsetup(direction) {
+    super.onsetup(direction, true);
 
     this.Utils = {
       debug: false,
@@ -2502,7 +2497,6 @@ this.VideoControlsImplWidget = class {
         );
         this.document = this.videocontrols.ownerDocument;
         this.window = this.document.defaultView;
-        this.shadowRoot = shadowRoot;
         this.prefs = prefs;
 
         this.statusIcon = this.shadowRoot.getElementById("statusIcon");
@@ -2631,10 +2625,10 @@ this.VideoControlsImplWidget = class {
     this._setupEventListeners();
   }
 
-  generateContent() {
+  getTemplate() {
     const tabToAllControls =
       this.prefs["media.videocontrols.keyboard-tab-to-all-controls"];
-    let template = VideoControlsWidget.parseTemplate(
+    return VideoControlsWidget.parseTemplate(
       this.document,
       tabToAllControls ? "controls-tab-to-all" : "controls",
       `<div class="videocontrols" xmlns="http://www.w3.org/1999/xhtml" role="none">
@@ -2727,30 +2721,12 @@ this.VideoControlsImplWidget = class {
         }
       }
     );
-    this.l10n = new this.window.DOMLocalization(
-      ["branding/brand.ftl", "toolkit/global/videocontrols.ftl"],
-      true
-    );
-    this.l10n.connectRoot(this.shadowRoot);
-    this.shadowRoot.importNodeAndAppendChildAt(this.shadowRoot, template, true);
-    this.l10n.translateRoots();
   }
 
   onchange() {
     this.Utils.updatePictureInPictureMessage();
     this.Utils.updateVolumeControls();
     this.shadowRoot.firstChild.removeAttribute("flipped");
-  }
-
-  teardown() {
-    this.Utils.terminate();
-    this.l10n.disconnectRoot(this.shadowRoot);
-    this.l10n = null;
-  }
-
-  onPrefChange(prefName, prefValue) {
-    this.prefs[prefName] = prefValue;
-    this.Utils.updatePictureInPictureToggleDisplay();
   }
 
   _setupEventListeners() {
@@ -2768,33 +2744,11 @@ this.VideoControlsImplWidget = class {
   }
 };
 
-this.NoControlsPictureInPictureImplWidget = class {
-  constructor(shadowRoot, prefs) {
-    this.shadowRoot = shadowRoot;
-    this.prefs = prefs;
-    this.element = shadowRoot.host;
-    this.document = this.element.ownerDocument;
-    this.window = this.document.defaultView;
-  }
-
-  onsetup(direction) {
-    this.generateContent();
-
-    this.shadowRoot.firstElementChild.setAttribute("localedir", direction);
-  }
-
-  onchange() {}
-
-  teardown() {}
-
-  onPrefChange(prefName, prefValue) {
-    this.prefs[prefName] = prefValue;
-  }
-
-  generateContent() {
-    let template = VideoControlsWidget.parseTemplate(
+this.PictureInPictureMessageWidget = class extends VideoControlsBase {
+  getTemplate() {
+    return VideoControlsWidget.parseTemplate(
       this.document,
-      "nocontrols-pip",
+      "pip-message",
       `<div class="videocontrols" xmlns="http://www.w3.org/1999/xhtml" role="none">
         <link rel="stylesheet" href="chrome://global/skin/media/videocontrols.css" />
         <div id="controlsContainer" class="controlsContainer" role="none">
@@ -2806,29 +2760,12 @@ this.NoControlsPictureInPictureImplWidget = class {
         </div>
       </div>`
     );
-    this.shadowRoot.importNodeAndAppendChildAt(this.shadowRoot, template, true);
-    this.l10n = new this.window.DOMLocalization([
-      "branding/brand.ftl",
-      "toolkit/global/videocontrols.ftl",
-    ]);
-    this.l10n.connectRoot(this.shadowRoot);
-    this.l10n.translateRoots();
   }
 };
 
-this.NoControlsDesktopImplWidget = class {
-  constructor(shadowRoot, prefs) {
-    this.shadowRoot = shadowRoot;
-    this.element = shadowRoot.host;
-    this.document = this.element.ownerDocument;
-    this.window = this.document.defaultView;
-    this.prefs = prefs;
-  }
-
+this.PictureInPictureToggleWidget = class extends VideoControlsBase {
   onsetup(direction) {
-    this.generateContent();
-
-    this.shadowRoot.firstElementChild.setAttribute("localedir", direction);
+    super.onsetup(direction);
 
     this.Utils = {
       handleEvent(event) {
@@ -2884,7 +2821,6 @@ this.NoControlsDesktopImplWidget = class {
         this.videocontrols = shadowRoot.firstChild;
         this.document = this.videocontrols.ownerDocument;
         this.window = this.document.defaultView;
-        this.shadowRoot = shadowRoot;
 
         this.pictureInPictureToggle = this.shadowRoot.getElementById(
           "pictureInPictureToggle"
@@ -2954,21 +2890,10 @@ this.NoControlsDesktopImplWidget = class {
     this.Utils.init(this.shadowRoot, this.prefs);
   }
 
-  onchange() {}
-
-  teardown() {
-    this.Utils.terminate();
-  }
-
-  onPrefChange(prefName, prefValue) {
-    this.prefs[prefName] = prefValue;
-    this.Utils.updatePictureInPictureToggleDisplay();
-  }
-
-  generateContent() {
-    let template = VideoControlsWidget.parseTemplate(
+  getTemplate() {
+    return VideoControlsWidget.parseTemplate(
       this.document,
-      "nocontrols-desktop",
+      "pip-toggle",
       `<div class="videocontrols" xmlns="http://www.w3.org/1999/xhtml" role="none">
         <link rel="stylesheet" href="chrome://global/skin/media/videocontrols.css" />
         <link rel="stylesheet" href="chrome://global/skin/media/pipToggle.css" />
@@ -2990,12 +2915,5 @@ this.NoControlsDesktopImplWidget = class {
         </div>
       </div>`
     );
-    this.shadowRoot.importNodeAndAppendChildAt(this.shadowRoot, template, true);
-    this.l10n = new this.window.DOMLocalization([
-      "branding/brand.ftl",
-      "toolkit/global/videocontrols.ftl",
-    ]);
-    this.l10n.connectRoot(this.shadowRoot);
-    this.l10n.translateRoots();
   }
 };

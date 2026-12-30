@@ -270,7 +270,7 @@ async function toggleOpacityReachesThreshold(
       `in position ${togglePosition}, has used: ${hasUsed}`
   );
 
-  let args = { videoID, toggleStylesForStage, togglePosition, hasUsed };
+  let args = { videoID, toggleStylesForStage };
   await SpecialPowers.spawn(browser, [args], async args => {
     let { videoID, toggleStylesForStage } = args;
 
@@ -292,7 +292,9 @@ async function toggleOpacityReachesThreshold(
       await ContentTaskUtils.waitForCondition(
         () => {
           let opacity = parseFloat(this.content.getComputedStyle(el).opacity);
-          return opacity >= opacityThreshold;
+          return opacityThreshold === 0
+            ? opacity === 0
+            : opacity >= opacityThreshold;
         },
         `Toggle element ${opacityElement} should have eventually reached ` +
           `target opacity ${opacityThreshold}`,

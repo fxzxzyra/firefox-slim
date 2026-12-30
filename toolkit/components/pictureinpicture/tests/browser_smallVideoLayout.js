@@ -8,7 +8,7 @@
  * are laid out with dimensions smaller than MIN_VIDEO_DIMENSION (a
  * constant that is also defined in videocontrols.js).
  */
-add_task(async () => {
+add_setup(async () => {
   // Most of the Picture-in-Picture tests run with the always-show
   // preference set to true to avoid the toggle visibility heuristics.
   // Since this test actually exercises those heuristics, we have
@@ -26,7 +26,9 @@ add_task(async () => {
       ["media.videocontrols.picture-in-picture.video-toggle.min-video-secs", 5],
     ],
   });
+});
 
+add_task(async function test_toggle_visibility() {
   // This is the minimum size of the video in either width or height for
   // which we will show the toggle. See videocontrols.js.
   const MIN_VIDEO_DIMENSION = 140; // pixels
@@ -79,78 +81,7 @@ add_task(async () => {
   }
 });
 
-/**
- * Tests that when using the experimental toggle variations, videos
- * under 320px width are given the "small-video" attribute.
- */
-add_task(async () => {
-  const TOGGLE_SMALL = {
-    rootID: "pictureInPictureToggle",
-    stages: {
-      hoverVideo: {
-        opacities: {
-          ".pip-wrapper": DEFAULT_TOGGLE_OPACITY,
-        },
-        hidden: [],
-      },
-
-      hoverToggle: {
-        opacities: {
-          ".pip-wrapper": 1.0,
-        },
-        hidden: [".pip-expanded"],
-      },
-    },
-  };
-
-  const TOGGLE_LARGE = {
-    rootID: "pictureInPictureToggle",
-    stages: {
-      hoverVideo: {
-        opacities: {
-          ".pip-small": 0.0,
-          ".pip-wrapper": DEFAULT_TOGGLE_OPACITY,
-          ".pip-expanded": 0.0,
-        },
-        hidden: [".pip-explainer", ".pip-icon-label > .pip-icon"],
-      },
-      hoverToggle: {
-        opacities: {
-          ".pip-small": 0.0,
-          ".pip-wrapper": 1.0,
-        },
-        hidden: [
-          ".pip-explainer",
-          ".pip-icon-label > .pip-icon",
-          ".pip-expanded",
-        ],
-      },
-    },
-  };
-
-  // Most of the Picture-in-Picture tests run with the always-show
-  // preference set to true to avoid the toggle visibility heuristics.
-  // Since this test actually exercises those heuristics, we have
-  // to temporarily disable that pref.
-  //
-  // We also reduce the minimum video length for displaying the toggle
-  // to 5 seconds to avoid having to include or generate a 45 second long
-  // video (which is the default minimum length).
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [
-        "media.videocontrols.picture-in-picture.video-toggle.always-show",
-        false,
-      ],
-      ["media.videocontrols.picture-in-picture.video-toggle.min-video-secs", 5],
-      ["media.videocontrols.picture-in-picture.video-toggle.mode", 1],
-    ],
-  });
-
-  // Videos that are thinner than MIN_VIDEO_WIDTH should have the small-video
-  // attribute set on the experimental toggle.
-  const MIN_VIDEO_WIDTH = 320; // pixels
-
+add_task(async function test_small_video_layout() {
   for (let videoID of ["with-controls", "no-controls"]) {
     info(`Testing ${videoID} case.`);
 
@@ -160,50 +91,29 @@ add_task(async () => {
         gBrowser,
       },
       async browser => {
-        // Shrink the video down to less than MIN_VIDEO_WIDTH.
-        let targetWidth = MIN_VIDEO_WIDTH - 1;
-        let isSmallVideo = await SpecialPowers.spawn(
-          browser,
-          [videoID, targetWidth],
-          async (videoID, targetWidth) => {
-            let video = content.document.getElementById(videoID);
-            let shadowRoot = video.openOrClosedShadowRoot;
-            let resizePromise = ContentTaskUtils.waitForEvent(
-              shadowRoot.firstChild,
-              "resizevideocontrols"
-            );
-            video.style.width = targetWidth + "px";
-            await resizePromise;
-            let toggle = shadowRoot.getElementById("pictureInPictureToggle");
-            return toggle.hasAttribute("small-video");
+        for (const width of [319, 320, 321]) {
+          const small = await SpecialPowers.spawn(
+            browser,
+            [videoID, width],
+            async (id, targetWidth) => {
+              const video = content.document.getElementById(id);
+              const root = video.openOrClosedShadowRoot;
+              const resized = ContentTaskUtils.waitForEvent(
+                root.firstChild,
+                "resizevideocontrols"
+              );
+              video.style.width = targetWidth + "px";
+              await resized;
+              return root
+                .getElementById("pictureInPictureToggle")
+                .hasAttribute("small-video");
+            }
+          );
+          Assert.equal(small, width <= 320, "Small video layout at " + width);
+          if (width != 319) {
+            await testToggleHelper(browser, videoID, true);
           }
-        );
-
-        Assert.ok(isSmallVideo, "Video should have small-video attribute");
-
-        await testToggleHelper(browser, videoID, true, undefined, TOGGLE_SMALL);
-
-        // Now re-expand the video.
-        isSmallVideo = await SpecialPowers.spawn(
-          browser,
-          [videoID],
-          async videoID => {
-            let video = content.document.getElementById(videoID);
-            let shadowRoot = video.openOrClosedShadowRoot;
-            let resizePromise = ContentTaskUtils.waitForEvent(
-              shadowRoot.firstChild,
-              "resizevideocontrols"
-            );
-            video.style.width = "";
-            await resizePromise;
-            let toggle = shadowRoot.getElementById("pictureInPictureToggle");
-            return toggle.hasAttribute("small-video");
-          }
-        );
-
-        Assert.ok(!isSmallVideo, "Video should not have small-video attribute");
-
-        await testToggleHelper(browser, videoID, true, undefined, TOGGLE_LARGE);
+        }
       }
     );
   }
