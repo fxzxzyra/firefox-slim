@@ -97,7 +97,7 @@ const PanelUI = {
 
   /// Notification events used for overwriting notification actions
   get kNotificationEvents() {
-    return ["buttoncommand", "secondarybuttoncommand", "learnmoreclick"];
+    return ["buttoncommand", "secondarybuttoncommand"];
   },
 
   /**
@@ -379,14 +379,8 @@ const PanelUI = {
         this.onCommand(aEvent);
         break;
       case "buttoncommand":
-        this._onNotificationButtonEvent(aEvent, "buttoncommand");
-        break;
       case "secondarybuttoncommand":
-        this._onNotificationButtonEvent(aEvent, "secondarybuttoncommand");
-        break;
-      case "learnmoreclick":
-        // Don't fall back to PopupNotifications.
-        aEvent.preventDefault();
+        this._onNotificationButtonEvent(aEvent);
         break;
     }
   },
@@ -937,10 +931,6 @@ const PanelUI = {
       return;
     }
 
-    if (notification.options.beforeShowDoorhanger) {
-      notification.options.beforeShowDoorhanger(document);
-    }
-
     let anchor = this._getPanelAnchor(this.menuButton);
 
     // Insert Fluent files when needed before notification is opened
@@ -972,7 +962,6 @@ const PanelUI = {
   },
 
   get notificationPanel() {
-    // Lazy load the panic-button-success-notification panel the first time we need to display it.
     if (!this._notificationPanel) {
       let template = document.getElementById("appMenuNotificationTemplate");
       template.replaceWith(template.content);
@@ -1030,18 +1019,9 @@ const PanelUI = {
       popupnotification.setAttribute("name", desc.name);
       popupnotification.setAttribute("endlabel", desc.end);
     }
-    if (notification.options.onRefresh) {
-      notification.options.onRefresh(window);
-    }
     if (notification.options.popupIconURL) {
       popupnotification.setAttribute("icon", notification.options.popupIconURL);
       popupnotification.setAttribute("hasicon", true);
-    }
-    if (notification.options.learnMoreURL) {
-      popupnotification.setAttribute(
-        "learnmoreurl",
-        notification.options.learnMoreURL
-      );
     }
 
     popupnotification.notification = notification;
@@ -1056,7 +1036,7 @@ const PanelUI = {
     this.menuButton.removeAttribute("badge-status");
   },
 
-  _onNotificationButtonEvent(event, type) {
+  _onNotificationButtonEvent(event) {
     event.preventDefault();
 
     let notificationEl = getNotificationFromElement(event.originalTarget);
@@ -1073,13 +1053,12 @@ const PanelUI = {
       );
     }
 
-    let notification = notificationEl.notification;
-
-    if (type == "secondarybuttoncommand") {
-      AppMenuNotifications.callSecondaryAction(window, notification);
-    } else {
-      AppMenuNotifications.callMainAction(window, notification, true);
-    }
+    const { notification } = notificationEl;
+    const action =
+      event.type == "secondarybuttoncommand"
+        ? notification.secondaryAction
+        : notification.mainAction;
+    AppMenuNotifications.callAction(window, notification, action);
   },
 
   _getPopupId(notification) {

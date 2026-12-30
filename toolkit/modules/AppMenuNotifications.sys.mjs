@@ -7,7 +7,7 @@ function AppMenuNotification(id, mainAction, secondaryAction, options = {}) {
   this.mainAction = mainAction;
   this.secondaryAction = secondaryAction;
   this.options = options;
-  this.dismissed = this.options.dismissed || false;
+  this.dismissed = false;
 }
 
 export var AppMenuNotifications = {
@@ -70,7 +70,7 @@ export var AppMenuNotifications = {
     // We don't want to clobber doorhanger notifications just to show a badge,
     // so don't dismiss any of them and the badge will show once the doorhanger
     // gets resolved.
-    if (!options.badgeOnly && !options.dismissed) {
+    if (!options.badgeOnly) {
       this._notifications.forEach(n => {
         n.dismissed = true;
       });
@@ -114,69 +114,28 @@ export var AppMenuNotifications = {
     this._updateNotifications();
   },
 
-  dismissNotification(id) {
-    let notifications;
-    if (typeof id == "string") {
-      notifications = this._notifications.filter(n => n.id == id);
-    } else {
-      // If it's not a string, assume RegExp
-      notifications = this._notifications.filter(n => id.test(n.id));
-    }
-
-    notifications.forEach(n => {
-      n.dismissed = true;
-      if (n.options.onDismissed) {
-        n.options.onDismissed();
-      }
-    });
-    this._updateNotifications();
-  },
-
-  callMainAction(win, notification, fromDoorhanger) {
-    let action = notification.mainAction;
-    this._callAction(win, notification, action, fromDoorhanger);
-  },
-
-  callSecondaryAction(win, notification) {
-    let action = notification.secondaryAction;
-    this._callAction(win, notification, action, true);
-  },
-
-  _callAction(win, notification, action, fromDoorhanger) {
-    let dismiss = true;
+  callAction(win, notification, action) {
     if (action) {
       try {
-        action.callback(win, fromDoorhanger);
+        action.callback(win);
       } catch (error) {
         console.error(error);
       }
-
-      dismiss = action.dismiss;
-    }
-
-    if (dismiss) {
-      notification.dismissed = true;
-    } else {
       this._removeNotification(notification);
+    } else {
+      notification.dismissed = true;
     }
-
     this._updateNotifications();
   },
 
   _removeNotification(notification) {
-    // This notification may already be removed, in which case let's just ignore.
-    let notifications = this._notifications;
-    if (!notifications) {
-      return;
-    }
-
-    var index = notifications.indexOf(notification);
+    // A callback may already have replaced this notification with the same ID.
+    const index = this._notifications.indexOf(notification);
     if (index == -1) {
       return;
     }
 
-    // Remove the notification
-    notifications.splice(index, 1);
+    this._notifications.splice(index, 1);
   },
 
   _updateNotifications() {

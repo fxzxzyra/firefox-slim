@@ -92,26 +92,41 @@ add_task(async function testMainActionCalled() {
 
 add_task(async function testSecondaryActionWorkflow() {
   await withNotificationTab(async () => {
+    AppMenuNotifications.showBadgeOnlyNotification("addon-alert");
     let calls = 0;
     const popup = await showNotification(
       "theme-installed",
-      { callback() {} },
-      { callback: () => calls++, dismiss: true }
+      { callback: () => ok(false, "Undo must not confirm the installation") },
+      { callback: () => calls++ }
     );
     await clickNotificationButton(popup.secondaryButton);
     is(calls, 1, "The secondary action runs once");
     is(
       PanelUI.menuButton.getAttribute("badge-status"),
+      "addon-alert",
+      "Undoing the theme installation restores the extension alert"
+    );
+  });
+});
+
+add_task(async function testMenuDismissesNotification() {
+  await withNotificationTab(async () => {
+    let dismissals = 0;
+    await showNotification(
       "theme-installed",
-      "Dismissing the notification leaves its badge"
+      { callback: () => ok(false, "Opening the menu must not confirm") },
+      null,
+      {
+        onDismissed() {
+          dismissals++;
+          AppMenuNotifications.removeNotification("theme-installed");
+        },
+      }
     );
     await gCUITestUtils.openMainMenu();
     await gCUITestUtils.hideMainMenu();
-    is(
-      PanelUI.menuButton.getAttribute("badge-status"),
-      "theme-installed",
-      "Opening the menu preserves the dismissed notification"
-    );
+    is(dismissals, 1, "Opening the menu dismisses the popup once");
+    ok(!AppMenuNotifications.activeNotification, "The popup was removed");
   });
 });
 
