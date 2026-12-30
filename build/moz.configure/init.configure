@@ -662,6 +662,7 @@ def target_variables(target):
     return namespace(
         OS_TARGET=str(target.kernel),
         OS_ARCH=str(target.kernel),
+        TARGET_OS=str(target.os),
         INTEL_ARCHITECTURE=target.cpu in ("x86", "x86_64") or None,
     )
 
@@ -671,7 +672,7 @@ set_config("OS_ARCH", target_variables.OS_ARCH)
 obsolete_config("CPU_ARCH", replacement="TARGET_CPU")
 set_config("INTEL_ARCHITECTURE", target_variables.INTEL_ARCHITECTURE)
 set_config("TARGET_CPU", target.cpu)
-set_config("TARGET_OS", target.os)
+set_config("TARGET_OS", target_variables.TARGET_OS)
 set_config("TARGET_KERNEL", target.kernel)
 set_config("TARGET_ENDIANNESS", target.endianness)
 
