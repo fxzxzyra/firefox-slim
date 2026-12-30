@@ -21,11 +21,10 @@ add_task(async function checkReturnToAboutHome() {
   info(
     "Loading a bad cert page directly and making sure 'return to previous page' goes to about:home"
   );
-  for (let toggleFeltPrivacy of [
-    setSecurityCertErrorsFeltPrivacyToFalse,
-    setSecurityCertErrorsFeltPrivacyToTrue,
-  ]) {
-    await toggleFeltPrivacy();
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["security.certerrors.felt-privacy-v1", useCard]],
+    });
 
     for (let useFrame of [false, true]) {
       let tab = await openErrorPage(BAD_CERT, useFrame);
@@ -57,46 +56,42 @@ add_task(async function checkReturnToAboutHome() {
         "about:home"
       );
 
-      if (Services.prefs.getBoolPref("security.certerrors.felt-privacy-v1")) {
-        info("Felt Privacy enabled - using net-error-card");
-
-        await SpecialPowers.spawn(bc, [useFrame], async function (subFrame) {
-          const netErrorCard = await ContentTaskUtils.waitForCondition(
-            () =>
-              content.document.querySelector("net-error-card")?.wrappedJSObject,
-            "Waiting for net-error-card"
-          );
-          await netErrorCard.getUpdateComplete();
-          const returnButton = netErrorCard.returnButton;
-
-          if (!subFrame) {
-            if (!Services.focus.focusedElement == returnButton) {
-              await ContentTaskUtils.waitForEvent(returnButton, "focus");
-            }
-            Assert.ok(true, "returnButton has focus");
+      await SpecialPowers.spawn(
+        bc,
+        [useFrame, useCard],
+        async (subFrame, cardLayout) => {
+          let button;
+          if (cardLayout) {
+            const card = await ContentTaskUtils.waitForCondition(
+              () =>
+                content.document.querySelector("net-error-card")
+                  ?.wrappedJSObject,
+              "Waiting for net-error-card"
+            );
+            await card.getUpdateComplete();
+            button = card.returnButton;
+          } else {
+            button = content.document.getElementById("returnButton");
           }
-          // Note that going back to about:newtab might cause a process flip, if
-          // the browser is configured to run about:newtab in its own special
-          // content process.
-          returnButton.scrollIntoView(true);
-          EventUtils.synthesizeMouseAtCenter(returnButton, {}, content);
-        });
-      } else {
-        info("Felt Privacy disabled - using aboutNetError");
-        await SpecialPowers.spawn(bc, [useFrame], async function (subFrame) {
-          let returnButton = content.document.getElementById("returnButton");
-          if (!subFrame) {
-            if (!Services.focus.focusedElement == returnButton) {
-              await ContentTaskUtils.waitForEvent(returnButton, "focus");
-            }
-            Assert.ok(true, "returnButton has focus");
+
+          const root = button.getRootNode();
+          if (subFrame) {
+            Assert.notEqual(
+              root.activeElement,
+              button,
+              "Subframes do not take focus"
+            );
+          } else {
+            await ContentTaskUtils.waitForCondition(
+              () => root.activeElement === button,
+              "The return button takes initial focus"
+            );
           }
-          // Note that going back to about:newtab might cause a process flip, if
-          // the browser is configured to run about:newtab in its own special
-          // content process.
-          returnButton.click();
-        });
-      }
+          // Going back to about:newtab can cause a process flip.
+          button.scrollIntoView(true);
+          EventUtils.synthesizeMouseAtCenter(button, {}, content);
+        }
+      );
 
       await locationChangePromise;
 

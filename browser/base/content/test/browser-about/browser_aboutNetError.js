@@ -80,14 +80,11 @@ add_task(async function resetToDefaultConfig() {
       "prefResetButton is visible"
     );
 
-    if (!Services.focus.focusedElement == netErrorCard.prefResetButton) {
-      await ContentTaskUtils.waitForEvent(
-        netErrorCard.prefResetButton,
-        "focus"
-      );
-    }
-
-    Assert.ok(true, "prefResetButton has focus");
+    await ContentTaskUtils.waitForCondition(
+      () =>
+        netErrorCard.shadowRoot.activeElement === netErrorCard.prefResetButton,
+      "The reset button receives focus"
+    );
 
     EventUtils.synthesizeMouseAtCenter(
       netErrorCard.prefResetButton,

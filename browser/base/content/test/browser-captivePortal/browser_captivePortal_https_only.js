@@ -40,11 +40,10 @@ add_task(async function checkCaptivePortalExempt() {
       "Captive portal error page UI is visible"
     );
 
-    if (!Services.focus.focusedElement == loginButton) {
-      await ContentTaskUtils.waitForEvent(loginButton, "focus");
-    }
-
-    Assert.ok(true, "openPortalLoginPageButton has focus");
+    await ContentTaskUtils.waitForCondition(
+      () => doc.activeElement === loginButton,
+      "The portal login button takes initial focus"
+    );
     info("Clicking the Open Login Page button");
     EventUtils.synthesizeMouseAtCenter(loginButton, {}, content);
   });

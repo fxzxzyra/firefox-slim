@@ -350,28 +350,28 @@ export class NetErrorCard extends MozLitElement {
   }
 
   async focusPrimaryButton() {
-    if (this.shouldShowSearchCTA()) {
-      await this.focusSearchCTAButton();
-    } else {
-      await this.focusTryAgainButton();
-    }
-  }
-
-  // Focus the first button in the CTA layout, which is Search when it renders
-  // and Reload otherwise. The first render already waits for the parent's
-  // answer (see scheduleUpdate), so this is one focus event, in DOM order, and
-  // keyboard users are never left tabbing backwards to reach the primary
-  // action. If the user has already moved focus, leave it where they put it.
-  async focusSearchCTAButton() {
-    await this.searchCTAInfoPromise;
-    await this.getUpdateComplete();
-
-    if (window.top != window || this.shadowRoot.activeElement) {
+    if (window.top != window) {
       return;
     }
 
-    const target = this.searchCTAButton ?? this.reloadButton;
-    target?.focus();
+    const showSearch = this.shouldShowSearchCTA();
+    if (showSearch) {
+      await this.searchCTAInfoPromise;
+    }
+    await this.getUpdateComplete();
+
+    // Reload is first when the search action is unavailable.
+    const target = showSearch
+      ? (this.searchCTAButton ?? this.reloadButton)
+      : (this.tryAgainButton ?? this.returnButton);
+    if (!target) {
+      return;
+    }
+
+    await target.updateComplete;
+    if (target.isConnected && !this.shadowRoot.activeElement) {
+      target.focus();
+    }
   }
 
   handleSearchCTAClick() {
@@ -441,21 +441,6 @@ export class NetErrorCard extends MozLitElement {
   handlePrefChangeDetected() {
     this.showPrefReset = true;
     this.focusPrefResetButton();
-  }
-
-  async focusTryAgainButton() {
-    await this.getUpdateComplete();
-
-    if (window.top != window) {
-      return;
-    }
-
-    if (!this.tryAgainButton) {
-      return;
-    }
-
-    await this.tryAgainButton.updateComplete;
-    this.tryAgainButton.focus();
   }
 
   async focusPrefResetButton() {
