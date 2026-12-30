@@ -13,23 +13,6 @@ async function getResolution() {
   return resolution;
 }
 
-function getPlatform() {
-  if (navigator.platform.indexOf("Win") == 0) {
-    return "windows";
-  }
-  if (navigator.platform.indexOf("Mac") == 0) {
-    return "mac";
-  }
-  // Check for Android before Linux
-  if (navigator.appVersion.includes("Android")) {
-    return "android";
-  }
-  if (navigator.platform.indexOf("Linux") == 0) {
-    return "linux";
-  }
-  return "unknown";
-}
-
 function targetIsWindow(aTarget) {
   return aTarget.Window && aTarget instanceof aTarget.Window;
 }
