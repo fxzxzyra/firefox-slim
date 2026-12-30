@@ -23,8 +23,6 @@
 #include "nsNodeInfoManager.h"  // for use in NodePrincipal()
 #include "nsPropertyTable.h"    // for typedefs
 
-// Including 'windows.h' will #define GetClassInfo to something else.
-
 class AttrArray;
 class nsAttrChildContentList;
 template <typename T>

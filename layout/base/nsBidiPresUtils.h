@@ -14,10 +14,6 @@
 #include "nsLineBox.h"
 #include "nsTArray.h"
 
-#ifdef DrawText
-#  undef DrawText
-#endif
-
 struct BidiParagraphData;
 class BidiLineData;
 class gfxContext;

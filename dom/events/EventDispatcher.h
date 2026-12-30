@@ -13,9 +13,6 @@
 #    include "nsCOMPtr.h"
 #    include "nsTArray.h"
 
-// Microsoft's API Name hackery sucks
-#    undef CreateEvent
-
 class nsIContent;
 class nsPresContext;
 

@@ -56,8 +56,7 @@ bitflags! {
         /// <https://html.spec.whatwg.org/multipage/#selector-required>
         const REQUIRED = 1 << 15;
         /// <https://html.spec.whatwg.org/multipage/#selector-optional>
-        /// We use an underscore to workaround a silly windows.h define.
-        const OPTIONAL_ = 1 << 16;
+        const OPTIONAL = 1 << 16;
         /// <https://html.spec.whatwg.org/multipage/#selector-defined>
         const DEFINED = 1 << 17;
         /// <https://html.spec.whatwg.org/multipage/#selector-visited>
@@ -173,7 +172,7 @@ bitflags! {
 
         const DISABLED_STATES = Self::DISABLED.bits() | Self::ENABLED.bits();
 
-        const REQUIRED_STATES = Self::REQUIRED.bits() | Self::OPTIONAL_.bits();
+        const REQUIRED_STATES = Self::REQUIRED.bits() | Self::OPTIONAL.bits();
     }
 }
 

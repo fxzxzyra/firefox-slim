@@ -71,7 +71,7 @@ macro_rules! apply_non_ts_list {
 
                 ("required", Required, REQUIRED, _),
                 ("popover-open", PopoverOpen, POPOVER_OPEN, _),
-                ("optional", Optional, OPTIONAL_, _),
+                ("optional", Optional, OPTIONAL, _),
                 ("valid", Valid, VALID, _),
                 ("invalid", Invalid, INVALID, _),
                 ("in-range", InRange, INRANGE, _),

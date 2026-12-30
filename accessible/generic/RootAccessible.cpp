@@ -6,8 +6,6 @@
 
 #include "nsXULPopupManager.h"
 
-#define CreateEvent CreateEventA
-
 #include "DocAccessible-inl.h"
 #include "LocalAccessible-inl.h"
 #include "Relation.h"

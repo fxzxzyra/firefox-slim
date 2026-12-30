@@ -515,7 +515,7 @@ impl NonTSPseudoClass {
             Self::MozMeterSubOptimum => ElementState::SUB_OPTIMUM,
             Self::MozMeterSubSubOptimum => ElementState::SUB_SUB_OPTIMUM,
             Self::Open => ElementState::OPEN,
-            Self::Optional => ElementState::OPTIONAL_,
+            Self::Optional => ElementState::OPTIONAL,
             Self::OutOfRange => ElementState::OUTOFRANGE,
             Self::PlaceholderShown => ElementState::PLACEHOLDER_SHOWN,
             Self::PopoverOpen => ElementState::POPOVER_OPEN,

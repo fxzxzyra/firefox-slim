@@ -2908,7 +2908,7 @@ void nsGenericHTMLFormControlElement::UpdateRequiredState(bool aIsRequired,
   if (aIsRequired) {
     requiredStates |= ElementState::REQUIRED;
   } else {
-    requiredStates |= ElementState::OPTIONAL_;
+    requiredStates |= ElementState::OPTIONAL;
   }
 
   ElementState oldRequiredStates = State() & ElementState::REQUIRED_STATES;

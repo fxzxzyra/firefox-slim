@@ -114,7 +114,7 @@ HTMLSelectElement::HTMLSelectElement(
       mDefaultSelectionSet(!aFromParser) {
   SetHasWeirdParserInsertionMode();
   // Set up our default state: enabled, optional, and valid.
-  AddStatesSilently(ElementState::ENABLED | ElementState::OPTIONAL_ |
+  AddStatesSilently(ElementState::ENABLED | ElementState::OPTIONAL |
                     ElementState::VALID);
   AddMutationObserver(this);
 }

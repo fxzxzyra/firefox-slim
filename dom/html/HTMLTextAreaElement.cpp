@@ -55,7 +55,7 @@ HTMLTextAreaElement::HTMLTextAreaElement(
   // a control type that can be disabled but not actually disabled right now),
   // optional, read-write, and valid. Also by default we don't have to show
   // validity UI and so forth.
-  AddStatesSilently(ElementState::ENABLED | ElementState::OPTIONAL_ |
+  AddStatesSilently(ElementState::ENABLED | ElementState::OPTIONAL |
                     ElementState::READWRITE | ElementState::VALID |
                     ElementState::VALUE_EMPTY);
   RemoveStatesSilently(ElementState::READONLY);

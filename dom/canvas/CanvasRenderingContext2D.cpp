@@ -122,13 +122,6 @@
 #include "nsXULElement.h"
 #include "qcms.h"
 
-#undef free  // apparently defined by some windows header, clashing with a
-             // free() method in SkTypes.h
-
-
-// windows.h (included by chromium code) defines this, in its infinite wisdom
-#undef DrawText
-
 using namespace mozilla;
 using namespace mozilla::CanvasUtils;
 using namespace mozilla::css;
