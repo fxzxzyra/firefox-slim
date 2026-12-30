@@ -166,19 +166,10 @@ def calculate_gmpopenh264_json(
 ) -> str:
     # fmt: off
     cdms = [
-        {"target": "Darwin_aarch64-gcc3", "fileName": "{url_base}/openh264-macosx64-aarch64-{version}.zip"},
-        {"target": "Darwin_x86_64-gcc3", "fileName": "{url_base}/openh264-macosx64-{version}.zip"},
         {"target": "Linux_aarch64-gcc3", "fileName": "{url_base}/openh264-linux64-aarch64-{version}.zip"},
         {"target": "Linux_x86-gcc3", "fileName": "{url_base}/openh264-linux32-{version}.zip"},
         {"target": "Linux_x86_64-gcc3", "fileName": "{url_base}/openh264-linux64-{version}.zip"},
         {"target": "Linux_x86_64-gcc3-asan", "alias": "Linux_x86_64-gcc3"},
-        {"target": "WINNT_aarch64-msvc-aarch64", "fileName": "{url_base}/openh264-win64-aarch64-{version}.zip"},
-        {"target": "WINNT_x86-msvc", "fileName": "{url_base}/openh264-win32-{version}.zip"},
-        {"target": "WINNT_x86-msvc-x64", "alias": "WINNT_x86-msvc"},
-        {"target": "WINNT_x86-msvc-x86", "alias": "WINNT_x86-msvc"},
-        {"target": "WINNT_x86_64-msvc", "fileName": "{url_base}/openh264-win64-{version}.zip"},
-        {"target": "WINNT_x86_64-msvc-x64", "alias": "WINNT_x86_64-msvc"},
-        {"target": "WINNT_x86_64-msvc-x64-asan", "alias": "WINNT_x86_64-msvc"},
     ]
     # fmt: on
     cdms = remove_skipped_targets(cdms, skip_targets)
@@ -239,19 +230,9 @@ def calculate_chrome_component_json(
 def get_widevine_cdms():
     # fmt: off
     return [
-        {"target": "Darwin_aarch64-gcc3", "fileName": "{url_base}&os=mac&arch=arm64&os_arch=arm64", "taskclusterId": "mac-arm64"},
-        {"target": "Darwin_x86_64-gcc3", "alias": "Darwin_x86_64-gcc3-u-i386-x86_64"},
-        {"target": "Darwin_x86_64-gcc3-u-i386-x86_64", "fileName": "{url_base}&os=mac&arch=x64&os_arch=x64", "taskclusterId": "mac"},
         {"target": "Linux_aarch64-gcc3", "fileName": "{url_base}&os=Linux&arch=arm64&os_arch=arm64", "taskclusterId": "linux-arm64"},
         {"target": "Linux_x86_64-gcc3", "fileName": "{url_base}&os=Linux&arch=x64&os_arch=x64", "taskclusterId": "linux"},
         {"target": "Linux_x86_64-gcc3-asan", "alias": "Linux_x86_64-gcc3"},
-        {"target": "WINNT_aarch64-msvc-aarch64", "fileName": "{url_base}&os=win&arch=arm64&os_arch=arm64", "taskclusterId": "win-arm64"},
-        {"target": "WINNT_x86-msvc", "fileName": "{url_base}&os=win&arch=x86&os_arch=x86", "taskclusterId": "win32"},
-        {"target": "WINNT_x86-msvc-x64", "alias": "WINNT_x86-msvc"},
-        {"target": "WINNT_x86-msvc-x86", "alias": "WINNT_x86-msvc"},
-        {"target": "WINNT_x86_64-msvc", "fileName": "{url_base}&os=win&arch=x64&os_arch=x64", "taskclusterId": "win64"},
-        {"target": "WINNT_x86_64-msvc-x64", "alias": "WINNT_x86_64-msvc"},
-        {"target": "WINNT_x86_64-msvc-x64-asan", "alias": "WINNT_x86_64-msvc"},
     ]
     # fmt: on
 
