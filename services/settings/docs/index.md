@@ -24,7 +24,7 @@ const data = await RemoteSettings("a-key").get();
 for (const entry of data) {
   // Do something with entry...
   // await InternalAPI.load(entry.id, entry.label, entry.weight);
-});
+}
 ```
 
 :::{note}
@@ -112,22 +112,14 @@ client.on("sync", async ({ data: { created, updated, deleted } }) => {
     toDelete.map(record => client.attachments.deleteDownloaded(record))
   );
 
-  // Download a bundle of all attachments if local cache is empty (see details below)
-  client.attachments.cacheAll();
-
-  // OR download new attachments individually
-  const fileContents = await Promise.all(
-    toDownload.map(async record => {
-      const { buffer } = await client.attachments.download(record);
-      return buffer;
-    });
+  await Promise.all(
+    toDownload.map(record => client.attachments.download(record))
   );
 });
 ```
 
-The provided `cacheAll` helper will:
-: - be a no-op if the local attachment cache is not empty
-    \- Use `pruneAttachments()` to clear or set the `force` parameter to true if you know you want to override this.
+To populate an empty cache from a bundle, call `await client.attachments.cacheAll()`.
+Pass `true` to refresh a nonempty cache. The helper will:
 
 - download and extract all attachments if bundling is enabled for the collection
 - return a nullable boolean to inform the calling function what happened
@@ -135,13 +127,9 @@ The provided `cacheAll` helper will:
   \- `false` if at least one attachment failed to be extracted
   \- `true` if the bundle was found and extracted without error
 
-The provided `download` helper will:
-: - fetch the remote binary content
-
-- write the file in the local IndexedDB
-- check the file size
-- check the content SHA256 hash
-- do nothing if the attachment was already present and sound locally.
+`download()` returns a record and its attachment buffer. It reuses a matching
+cached attachment when available. By default, it checks the size and SHA-256
+hash of downloaded content and stores it in IndexedDB.
 
 :::{important}
 The following aspects are not taken care of (yet! help welcome):
@@ -301,13 +289,9 @@ As shown above, we can end-up in situations where synchronization fails and will
 
 ## Targets and A/B testing
 
-In order to deliver settings to subsets of the population, you can set targets on entries (platform, language, channel, version range, preferences values, samples, etc.) when editing records on the server.
-
-From the client API standpoint, this is completely transparent: the `.get()` method — as well as the event data — will always filter the entries on which the target matches.
-
-:::{note}
-The remote settings targets follow the same approach as the {ref}`Normandy recipe client <components-normandy>` (ie. JEXL filter expressions).
-:::
+By default, the client evaluates each record's `filter_expression` as a JEXL
+expression against the client environment. Calls to `.get()` and sync event
+handlers receive records with no expression or a matching expression.
 
 (services-settings-uptake-telemetry)=
 
@@ -336,7 +320,7 @@ And once done:
 
 ## Global Notifications
 
-The polling for changes process sends two notifications that observers can register to:
+Observers can subscribe to these polling and synchronization notifications:
 
 - `remote-settings:changes-poll-start`: Polling for changes is starting. triggered either by the scheduled timer or a push broadcast.
 - `remote-settings:changes-poll-end`: Polling for changes has ended
@@ -474,43 +458,25 @@ await RemoteSettings("a-key").emit("sync", { data: payload });
 
 ### Manipulate local data
 
-A handle on the underlying database can be obtained through the `.db` attribute.
+Use `db.importChanges()` to seed a test collection with records and a timestamp.
+Choose a timestamp newer than the packaged dump so that `.get()` uses the test data.
 
 ```js
 const db = RemoteSettings("a-key").db;
+await db.importChanges({}, Date.now(), [{ id: "abc", age: 43 }]);
 ```
 
-And records can be created manually (as if they were synchronized from the server):
+To read the stored records without applying client targeting, use `db.list()`.
+It returns an array.
 
 ```js
-const record = await db.create({
-  id: "a-custom-string-or-uuid",
-  domain: "website.com",
-  usernameSelector: "#login-account",
-  passwordSelector: "#pass-signin",
-});
+const subset = await db.list({ filters: { age: 43 } });
 ```
 
-If no timestamp is set, any call to `.get()` will trigger the load of initial data (JSON dump) if any, or a synchronization will be triggered. To avoid that, store a fake timestamp. We use `Date.now()` instead of an arbitrary number, to make sure it's higher than the dump's, and thus prevent its load from the test.
+Clear the test data during cleanup:
 
 ```js
-await db.importChanges({}, Date.now());
-```
-
-In order to bypass the potential target filtering of `RemoteSettings("key").get()`, the low-level listing of records can be obtained with `collection.list()`:
-
-```js
-const { data: subset } = await db.list({
-  filters: {
-    "property": "value"
-  }
-});
-```
-
-The local data can be flushed with `clear()`:
-
-```js
-await db.clear()
+await db.clear();
 ```
 
 ## Misc
@@ -519,16 +485,15 @@ We host more documentation on <https://remote-settings.readthedocs.io/>, on how 
 
 ### About blocklists
 
-The security settings, as well as addons, plugins, and GFX blocklists were the first use-cases of remote settings, and thus have some specificities.
-
-For example, they leverage advanced customization options (bucket, content-signature certificate, target filtering etc.). In order to get a reference to these clients, their initialization code must be executed first.
+Initialize the security, add-on and graphics clients before accessing their
+collections. The first call to `RemoteSettings()` for a collection sets its
+bucket, signer and filtering options.
 
 ```js
 const {RemoteSecuritySettings} =
   ChromeUtils.importESModule("moz-src:///security/manager/ssl/RemoteSecuritySettings.sys.mjs");
 
 RemoteSecuritySettings.init();
-
 
 const {BlocklistPrivate} =
   ChromeUtils.importESModule("resource://gre/modules/Blocklist.sys.mjs");
