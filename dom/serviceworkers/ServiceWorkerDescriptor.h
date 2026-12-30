@@ -22,14 +22,9 @@ class IPCServiceWorkerDescriptor;
 enum class WorkerType : uint8_t;
 enum class ServiceWorkerState : uint8_t;
 
-// This class represents a snapshot of a particular ServiceWorkerInfo object.
-// It is threadsafe and can be transferred across processes.  This is useful
-// because most of its values are immutable and can be relied upon to be
-// accurate. Currently the only variable field is the ServiceWorkerState.
+// A snapshot of ServiceWorkerInfo that can be passed across threads and
+// processes. State, registration version and fetch handling can change.
 class ServiceWorkerDescriptor final {
-  // This class is largely a wrapper around an IPDL generated struct.  We
-  // need the wrapper class since IPDL generated code includes windows.h
-  // which is in turn incompatible with bindings code.
   UniquePtr<IPCServiceWorkerDescriptor> mData;
 
  public:
@@ -37,13 +32,6 @@ class ServiceWorkerDescriptor final {
                           uint64_t aRegistrationVersion,
                           nsIPrincipal* aPrincipal, const nsACString& aScope,
                           WorkerType aType, const nsACString& aScriptURL,
-                          ServiceWorkerState aState);
-
-  ServiceWorkerDescriptor(uint64_t aId, uint64_t aRegistrationId,
-                          uint64_t aRegistrationVersion,
-                          const mozilla::ipc::PrincipalInfo& aPrincipalInfo,
-                          const nsACString& aScope, WorkerType aType,
-                          const nsACString& aScriptURL,
                           ServiceWorkerState aState);
 
   explicit ServiceWorkerDescriptor(
@@ -89,7 +77,10 @@ class ServiceWorkerDescriptor final {
 
   // Try to determine if two workers match each other.  This is less strict
   // than an operator==() call since it ignores mutable values like State().
-  bool Matches(const ServiceWorkerDescriptor& aDescriptor) const;
+  bool Matches(const ServiceWorkerDescriptor& aDescriptor) const {
+    return Matches(aDescriptor.ToIPC());
+  }
+  bool Matches(const IPCServiceWorkerDescriptor& aDescriptor) const;
 
   // Expose the underlying IPC type so that it can be passed via IPC.
   const IPCServiceWorkerDescriptor& ToIPC() const;

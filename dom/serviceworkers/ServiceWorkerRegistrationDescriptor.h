@@ -25,12 +25,7 @@ enum class ServiceWorkerUpdateViaCache : uint8_t;
 // ServiceWorkerRegistrationInfo object. It is threadsafe and can be
 // transferred across processes.
 class ServiceWorkerRegistrationDescriptor final {
-  // This class is largely a wrapper wround an IPDL generated struct.  We
-  // need the wrapper class since IPDL generated code includes windows.h
-  // which is in turn incompatible with bindings code.
   UniquePtr<IPCServiceWorkerRegistrationDescriptor> mData;
-
-  Maybe<IPCServiceWorkerDescriptor> NewestInternal() const;
 
  public:
   ServiceWorkerRegistrationDescriptor(

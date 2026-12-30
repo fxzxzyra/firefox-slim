@@ -13,19 +13,6 @@ namespace mozilla::dom {
 using mozilla::ipc::PrincipalInfo;
 using mozilla::ipc::PrincipalInfoToPrincipal;
 
-Maybe<IPCServiceWorkerDescriptor>
-ServiceWorkerRegistrationDescriptor::NewestInternal() const {
-  Maybe<IPCServiceWorkerDescriptor> result;
-  if (mData->installing().isSome()) {
-    result.emplace(mData->installing().ref());
-  } else if (mData->waiting().isSome()) {
-    result.emplace(mData->waiting().ref());
-  } else if (mData->active().isSome()) {
-    result.emplace(mData->active().ref());
-  }
-  return result;
-}
-
 ServiceWorkerRegistrationDescriptor::ServiceWorkerRegistrationDescriptor(
     uint64_t aId, uint64_t aVersion, nsIPrincipal* aPrincipal,
     const nsACString& aScope, WorkerType aType,
@@ -138,55 +125,37 @@ WorkerType ServiceWorkerRegistrationDescriptor::Type() const {
 
 Maybe<ServiceWorkerDescriptor>
 ServiceWorkerRegistrationDescriptor::GetInstalling() const {
-  Maybe<ServiceWorkerDescriptor> result;
-
-  if (mData->installing().isSome()) {
-    result.emplace(ServiceWorkerDescriptor(mData->installing().ref()));
-  }
-
-  return result;
+  return mData->installing();
 }
 
 Maybe<ServiceWorkerDescriptor> ServiceWorkerRegistrationDescriptor::GetWaiting()
     const {
-  Maybe<ServiceWorkerDescriptor> result;
-
-  if (mData->waiting().isSome()) {
-    result.emplace(ServiceWorkerDescriptor(mData->waiting().ref()));
-  }
-
-  return result;
+  return mData->waiting();
 }
 
 Maybe<ServiceWorkerDescriptor> ServiceWorkerRegistrationDescriptor::GetActive()
     const {
-  Maybe<ServiceWorkerDescriptor> result;
-
-  if (mData->active().isSome()) {
-    result.emplace(ServiceWorkerDescriptor(mData->active().ref()));
-  }
-
-  return result;
+  return mData->active();
 }
 
 Maybe<ServiceWorkerDescriptor> ServiceWorkerRegistrationDescriptor::Newest()
     const {
-  Maybe<ServiceWorkerDescriptor> result;
-  Maybe<IPCServiceWorkerDescriptor> newest(NewestInternal());
-  if (newest.isSome()) {
-    result.emplace(ServiceWorkerDescriptor(newest.ref()));
+  if (mData->installing()) {
+    return GetInstalling();
   }
-  return result;
+  if (mData->waiting()) {
+    return GetWaiting();
+  }
+  return GetActive();
 }
 
 bool ServiceWorkerRegistrationDescriptor::HasWorker(
     const ServiceWorkerDescriptor& aDescriptor) const {
-  Maybe<ServiceWorkerDescriptor> installing = GetInstalling();
-  Maybe<ServiceWorkerDescriptor> waiting = GetWaiting();
-  Maybe<ServiceWorkerDescriptor> active = GetActive();
-  return (installing.isSome() && installing.ref().Matches(aDescriptor)) ||
-         (waiting.isSome() && waiting.ref().Matches(aDescriptor)) ||
-         (active.isSome() && active.ref().Matches(aDescriptor));
+  auto matches = [&](const Maybe<IPCServiceWorkerDescriptor>& aWorker) {
+    return aWorker && aDescriptor.Matches(*aWorker);
+  };
+  return matches(mData->installing()) || matches(mData->waiting()) ||
+         matches(mData->active());
 }
 
 namespace {

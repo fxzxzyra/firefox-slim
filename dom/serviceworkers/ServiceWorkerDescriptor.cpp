@@ -34,14 +34,6 @@ ServiceWorkerDescriptor::ServiceWorkerDescriptor(
 }
 
 ServiceWorkerDescriptor::ServiceWorkerDescriptor(
-    uint64_t aId, uint64_t aRegistrationId, uint64_t aRegistrationVersion,
-    const mozilla::ipc::PrincipalInfo& aPrincipalInfo, const nsACString& aScope,
-    WorkerType aType, const nsACString& aScriptURL, ServiceWorkerState aState)
-    : mData(std::make_unique<IPCServiceWorkerDescriptor>(
-          aId, aRegistrationId, aRegistrationVersion, aPrincipalInfo,
-          nsCString(aScriptURL), aType, nsCString(aScope), aState, true)) {}
-
-ServiceWorkerDescriptor::ServiceWorkerDescriptor(
     const IPCServiceWorkerDescriptor& aDescriptor)
     : mData(std::make_unique<IPCServiceWorkerDescriptor>(aDescriptor)) {}
 
@@ -131,10 +123,10 @@ void ServiceWorkerDescriptor::SetHandlesFetch(bool aHandlesFetch) {
 }
 
 bool ServiceWorkerDescriptor::Matches(
-    const ServiceWorkerDescriptor& aDescriptor) const {
-  return Id() == aDescriptor.Id() && Scope() == aDescriptor.Scope() &&
-         ScriptURL() == aDescriptor.ScriptURL() &&
-         PrincipalInfo() == aDescriptor.PrincipalInfo();
+    const IPCServiceWorkerDescriptor& aDescriptor) const {
+  return Id() == aDescriptor.id() && Scope() == aDescriptor.scope() &&
+         ScriptURL() == aDescriptor.scriptURL() &&
+         PrincipalInfo() == aDescriptor.principalInfo();
 }
 
 const IPCServiceWorkerDescriptor& ServiceWorkerDescriptor::ToIPC() const {
