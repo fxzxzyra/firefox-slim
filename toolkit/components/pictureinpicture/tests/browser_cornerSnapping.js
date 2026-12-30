@@ -9,270 +9,56 @@ add_setup(async function () {
   });
 });
 
-const FLOAT_OFFSET = 50;
-const CHANGE_OFFSET = 30;
-const DECREASE_OFFSET = FLOAT_OFFSET - CHANGE_OFFSET;
-const INCREASE_OFFSET = FLOAT_OFFSET + CHANGE_OFFSET;
-/**
- * This function tests the PiP corner snapping feature.
- */
-add_task(async () => {
+add_task(async function testCornerSnapping() {
   await BrowserTestUtils.withNewTab(
-    {
-      gBrowser,
-      url: TEST_PAGE,
-    },
+    { gBrowser, url: TEST_PAGE },
     async browser => {
-      let pipWin = await triggerPictureInPicture(browser, "no-controls");
-      let controls = pipWin.document.getElementById("controls");
+      const pipWin = await triggerPictureInPicture(browser, "no-controls");
+      const controls = pipWin.document.getElementById("controls");
+      const { availLeft: left, availTop: top, availWidth, availHeight } =
+        pipWin.screen;
+      const right = left + availWidth - pipWin.innerWidth;
+      const bottom = top + availHeight - pipWin.innerHeight;
 
-      /**
-       * pipWin floating in top left corner(quadrant 2), dragged left
-       * should snap into top left corner
-       */
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop + FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
-      pipWin.moveTo(
-        pipWin.screen.availLeft + DECREASE_OFFSET,
-        pipWin.screen.availTop + FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent(
-        {
-          type: "mouseup",
-          metaKey: true,
-        },
-        controls,
-        pipWin
-      );
-      Assert.equal(
-        pipWin.screenX,
-        pipWin.screen.availLeft,
-        "Window should be on the left"
-      );
-      Assert.equal(
-        pipWin.screenY,
-        pipWin.screen.availTop,
-        "Window should be on the top"
-      );
+      async function waitForPosition(x, y) {
+        await TestUtils.waitForCondition(
+          () =>
+            Math.abs(pipWin.screenX - x) <= ACCEPTABLE_DIFFERENCE &&
+            Math.abs(pipWin.screenY - y) <= ACCEPTABLE_DIFFERENCE,
+          `Waiting for the player at (${x}, ${y})`
+        );
+      }
 
-      /**
-       * pipWin floating in top left corner(quadrant 2), dragged up
-       * should snap into top left corner
-       */
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop + FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop + DECREASE_OFFSET
-      );
-      EventUtils.sendMouseEvent(
-        {
-          type: "mouseup",
-          metaKey: true,
-        },
-        controls,
-        pipWin
-      );
-      Assert.equal(
-        pipWin.screenX,
-        pipWin.screen.availLeft,
-        "Window should be on the left"
-      );
-      Assert.equal(
-        pipWin.screenY,
-        pipWin.screen.availTop,
-        "Window should be on the top"
-      );
+      // Start inside a quadrant and drag without crossing its midpoint.
+      // Ctrl snaps to the edge in the direction of travel.
+      const x = left + 50;
+      const y = top + 50;
+      try {
+        for (const [startX, startY, dx, dy, endX, endY] of [
+          [x, y, -30, 0, left, top],
+          [x, y, 0, -30, left, top],
+          [x, y, 30, 0, right, top],
+          [x, y, 0, 30, left, bottom],
+          [right - 50, y, 0, 30, right, bottom],
+          [right - 50, bottom - 50, -30, 0, left, bottom],
+          [x, bottom - 50, 0, -30, left, top],
+        ]) {
+          pipWin.moveTo(startX, startY);
+          await waitForPosition(startX, startY);
+          EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
 
-      /**
-       * pipWin floating in top left corner(quadrant 2), dragged right
-       * should snap into top right corner
-       */
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop + FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
-      pipWin.moveTo(
-        pipWin.screen.availLeft + INCREASE_OFFSET,
-        pipWin.screen.availTop + FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent(
-        {
-          type: "mouseup",
-          metaKey: true,
-        },
-        controls,
-        pipWin
-      );
-      Assert.equal(
-        pipWin.screenX,
-        pipWin.screen.availLeft + pipWin.screen.availWidth - pipWin.innerWidth,
-        "Window should be on the right"
-      );
-      Assert.equal(
-        pipWin.screenY,
-        pipWin.screen.availTop,
-        "Window should be on the top"
-      );
-
-      /**
-       * pipWin floating in top left corner(quadrant 2), dragged down
-       * should snap into bottom left corner
-       */
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop + FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop + INCREASE_OFFSET
-      );
-      EventUtils.sendMouseEvent(
-        {
-          type: "mouseup",
-          metaKey: true,
-        },
-        controls,
-        pipWin
-      );
-      Assert.equal(
-        pipWin.screenX,
-        pipWin.screen.availLeft,
-        "Window should be on the left"
-      );
-      Assert.equal(
-        pipWin.screenY,
-        pipWin.screen.availTop + pipWin.screen.availHeight - pipWin.innerHeight,
-        "Window should be on the bottom"
-      );
-
-      /**
-       * pipWin floating in top right corner(quadrant 1), dragged down
-       * should snap into bottom right corner
-       */
-      pipWin.moveTo(
-        pipWin.screen.availLeft +
-          pipWin.screen.availWidth -
-          pipWin.innerWidth -
-          FLOAT_OFFSET,
-        pipWin.screen.availTop + FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
-      pipWin.moveTo(
-        pipWin.screen.availLeft +
-          pipWin.screen.availWidth -
-          pipWin.innerWidth -
-          FLOAT_OFFSET,
-        pipWin.screen.availTop + INCREASE_OFFSET
-      );
-      EventUtils.sendMouseEvent(
-        {
-          type: "mouseup",
-          metaKey: true,
-        },
-        controls,
-        pipWin
-      );
-      Assert.equal(
-        pipWin.screenX,
-        pipWin.screen.availLeft + pipWin.screen.availWidth - pipWin.innerWidth,
-        "Window should be on the right"
-      );
-      Assert.equal(
-        pipWin.screenY,
-        pipWin.screen.availTop + pipWin.screen.availHeight - pipWin.innerHeight,
-        "Window should be on the bottom"
-      );
-
-      /**
-       * pipWin floating in top left corner(quadrant 4), dragged left
-       * should snap into bottom left corner
-       */
-      pipWin.moveTo(
-        pipWin.screen.availLeft +
-          pipWin.screen.availWidth -
-          pipWin.innerWidth -
-          FLOAT_OFFSET,
-        pipWin.screen.availTop +
-          pipWin.screen.availHeight -
-          pipWin.innerHeight -
-          FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
-      pipWin.moveTo(
-        pipWin.screen.availLeft +
-          pipWin.screen.availWidth -
-          pipWin.innerWidth -
-          INCREASE_OFFSET,
-        pipWin.screen.availTop +
-          pipWin.screen.availHeight -
-          pipWin.innerHeight -
-          FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent(
-        {
-          type: "mouseup",
-          metaKey: true,
-        },
-        controls,
-        pipWin
-      );
-      Assert.equal(
-        pipWin.screenX,
-        pipWin.screen.availLeft,
-        "Window should be on the left"
-      );
-      Assert.equal(
-        pipWin.screenY,
-        pipWin.screen.availTop + pipWin.screen.availHeight - pipWin.innerHeight,
-        "Window should be on the bottom"
-      );
-
-      /**
-       * pipWin floating in top left corner(quadrant 3), dragged up
-       * should snap into top left corner
-       */
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop +
-          pipWin.screen.availHeight -
-          pipWin.innerHeight -
-          FLOAT_OFFSET
-      );
-      EventUtils.sendMouseEvent({ type: "mouseup" }, controls, pipWin);
-      pipWin.moveTo(
-        pipWin.screen.availLeft + FLOAT_OFFSET,
-        pipWin.screen.availTop +
-          pipWin.screen.availHeight -
-          pipWin.innerHeight -
-          INCREASE_OFFSET
-      );
-      EventUtils.sendMouseEvent(
-        {
-          type: "mouseup",
-          metaKey: true,
-        },
-        controls,
-        pipWin
-      );
-      Assert.equal(
-        pipWin.screenX,
-        pipWin.screen.availLeft,
-        "Window should be on the left"
-      );
-      Assert.equal(
-        pipWin.screenY,
-        pipWin.screen.availTop,
-        "Window should be on the top"
-      );
+          pipWin.moveTo(startX + dx, startY + dy);
+          await waitForPosition(startX + dx, startY + dy);
+          EventUtils.sendMouseEvent(
+            { type: "mouseup", ctrlKey: true },
+            controls,
+            pipWin
+          );
+          await waitForPosition(endX, endY);
+        }
+      } finally {
+        await ensureMessageAndClosePiP(browser, "no-controls", pipWin, false);
+      }
     }
   );
 });

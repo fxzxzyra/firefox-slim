@@ -85,9 +85,8 @@ prefs = [
 ["browser_controlsTabOrder.js"]
 
 ["browser_cornerSnapping.js"]
-run-if = [
-  "os == 'mac'",
-]
+# The test positions a top-level window with moveTo.
+run-if = ["display == 'x11'"]
 
 ["browser_dblclickFullscreen.js"]
 

@@ -18,43 +18,6 @@ async function switchVideoSource(browser, src) {
 }
 
 /**
- * The size and position a fullscreen player is expected to have on `screen`.
- * A native fullscreen window on a Mac with a camera housing is laid out below
- * the top safe area, the strip Apple sizes the menu bar to, rather than under
- * it. nsIScreen reports that inset, and zero everywhere else, so the same
- * expectation holds on notched and unnotched displays alike.
- *
- * @param {Screen} screen The DOM screen the player window is on
- * @returns {object} The expected width, height, left and top
- */
-function assertFullscreenEvent(actual, screen, message) {
-  info(message);
-  // A Mac with a camera housing lays a native fullscreen window out below the
-  // housing rather than under it, so the top edge and the height depend on the
-  // machine. Assert the edges the housing does not move: the full width, the
-  // left edge and the bottom edge.
-  isfuzzy(
-    actual.width,
-    screen.width,
-    ACCEPTABLE_DIFFERENCE,
-    `The actual width: ${actual.width}. The expected width: ${screen.width}`
-  );
-  isfuzzy(
-    actual.left,
-    screen.left,
-    ACCEPTABLE_DIFFERENCE,
-    `The actual left: ${actual.left}. The expected left: ${screen.left}`
-  );
-  let expectedBottom = screen.top + screen.height;
-  isfuzzy(
-    actual.top + actual.height,
-    expectedBottom,
-    ACCEPTABLE_DIFFERENCE,
-    `The actual bottom: ${actual.top + actual.height}. The expected bottom: ${expectedBottom}`
-  );
-}
-
-/**
  *
  * @param {object} actual The actual size and position of the window
  * @param {object} expected The expected size and position of the window
@@ -173,7 +136,7 @@ add_task(async function testNoSrcChangeFullscreen() {
       );
 
       actualEvent = resizeEventArray.splice(0, 1)[0];
-      assertFullscreenEvent(
+      assertEvent(
         actualEvent,
         screen,
         "The PiP window has been correctly fullscreened before switching source"
@@ -304,7 +267,7 @@ add_task(async function testChangingSameSizeVideoSrcFullscreen() {
       );
 
       actualEvent = resizeEventArray.splice(0, 1)[0];
-      assertFullscreenEvent(
+      assertEvent(
         actualEvent,
         screen,
         "The PiP window has been correctly fullscreened before switching source"
@@ -443,7 +406,7 @@ add_task(async function testChangingDifferentSizeVideoSrcFullscreen() {
       );
 
       actualEvent = resizeEventArray.splice(0, 1)[0];
-      assertFullscreenEvent(
+      assertEvent(
         actualEvent,
         screen,
         "The PiP window has been correctly fullscreened before switching source"

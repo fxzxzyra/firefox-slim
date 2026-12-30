@@ -58,16 +58,6 @@ const CONTROLS_FADE_TIMEOUT_MS = 3000;
 const RESIZE_DEBOUNCE_RATE_MS = 500;
 
 /**
-Quadrants!
-* 2 | 1
-* 3 | 4
-*/
-const TOP_RIGHT_QUADRANT = 1;
-const TOP_LEFT_QUADRANT = 2;
-const BOTTOM_LEFT_QUADRANT = 3;
-const BOTTOM_RIGHT_QUADRANT = 4;
-
-/**
  * Public function to be called from PictureInPicture.sys.mjs. This is the main
  * entrypoint for initializing the player window.
  *
@@ -176,7 +166,6 @@ let Player = {
     "MozDOMFullscreen:Exited",
     "resize",
     "unload",
-    "draggableregionleftmousedown",
   ],
   actor: null,
   /**
@@ -630,12 +619,6 @@ let Player = {
 
       case "unload": {
         this.uninit();
-        break;
-      }
-
-      case "draggableregionleftmousedown": {
-        this.toggleSubtitlesSettingsPanel({ forceHide: true });
-        this.togglePlaybackRatePanel({ forceHide: true });
         break;
       }
     }
@@ -1167,93 +1150,31 @@ let Player = {
     );
   },
 
-  /**
-   * PiP Corner Snapping Helper Function
-   * Determines the quadrant the PiP window is currently in.
-   */
-  determineCurrentQuadrant() {
-    // Determine center coordinates of window.
-    let windowCenterX = window.screenX + window.outerWidth / 2;
-    let windowCenterY = window.screenY + window.outerHeight / 2;
-    let quadrant = null;
-    let halfWidth = window.screen.availLeft + window.screen.availWidth / 2;
-    let halfHeight = window.screen.availTop + window.screen.availHeight / 2;
-
-    let leftHalf = windowCenterX < halfWidth;
-    let rightHalf = windowCenterX > halfWidth;
-    let topHalf = windowCenterY < halfHeight;
-    let bottomHalf = windowCenterY > halfHeight;
-
-    if (leftHalf && topHalf) {
-      quadrant = TOP_LEFT_QUADRANT;
-    } else if (rightHalf && topHalf) {
-      quadrant = TOP_RIGHT_QUADRANT;
-    } else if (leftHalf && bottomHalf) {
-      quadrant = BOTTOM_LEFT_QUADRANT;
-    } else if (rightHalf && bottomHalf) {
-      quadrant = BOTTOM_RIGHT_QUADRANT;
+  snapToCorner() {
+    const dx = window.screenX - this.oldMouseUpWindowX;
+    const dy = window.screenY - this.oldMouseUpWindowY;
+    if (Math.abs(dx) == Math.abs(dy)) {
+      return;
     }
-    return quadrant;
-  },
 
-  /**
-   * Helper function to actually move/snap the PiP window.
-   * Moves the PiP window to the top right.
-   */
-  moveToTopRight() {
-    window.moveTo(
-      window.screen.availLeft + window.screen.availWidth - window.innerWidth,
-      window.screen.availTop
-    );
-  },
-
-  /**
-   * Moves the PiP window to the top left.
-   */
-  moveToTopLeft() {
-    window.moveTo(window.screen.availLeft, window.screen.availTop);
-  },
-
-  /**
-   * Moves the PiP window to the bottom right.
-   */
-  moveToBottomRight() {
-    window.moveTo(
-      window.screen.availLeft + window.screen.availWidth - window.innerWidth,
-      window.screen.availTop + window.screen.availHeight - window.innerHeight
-    );
-  },
-
-  /**
-   * Moves the PiP window to the bottom left.
-   */
-  moveToBottomLeft() {
-    window.moveTo(
-      window.screen.availLeft,
-      window.screen.availTop + window.screen.availHeight - window.innerHeight
-    );
-  },
-
-  /**
-   * Uses the PiP window's change in position to determine which direction
-   * the window has been moved in.
-   */
-  determineDirectionDragged() {
-    // Determine change in window location.
-    let deltaX = this.oldMouseUpWindowX - window.screenX;
-    let deltaY = this.oldMouseUpWindowY - window.screenY;
-    let dragDirection = "";
-
-    if (Math.abs(deltaX) > Math.abs(deltaY) && deltaX < 0) {
-      dragDirection = "draggedRight";
-    } else if (Math.abs(deltaX) > Math.abs(deltaY) && deltaX > 0) {
-      dragDirection = "draggedLeft";
-    } else if (Math.abs(deltaX) < Math.abs(deltaY) && deltaY < 0) {
-      dragDirection = "draggedDown";
-    } else if (Math.abs(deltaX) < Math.abs(deltaY) && deltaY > 0) {
-      dragDirection = "draggedUp";
+    const { availLeft, availTop, availWidth, availHeight } = window.screen;
+    const centerX = window.screenX + window.outerWidth / 2;
+    const centerY = window.screenY + window.outerHeight / 2;
+    const midX = availLeft + availWidth / 2;
+    const midY = availTop + availHeight / 2;
+    if (centerX == midX || centerY == midY) {
+      return;
     }
-    return dragDirection;
+
+    // Follow the drag along its dominant axis and keep the nearest edge
+    // on the other axis.
+    const horizontal = Math.abs(dx) > Math.abs(dy);
+    const right = horizontal ? dx > 0 : centerX > midX;
+    const bottom = horizontal ? centerY > midY : dy > 0;
+    window.moveTo(
+      right ? availLeft + availWidth - window.innerWidth : availLeft,
+      bottom ? availTop + availHeight - window.innerHeight : availTop
+    );
   },
 
   /**
@@ -1278,77 +1199,8 @@ let Player = {
    *  Event context details
    */
   onMouseUp(event) {
-    let quadrant = this.determineCurrentQuadrant();
-    let dragAction = this.determineDirectionDragged();
-
-    if (event.ctrlKey && dragAction) {
-      // Moving logic based on current quadrant and direction of drag.
-      switch (quadrant) {
-        case TOP_RIGHT_QUADRANT:
-          switch (dragAction) {
-            case "draggedRight":
-              this.moveToTopRight();
-              break;
-            case "draggedLeft":
-              this.moveToTopLeft();
-              break;
-            case "draggedDown":
-              this.moveToBottomRight();
-              break;
-            case "draggedUp":
-              this.moveToTopRight();
-              break;
-          }
-          break;
-        case TOP_LEFT_QUADRANT:
-          switch (dragAction) {
-            case "draggedRight":
-              this.moveToTopRight();
-              break;
-            case "draggedLeft":
-              this.moveToTopLeft();
-              break;
-            case "draggedDown":
-              this.moveToBottomLeft();
-              break;
-            case "draggedUp":
-              this.moveToTopLeft();
-              break;
-          }
-          break;
-        case BOTTOM_LEFT_QUADRANT:
-          switch (dragAction) {
-            case "draggedRight":
-              this.moveToBottomRight();
-              break;
-            case "draggedLeft":
-              this.moveToBottomLeft();
-              break;
-            case "draggedDown":
-              this.moveToBottomLeft();
-              break;
-            case "draggedUp":
-              this.moveToTopLeft();
-              break;
-          }
-          break;
-        case BOTTOM_RIGHT_QUADRANT:
-          switch (dragAction) {
-            case "draggedRight":
-              this.moveToBottomRight();
-              break;
-            case "draggedLeft":
-              this.moveToBottomLeft();
-              break;
-            case "draggedDown":
-              this.moveToBottomRight();
-              break;
-            case "draggedUp":
-              this.moveToTopRight();
-              break;
-          }
-          break;
-      } // Switch close.
+    if (event.ctrlKey) {
+      this.snapToCorner();
     }
     this.oldMouseUpWindowX = window.screenX;
     this.oldMouseUpWindowY = window.screenY;
