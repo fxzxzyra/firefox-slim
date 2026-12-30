@@ -5647,6 +5647,9 @@
       "resource://mozscreenshots/TestRunner.sys.mjs": [
         "../../../browser/tools/mozscreenshots/mozscreenshots/extension/TestRunner.sys.mjs"
       ],
+      "resource://mozscreenshots/configurations/WindowSize.sys.mjs": [
+        "../../../browser/tools/mozscreenshots/mozscreenshots/extension/configurations/WindowSize.sys.mjs"
+      ],
       "resource://nimbus/ExperimentAPI.sys.mjs": [
         "../../../toolkit/components/nimbus/ExperimentAPI.sys.mjs"
       ],

@@ -794,6 +794,7 @@ export interface Modules {
   "resource://httpd-server/httpd.sys.mjs": typeof import("resource://httpd-server/httpd.sys.mjs"),
   "resource://mozscreenshots/Screenshot.sys.mjs": typeof import("resource://mozscreenshots/Screenshot.sys.mjs"),
   "resource://mozscreenshots/TestRunner.sys.mjs": typeof import("resource://mozscreenshots/TestRunner.sys.mjs"),
+  "resource://mozscreenshots/configurations/WindowSize.sys.mjs": typeof import("resource://mozscreenshots/configurations/WindowSize.sys.mjs"),
   "resource://nimbus/ExperimentAPI.sys.mjs": typeof import("resource://nimbus/ExperimentAPI.sys.mjs"),
   "resource://nimbus/FeatureManifest.sys.mjs": typeof import("resource://nimbus/FeatureManifest.sys.mjs"),
   "resource://nimbus/FirefoxLabs.sys.mjs": typeof import("resource://nimbus/FirefoxLabs.sys.mjs"),
