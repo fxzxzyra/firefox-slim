@@ -121,7 +121,6 @@ MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
 MARIONETTE_MANIFESTS += ["tests/marionette/manifest.toml"]
 
 TESTING_JS_MODULES += [
-    "tests/modules/MockDocument.sys.mjs",
     "tests/modules/PromiseTestUtils.sys.mjs",
     "tests/xpcshell/RegionTestUtils.sys.mjs",
     "tests/xpcshell/TestIntegration.sys.mjs",
