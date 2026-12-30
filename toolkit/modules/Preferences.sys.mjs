@@ -18,9 +18,6 @@ export function Preferences(args) {
     if (args.defaultBranch) {
       this._defaultBranch = args.defaultBranch;
     }
-    if (args.privacyContext) {
-      this._privacyContext = args.privacyContext;
-    }
   } else if (args) {
     this._branchStr = args;
   }
@@ -198,9 +195,9 @@ Preferences.reset = function (prefName) {
  *          the pref to check, or an array of prefs to check
  *
  * @returns {boolean | Array}
- *          whether or not the pref has a user-set value; or, if the caller
+ *          whether or not the pref is locked; or, if the caller
  *          provided an array of pref names, an array of booleans indicating
- *          whether or not the prefs have user-set values
+ *          whether or not the prefs are locked
  */
 Preferences.locked = function (prefName) {
   if (Array.isArray(prefName)) {
@@ -208,80 +205,6 @@ Preferences.locked = function (prefName) {
   }
 
   return this._prefBranch.prefIsLocked(prefName);
-};
-
-/**
- * Start observing a pref.
- *
- * The callback can be a function or any object that implements nsIObserver.
- * When the callback is a function and thisObject is provided, it gets called
- * as a method of thisObject.
- *
- * @param   prefName    {String}
- *          the name of the pref to observe
- *
- * @param   callback    {Function|Object}
- *          the code to notify when the pref changes;
- *
- * @param   thisObject  {Object}  [optional]
- *          the object to use as |this| when calling a Function callback;
- *
- * @returns the wrapped observer
- */
-Preferences.observe = function (prefName, callback, thisObject) {
-  let fullPrefName = this._branchStr + (prefName || "");
-
-  let observer = new PrefObserver(fullPrefName, callback, thisObject);
-  Preferences._prefBranch.addObserver(fullPrefName, observer, true);
-  observers.push(observer);
-
-  return observer;
-};
-
-/**
- * Stop observing a pref.
- *
- * You must call this method with the same prefName, callback, and thisObject
- * with which you originally registered the observer.  However, you don't have
- * to call this method on the same exact instance of Preferences; you can call
- * it on any instance.  For example, the following code first starts and then
- * stops observing the "foo.bar.baz" preference:
- *
- *   let observer = function() {...};
- *   Preferences.observe("foo.bar.baz", observer);
- *   new Preferences("foo.bar.").ignore("baz", observer);
- *
- * @param   prefName    {String}
- *          the name of the pref being observed
- *
- * @param   callback    {Function|Object}
- *          the code being notified when the pref changes
- *
- * @param   thisObject  {Object}  [optional]
- *          the object being used as |this| when calling a Function callback
- */
-Preferences.ignore = function (prefName, callback, thisObject) {
-  let fullPrefName = this._branchStr + (prefName || "");
-
-  // This seems fairly inefficient, but I'm not sure how much better we can
-  // make it.  We could index by fullBranch, but we can't index by callback
-  // or thisObject, as far as I know, since the keys to JavaScript hashes
-  // (a.k.a. objects) can apparently only be primitive values.
-  let [observer] = observers.filter(
-    v =>
-      v.prefName == fullPrefName &&
-      v.callback == callback &&
-      v.thisObject == thisObject
-  );
-
-  if (observer) {
-    Preferences._prefBranch.removeObserver(fullPrefName, observer);
-    observers.splice(observers.indexOf(observer), 1);
-  } else {
-    console.error(
-      `Attempt to stop observing a preference "${prefName}" that's not being observed`
-    );
-  }
 };
 
 /**
@@ -324,54 +247,6 @@ Object.defineProperty(Preferences, "_prefBranch", {
 // root preferences branch, as it's desirable not to allocate the extra object.
 // But both forms are acceptable.
 Preferences.prototype = Preferences;
-
-/**
- * A cache of pref observers.
- *
- * We use this to remove observers when a caller calls Preferences::ignore.
- *
- * All Preferences instances share this object, because we want callers to be
- * able to remove an observer using a different Preferences object than the one
- * with which they added it.  That means we have to identify the observers
- * in this object by their complete pref name, not just their name relative to
- * the root branch of the Preferences object with which they were created.
- */
-var observers = [];
-
-function PrefObserver(prefName, callback, thisObject) {
-  this.prefName = prefName;
-  this.callback = callback;
-  this.thisObject = thisObject;
-}
-
-PrefObserver.prototype = {
-  QueryInterface: ChromeUtils.generateQI([
-    "nsIObserver",
-    "nsISupportsWeakReference",
-  ]),
-
-  observe(subject, topic, data) {
-    // The pref service only observes whole branches, but we only observe
-    // individual preferences, so we check here that the pref that changed
-    // is the exact one we're observing (and not some sub-pref on the branch).
-    if (data != this.prefName) {
-      return;
-    }
-
-    if (typeof this.callback == "function") {
-      let prefValue = Preferences.get(this.prefName);
-
-      if (this.thisObject) {
-        this.callback.call(this.thisObject, prefValue);
-      } else {
-        this.callback(prefValue);
-      }
-    } else {
-      // typeof this.callback == "object" (nsIObserver)
-      this.callback.observe(subject, topic, data);
-    }
-  },
-};
 
 function isObject(val) {
   // We can't check for |val.constructor == Object| here, since the value

@@ -16,34 +16,15 @@ AddonTestUtils.init(this);
 createAppInfo("xpcshell@tests.mozilla.org", "XPCShell", "1", "42");
 
 function awaitEvent(eventName) {
-  return new Promise(resolve => {
-    let listener = (_eventName, ...args) => {
-      if (_eventName === eventName) {
-        Management.off(eventName, listener);
-        resolve(...args);
-      }
-    };
-
-    Management.on(eventName, listener);
-  });
-}
-
-function awaitPrefChange(prefName) {
-  return new Promise(resolve => {
-    let listener = () => {
-      Preferences.ignore(prefName, listener);
-      resolve();
-    };
-
-    Preferences.observe(prefName, listener);
-  });
+  return new Promise(resolve => Management.once(eventName, resolve));
 }
 
 add_task(async function test_disable() {
   const OLD_ID = "old_id@tests.mozilla.org";
   const NEW_ID = "new_id@tests.mozilla.org";
 
-  const PREF_TO_WATCH = "network.http.speculative-parallel-limit";
+  const settingChanged =
+    "extension-setting-changed:network.networkPredictionEnabled";
 
   // Create an object to hold the values to which we will initialize the prefs.
   const PREFS = {
@@ -134,7 +115,7 @@ add_task(async function test_disable() {
   checkPrefs(false);
 
   // Disable the newest extension.
-  let disabledPromise = awaitPrefChange(PREF_TO_WATCH);
+  let disabledPromise = awaitEvent(settingChanged);
   let newAddon = await AddonManager.getAddonByID(NEW_ID);
   await newAddon.disable();
   await disabledPromise;
@@ -143,7 +124,7 @@ add_task(async function test_disable() {
   checkPrefs(true);
 
   // Disable the older extension.
-  disabledPromise = awaitPrefChange(PREF_TO_WATCH);
+  disabledPromise = awaitEvent(settingChanged);
   let oldAddon = await AddonManager.getAddonByID(OLD_ID);
   await oldAddon.disable();
   await disabledPromise;

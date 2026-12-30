@@ -90,33 +90,15 @@ add_test(function test_set_get_unicode_pref() {
   run_next_test();
 });
 
-add_test(function test_set_null_pref() {
-  try {
-    Preferences.set("test_set_null_pref", null);
-    // We expect this to throw, so the test is designed to fail if it doesn't.
-    Assert.ok(false);
-  } catch (ex) {}
-
-  run_next_test();
-});
-
-add_test(function test_set_undefined_pref() {
-  try {
-    Preferences.set("test_set_undefined_pref");
-    // We expect this to throw, so the test is designed to fail if it doesn't.
-    Assert.ok(false);
-  } catch (ex) {}
-
-  run_next_test();
-});
-
-add_test(function test_set_unsupported_pref() {
-  try {
-    Preferences.set("test_set_unsupported_pref", []);
-    // We expect this to throw, so the test is designed to fail if it doesn't.
-    Assert.ok(false);
-  } catch (ex) {}
-
+add_test(function test_invalid_pref_values() {
+  const name = "test_invalid_pref_values";
+  for (let value of [null, undefined, []]) {
+    Assert.throws(
+      () => Preferences.set(name, value),
+      error => error.name == "Error"
+    );
+    Assert.ok(!Preferences.isSet(name));
+  }
   run_next_test();
 });
 
@@ -161,12 +143,13 @@ add_test(function test_set_get_number_pref() {
   Preferences.set("test_set_get_number_pref", 3.14159);
   Assert.equal(Preferences.get("test_set_get_number_pref"), 3);
 
-  // Values outside the range -(2^31-1) to 2^31-1 overflow.
-  try {
-    Preferences.set("test_set_get_number_pref", Math.pow(2, 31));
-    // We expect this to throw, so the test is designed to fail if it doesn't.
-    Assert.ok(false);
-  } catch (ex) {}
+  for (let value of [2 ** 31, -(2 ** 31) - 1]) {
+    Assert.throws(
+      () => Preferences.set("test_set_get_number_pref", value),
+      error => error.name == "Error"
+    );
+    Assert.equal(Preferences.get("test_set_get_number_pref"), 3);
+  }
 
   // Clean up.
   Preferences.reset("test_set_get_number_pref");
@@ -190,146 +173,20 @@ add_test(function test_reset_nonexistent_pref() {
   run_next_test();
 });
 
-add_test(function test_observe_prefs_function() {
-  let observed = false;
-  let observer = function () {
-    observed = !observed;
-  };
-
-  Preferences.observe("test_observe_prefs_function", observer);
-  Preferences.set("test_observe_prefs_function.subpref", "something");
-  Assert.ok(!observed);
-  Preferences.set("test_observe_prefs_function", "something");
-  Assert.ok(observed);
-
-  Preferences.ignore("test_observe_prefs_function", observer);
-  Preferences.set("test_observe_prefs_function", "something else");
-  Assert.ok(observed);
-
-  // Clean up.
-  Preferences.reset("test_observe_prefs_function");
-  Preferences.reset("test_observe_prefs_function.subpref");
-
-  run_next_test();
-});
-
-add_test(function test_observe_prefs_object() {
-  let observer = {
-    observed: false,
-    observe() {
-      this.observed = !this.observed;
-    },
-  };
-
-  Preferences.observe("test_observe_prefs_object", observer.observe, observer);
-  Preferences.set("test_observe_prefs_object.subpref", "something");
-  Assert.ok(!observer.observed);
-  Preferences.set("test_observe_prefs_object", "something");
-  Assert.ok(observer.observed);
-
-  Preferences.ignore("test_observe_prefs_object", observer.observe, observer);
-  Preferences.set("test_observe_prefs_object", "something else");
-  Assert.ok(observer.observed);
-
-  // Clean up.
-  Preferences.reset("test_observe_prefs_object");
-  Preferences.reset("test_observe_prefs_object.subpref");
-
-  run_next_test();
-});
-
-add_test(function test_observe_prefs_nsIObserver() {
-  let observer = {
-    observed: false,
-    observe(subject, topic, data) {
-      this.observed = !this.observed;
-      Assert.ok(subject instanceof Ci.nsIPrefBranch);
-      Assert.equal(topic, "nsPref:changed");
-      Assert.equal(data, "test_observe_prefs_nsIObserver");
-    },
-  };
-
-  Preferences.observe("test_observe_prefs_nsIObserver", observer);
-  Preferences.set("test_observe_prefs_nsIObserver.subpref", "something");
-  Preferences.set("test_observe_prefs_nsIObserver", "something");
-  Assert.ok(observer.observed);
-
-  Preferences.ignore("test_observe_prefs_nsIObserver", observer);
-  Preferences.set("test_observe_prefs_nsIObserver", "something else");
-  Assert.ok(observer.observed);
-
-  // Clean up.
-  Preferences.reset("test_observe_prefs_nsIObserver");
-  Preferences.reset("test_observe_prefs_nsIObserver.subpref");
-
-  run_next_test();
-});
-
-// This should not need to be said, but *DO NOT DISABLE THIS TEST*.
-//
-// Existing consumers of the observer API depend on the observer only
-// being triggered for the exact preference they are observing. This is
-// expecially true for consumers of the function callback variant which
-// passes the preference's new value but not its name.
-add_test(function test_observe_exact_pref() {
-  let observed = false;
-  let observer = function () {
-    observed = !observed;
-  };
-
-  Preferences.observe("test_observe_exact_pref", observer);
-  Preferences.set("test_observe_exact_pref.sub-pref", "something");
-  Assert.ok(!observed);
-
-  // Clean up.
-  Preferences.ignore("test_observe_exact_pref", observer);
-  Preferences.reset("test_observe_exact_pref.sub-pref");
-
-  run_next_test();
-});
-
-add_test(function test_observe_value_of_set_pref() {
-  let observer = function (newVal) {
-    Assert.equal(newVal, "something");
-  };
-
-  Preferences.observe("test_observe_value_of_set_pref", observer);
-  Preferences.set("test_observe_value_of_set_pref.subpref", "somethingelse");
-  Preferences.set("test_observe_value_of_set_pref", "something");
-
-  // Clean up.
-  Preferences.ignore("test_observe_value_of_set_pref", observer);
-  Preferences.reset("test_observe_value_of_set_pref");
-  Preferences.reset("test_observe_value_of_set_pref.subpref");
-
-  run_next_test();
-});
-
-add_test(function test_observe_value_of_reset_pref() {
-  let observer = function (newVal) {
-    Assert.equal(typeof newVal, "undefined");
-  };
-
-  Preferences.set("test_observe_value_of_reset_pref", "something");
-  Preferences.observe("test_observe_value_of_reset_pref", observer);
-  Preferences.reset("test_observe_value_of_reset_pref");
-
-  // Clean up.
-  Preferences.ignore("test_observe_value_of_reset_pref", observer);
-
-  run_next_test();
-});
-
 add_test(function test_isSet_pref() {
-  // Use a pref that we know has a default value but no user-set value.
-  // This feels dangerous; perhaps we should create some other default prefs
-  // that we can use for testing.
-  Assert.ok(!Preferences.isSet("toolkit.defaultChromeURI"));
-  Preferences.set("toolkit.defaultChromeURI", "foo");
-  Assert.ok(Preferences.isSet("toolkit.defaultChromeURI"));
+  const name = "test_isSet_pref";
+  const defaults = new Preferences({ defaultBranch: true });
+  defaults.set(name, 1);
+  Assert.equal(Preferences.get(name), 1);
+  Assert.ok(!Preferences.isSet(name));
 
-  // Clean up.
-  Preferences.reset("toolkit.defaultChromeURI");
+  Preferences.set(name, 2);
+  Assert.ok(Preferences.isSet(name));
+  Assert.equal(defaults.get(name), 1);
+
+  Preferences.reset(name);
+  Assert.ok(!Preferences.isSet(name));
+  Assert.equal(Preferences.get(name), 1);
 
   run_next_test();
 });
