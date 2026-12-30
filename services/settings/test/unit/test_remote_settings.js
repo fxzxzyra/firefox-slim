@@ -107,10 +107,6 @@ add_task(clear_state);
 
 add_task(
   async function test_records_from_dump_are_listed_as_created_in_event() {
-    if (IS_ANDROID) {
-      // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-      return;
-    }
     let received;
     clientWithDump.on("sync", ({ data }) => (received = data));
     // Use a timestamp superior to latest record in dump.
@@ -178,10 +174,6 @@ add_task(async function test_throws_when_network_is_offline() {
 add_task(clear_state);
 
 add_task(async function test_sync_event_is_sent_even_if_up_to_date() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
   // First, determine what is the dump timestamp. Sync will load it.
   // Use a timestamp inferior to latest record in dump.
   await clientWithDump._importJSONDump();
@@ -281,11 +273,6 @@ add_task(clear_state);
 
 add_task(
   async function test_get_loads_default_records_from_a_local_dump_when_database_is_empty() {
-    if (IS_ANDROID) {
-      // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-      return;
-    }
-
     // When collection has a dump in services/settings/dumps/{bucket}/{collection}.json
     const data = await clientWithDump.get();
     notEqual(data.length, 0);
@@ -310,10 +297,6 @@ add_task(async function test_get_loads_dump_only_once_if_called_in_parallel() {
 add_task(clear_state);
 
 add_task(async function test_get_falls_back_to_dump_if_db_fails() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
   const backup = clientWithDump.db.getLastModified;
   clientWithDump.db.getLastModified = () => {
     throw new Error("Unknown error");
@@ -362,10 +345,6 @@ add_task(async function test_get_sorts_results_if_specified() {
 add_task(clear_state);
 
 add_task(async function test_get_falls_back_sorts_results() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
   const backup = clientWithDump.db.getLastModified;
   clientWithDump.db.getLastModified = () => {
     throw new Error("Unknown error");
@@ -384,10 +363,6 @@ add_task(async function test_get_falls_back_sorts_results() {
 add_task(clear_state);
 
 add_task(async function test_get_falls_back_to_dump_if_db_fails_later() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
   const backup = clientWithDump.db.list;
   clientWithDump.db.list = () => {
     throw new Error("Unknown error");
@@ -410,10 +385,6 @@ add_task(async function test_get_falls_back_to_dump_if_db_fails_later() {
 add_task(clear_state);
 
 add_task(async function test_get_falls_back_to_dump_if_network_fails() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
   const backup = clientWithDump.sync;
   clientWithDump.sync = () => {
     throw new Error("Sync error");
@@ -427,11 +398,6 @@ add_task(async function test_get_falls_back_to_dump_if_network_fails() {
 add_task(clear_state);
 
 add_task(async function test_get_does_not_sync_if_empty_dump_is_provided() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
-
   const clientWithEmptyDump = RemoteSettings("example");
   Assert.ok(!(await Utils.hasLocalData(clientWithEmptyDump)));
 
@@ -615,11 +581,6 @@ add_task(async function test_get_can_verify_signature() {
 add_task(clear_state);
 
 add_task(async function test_get_does_not_verify_signature_if_load_dump() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
-
   let called;
   clientWithDump._verifier = {
     async asyncVerifyContentSignature() {
@@ -712,11 +673,6 @@ add_task(clear_state);
 
 add_task(
   async function test_sync_pulls_metadata_if_missing_with_dump_is_up_to_date() {
-    if (IS_ANDROID) {
-      // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-      return;
-    }
-
     let called;
     clientWithDump._verifier = {
       async asyncVerifyContentSignature() {
@@ -803,13 +759,10 @@ add_task(async function test_inspect_method() {
   equal(col.serverTimestamp, 3000);
   equal(col.localTimestamp, 3000);
 
-  if (!IS_ANDROID) {
-    // "language-dictionaries" has a local dump (not on Android)
-    col = collections.pop();
-    equal(col.collection, "language-dictionaries");
-    equal(col.serverTimestamp, 4000);
-    ok(!col.localTimestamp); // not synchronized.
-  }
+  col = collections.pop();
+  equal(col.collection, "language-dictionaries");
+  equal(col.serverTimestamp, 4000);
+  ok(!col.localTimestamp); // not synchronized.
 });
 add_task(clear_state);
 
@@ -1238,10 +1191,6 @@ add_task(clear_state);
 
 add_task(
   async function test_get_loads_default_records_from_a_local_dump_when_preview_mode_is_enabled() {
-    if (IS_ANDROID) {
-      // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-      return;
-    }
     RemoteSettings.enablePreviewMode(true);
     // When collection has a dump in services/settings/dumps/{bucket}/{collection}.json
     const data = await clientWithDump.get();
@@ -1268,12 +1217,6 @@ add_task(clear_state);
 
 add_task(
   async function test_inspect_changes_the_list_when_preview_mode_is_enabled() {
-    if (IS_ANDROID) {
-      // Skip test: we don't ship remote settings dumps on Android (see package-manifest),
-      // and this test relies on the fact that clients are instantiated if a dump is packaged.
-      return;
-    }
-
     // Register a client only listed in -preview...
     RemoteSettings("crash-rate");
 

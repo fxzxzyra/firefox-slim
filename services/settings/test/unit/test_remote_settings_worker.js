@@ -17,10 +17,6 @@ add_task(async function test_canonicaljson() {
 });
 
 add_task(async function test_import_json_dump_into_idb() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
   const client = new RemoteSettingsClient("language-dictionaries");
   const before = await client.db.getLastModified();
   Assert.equal(before, null);
@@ -42,20 +38,14 @@ add_task(async function test_import_json_dump_into_idb() {
 });
 
 add_task(async function test_throws_error_if_worker_fails() {
-  let error;
-  try {
-    await RemoteSettingsWorker.canonicalStringify(null, 42);
-  } catch (e) {
-    error = e;
-  }
-  Assert.equal(error.message.endsWith("records is null"), true);
+  await Assert.rejects(
+    RemoteSettingsWorker.canonicalStringify(null, 42),
+    error => error.name == "RemoteSettingsWorkerError"
+  );
+  Assert.equal(RemoteSettingsWorker.callbacks.size, 0);
 });
 
 add_task(async function test_throws_error_if_worker_fails_async() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship dump, so importJSONDump() is no-op.
-    return;
-  }
   // Delete the Remote Settings database, and try to import a dump.
   // This is not supported, and the error thrown asynchronously in the worker
   // should be reported to the caller.
@@ -65,24 +55,21 @@ add_task(async function test_throws_error_if_worker_fails_async() {
     request.onblocked = () => reject(new Error("Cannot delete DB"));
     request.onerror = event => reject(event.target.error);
   });
-  let error;
-  try {
-    await RemoteSettingsWorker.importJSONDump("main", "language-dictionaries");
-  } catch (e) {
-    error = e;
-  }
-  Assert.ok(/IndexedDB: Error accessing remote-settings/.test(error.message));
+  await Assert.rejects(
+    RemoteSettingsWorker.importJSONDump("main", "language-dictionaries"),
+    error => error.name == "RemoteSettingsWorkerError"
+  );
+  Assert.equal(RemoteSettingsWorker.callbacks.size, 0);
 });
 
 add_task(async function test_throws_error_if_worker_crashes() {
   // This simulates a crash at the worker level (not within a promise).
-  let error;
-  try {
-    await RemoteSettingsWorker._execute("unknown_method");
-  } catch (e) {
-    error = e;
-  }
-  Assert.equal(error.message, "TypeError: Agent[method] is not a function");
+  await Assert.rejects(
+    RemoteSettingsWorker._execute("unknown_method"),
+    error => error.type == "error"
+  );
+  Assert.equal(RemoteSettingsWorker.callbacks.size, 0);
+  Assert.equal(RemoteSettingsWorker.worker, null);
 });
 
 add_task(async function test_stops_worker_after_timeout() {

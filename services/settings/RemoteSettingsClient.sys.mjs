@@ -536,7 +536,7 @@ export class RemoteSettingsClient extends EventEmitter {
               // Return `true` to skip signature verification if a dump was found.
               // The dump can be missing if a collection is listed in the timestamps summary file,
               // because its dump is present in the source tree, but the dump was not
-              // included in the `package-manifest.in` file. (eg. android, thunderbird)
+              // included in the `package-manifest.in` file.
               return importedFromDump >= 0;
             })();
           } else {

@@ -40,6 +40,3 @@ support-files = ["test_remote_settings_startup_bundle/**"]
 ["test_shutdown_handling.js"]
 
 ["test_uptake_telemetry.js"]
-skip-if = [
-  "os == 'android'", # Bug 2042499
-]

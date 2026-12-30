@@ -1093,10 +1093,6 @@ add_task(async function test_syncs_clients_with_local_database() {
 add_task(clear_state);
 
 add_task(async function test_syncs_clients_with_local_dump() {
-  if (IS_ANDROID) {
-    // Skip test: we don't ship remote settings dumps on Android (see package-manifest).
-    return;
-  }
   server.registerPathHandler(
     CHANGES_PATH,
     serveChangesEntries(42000, [
