@@ -57,7 +57,6 @@ const Agent = {
   /**
    * If present, import the JSON file into the Remote Settings IndexedDB
    * for the specified bucket and collection.
-   * (eg. blocklists/certificates, main/onboarding)
    *
    * @param {string} bucket
    * @param {string} collection
@@ -77,26 +76,6 @@ const Agent = {
     }
     await importDumpIDB(bucket, collection, records, timestamp);
     return records.length;
-  },
-
-  /**
-   * Check that the specified file matches the expected size and SHA-256 hash.
-   *
-   * @param {string} fileUrl file URL to read from
-   * @param {number} size expected file size
-   * @param {string} size expected file SHA-256 as hex string
-   * @returns {boolean}
-   */
-  async checkFileHash(fileUrl, size, hash) {
-    let resp;
-    try {
-      resp = await fetch(fileUrl);
-    } catch (e) {
-      // File does not exist.
-      return false;
-    }
-    const buffer = await resp.arrayBuffer();
-    return SharedUtils.checkContentHash(buffer, size, hash);
   },
 
   async prepareShutdown() {

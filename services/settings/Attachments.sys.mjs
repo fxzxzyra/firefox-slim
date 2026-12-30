@@ -5,12 +5,18 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  RemoteSettingsWorker:
-    "resource://services-settings/RemoteSettingsWorker.sys.mjs",
   Utils: "resource://services-settings/Utils.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "console", () => lazy.Utils.log);
+
+async function checkContentHash(buffer, size, hash) {
+  if (buffer.byteLength !== size) {
+    return false;
+  }
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return new Uint8Array(digest).toHex() === hash;
+}
 
 class DownloadError extends Error {
   constructor(url, resp) {
@@ -556,12 +562,7 @@ export class Downloader {
           `${this.bucketName}/${this.collectionName}: Download from ${remoteFileUrl} (attempt ${retried + 1}/${retries})`
         );
         const buffer = await this._fetchAttachment(remoteFileUrl);
-        if (!checkHash) {
-          return buffer;
-        }
-        if (
-          await lazy.RemoteSettingsWorker.checkContentHash(buffer, size, hash)
-        ) {
+        if (!checkHash || (await checkContentHash(buffer, size, hash))) {
           return buffer;
         }
         // Content is corrupted.
@@ -595,9 +596,7 @@ export class Downloader {
       async readBuffer() {
         const buffer = await cached.blob.arrayBuffer();
         const { size, hash } = cached.record.attachment;
-        if (
-          await lazy.RemoteSettingsWorker.checkContentHash(buffer, size, hash)
-        ) {
+        if (await checkContentHash(buffer, size, hash)) {
           return buffer;
         }
         // Really unexpected, could indicate corruption in IndexedDB.

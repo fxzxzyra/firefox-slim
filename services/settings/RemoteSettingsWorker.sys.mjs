@@ -20,7 +20,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
-  SharedUtils: "resource://services-settings/SharedUtils.sys.mjs",
 });
 
 // Note: we currently only ever construct one instance of Worker.
@@ -162,16 +161,6 @@ class Worker {
     return this._execute("importJSONDump", [bucket, collection], {
       mustComplete: true,
     });
-  }
-
-  async checkFileHash(filepath, size, hash) {
-    return this._execute("checkFileHash", [filepath, size, hash]);
-  }
-
-  async checkContentHash(buffer, size, hash) {
-    // The implementation does little work on the current thread, so run the
-    // task on the current thread instead of the worker thread.
-    return lazy.SharedUtils.checkContentHash(buffer, size, hash);
   }
 }
 

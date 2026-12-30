@@ -150,38 +150,47 @@ add_task(clear_state);
 add_task(async function test_download_as_bytes() {
   const bytes = await downloader.downloadAsBytes(RECORD);
 
-  // See *.pem file in tests data.
-  Assert.greater(
-    bytes.byteLength,
-    1500,
-    `Wrong bytes size: ${bytes.byteLength}`
+  Assert.equal(bytes.byteLength, RECORD.attachment.size);
+
+  // A matching digest cannot compensate for incorrect size metadata.
+  await Assert.rejects(
+    downloader.downloadAsBytes(
+      { attachment: { ...RECORD.attachment, size: bytes.byteLength + 1 } },
+      { retries: 0 }
+    ),
+    error => error instanceof Downloader.BadContentError
   );
 });
 add_task(clear_state);
 
 add_task(async function test_download_is_retried_3_times_if_content_fails() {
-  const record = {
-    id: "abc",
-    attachment: {
-      ...RECORD.attachment,
-      hash: "always-wrong",
-    },
-  };
   let called = 0;
   downloader._fetchAttachment = async () => {
     called++;
-    return new ArrayBuffer();
+    return new ArrayBuffer(RECORD.attachment.size);
   };
 
-  let error;
-  try {
-    await downloader.download(record);
-  } catch (e) {
-    error = e;
-  }
-
+  await Assert.rejects(
+    downloader.download(RECORD),
+    error => error instanceof Downloader.BadContentError
+  );
   Assert.equal(called, 4); // 1 + 3 retries
-  Assert.ok(error instanceof Downloader.BadContentError);
+});
+add_task(clear_state);
+
+add_task(async function test_corrupt_cached_content_is_replaced() {
+  downloader.cache[RECORD.id] = {
+    record: RECORD,
+    blob: new Blob([new ArrayBuffer(RECORD.attachment.size)]),
+  };
+  const result = await downloader.download(RECORD);
+  Assert.equal(result._source, "remote_match");
+  const cached = await downloader.get(RECORD);
+  Assert.equal(cached._source, "cache_match");
+  Assert.deepEqual(
+    new Uint8Array(cached.buffer),
+    new Uint8Array(result.buffer)
+  );
 });
 add_task(clear_state);
 
