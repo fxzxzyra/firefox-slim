@@ -476,11 +476,6 @@ export class AutoCompleteParent extends JSWindowActorParent {
     }
   }
 
-  #getActorForMessage(message) {
-    const name = message.startsWith("FormHistory:") ? "FormHistory" : undefined;
-    return this.browsingContext.currentWindowGlobal.getActor(name);
-  }
-
   /**
    * Dispatch a selected entry or its delete action to FormHistory.
    *
@@ -502,30 +497,34 @@ export class AutoCompleteParent extends JSWindowActorParent {
       this.#dropdownCloseReason = "selected";
     }
 
-    const parsedComment = JSON.parse(result.comment || "{}");
-    let entry;
-    if (!secondary) {
-      entry = parsedComment;
-    } else {
-      entry = parsedComment.secondaryAction ?? {};
-
-      const recordType = result.style == "fromhistory" ? "formhistory" : null;
-      if (recordType && entry.type) {
-        Glean.autocomplete.recordInteraction.record({
-          record_type: recordType,
-          interaction_type: entry.type,
-          flow_id: this.#dropdownFlowId ?? "",
-        });
-      }
-    }
-
-    const { fillMessageName, fillMessageData } = entry;
-    if (!fillMessageName) {
+    if (!result.comment) {
       return;
     }
+    let comment;
+    try {
+      comment = JSON.parse(result.comment);
+    } catch {
+      // Plain text comments do not carry an action.
+      return;
+    }
+    const entry = secondary ? comment?.secondaryAction : comment;
+    if (!entry?.fillMessageName) {
+      return;
+    }
+    if (secondary && result.style == "fromhistory" && entry.type) {
+      Glean.autocomplete.recordInteraction.record({
+        record_type: "formhistory",
+        interaction_type: entry.type,
+        flow_id: this.#dropdownFlowId ?? "",
+      });
+    }
 
-    const actor = this.#getActorForMessage(fillMessageName);
-    actor?.onAutoCompleteEntrySelected?.(fillMessageName, fillMessageData);
+    this.browsingContext.currentWindowGlobal
+      .getActor("FormHistory")
+      .onAutoCompleteEntrySelected(
+        entry.fillMessageName,
+        entry.fillMessageData
+      );
   }
 
   /**

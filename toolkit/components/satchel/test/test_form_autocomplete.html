@@ -325,11 +325,7 @@ add_task(async function delete_1st_item() {
   const { input } = await openPopupOn("#form1 > input", { inputValue: "value" });
   synthesizeKey("KEY_ArrowDown");
 
-  // Tests that on OS X shift-backspace didn't delete the last character
-  // in the input (bug 480262).
-  // On OS X, shift-backspace and shift-delete work, just delete does not.
-  // On Win/Linux, shift-backspace does not work, delete and shift-delete do.
-  synthesizeKey(SpecialPowers.OS == "Darwin" ? "KEY_Backspace" : "KEY_Delete", { shiftKey: true });
+  synthesizeKey("KEY_Delete", { shiftKey: true });
   assertValueAfterKeys(input, [], "value");
   await notifyMenuChanged(3);
   is(await countEntries("field1", "value1"), 0, "field1:value1 item deleted");

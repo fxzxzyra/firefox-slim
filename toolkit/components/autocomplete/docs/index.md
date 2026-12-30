@@ -92,7 +92,7 @@ The `AutoComplete` actor pair connects these results to the browser-process popu
 
 ## Parent Actor
 
-`AutoCompleteParent` forwards the query to `FormHistoryParent.searchAutoCompleteEntries(searchString, options)` in the same browsing context. The parent enforces field eligibility, handles incremental history searches and adds WebAuthn suggestions when requested. The returned record object is passed back to `FormHistoryChild` for conversion.
+`AutoCompleteParent` forwards the query to `FormHistoryParent.searchAutoCompleteEntries(searchString, options)` in the same browsing context. The parent checks field eligibility and adds WebAuthn suggestions when requested. It can filter previous history results only when the field name matches and the new query contains the previous search string. The returned record object is passed back to `FormHistoryChild` for conversion.
 
 ## Formatting Results
 
@@ -115,10 +115,8 @@ component. The result label supplies its primary text. The JSON comment may
 supply `secondary`, `icon`, `ariaLabel`, and `secondaryAction` metadata; an
 invalid or absent comment leaves the ordinary result available.
 
-Ordinary selections fill the input with the result value. Results with
-`fillMessageName` and `fillMessageData` route their action through
-`AutoCompleteParent` to the corresponding parent actor. The retained
-`FormHistory` actor handles `FormHistory:RemoveEntry` and
-`FormHistory:PromptForAuthenticator`, so deleting a history entry and choosing
-a passkey reuse the same result and popup machinery. Secondary actions use
-this route without moving focus away from the input.
+Ordinary selections fill the input with the result value. For rows with an
+action, `AutoCompleteParent` passes `fillMessageName` and `fillMessageData`
+to `FormHistoryParent`. It handles `FormHistory:RemoveEntry` for history
+deletion and `FormHistory:PromptForAuthenticator` for passkeys. Secondary
+actions use this route without moving focus away from the input.

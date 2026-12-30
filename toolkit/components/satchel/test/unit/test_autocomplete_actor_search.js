@@ -11,10 +11,13 @@ const { FormHistoryChild } = ChromeUtils.importESModule(
   "resource://gre/actors/FormHistoryChild.sys.mjs"
 );
 
+const { FormHistoryParent } = ChromeUtils.importESModule(
+  "resource://gre/actors/FormHistoryParent.sys.mjs"
+);
+
 function searchFixture({ shouldSearch = true, query = async () => null } = {}) {
   const options = {
     inputName: "field",
-    inputType: "text",
     isWebAuthn: true,
     hasBeenTypePassword: false,
   };
@@ -91,6 +94,32 @@ add_task(
     Assert.deepEqual(fixture.completions[0].records, records);
   }
 );
+
+add_task(async function incremental_search_is_scoped_to_the_field() {
+  const parent = new FormHistoryParent();
+  const entries = [
+    { fieldname: "actor-city", value: "Paris" },
+    { fieldname: "actor-name", value: "Parsons" },
+  ];
+  await FormHistory.update(entries.map(entry => ({ ...entry, op: "add" })));
+  try {
+    async function matches(inputName, query) {
+      const { formHistoryEntries } = await parent.searchAutoCompleteEntries(
+        query,
+        { inputName }
+      );
+      return formHistoryEntries.map(entry => entry.text);
+    }
+    Assert.deepEqual(await matches("actor-city", "pa"), ["Paris"]);
+    Assert.deepEqual(await matches("actor-city", "par"), ["Paris"]);
+    Assert.deepEqual(await matches("actor-name", "par"), ["Parsons"]);
+    Assert.deepEqual(await matches("actor-name", "pari"), []);
+  } finally {
+    await FormHistory.update(
+      entries.map(entry => ({ ...entry, op: "remove" }))
+    );
+  }
+});
 
 add_task(async function local_results_do_not_require_a_parent_query() {
   const fixture = searchFixture({
@@ -329,11 +358,16 @@ add_task(async function history_popup_records_its_open_and_close_flow() {
 
 add_task(async function local_popup_content_preserves_normal_interaction() {
   Services.fog.testResetFOG();
-  const fixture = popupFixture();
+  const calls = [];
+  const fixture = popupFixture({ onSelected: (...args) => calls.push(args) });
+  const action = {
+    fillMessageName: "FormHistory:PromptForAuthenticator",
+    fillMessageData: { selection: { credentialId: "credential" } },
+  };
   try {
     fixture.open([
-      { style: "", value: "cc-number", comment: "cc-number" },
-      { style: "generic", value: "passkey", comment: "{}" },
+      { style: "", value: "local", comment: "plain text" },
+      { style: "generic", value: "passkey", comment: JSON.stringify(action) },
     ]);
     Assert.equal(fixture.popup.maxRows, 6);
     Assert.equal(fixture.popup.mInput.maxRows, undefined);
@@ -351,6 +385,11 @@ add_task(async function local_popup_content_preserves_normal_interaction() {
       name: "AutoComplete:HandleEnter",
       data: { selectedIndex: 0, isPopupSelection: true },
     });
+    fixture.parent.selectAutoCompleteEntry();
+    Assert.deepEqual(calls, []);
+    fixture.popup.selectedIndex = 1;
+    fixture.parent.selectAutoCompleteEntry();
+    Assert.deepEqual(calls, [[action.fillMessageName, action.fillMessageData]]);
     fixture.parent.closePopup();
     Assert.equal(Glean.autocomplete.dropdownShown.testGetValue(), undefined);
     Assert.equal(Glean.autocomplete.dropdownClosed.testGetValue(), undefined);

@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 support-files = [
   "satchel_common.js",
   "subtst_form_submission_1.html",

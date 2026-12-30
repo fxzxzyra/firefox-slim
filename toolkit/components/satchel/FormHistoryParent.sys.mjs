@@ -30,15 +30,10 @@ export class FormHistoryParent extends JSWindowActorParent {
         this.#onFormSubmitEntries(data);
         break;
 
-      case "FormHistory:AutoCompleteSearchAsync":
-        return this.#onAutoCompleteSearch(data);
-
       case "FormHistory:RemoveEntry":
         this.#onRemoveEntry(data);
         break;
     }
-
-    return undefined;
   }
 
   #onFormSubmitEntries(entries) {
@@ -61,15 +56,15 @@ export class FormHistoryParent extends JSWindowActorParent {
     }
   }
 
-  async #onAutoCompleteSearch({
+  #previousSearch = null;
+
+  async searchAutoCompleteEntries(
     searchString,
-    params,
-    isWebAuthn,
-    hasBeenTypePassword,
-  }) {
+    { inputName, isWebAuthn, hasBeenTypePassword }
+  ) {
     searchString = searchString.trim().toLowerCase();
 
-    const passkeyEntries = isWebAuthn
+    const externalEntries = isWebAuthn
       ? await lazy.WebAuthnFeature.autocompleteItemsAsync(
           this.browsingContext.top.id,
           this.manager.documentPrincipal?.originNoSuffix
@@ -77,43 +72,32 @@ export class FormHistoryParent extends JSWindowActorParent {
       : [];
     if (
       hasBeenTypePassword ||
-      !Services.prefs.getBoolPref("browser.formfill.enable")
+      !Services.prefs.getBoolPref("browser.formfill.enable") ||
+      !lazy.FormHistory.isAllowedFieldname(inputName)
     ) {
-      return { formHistoryEntries: [], externalEntries: passkeyEntries };
+      return { formHistoryEntries: [], externalEntries };
     }
 
-    // The search bar manages its own history and is not served here.
-    if (!lazy.FormHistory.isAllowedFieldname(params?.fieldname)) {
-      return { formHistoryEntries: [], externalEntries: passkeyEntries };
-    }
-
-    let formHistoryPromise;
+    const previous = this.#previousSearch;
+    let formHistoryEntries;
     if (
-      FormHistoryParent.canSearchIncrementally(
-        searchString,
-        this.previousSearchString
-      )
+      previous &&
+      previous.inputName === inputName &&
+      previous.searchString.length > 1 &&
+      searchString.includes(previous.searchString)
     ) {
-      formHistoryPromise = Promise.resolve(
-        FormHistoryParent.incrementalSearch(
-          searchString,
-          this.previousSearchString,
-          this.previousSearchResult
-        )
+      formHistoryEntries = FormHistoryParent.incrementalSearch(
+        searchString,
+        previous.formHistoryEntries
       );
     } else {
-      formHistoryPromise = lazy.FormHistory.getAutoCompleteResults(
+      formHistoryEntries = await lazy.FormHistory.getAutoCompleteResults(
         searchString,
-        params
+        { fieldname: inputName }
       );
     }
 
-    const formHistoryEntries = await formHistoryPromise;
-    const externalEntries = passkeyEntries;
-
-    this.previousSearchString = searchString;
-    this.previousSearchResult = formHistoryEntries;
-
+    this.#previousSearch = { inputName, searchString, formHistoryEntries };
     return { formHistoryEntries, externalEntries };
   }
 
@@ -124,8 +108,7 @@ export class FormHistoryParent extends JSWindowActorParent {
       return Promise.resolve();
     }
 
-    this.previousSearchString = null;
-    this.previousSearchResult = null;
+    this.#previousSearch = null;
 
     return lazy.FormHistory.update({
       op: "remove",
@@ -156,32 +139,7 @@ export class FormHistoryParent extends JSWindowActorParent {
     this.sendAsyncMessage("FormHistory:RepopulateAutocompletePopup");
   }
 
-  async searchAutoCompleteEntries(searchString, data) {
-    const { inputName, isWebAuthn, hasBeenTypePassword } = data;
-    const params = {
-      fieldname: inputName,
-    };
-    return this.#onAutoCompleteSearch({
-      searchString,
-      params,
-      isWebAuthn,
-      hasBeenTypePassword,
-    });
-  }
-
-  static canSearchIncrementally(searchString, previousSearchString) {
-    previousSearchString ||= "";
-    return (
-      previousSearchString.length > 1 &&
-      searchString.includes(previousSearchString)
-    );
-  }
-
-  static incrementalSearch(
-    searchString,
-    previousSearchString,
-    previousSearchResult
-  ) {
+  static incrementalSearch(searchString, previousSearchResult) {
     const searchTokens = searchString.split(/\s+/);
     // We have a list of results for a shorter search string, so just
     // filter them further based on the new search string and add to a new array.

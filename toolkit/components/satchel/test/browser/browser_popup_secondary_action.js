@@ -471,17 +471,7 @@ add_task(async function test_delete_key_still_removes_with_pref_disabled() {
     );
 
     Services.fog.testResetFOG();
-    // nsFormFillController routes Delete to the controller everywhere except
-    // macOS, where the shortcut is Shift+Backspace instead.
-    if (AppConstants.platform == "macosx") {
-      await BrowserTestUtils.synthesizeKey(
-        "VK_BACK_SPACE",
-        { shiftKey: true },
-        browser
-      );
-    } else {
-      await BrowserTestUtils.synthesizeKey("VK_DELETE", {}, browser);
-    }
+    await BrowserTestUtils.synthesizeKey("VK_DELETE", {}, browser);
 
     await TestUtils.waitForCondition(
       async () => !(await countEntries("value1")),

@@ -205,7 +205,6 @@ export class FormHistoryChild extends JSWindowActorChild {
 
     return {
       inputName,
-      inputType: input.type,
       isWebAuthn: input.getAutocompleteInfo?.()?.credentialType === "webauthn",
       hasBeenTypePassword: input.hasBeenTypePassword,
     };
