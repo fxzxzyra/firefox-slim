@@ -142,8 +142,6 @@ let gPendingTransactions = new Set();
 /**
  * Import the records into the Remote Settings Chrome IndexedDB.
  *
- * Note: This duplicates some logics from `kinto-offline-client.sys.mjs`.
- *
  * @param {string} bucket
  * @param {string} collection
  * @param {Array<object>} records

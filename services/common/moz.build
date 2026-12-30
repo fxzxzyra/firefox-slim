@@ -14,14 +14,10 @@ EXTRA_COMPONENTS += [
 EXTRA_JS_MODULES["services-common"] += [
     "async.sys.mjs",
     "kinto-http-client.sys.mjs",
-    "kinto-offline-client.sys.mjs",
-    "kinto-storage-adapter.sys.mjs",
     "observers.sys.mjs",
     "rest.sys.mjs",
     "utils.sys.mjs",
 ]
-
-
 
 TESTING_JS_MODULES.services.common += [
     "modules-testing/logging.sys.mjs",

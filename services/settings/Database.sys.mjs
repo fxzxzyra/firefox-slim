@@ -21,11 +21,7 @@ class EmptyDatabaseError extends Error {
   }
 }
 
-/**
- * Database is a tiny wrapper with the objective
- * of providing major kinto-offline-client collection API.
- * (with the objective of getting rid of kinto-offline-client)
- */
+/** IndexedDB storage for a Remote Settings collection. */
 export class Database {
   static get EmptyDatabaseError() {
     return EmptyDatabaseError;

@@ -1346,7 +1346,6 @@ remote/test/puppeteer/
 security/manager/tools/log_list.json
 security/sandbox/chromium-shim/
 services/common/kinto-http-client.sys.mjs
-services/common/kinto-offline-client.sys.mjs
 testing/gtest/gmock/
 testing/gtest/gtest/
 testing/modules/sinon-7.2.7.js

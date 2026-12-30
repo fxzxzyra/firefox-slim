@@ -5719,12 +5719,6 @@
       "resource://services-common/kinto-http-client.sys.mjs": [
         "../../../services/common/kinto-http-client.sys.mjs"
       ],
-      "resource://services-common/kinto-offline-client.sys.mjs": [
-        "../../../services/common/kinto-offline-client.sys.mjs"
-      ],
-      "resource://services-common/kinto-storage-adapter.sys.mjs": [
-        "../../../services/common/kinto-storage-adapter.sys.mjs"
-      ],
       "resource://services-common/observers.sys.mjs": [
         "../../../services/common/observers.sys.mjs"
       ],

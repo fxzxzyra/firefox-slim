@@ -63,8 +63,6 @@ netwerk/protocol/http/WellKnownOpportunisticUtils.sys.mjs
 security/sandbox/common/SandboxUtils.sys.mjs
 services/common/async.sys.mjs
 services/common/kinto-http-client.sys.mjs
-services/common/kinto-offline-client.sys.mjs
-services/common/kinto-storage-adapter.sys.mjs
 services/common/observers.sys.mjs
 services/common/rest.sys.mjs
 services/common/utils.sys.mjs

@@ -402,7 +402,7 @@ export class RemoteSettingsClient extends EventEmitter {
    *
    * @returns {Promise<number>}
    *          The timestamp in milliseconds, returns -1 if retrieving
-   *          the timestamp from the kinto collection fails.
+   *          the timestamp from the local collection fails.
    */
   async getLastModified() {
     let timestamp = -1;
@@ -1005,7 +1005,6 @@ export class RemoteSettingsClient extends EventEmitter {
       return new RemoteSettingsClient.BackoffError(e);
     }
     if (
-      // Errors from kinto.js IDB adapter.
       e instanceof lazy.IDBHelpers.IndexedDBError ||
       // Other IndexedDB errors (eg. RemoteSettingsWorker).
       /IndexedDB/.test(e.message)

@@ -1,24 +1,14 @@
 [DEFAULT]
 head = "head_global.js head_helpers.js head_http.js"
 firefox-appdir = "browser"
-support-files = ["test_storage_adapter/**"]
 
 ["test_async_chain.js"]
 
 ["test_async_foreach.js"]
 
-["test_kinto.js"]
-tags = "blocklist"
-
 ["test_observers.js"]
 
 ["test_restrequest.js"]
-
-["test_storage_adapter.js"]
-tags = "remote-settings blocklist"
-
-["test_storage_adapter_shutdown.js"]
-tags = "remote-settings blocklist"
 
 ["test_utils_atob.js"]
 

@@ -219,7 +219,7 @@ async function test_background_page_storage(testAreaName) {
       let storage = browser.storage[areaName];
       if (areaName == "sync") {
         // TODO(bug 1990313)
-        // Storing a deeply nested object currently fails for the Rust sync storage, but not Kinto.
+        // Sync storage currently rejects deeply nested objects.
         // Let's make sure it doesn't crash in any case.
         let errorMessage = null;
         try {
@@ -1416,8 +1416,7 @@ async function test_storage_sync_telemetry_quota(backend, enforced = false) {
   );
 }
 
-// This test doesn't support the `managed` storage area or the Kinto
-// implementation of `sync` storage area.
+// Managed storage always reports zero bytes and is tested separately.
 async function check_get_bytes_in_use(areaName) {
   const storage = browser.storage[areaName];
 

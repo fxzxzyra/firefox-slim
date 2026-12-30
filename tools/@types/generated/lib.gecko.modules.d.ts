@@ -816,8 +816,6 @@ export interface Modules {
   "resource://reftest/reftest.sys.mjs": typeof import("resource://reftest/reftest.sys.mjs"),
   "resource://services-common/async.sys.mjs": typeof import("resource://services-common/async.sys.mjs"),
   "resource://services-common/kinto-http-client.sys.mjs": typeof import("resource://services-common/kinto-http-client.sys.mjs"),
-  "resource://services-common/kinto-offline-client.sys.mjs": typeof import("resource://services-common/kinto-offline-client.sys.mjs"),
-  "resource://services-common/kinto-storage-adapter.sys.mjs": typeof import("resource://services-common/kinto-storage-adapter.sys.mjs"),
   "resource://services-common/observers.sys.mjs": typeof import("resource://services-common/observers.sys.mjs"),
   "resource://services-common/rest.sys.mjs": typeof import("resource://services-common/rest.sys.mjs"),
   "resource://services-common/utils.sys.mjs": typeof import("resource://services-common/utils.sys.mjs"),
