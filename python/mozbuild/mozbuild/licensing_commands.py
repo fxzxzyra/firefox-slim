@@ -104,7 +104,7 @@ def licenses(command_context, output):
     import mozpack.path as mozpath
 
     from mozbuild.base import BuildEnvironmentNotFoundException
-    from mozbuild.licenses import LicenseCollection, LicenseError, app_license_blocks
+    from mozbuild.licenses import LicenseCollection, LicenseError, app_license_path
     from mozbuild.licenses import from_context as licenses_from_context
 
     command_context.populate_logger()
@@ -130,31 +130,31 @@ def licenses(command_context, output):
     # The page Firefox ships is the application's copy, not the shared one:
     # browser/base splices the Mozilla binaries notice in and overrides
     # chrome://global/content/license.html with the result. Render that copy,
-    # taking the blocks from the application's own GENERATED_FILES entry.
+    # taking the notice from the application's own GENERATED_FILES entry.
     app_dir = substs.get("MOZ_BUILD_APP")
 
     collection = LicenseCollection()
-    blocks = []
+    notice = None
     try:
         for context in reader.read_topsrcdir():
             for obj in licenses_from_context(context):
                 collection.add(obj)
             if app_dir and mozpath.basedir(context.relsrcdir, [app_dir]):
-                blocks.extend(app_license_blocks(context))
+                notice = app_license_path(context) or notice
         records = collection.records()
     except LicenseError as error:
         print(str(error), file=sys.stderr)
         return 1
 
     sys.path.append(os.path.join(command_context.topsrcdir, "toolkit", "content"))
-    from gen_license_html import read_blocks, render
+    from gen_license_html import render
 
     document = render(
         os.path.join(
             command_context.topsrcdir, "toolkit", "content", "license.html.mako"
         ),
         records,
-        read_blocks(blocks),
+        notice,
     )
 
     if output:

@@ -29,19 +29,6 @@ def sort_key(license):
         return (1, 0, license["title"].lower())
 
 
-# The blocks an application splices into the page, in the order they are passed
-# as extra inputs. These were #includesubst of a path held in a per-directory
-# DEFINE, so they cannot come from the global config: browser/base substitutes
-# APP_LICENSE_BLOCK and overrides chrome://global/content/license.html with the
-# result, which is the about:license Firefox actually ships.
-APP_BLOCKS = (
-    "app_license_block",
-    "app_license_list_block",
-    "app_license_body_block",
-    "app_license_product_name",
-)
-
-
 # Whitespace and markup at the very end of a notice, so the colon that matters
 # is found whether the notice closes its last tag or not.
 TRAILING_MARKUP = re.compile(r"(?:\s|<[^<>]*>)*$")
@@ -71,20 +58,13 @@ def notice_names_paths(notice, paths):
     return all(path.rstrip("/") in named for path in paths)
 
 
-def read_blocks(paths):
-    blocks = dict.fromkeys(APP_BLOCKS, "")
-    for name, path in zip(APP_BLOCKS, paths):
-        with open(path, encoding="utf-8") as fh:
-            blocks[name] = fh.read()
-    if bool(blocks["app_license_list_block"]) != bool(blocks["app_license_body_block"]):
-        raise Exception(
-            "APP_LICENSE_LIST_BLOCK and APP_LICENSE_BODY_BLOCK go together."
-        )
-    return blocks
+def render(template_path, licenses, app_license_path=None):
+    """Render about:license for the build and mach licenses."""
+    app_license = ""
+    if app_license_path:
+        with open(app_license_path, encoding="utf-8") as fh:
+            app_license = fh.read()
 
-
-def render(template_path, licenses, blocks=None):
-    """Render about:license for the build and mach vendor licenses."""
     for license in licenses:
         if not license.get("html"):
             license["text"] = html.escape(license["text"], quote=False)
@@ -101,11 +81,11 @@ def render(template_path, licenses, blocks=None):
     return Template(filename=template_path, output_encoding=None).render(
         licenses=sorted(licenses, key=sort_key),
         acknowledgements=acknowledgements,
-        **(blocks or dict.fromkeys(APP_BLOCKS, "")),
+        app_license=app_license,
     )
 
 
-def main(output, template_path, licenses_path, *app_block_paths):
+def main(output, template_path, licenses_path, app_license_path=None):
     import buildconfig
 
     with open(licenses_path, encoding="utf-8") as fh:
@@ -114,7 +94,9 @@ def main(output, template_path, licenses_path, *app_block_paths):
     # An artifact build does not traverse the directories only a compiling
     # build does, so it takes their records from the build its binaries came
     # from, as installed by `mach artifact install`.
-    deps = {template_path, licenses_path, *app_block_paths}
+    deps = {template_path, licenses_path}
+    if app_license_path:
+        deps.add(app_license_path)
     if buildconfig.substs.get("MOZ_ARTIFACT_BUILDS"):
         compiled_path = os.path.join(
             buildconfig.topobjdir, "dist", "licenses.artifact.json"
@@ -128,5 +110,5 @@ def main(output, template_path, licenses_path, *app_block_paths):
                 license["paths"] = sorted(set(license["paths"]) | set(extra))
             licenses += compiled.values()
 
-    output.write(render(template_path, licenses, read_blocks(app_block_paths)))
+    output.write(render(template_path, licenses, app_license_path))
     return deps

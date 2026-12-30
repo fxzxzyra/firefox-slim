@@ -17,7 +17,7 @@ import re
 import mozpack.path as mozpath
 import yaml
 
-from mozbuild.frontend.context import Path, SourcePath
+from mozbuild.frontend.context import SourcePath
 from mozbuild.frontend.data import (
     DeclaredLicensedPaths,
     DeclaredLicenseNotice,
@@ -172,29 +172,20 @@ def from_context(context):
         )
 
 
-def app_license_blocks(context):
-    """Yield the about:license blocks one moz.build context splices into the page.
-
-    An application overrides chrome://global/content/license.html with a copy
-    of its own, generated from the same template plus extra source inputs:
-    Firefox's is the "Binaries of this product" notice in
-    ``browser/base/content/overrides/``. Reading the inputs back off that
-    ``GENERATED_FILES`` declaration, rather than naming the files here, is what
-    keeps `mach licenses` rendering the page the build actually ships.
-
-    The template and the objdir's licenses.json are the shared inputs and are
-    not blocks; everything else is one, in the order gen_license_html.py
-    expects.
-    """
+def app_license_path(context):
+    """Read the optional Firefox binaries notice from the page's build inputs."""
     generated = context.get("GENERATED_FILES", [])
     if "license.html" not in generated:
-        return []
-    paths = []
-    for entry in generated["license.html"].inputs:
-        path = Path(context, entry)
-        if isinstance(path, SourcePath) and not entry.endswith(".mako"):
-            paths.append(path.full_path)
-    return paths
+        return None
+
+    # The shared page takes just the template and the generated licenses.json.
+    # browser/base supplies the notice as a third input to gen_license_html.py.
+    inputs = generated["license.html"].inputs
+    if len(inputs) == 2:
+        return None
+    if len(inputs) != 3:
+        raise LicenseError("Expected a template, licenses.json and an optional notice")
+    return SourcePath(context, inputs[2]).full_path
 
 
 def _literal_strings(node):

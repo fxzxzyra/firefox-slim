@@ -10,7 +10,7 @@
 add_task(async function check_links() {
   await BrowserTestUtils.withNewTab("about:license", async browser => {
     let otherPage = "about:buildconfig";
-    let tabPromise = BrowserTestUtils.waitForNewTab(gBrowser, otherPage);
+    let tabPromise = BrowserTestUtils.waitForNewTab(gBrowser, otherPage, true);
     await BrowserTestUtils.synthesizeMouse(
       `a[href='${otherPage}']`,
       2,
@@ -18,9 +18,6 @@ add_task(async function check_links() {
       { accelKey: true },
       browser
     );
-    info("Clicked " + otherPage + " link");
-    let tab = await tabPromise;
-    ok(true, otherPage + " tab opened correctly");
-    BrowserTestUtils.removeTab(tab);
+    await BrowserTestUtils.removeTab(await tabPromise);
   });
 });

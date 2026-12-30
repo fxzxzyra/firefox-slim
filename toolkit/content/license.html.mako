@@ -25,8 +25,8 @@
   <div class="license-header">
     <div>
       <h1><a id="top"></a>Licenses</h1>
-% if app_license_block:
-${app_license_block}\
+% if app_license:
+${app_license}\
 % endif
     </div>
   </div>
@@ -66,16 +66,6 @@ ${app_license_block}\
 % endif
       <li><a href="#trademarks">Trademarks</a>
     </ul>
-
-% if app_license_list_block:
-The following licenses are specific to code used by the
-${app_license_product_name}
-product.
-
-<!-- Index of product-specific licenses for non-Firefox apps. -->
-${app_license_list_block}\
-% endif
-
 
     </div>
 
@@ -153,14 +143,6 @@ ${license['text']}\
       <li>Google Play and the Google Play logo are trademarks of Google LLC.</li>
       <li>App Store® and the App Store® logo are trademarks of Apple, Inc.</li>
     </ul>
-
-
-
-
-% if app_license_body_block:
-<!-- List of product-specific licenses for non-Firefox apps. -->
-${app_license_body_block}\
-% endif
 
       <hr>
 

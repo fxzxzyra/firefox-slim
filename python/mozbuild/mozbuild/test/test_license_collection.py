@@ -16,7 +16,7 @@ from mozbuild.frontend.data import DeclaredLicensedPaths, DeclaredLicenseNotice
 from mozbuild.licenses import (
     LicenseCollection,
     LicenseError,
-    app_license_blocks,
+    app_license_path,
     covering_licenses,
     covering_manifest,
     declared_coverage,
@@ -285,7 +285,7 @@ class TestNoticeTextFile(unittest.TestCase):
             self.notice(manifest="origin:\n  license: MIT\n")
 
 
-class TestAppLicenseBlocks(unittest.TestCase):
+class TestAppLicensePath(unittest.TestCase):
     def context(self, inputs):
         # A real Context: SourcePath resolution asserts on anything else.
         config = FakeConfig(mozpath.abspath("/src"))
@@ -298,19 +298,30 @@ class TestAppLicenseBlocks(unittest.TestCase):
             context["GENERATED_FILES"] = generated
         return context
 
-    def test_extra_source_inputs_are_blocks(self):
+    def test_browser_notice(self):
         context = self.context([
             "/toolkit/content/license.html.mako",
             "!/licenses.json",
             "content/overrides/app-license.html",
         ])
         self.assertEqual(
-            app_license_blocks(context),
-            [mozpath.join(context.srcdir, "content/overrides/app-license.html")],
+            app_license_path(context),
+            mozpath.join(context.srcdir, "content/overrides/app-license.html"),
         )
 
-    def test_a_context_generating_nothing_has_no_blocks(self):
-        self.assertEqual(app_license_blocks(self.context(None)), [])
+    def test_shared_page_has_no_notice(self):
+        context = self.context(["license.html.mako", "!/licenses.json"])
+        self.assertIsNone(app_license_path(context))
+
+    def test_unrelated_context(self):
+        self.assertIsNone(app_license_path(self.context(None)))
+
+    def test_extra_notice_is_not_silently_dropped(self):
+        context = self.context(
+            ["license.html.mako", "!/licenses.json", "a.html", "b.html"]
+        )
+        with self.assertRaises(LicenseError):
+            app_license_path(context)
 
 
 class TestDeclaredCoverage(unittest.TestCase):
