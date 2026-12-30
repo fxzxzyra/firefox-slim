@@ -8,7 +8,6 @@ import functools
 import inspect
 import json
 import os
-import platform
 import shutil
 import stat
 import subprocess
@@ -33,27 +32,6 @@ try:
     import hglib
 except ImportError:
     hglib = None
-
-
-# For clean builds, copying files on win32 using CopyFile through ctypes is
-# ~2x as fast as using shutil.copyfile.
-if platform.system() != "Windows":
-    _copyfile = shutil.copyfile
-else:
-    import ctypes
-
-    _kernel32 = ctypes.windll.kernel32
-    _CopyFileA = _kernel32.CopyFileA
-    _CopyFileW = _kernel32.CopyFileW
-
-    def _copyfile(src, dest):
-        # False indicates `dest` should be overwritten if it exists already.
-        if isinstance(src, str) and isinstance(dest, str):
-            _CopyFileW(src, dest, False)
-        elif isinstance(src, str) and isinstance(dest, str):
-            _CopyFileA(src, dest, False)
-        else:
-            raise TypeError("mismatched path types!")
 
 
 # Helper function; ensures we always open files with the correct encoding when
@@ -203,7 +181,7 @@ class BaseFile:
                 # The destination directory must exist, or CopyFile will fail.
                 destdir = os.path.dirname(dest.path)
                 os.makedirs(destdir, exist_ok=True)
-                _copyfile(self.path, dest.path)
+                shutil.copyfile(self.path, dest.path)
                 shutil.copystat(self.path, dest.path)
             else:
                 # Ensure the file is always created
@@ -277,8 +255,6 @@ class File(BaseFile):
         """
         Return the file's unix mode, as returned by os.stat().st_mode.
         """
-        if platform.system() == "Windows":
-            return None
         assert self.path is not None
         mode = os.stat(self.path).st_mode
         return self.normalize_mode(mode)
@@ -353,22 +329,10 @@ class AbsoluteSymlinkFile(File):
     def copy(self, dest, skip_if_older=True):
         assert isinstance(dest, str)
 
-        # The logic in this function is complicated by the fact that symlinks
-        # aren't universally supported. So, where symlinks aren't supported, we
-        # fall back to file copying. Keep in mind that symlink support is
-        # per-filesystem, not per-OS.
-
-        # Handle the simple case where symlinks are definitely not supported by
-        # falling back to file copy.
-        if not hasattr(os, "symlink"):
-            return File.copy(self, dest, skip_if_older=skip_if_older)
-
-        # Always verify the symlink target path exists.
         if not os.path.exists(self.path):
             errors.fatal("Symlink target path does not exist: %s" % self.path)
 
         st = None
-
         try:
             st = os.lstat(dest)
         except OSError as ose:
@@ -380,9 +344,7 @@ class AbsoluteSymlinkFile(File):
         # so we replace with a proper symlink.
         if st and stat.S_ISLNK(st.st_mode):
             link = os.readlink(dest)
-            if mozpath.strip_extended_length_prefix(
-                link
-            ) == mozpath.strip_extended_length_prefix(self.path):
+            if os.path.normpath(link) == os.path.normpath(self.path):
                 return False
 
             os.remove(dest)
@@ -445,9 +407,6 @@ class HardlinkFile(File):
 
     def copy(self, dest, skip_if_older=True):
         assert isinstance(dest, str)
-
-        if not hasattr(os, "link"):
-            return super().copy(dest, skip_if_older=skip_if_older)
 
         try:
             path_st = os.stat(self.path)
@@ -566,8 +525,7 @@ class PreprocessedFile(BaseFile):
         # going to create a symlink, we can just remove the existing one. If the
         # destination is not a symlink, we leave it alone, since we're going to
         # overwrite its contents anyway.
-        # If symlinks aren't supported at all, we can skip this step.
-        if hasattr(os, "symlink") and os.path.islink(dest.path):
+        if os.path.islink(dest.path):
             os.remove(dest.path)
 
         pp_deps = set(self.extra_depends)
@@ -1294,8 +1252,6 @@ class MercurialRevisionFinder(BaseFinder):
             self._rev.encode(),
         ])
         for relpath in out.splitlines():
-            # Mercurial may use \ as path separator on Windows. So use
-            # normpath().
             self._files[mozpath.normpath(relpath).decode()] = None
 
     def _find(self, pattern):

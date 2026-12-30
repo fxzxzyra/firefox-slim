@@ -6,7 +6,6 @@ import errno
 import os
 import shutil
 import stat
-import sys
 from collections import Counter, defaultdict
 from concurrent import futures
 
@@ -47,9 +46,7 @@ def _scandir_info(dirs, recurse):
                     if entry.is_symlink():
                         existing_files.add(normed)
                         target = os.readlink(entry.path)
-                        symlink_targets[normed] = mozpath.strip_extended_length_prefix(
-                            target
-                        )
+                        symlink_targets[normed] = os.path.normpath(target)
                     elif entry.is_dir(follow_symlinks=False):
                         existing_dirs.add(normed)
                         if recurse:
@@ -379,7 +376,6 @@ class FileCopier(FileRegistry):
         assert not os.path.exists(destination) or os.path.isdir(destination)
 
         result = FileCopyResult()
-        have_symlinks = hasattr(os, "symlink")
         destination = os.path.normpath(destination)
 
         dest_mtimes = {}
@@ -434,7 +430,7 @@ class FileCopier(FileRegistry):
             # We allow the destination to be a symlink because the caller
             # is responsible for managing the destination and we assume
             # they know what they are doing.
-            if have_symlinks and d != destination:
+            if d != destination:
                 st = os.lstat(d)
                 if stat.S_ISLNK(st.st_mode):
                     # While we have remove_unaccounted, it doesn't apply
@@ -463,16 +459,13 @@ class FileCopier(FileRegistry):
                     required_dirs, recurse=False
                 )
         else:
-            # Walk the destination with os.scandir() instead of os.walk().
-            # On Windows this is dramatically faster because scandir returns
-            # stat info from directory entries without extra syscalls.
             existing_files, existing_dirs, dest_mtimes, dest_symlinks = (
                 _scandir_dest_info(destination)
             )
             # Remove directory symlinks that could cause problems (e.g.
             # recursive symlinks when installing a symlink into a directory
             # that itself symlinks back to the source tree).
-            if have_symlinks and remove_all_directory_symlinks:
+            if remove_all_directory_symlinks:
                 for path in list(dest_symlinks):
                     if os.path.isdir(path):
                         os.remove(path)
@@ -504,10 +497,7 @@ class FileCopier(FileRegistry):
                 and os.path.normpath(src_path) in src_dirs
             ):
                 link_target = dest_symlinks.get(destfile)
-                if (
-                    link_target is not None
-                    and link_target == mozpath.strip_extended_length_prefix(src_path)
-                ):
+                if link_target == os.path.normpath(src_path):
                     dest_files.add(destfile)
                     result.existing_files.add(destfile)
                     continue
@@ -534,11 +524,7 @@ class FileCopier(FileRegistry):
                 # fall through to the mtime comparison below.
                 if isinstance(f, AbsoluteSymlinkFile):
                     link_target = dest_symlinks.get(destfile)
-                    if (
-                        link_target is not None
-                        and link_target
-                        == mozpath.strip_extended_length_prefix(src_path)
-                    ):
+                    if link_target == os.path.normpath(src_path):
                         dest_files.add(destfile)
                         result.existing_files.add(destfile)
                         continue
@@ -558,27 +544,8 @@ class FileCopier(FileRegistry):
 
             files_to_copy.append((destfile, f))
 
-        # Install files that need updating.
-        #
-        # Creating/appending new files on Windows/NTFS is slow. So we use a
-        # thread pool to speed it up significantly. The performance of this
-        # loop is so critical to common build operations on Linux that the
-        # overhead of the thread pool is worth avoiding, so we have 2 code
-        # paths. We also employ a low watermark to prevent thread pool
-        # creation if the number of files is too small to benefit.
-        copy_results = []
-        if sys.platform == "win32" and len(files_to_copy) > 100:
-            with futures.ThreadPoolExecutor(4) as e:
-                fs = []
-                for destfile, f in files_to_copy:
-                    fs.append((destfile, e.submit(f.copy, destfile, skip_if_older)))
-
-            copy_results = [(path, f.result()) for path, f in fs]
-        else:
-            for destfile, f in files_to_copy:
-                copy_results.append((destfile, f.copy(destfile, skip_if_older)))
-
-        for destfile, copy_result in copy_results:
+        for destfile, f in files_to_copy:
+            copy_result = f.copy(destfile, skip_if_older)
             dest_files.add(destfile)
             if copy_result:
                 result.updated_files.add(destfile)
@@ -588,12 +555,6 @@ class FileCopier(FileRegistry):
         # Remove files no longer accounted for.
         if remove_unaccounted:
             for f in existing_files - dest_files:
-                # Windows requires write access to remove files.
-                if os.name == "nt" and not os.access(f, os.W_OK):
-                    # It doesn't matter what we set permissions to since we
-                    # will remove this file shortly.
-                    os.chmod(f, 0o600)
-
                 os.remove(f)
                 result.removed_files.add(f)
 

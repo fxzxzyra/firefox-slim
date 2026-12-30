@@ -12,7 +12,6 @@ import functools
 import os
 import posixpath
 import re
-import sys
 
 
 def normsep(path):
@@ -35,32 +34,11 @@ def normsep(path):
     return path
 
 
-def strip_extended_length_prefix(path):
-    """Strip the Windows extended-length path prefix and normalize.
-
-    On Windows, some APIs return paths prefixed with ``\\\\?\\`` (or
-    ``//?/`` after separator normalisation).  Strip that prefix so
-    comparisons against regular paths succeed.
-    """
-    return os.path.normpath(path.removeprefix("\\\\?\\").removeprefix("//?/"))
-
-
 @functools.cache
 def relpath(path, start):
-    path = normsep(path)
-    start = normsep(start)
-    if sys.platform == "win32":
-        # os.path.relpath can't handle relative paths between UNC and non-UNC
-        # paths, so strip an extended-length prefix if present (bug 1581248)
-        path = strip_extended_length_prefix(path)
-        start = strip_extended_length_prefix(start)
-    try:
-        rel = os.path.relpath(path, start)
-    except ValueError:
-        # On Windows this can throw a ValueError if the two paths are on
-        # different drives. In that case, just return the path.
+    if not path:
         return abspath(path)
-    rel = normsep(rel)
+    rel = os.path.relpath(path, start)
     return "" if rel == "." else rel
 
 

@@ -37,9 +37,7 @@ except ImportError:
     hglib = None
 
 import os
-import platform
 import random
-import sys
 import tarfile
 import unittest
 from io import BytesIO
@@ -63,39 +61,23 @@ class TestWithTmpDir(unittest.TestCase):
     def setUp(self):
         self.tmpdir = mkdtemp()
 
-        self.symlink_supported = False
-        self.hardlink_supported = False
+        dummy_path = self.tmppath("dummy_file")
+        with open(dummy_path, "a"):
+            pass
+        try:
+            self.symlink_supported = self._supports_link(os.symlink, dummy_path)
+            self.hardlink_supported = self._supports_link(os.link, dummy_path)
+        finally:
+            os.remove(dummy_path)
 
-        # See comment in mozpack.files.AbsoluteSymlinkFile
-        if hasattr(os, "symlink") and platform.system() != "Windows":
-            dummy_path = self.tmppath("dummy_file")
-            with open(dummy_path, "a"):
-                pass
-
-            try:
-                os.symlink(dummy_path, self.tmppath("dummy_symlink"))
-                os.remove(self.tmppath("dummy_symlink"))
-            except OSError:
-                pass
-            finally:
-                os.remove(dummy_path)
-
-            self.symlink_supported = True
-
-        if hasattr(os, "link"):
-            dummy_path = self.tmppath("dummy_file")
-            with open(dummy_path, "a"):
-                pass
-
-            try:
-                os.link(dummy_path, self.tmppath("dummy_hardlink"))
-                os.remove(self.tmppath("dummy_hardlink"))
-            except OSError:
-                pass
-            finally:
-                os.remove(dummy_path)
-
-            self.hardlink_supported = True
+    def _supports_link(self, link, source):
+        dest = self.tmppath("dummy_link")
+        try:
+            link(source, dest)
+        except OSError:
+            return False
+        os.remove(dest)
+        return True
 
     def tearDown(self):
         mozfile.remove(self.tmpdir)
@@ -345,7 +327,7 @@ class TestAbsoluteSymlinkFile(TestWithTmpDir):
         self.assertEqual(link, source)
 
     def test_noop(self):
-        if not hasattr(os, "symlink") or sys.platform == "win32":
+        if not self.symlink_supported:
             return
 
         source = self.tmppath("source")
@@ -1345,7 +1327,6 @@ class TestComposedFinder(MatchTestTemplate, TestWithTmpDir):
 
 
 @unittest.skipUnless(hglib, "hglib not available")
-@unittest.skipIf(os.name == "nt", "Does not currently work in Python3 on Windows")
 class TestMercurialRevisionFinder(MatchTestTemplate, TestWithTmpDir):
     def setUp(self):
         super().setUp()
@@ -1353,9 +1334,6 @@ class TestMercurialRevisionFinder(MatchTestTemplate, TestWithTmpDir):
         self._clients = []
 
     def tearDown(self):
-        # Ensure the hg client process is closed. Otherwise, Windows
-        # may have trouble removing the repo directory because the process
-        # has an open handle on it.
         for client in getattr(self, "_clients", []):
             if client.server:
                 client.close()
