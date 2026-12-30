@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "head.js"
 firefox-appdir = "browser"
 support-files = ["distribution.ini"]
