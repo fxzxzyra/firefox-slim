@@ -39,11 +39,6 @@
 #include "nsServiceManagerUtils.h"
 #include "nsThreadUtils.h"
 
-// This is defined to something else on Windows
-#ifdef DispatchMessage
-#  undef DispatchMessage
-#endif
-
 namespace mozilla::dom {
 
 using mozilla::ipc::BackgroundChild;

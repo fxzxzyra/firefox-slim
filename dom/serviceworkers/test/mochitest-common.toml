@@ -210,9 +210,6 @@ support-files = [
 ]
 
 ["test_abrupt_completion.html"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1776997
-]
 
 ["test_async_waituntil.html"]
 
@@ -280,9 +277,6 @@ support-files = [
 ["test_file_blob_upload.html"]
 
 ["test_file_upload.html"]
-skip-if = [
-  "os == 'android'", # Bug 1430182
-]
 support-files = [
   "script_file_upload.js",
   "sw_file_upload.js",
@@ -294,9 +288,6 @@ support-files = [
 ["test_gzip_redirect.html"]
 
 ["test_hsts_upgrade_intercept.html"]
-skip-if = [
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64' && opt", # Bug 1717091
-]
 scheme = "https"
 
 ["test_imagecache.html"]
@@ -321,10 +312,6 @@ skip-if = [
 ]
 
 ["test_installation_simple.html"]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1816639
-]
-
 
 ["test_match_all.html"]
 
@@ -334,13 +321,9 @@ skip-if = [
 skip-if = [
   "http2",
   "http3",
-  "os == 'android'",
 ]
 
 ["test_match_all_client_properties.html"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_navigationPreload_disable_crash.html"]
 scheme = "https"
@@ -355,9 +338,6 @@ skip-if = [
 ]
 
 ["test_offline_localhost_fetch.html"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_offline_worker_fetch.html"]
 
@@ -442,9 +422,6 @@ scheme = "https"
 support-files = [
   "test_serviceworker_interfaces.js",
   "!/dom/tests/mochitest/general/interface_exposure_checker.js",
-]
-skip-if = [
-  "os == 'android' && os_version == '14' && arch == 'x86_64'", # Bug 1777011
 ]
 
 ["test_serviceworker_not_sharedworker.html"]

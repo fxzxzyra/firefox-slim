@@ -7,11 +7,6 @@
 prefs = ["network.cookie.cookieBehavior=0"]
 dupe-manifest = true
 tags = "condprof"
-# GeckoView overwrites cookieBehavior 0 preferences in ContentBlocking.java.
-# Therefore we need to skip these tests on android.
-run-if = [
-  "os != 'android'",
-]
 
 ["include:mochitest-common.toml"]
 

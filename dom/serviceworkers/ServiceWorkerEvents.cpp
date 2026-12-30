@@ -1128,13 +1128,7 @@ void PushMessageData::SetUseCounterIfDeclarative(JSContext* aCx) {
     // parent process when the push is received (dom/push/Declarative.cpp).
     return;
   }
-  // NOTE(krosylight): This could be in the parent process but:
-  // 1. The desktop and Android implementations use different modules for push.
-  //    The common path starts with PushNotifier which is not a great place for
-  //    this use counter either.
-  //    We'll need to reconsider this as we don't want to ping content processes
-  //    at all for non-mutable DWP messages when we add the support.
-  // 2. The decode would happen twice; this way it happens once with the cache.
+  // Check here so the push event can reuse the decoded text.
 
   // Step 1: Let message be the result of parsing JSON bytes to an Infra value
   // given bytes. If that throws an exception, then return failure.

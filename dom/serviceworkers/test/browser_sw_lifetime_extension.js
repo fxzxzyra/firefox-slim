@@ -380,12 +380,8 @@ async function test_respawn_immediately_after_termination() {
     "t:received-post-message-from:wc-helper"
   );
 
-  // Tell the successor to generate an observer notification that will release
-  // the ThreadSafeWorkerRef.  Note that this does assume the ServiceWorker is
-  // placed in the same process as its predecessor.  When isolation is enabled,
-  // like on desktop, this will always be the same process because there will
-  // only be the one possible process.  "browser" tests like this are only run
-  // on desktop, never on Android!  But if we weren't isolating,
+  // The successor must notify the observer in the predecessor's process
+  // to release the ThreadSafeWorkerRef. Site isolation keeps them together.
   await broadcastAndWaitFor(
     "t:notify-observer:serviceworker-t-release",
     "t:notified-observer:serviceworker-t-release"

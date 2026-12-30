@@ -87,10 +87,6 @@
 #include "nsTArray.h"
 #include "nsXULAppAPI.h"
 
-#ifdef PostMessage
-#  undef PostMessage
-#endif
-
 mozilla::LazyLogModule sWorkerTelemetryLog("WorkerTelemetry");
 
 #ifdef LOG
