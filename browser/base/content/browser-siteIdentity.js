@@ -721,37 +721,21 @@ var gIdentityHandler = {
     // information we don't want to suddenly change the panel contents.
   },
 
-  /**
-   * Attempt to provide proper IDN treatment for host names
-   *
-   * @param uri the URI to get the host from.
-   */
-  getEffectiveHost(uri = this._uri) {
-    if (!this._IDNService) {
-      this._IDNService = Cc["@mozilla.org/network/idn-service;1"].getService(
-        Ci.nsIIDNService
-      );
-    }
-    try {
-      return this._IDNService.convertToDisplayIDN(uri.host);
-    } catch (e) {
-      // If something goes wrong (e.g. host is an IP address) just fail back
-      // to the full domain.
-      return uri.host;
-    }
-  },
-
-  getHostForDisplay(uri = this._uri) {
+  getHostForDisplay() {
+    const uri = this._uri;
     if (!uri) {
       return "";
     }
 
     let host = "";
-
     try {
-      host = this.getEffectiveHost(uri);
+      this._IDNService ??= Cc["@mozilla.org/network/idn-service;1"].getService(
+        Ci.nsIIDNService
+      );
+      host = uri.host;
+      host = this._IDNService.convertToDisplayIDN(host);
     } catch (e) {
-      // Some URIs might have no hosts.
+      // Some URIs have no host. Keep the original host if IDN conversion fails.
     }
 
     if (uri.schemeIs("about")) {
