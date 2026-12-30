@@ -4,14 +4,8 @@
 
 "use strict";
 
-const { OnRefTestLoad, OnRefTestUnload } = ChromeUtils.importESModule(
+const { OnRefTestLoad } = ChromeUtils.importESModule(
   "resource://reftest/reftest.sys.mjs"
 );
 
-function OnLoad() {
-  OnRefTestLoad(window);
-}
-
-function OnUnload() {
-  OnRefTestUnload();
-}
+window.addEventListener("load", () => OnRefTestLoad(window), { once: true });

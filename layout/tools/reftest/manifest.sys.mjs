@@ -152,14 +152,13 @@ function ReadManifest(aURL, aFilter, aManifestID) {
     var chaosMode = false;
     var wrCapture = { test: false, ref: false };
     var nonSkipUsed = false;
-    var noAutoFuzz = false;
 
     var origLength = items.length;
     items = defaults.concat(items);
     var modifiers = [...items];
     while (
       items[0].match(
-        /^(fails|needs-focus|random|skip|asserts|slow|require-or|silentfail|pref|test-pref|ref-pref|fuzzy|chaos-mode|wr-capture|wr-capture-ref|noautofuzz)/
+        /^(fails|needs-focus|random|skip|asserts|slow|require-or|silentfail|pref|test-pref|ref-pref|fuzzy|chaos-mode|wr-capture|wr-capture-ref)/
       )
     ) {
       var item = items.shift();
@@ -270,9 +269,6 @@ function ReadManifest(aURL, aFilter, aManifestID) {
       } else if (item == "wr-capture-ref") {
         cond = false;
         wrCapture.ref = true;
-      } else if (item == "noautofuzz") {
-        cond = false;
-        noAutoFuzz = true;
       } else {
         throw new Error(
           "Error in manifest file " +
@@ -500,7 +496,6 @@ function ReadManifest(aURL, aFilter, aManifestID) {
           url2: null,
           chaosMode,
           wrCapture,
-          noAutoFuzz,
           modifiers,
         },
         aFilter,
@@ -581,7 +576,6 @@ function ReadManifest(aURL, aFilter, aManifestID) {
           url2: items[2],
           chaosMode,
           wrCapture,
-          noAutoFuzz,
           modifiers,
         },
         aFilter,

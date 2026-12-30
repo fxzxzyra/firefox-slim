@@ -200,25 +200,16 @@ where
 
    : Same as above, but only if condition is true.
 
-   `noautofuzz`
-
-   : Disables the autofuzzing behaviour hard-coded in the reftest harness
-     for specific platform configurations. The autofuzzing is intended to
-     compensate for inherent nondeterminism that results in intermittently
-     fuzzy results (with small amounts of fuzz) across many/all tests on
-     a given platform. Specifying 'noautofuzz' on the test will disable
-     the autofuzzing for that test and require an exact match.
-
    Conditions are JavaScript expressions *without spaces* in them.
    They are evaluated in a sandbox in which a limited set of
    variables are defined. See the BuildConditionSandbox function in
-   `layout/tools/reftest.js` for details.
+   `layout/tools/reftest/manifest.sys.mjs` for details.
 
    Examples of using conditions:
 
    ```
-   fails-if(winWidget) == test reference
-   asserts-if(cocoaWidget,2) load crashtest
+   fails-if(swgl) == test reference
+   asserts-if(isDebugBuild,2) load crashtest
    ```
 
 2. `<preference>` (optional) is a string of the form
@@ -311,7 +302,7 @@ where
 
    HTTP tests can also make use of example.org URIs in order to test cross
    site behaviour. "example.org/filename" will access filename in the same
-   directly as the current reftest. (Not currently implemented for android.)
+   directory as the current reftest.
 
 4. `<type>` is one of the following:
 

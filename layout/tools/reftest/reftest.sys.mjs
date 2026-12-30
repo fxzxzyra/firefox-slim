@@ -95,12 +95,6 @@ function TestBuffer(str) {
   g.testLog.push(str);
 }
 
-function isAndroidDevice() {
-  // This is the best we can do for now; maybe in the future we'll have
-  // more correct detection of this case.
-  return Services.appinfo.OS == "Android" && g.browserIsRemote;
-}
-
 function FlushTestBuffer() {
   // In debug mode, we've dumped all these messages already.
   if (g.logLevel !== "debug") {
@@ -171,9 +165,7 @@ export function OnRefTestLoad(win) {
 
   g.logLevel = Services.prefs.getStringPref("reftest.logLevel", "info");
 
-  if (g.containingWindow == null && win != null) {
-    g.containingWindow = win;
-  }
+  g.containingWindow = win;
 
   if (g.browserIsIframe) {
     g.browser = g.containingWindow.document.createElementNS(XHTML_NS, "iframe");
@@ -187,9 +179,7 @@ export function OnRefTestLoad(win) {
   g.browser.setAttribute("id", "browser");
   g.browser.setAttribute("type", "content");
   g.browser.setAttribute("primary", "true");
-  // FIXME: This ideally shouldn't be needed, but on android and windows
-  // sometimes the window is occluded / hidden, which causes some crashtests
-  // to time out. Bug 1864255 might be able to help here.
+  // Keep the test active even when the window is occluded.
   g.browser.setAttribute("manualactiveness", "true");
   g.browser.toggleAttribute("remote", g.browserIsRemote);
   // Make sure the browser element is exactly 800x1000, no matter
@@ -206,18 +196,7 @@ export function OnRefTestLoad(win) {
     "env(-moz-content-preferred-color-scheme)"
   );
 
-  if (Services.appinfo.OS == "Android") {
-    let doc = g.containingWindow.document.getElementById("main-window");
-    while (doc.hasChildNodes()) {
-      doc.firstChild.remove();
-    }
-    doc.appendChild(g.browser);
-    // TODO Bug 1156817: reftests don't have most of GeckoView infra so we
-    // can't register this actor
-    ChromeUtils.unregisterWindowActor("LoadURIDelegate");
-  } else {
-    win.document.getElementById("reftest-window").appendChild(g.browser);
-  }
+  win.document.documentElement.appendChild(g.browser);
 
   g.browserMessageManager = g.browser.frameLoader.messageManager;
   // See the comment above about manualactiveness.
@@ -244,7 +223,6 @@ function InitAndStartRefTests() {
     DEFAULT_LOAD_TIMEOUT_MS
   );
 
-  /* Get the logfile for android tests */
   try {
     var logFile = Services.prefs.getStringPref("reftest.logFile");
     if (logFile) {
@@ -641,8 +619,6 @@ function StartTests() {
     DoneTests();
   }
 }
-
-export function OnRefTestUnload() {}
 
 function AddURIUseCount(uri) {
   if (uri == null) {
@@ -1459,52 +1435,20 @@ function RecordResult(testRunTime, errorMsg, typeSpecificResults) {
       // if the comparison result matches the expected result specified
       // in the manifest.
 
-      // number of different pixels
-      var differences;
-      // whether the two renderings match:
-      var equal;
-      var maxDifference = {};
-      // whether the allowed fuzziness from the annotations is exceeded
-      // by the actual comparison results
-      var fuzz_exceeded = false;
-
-      // what is expected on this platform (PASS, FAIL, RANDOM, or FUZZY)
-      let expected = g.urls[0].expected;
-
-      differences = g.windowUtils.compareCanvases(
+      const maxDifference = {};
+      const differences = g.windowUtils.compareCanvases(
         g.canvas1,
         g.canvas2,
         maxDifference
       );
-
-      if (g.urls[0].noAutoFuzz) {
-        // Autofuzzing is disabled
-      } else if (
-        isAndroidDevice() &&
-        maxDifference.value <= 2 &&
-        differences > 0
-      ) {
-        // Autofuzz for WR on Android physical devices: Reduce any
-        // maxDifference of 2 to 0, because we get a lot of off-by-ones
-        // and off-by-twos that are very random and hard to annotate.
-        // In cases where the difference on any pixel component is more
-        // than 2 we require manual annotation. Note that this applies
-        // to both == tests and != tests, so != tests don't
-        // inadvertently pass due to a random off-by-one pixel
-        // difference.
-        logger.info(
-          `REFTEST wr-on-android dropping fuzz of (${maxDifference.value}, ${differences}) to (0, 0)`
-        );
-        maxDifference.value = 0;
-        differences = 0;
-      }
-
-      equal = differences == 0;
+      let equal = differences == 0;
 
       if (maxDifference.value > 0 && equal) {
         throw new Error("Inconsistent result from compareCanvases.");
       }
 
+      const expected = g.urls[0].expected;
+      let fuzz_exceeded = false;
       if (expected == EXPECTED_FUZZY) {
         logger.info(
           `REFTEST fuzzy test ` +
@@ -1857,9 +1801,6 @@ function ResetRenderingState() {
 
 async function RestoreChangedPreferences() {
   // Restore any preferences set via SpecialPowers in a previous test.
-  // On Android, g.containingWindow typically doesn't doesn't have a
-  // SpecialPowers property because it was created before SpecialPowers was
-  // registered.
   // Get a parent actor so that there is less waiting than with a child.
   let { requiresRefresh } =
     g.containingWindow.browsingContext.currentWindowGlobal
