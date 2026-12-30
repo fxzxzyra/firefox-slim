@@ -91,23 +91,9 @@ export function isFeltPrivacySupported(id) {
   return !!config;
 }
 
-/**
- * Resolve l10n arguments by injecting runtime context.
- *
- * @param {object | null} l10nConfig - The l10n config with { dataL10nId, dataL10nArgs }
- * @param {object} l10nArgValues - Context from the environment during runtime (hostname, errorInfo, etc.)
- * @returns {object | null} Resolved l10n config with dataL10nArgs filled in
- */
-export function resolveL10nArgs(l10nConfig, l10nArgValues) {
-  if (!l10nConfig?.dataL10nArgs) {
-    return l10nConfig;
-  }
-
-  // Registry entries are shared across lookups. Resolve only this request.
-  const resolved = {
-    ...l10nConfig,
-    dataL10nArgs: { ...l10nConfig.dataL10nArgs },
-  };
+// Registry entries are shared across lookups. Resolve only this request.
+function resolveArgs(args, l10nArgValues) {
+  const resolved = { ...args };
   const values = {
     hostname: l10nArgValues.hostname,
     path: l10nArgValues.filePath,
@@ -121,16 +107,34 @@ export function resolveL10nArgs(l10nConfig, l10nArgValues) {
     responsestatustext: l10nArgValues.errorInfo?.responseStatusText ?? "",
   };
 
-  if (typeof l10nConfig.dataL10nId === "function") {
-    resolved.dataL10nId = l10nConfig.dataL10nId(l10nArgValues);
+  for (const [key, value] of Object.entries(args)) {
+    if (value === null || value === "") {
+      resolved[key] = values[key];
+    } else if (typeof value === "function") {
+      resolved[key] = value(l10nArgValues);
+    }
+  }
+  return resolved;
+}
+
+/**
+ * Resolve l10n arguments by injecting runtime context.
+ *
+ * @param {object | null} l10nConfig - The l10n config with { dataL10nId, dataL10nArgs }
+ * @param {object} l10nArgValues - Context from the environment during runtime (hostname, errorInfo, etc.)
+ * @returns {object | null} Resolved l10n config with dataL10nArgs filled in
+ */
+export function resolveL10nArgs(l10nConfig, l10nArgValues) {
+  if (!l10nConfig?.dataL10nArgs) {
+    return l10nConfig;
   }
 
-  for (const [key, value] of Object.entries(l10nConfig.dataL10nArgs)) {
-    if (value === null || value === "") {
-      resolved.dataL10nArgs[key] = values[key];
-    } else if (typeof value === "function") {
-      resolved.dataL10nArgs[key] = value(l10nArgValues);
-    }
+  const resolved = {
+    ...l10nConfig,
+    dataL10nArgs: resolveArgs(l10nConfig.dataL10nArgs, l10nArgValues),
+  };
+  if (typeof l10nConfig.dataL10nId === "function") {
+    resolved.dataL10nId = l10nConfig.dataL10nId(l10nArgValues);
   }
   return resolved;
 }
@@ -198,11 +202,10 @@ function resolveCustomNetError(customNetError, l10nArgValues) {
   if (typeof resolved.whatCanYouDoItems === "function") {
     resolved.whatCanYouDoItems = resolved.whatCanYouDoItems(l10nArgValues);
   }
-  if (customNetError.whatCanYouDoL10nArgs) {
-    resolved.whatCanYouDoL10nArgs = resolveL10nArgs(
-      { dataL10nArgs: customNetError.whatCanYouDoL10nArgs },
-      l10nArgValues
-    ).dataL10nArgs;
+  for (const key of ["whyDidThisHappenL10nArgs", "whatCanYouDoL10nArgs"]) {
+    if (customNetError[key]) {
+      resolved[key] = resolveArgs(customNetError[key], l10nArgValues);
+    }
   }
   return resolved;
 }

@@ -632,7 +632,7 @@ export class NetErrorCard extends MozLitElement {
   }
 
   mapAdvancedConfigToParams(advancedConfig) {
-    const params = {
+    return {
       whyDangerousL10nId: advancedConfig.whyDangerous?.dataL10nId,
       whyDangerousL10nArgs: advancedConfig.whyDangerous?.dataL10nArgs,
       whatCanYouDoL10nId: advancedConfig.whatCanYouDo?.dataL10nId,
@@ -643,33 +643,6 @@ export class NetErrorCard extends MozLitElement {
       viewCert: advancedConfig.showViewCertificate,
       viewDateTime: advancedConfig.showDateTime,
     };
-
-    // Inject hostname into args that need it
-    if (params.whyDangerousL10nArgs) {
-      if (params.whyDangerousL10nArgs.hostname === null) {
-        params.whyDangerousL10nArgs = {
-          ...params.whyDangerousL10nArgs,
-          hostname: this.hostname,
-        };
-      }
-      // Handle SSL_ERROR_BAD_CERT_DOMAIN's validHosts arg
-      if (params.whyDangerousL10nArgs.validHosts === null) {
-        params.whyDangerousL10nArgs = {
-          ...params.whyDangerousL10nArgs,
-          validHosts: this.domainMismatchNames ?? "",
-        };
-      }
-    }
-
-    // Handle whatCanYouDo date args
-    if (params.whatCanYouDoL10nArgs?.date === null) {
-      params.whatCanYouDoL10nArgs = {
-        ...params.whatCanYouDoL10nArgs,
-        date: Date.now(),
-      };
-    }
-
-    return params;
   }
 
   getNSSErrorWhyDangerousL10nId(errorString) {
@@ -816,7 +789,7 @@ export class NetErrorCard extends MozLitElement {
   }
 
   mapCustomNetErrorConfigToParams(customNetError, config) {
-    const params = {
+    return {
       titleL10nId: customNetError.titleL10nId,
       showResponseStatus: customNetError.showResponseStatus,
       whyDangerousL10nId: customNetError.whyDangerousL10nId,
@@ -837,22 +810,6 @@ export class NetErrorCard extends MozLitElement {
       },
       useAdvancedSection: config.buttons?.showAdvanced,
     };
-
-    // Inject hostname into args that need it
-    if (params.whatCanYouDoL10nArgs?.hostname === null) {
-      params.whatCanYouDoL10nArgs = {
-        ...params.whatCanYouDoL10nArgs,
-        hostname: this.hostname,
-      };
-    }
-    if (params.whyDidThisHappenL10nArgs?.hostname === null) {
-      params.whyDidThisHappenL10nArgs = {
-        ...params.whyDidThisHappenL10nArgs,
-        hostname: this.hostname,
-      };
-    }
-
-    return params;
   }
 
   returnButtonTemplate() {

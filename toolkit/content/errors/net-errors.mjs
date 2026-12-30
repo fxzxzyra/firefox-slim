@@ -81,7 +81,7 @@ export const NET_ERRORS = [
     id: "NS_ERROR_OFFLINE",
     errorCode: "NS_ERROR_OFFLINE",
     category: "net",
-    bodyTitleL10nId: "neterror-offline-body-title",
+    bodyTitleL10nId: "fp-neterror-offline-body-title",
     introContent: {
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
@@ -212,14 +212,14 @@ export const NET_ERRORS = [
     },
     advanced: {
       whyDangerous: {
-        dataL10nId: "fp-certerror-bad-cert-why-dangerous-body",
+        dataL10nId: "fp-certerror-invalid-cert-why-dangerous",
         dataL10nArgs: { hostname: null },
       },
       whatCanYouDo: {
         dataL10nId: l10nArgValues =>
           l10nArgValues.cssClass === "badStsCert"
             ? "certerror-what-should-i-do-bad-sts-cert-explanation"
-            : "fp-certerror-bad-cert-what-can-you-do-body",
+            : "fp-certerror-untrusted-issuer-what-can-you-do-body",
         dataL10nArgs: { hostname: null },
       },
       learnMore: {
