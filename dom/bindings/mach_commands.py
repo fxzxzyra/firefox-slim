@@ -6,7 +6,6 @@ import os
 import sys
 
 from mach.decorators import Command, CommandArgument
-from mozbuild.dirutils import mkdir
 
 
 def get_test_parser():
@@ -45,7 +44,7 @@ def webidl_test(command_context, **kwargs):
 
     # Ensure the topobjdir exists. On a Taskcluster test run there won't be
     # an objdir yet.
-    mkdir(command_context.topobjdir)
+    os.makedirs(command_context.topobjdir, exist_ok=True)
 
     # Make sure we drop our cached grammar bits in the objdir, not
     # wherever we happen to be running from.

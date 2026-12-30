@@ -35,7 +35,6 @@ import requests
 from requests.adapters import HTTPAdapter
 
 from mozbuild.build_markers import build_marker
-from mozbuild.dirutils import mkdir
 
 # Using 'DownloadManager' through the provided interface we
 # can't directly specify a 'chunk_size' for the 'Download' it manages.
@@ -176,7 +175,7 @@ class ArtifactCache:
     """Fetch artifacts from URLS and purge least recently used artifacts from disk."""
 
     def __init__(self, cache_dir, log=None, skip_cache=False):
-        mkdir(cache_dir, not_indexed=True)
+        os.makedirs(cache_dir, exist_ok=True)
         self._cache_dir = cache_dir
         self._log = log
         self._skip_cache = skip_cache

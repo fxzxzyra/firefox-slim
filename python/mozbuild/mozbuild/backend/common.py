@@ -12,7 +12,6 @@ from operator import itemgetter
 import mozpack.path as mozpath
 
 from mozbuild.backend.base import BuildBackend
-from mozbuild.dirutils import mkdir
 from mozbuild.frontend.context import ObjDirPath
 from mozbuild.frontend.data import (
     BaseProgram,
@@ -599,7 +598,7 @@ class CommonBackend(BuildBackend):
         ref = "@" + response_file_path
         content = "\n".join(objs)
 
-        mkdir(objdir)
+        os.makedirs(objdir, exist_ok=True)
         with self._write_file(response_file_path) as fh:
             fh.write(content)
 
@@ -629,7 +628,7 @@ class CommonBackend(BuildBackend):
         else:
             return None
 
-        mkdir(objdir)
+        os.makedirs(objdir, exist_ok=True)
         with self._write_file(list_file_path) as fh:
             fh.write(content)
 

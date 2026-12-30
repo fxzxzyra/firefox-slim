@@ -35,7 +35,6 @@ from ..compilation.warnings import (
     WarningsCollector,
     WarningsDatabase,
 )
-from ..dirutils import mkdir
 from ..serialized_logging import read_serialized_record
 from ..telemetry import get_cpu_brand
 from ..testing import install_test_files
@@ -1236,9 +1235,7 @@ class BuildDriver(MozbuildObject):
         self.mach_context = mach_context
         footer = BuildProgressFooter(monitor)
 
-        # Disable indexing in objdir because it is not necessary and can slow
-        # down builds.
-        mkdir(self.topobjdir, not_indexed=True)
+        os.makedirs(self.topobjdir, exist_ok=True)
 
         with BuildOutputManager(self.log_manager, monitor, footer) as output:
             monitor.start()
@@ -1729,10 +1726,8 @@ class BuildDriver(MozbuildObject):
         line_handler=None,
         append_env=None,
     ):
-        # Disable indexing in objdir because it is not necessary and can slow
-        # down builds.
         self.metrics = metrics
-        mkdir(self.topobjdir, not_indexed=True)
+        os.makedirs(self.topobjdir, exist_ok=True)
         self._write_mozconfig_json()
 
         def on_line(line):
@@ -1791,7 +1786,7 @@ class BuildDriver(MozbuildObject):
         # start an sccache server without logging, leaving nothing to debug
         # failures to start it. client.mk starts its own server for the build.
         if sccache and upload_path:
-            mkdir(upload_path)
+            os.makedirs(upload_path, exist_ok=True)
             run_sccache(
                 "--start-server",
                 extra_env={
@@ -1821,7 +1816,7 @@ class BuildDriver(MozbuildObject):
         # config.log is written in the objdir, which automation doesn't upload.
         if upload_path:
             try:
-                mkdir(upload_path)
+                os.makedirs(upload_path, exist_ok=True)
                 shutil.copy2(
                     Path(self.topobjdir) / "config.log",
                     Path(upload_path) / "config.log",

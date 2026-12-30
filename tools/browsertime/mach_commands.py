@@ -36,7 +36,6 @@ from io import StringIO
 import mozpack.path as mozpath
 from mach.decorators import Command, CommandArgument
 from mozbuild.base import BinaryNotFoundException, MachCommandBase
-from mozbuild.dirutils import mkdir
 
 AUTOMATION = "MOZ_AUTOMATION" in os.environ
 BROWSERTIME_ROOT = os.path.dirname(__file__)
@@ -143,7 +142,7 @@ def setup_prerequisites(command_context):
         if fetch.get("unpack", True):
             cwd = os.getcwd()
             try:
-                mkdir(state_path(command_context))
+                os.makedirs(state_path(command_context), exist_ok=True)
                 os.chdir(state_path(command_context))
                 command_context.log(
                     logging.INFO,

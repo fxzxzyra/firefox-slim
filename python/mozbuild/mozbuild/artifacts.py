@@ -60,7 +60,7 @@ from mozversioncontrol import get_repository_object
 from mozbuild.artifact_builds import JOB_CHOICES
 from mozbuild.artifact_cache import ArtifactCache
 from mozbuild.build_markers import build_marker
-from mozbuild.dirutils import ensureParentDir, mkdir
+from mozbuild.dirutils import ensureParentDir
 from mozbuild.util import FileAvoidWrite, get_root_url, get_taskcluster_client
 
 # Number of candidate pushheads to cache per parent changeset.
@@ -742,7 +742,7 @@ class CacheManager:
         self._cache = pylru.lrucache(cache_size, callback=cache_callback)
         self._cache_filename = mozpath.join(cache_dir, cache_name + "-cache.pickle")
         self._log = log
-        mkdir(cache_dir, not_indexed=True)
+        os.makedirs(cache_dir, exist_ok=True)
 
     def log(self, *args, **kwargs):
         if self._log:

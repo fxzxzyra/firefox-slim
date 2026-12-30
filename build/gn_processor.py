@@ -18,7 +18,6 @@ from shutil import which
 
 import mozpack.path as mozpath
 from mozbuild.bootstrap import bootstrap_toolchain
-from mozbuild.dirutils import mkdir
 from mozbuild.frontend.sandbox import alphabetical_sorted
 from mozfile import json as mozfile_json
 
@@ -843,7 +842,7 @@ def condition_key_combinations(all_args):
 
 def write_mozbuild(topsrcdir, write_mozbuild_variables, relsrcdir, configs):
     target_srcdir = mozpath.join(topsrcdir, relsrcdir)
-    mkdir(target_srcdir)
+    os.makedirs(target_srcdir, exist_ok=True)
 
     target_mozbuild = mozpath.join(target_srcdir, "moz.build")
     with open(target_mozbuild, "w") as fh:
