@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* globals AppConstants, ExtensionAPI, Services */
+/* globals ExtensionAPI, Services */
 
 function loadChromeScripts(win) {
   Services.scriptloader.loadSubScript(
@@ -18,52 +18,6 @@ function loadChromeScripts(win) {
     win
   );
 }
-
-// ///// Android ///////
-
-const windowTracker = {
-  init() {
-    Services.obs.addObserver(this, "chrome-document-global-created");
-  },
-
-  async observe(window, topic) {
-    if (topic === "chrome-document-global-created") {
-      await new Promise(resolve =>
-        window.addEventListener("DOMContentLoaded", resolve, { once: true })
-      );
-
-      let { document } = window;
-      let { documentURI } = document;
-
-      if (documentURI !== AppConstants.BROWSER_CHROME_URL) {
-        return;
-      }
-      loadChromeScripts(window);
-    }
-  },
-};
-
-function androidStartup() {
-  // Only browser chrome tests need help starting.
-  let testRoot = Services.prefs.getStringPref("mochitest.testRoot", "");
-  if (testRoot.endsWith("/chrome")) {
-    // The initial window is created from browser startup, which races
-    // against extension initialization.  If it has already been created,
-    // inject the test scripts now, otherwise wait for the browser window
-    // to show up.
-    let win = Services.wm.getMostRecentWindow("navigator:browser");
-    if (win) {
-      loadChromeScripts(win);
-      return;
-    }
-
-    windowTracker.init();
-  }
-
-  Services.fog.initializeFOG();
-}
-
-// ///// Desktop ///////
 
 // Special case for Thunderbird windows.
 const IS_THUNDERBIRD =
@@ -200,14 +154,9 @@ this.mochikit = class extends ExtensionAPI {
       ["content", "mochikit", targetURL],
     ]);
 
-    if (AppConstants.platform == "android") {
-      androidStartup();
-    } else {
-      let win = Services.wm.getMostRecentWindow(WINDOW_TYPE);
-      // wait for event fired from start_desktop.js containing the
-      // suite and url to load
-      win.addEventListener("mochitest-load", loadMochitest);
-    }
+    // start_desktop.js sends the suite and URL once the browser is ready.
+    let win = Services.wm.getMostRecentWindow(WINDOW_TYPE);
+    win.addEventListener("mochitest-load", loadMochitest);
   }
 
   onShutdown() {
@@ -225,13 +174,10 @@ this.mochikit = class extends ExtensionAPI {
       this.nativeDNS = null;
     }
 
-    if (AppConstants.platform != "android") {
-      for (let win of Services.wm.getEnumerator(WINDOW_TYPE)) {
-        WindowListener.tearDownWindow(win);
-      }
-
-      Services.wm.removeListener(WindowListener);
+    for (let win of Services.wm.getEnumerator(WINDOW_TYPE)) {
+      WindowListener.tearDownWindow(win);
     }
+    Services.wm.removeListener(WindowListener);
 
     this.chromeHandle.destruct();
     this.chromeHandle = null;
