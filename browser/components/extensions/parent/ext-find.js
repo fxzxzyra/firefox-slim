@@ -28,7 +28,7 @@ function gatherActors(browsingContext) {
 
   let actor = getActorForBrowsingContext(browsingContext);
   if (actor) {
-    list.push({ actor, result: null });
+    list.push(actor);
   }
 
   let children = browsingContext.children;
@@ -77,31 +77,19 @@ function mergeFindResults(params, list) {
   return finalResult;
 }
 
-function sendMessageToAllActors(browser, message, params) {
-  for (let { actor } of gatherActors(browser.browsingContext)) {
-    actor.sendAsyncMessage("ext-Finder:" + message, params);
-  }
-}
-
-async function getFindResultsForActor(findContext, message, params) {
-  findContext.result = await findContext.actor.sendQuery(
-    "ext-Finder:" + message,
-    params
+async function collectFindResults(browser, params) {
+  let topActor = getTopLevelActor(browser);
+  findResults.delete(topActor);
+  let actors = gatherActors(browser.browsingContext);
+  let results = await Promise.all(
+    actors.map(async actor => ({
+      actor,
+      result: await actor.sendQuery("ext-Finder:CollectResults", params),
+    }))
   );
-  return findContext;
-}
-
-function queryAllActors(browser, message, params) {
-  let promises = [];
-  for (let findContext of gatherActors(browser.browsingContext)) {
-    promises.push(getFindResultsForActor(findContext, message, params));
+  if (topActor) {
+    findResults.set(topActor, results);
   }
-  return Promise.all(promises);
-}
-
-async function collectFindResults(browser, findResults, params) {
-  let results = await queryAllActors(browser, "CollectResults", params);
-  findResults.set(getTopLevelActor(browser), results);
   return mergeFindResults(params, results);
 }
 
@@ -192,9 +180,7 @@ function runFindOperation(context, params, message) {
   if (message == "HighlightResults") {
     return runHighlight(browser, params);
   } else if (message == "CollectResults") {
-    // Remove prior highlights before starting a new find operation.
-    findResults.delete(getTopLevelActor(browser));
-    return collectFindResults(browser, findResults, params);
+    return collectFindResults(browser, params);
   }
 }
 
@@ -262,7 +248,9 @@ this.find = class extends ExtensionAPI {
           ) {
             throw new ExtensionError(`Invalid tab ID: ${tabId}`);
           }
-          sendMessageToAllActors(tab.linkedBrowser, "ClearHighlighting", {});
+          for (let actor of gatherActors(tab.linkedBrowser.browsingContext)) {
+            actor.sendAsyncMessage("ext-Finder:ClearHighlighting", {});
+          }
         },
       },
     };

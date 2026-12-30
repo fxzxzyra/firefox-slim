@@ -180,31 +180,13 @@ add_task(async function testFind() {
       }
     }
 
-    browser.test.log(
-      "Test that `rangeData` is not returned if `includeRangeData` is false."
-    );
     data = await browser.find.find("banana", {
-      caseSensitive: false,
       includeRangeData: false,
-    });
-    browser.test.assertEq(
-      false,
-      !!data.rangeData,
-      "The boolean cast value of `rangeData`:"
-    );
-
-    browser.test.log(
-      "Test that `rectData` is not returned if `includeRectData` is false."
-    );
-    data = await browser.find.find("banana", {
-      caseSensitive: false,
       includeRectData: false,
     });
-    browser.test.assertEq(
-      false,
-      !!data.rectData,
-      "The boolean cast value of `rectData`:"
-    );
+    browser.test.assertEq(6, data.count, "Counting does not require details");
+    browser.test.assertFalse("rangeData" in data, "Range data was omitted");
+    browser.test.assertFalse("rectData" in data, "Rectangle data was omitted");
 
     browser.test.log(
       "Test that text spanning multiple inline elements is found."

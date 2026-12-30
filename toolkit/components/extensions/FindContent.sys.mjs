@@ -40,56 +40,31 @@ export class FindContent {
    * @param {boolean} params.caseSensitive - whether to use case sensitive matches.
    * @param {boolean} params.includeRangeData - whether to collect and return range data.
    * @param {boolean} params.matchDiacritics - whether diacritics must match.
-   * @param {boolean} params.searchString - whether to collect and return rect data.
    * @param {boolean} params.entireWord - whether to match entire words.
    * @param {boolean} params.includeRectData - collect and return rect data.
    *
-   * @returns {object} that includes:
-   *   {number} count - number of results found.
-   *   {array} rangeData (if opted) - serialized representation of ranges found.
-   *   {array} rectData (if opted) - rect data of ranges found.
+   * @returns {Promise<object>} Match count and requested range and rectangle data.
    */
-  findRanges(params) {
-    return new Promise(resolve => {
-      let {
-        queryphrase,
-        caseSensitive,
-        entireWord,
-        includeRangeData,
-        includeRectData,
-        matchDiacritics,
-      } = params;
-
-      this.iterator.reset();
-
-      // Cast `caseSensitive` and `entireWord` to boolean, otherwise _iterator.start will throw.
-      let iteratorPromise = this.iterator.start({
-        word: queryphrase,
-        caseSensitive: !!caseSensitive,
-        entireWord: !!entireWord,
-        finder: this.finder,
-        listener: this.finder,
-        matchDiacritics: !!matchDiacritics,
-        useSubFrames: false,
-      });
-
-      iteratorPromise.then(() => {
-        let rangeData;
-        let rectData;
-        if (includeRangeData) {
-          rangeData = this._serializeRangeData();
-        }
-        if (includeRectData) {
-          rectData = this._collectRectData();
-        }
-
-        resolve({
-          count: this.iterator._previousRanges.length,
-          rangeData,
-          rectData,
-        });
-      });
+  async findRanges(params) {
+    this.iterator.reset();
+    await this.iterator.start({
+      word: params.queryphrase,
+      caseSensitive: !!params.caseSensitive,
+      entireWord: !!params.entireWord,
+      finder: this.finder,
+      listener: this.finder,
+      matchDiacritics: !!params.matchDiacritics,
+      useSubFrames: false,
     });
+
+    let result = { count: this.iterator._previousRanges.length };
+    if (params.includeRangeData) {
+      result.rangeData = this._serializeRangeData();
+    }
+    if (params.includeRectData) {
+      result.rectData = this._collectRectData();
+    }
+    return result;
   }
 
   /**

@@ -16,7 +16,6 @@ export class ExtFindChild extends JSWindowActorChild {
 
     switch (message.name) {
       case "ext-Finder:CollectResults":
-        this.finderInited = true;
         return this._findContent.findRanges(message.data);
       case "ext-Finder:HighlightResults":
         return this._findContent.highlightResults(message.data);
