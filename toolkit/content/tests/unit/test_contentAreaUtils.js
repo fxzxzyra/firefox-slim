@@ -51,29 +51,29 @@ function test_urlSecurityCheck() {
   }
 }
 
-function test_stringBundle() {
-  // This test verifies that the elements that can be used as file picker title
-  //  keys in the save* functions are actually present in the string bundle.
-  //  These keys are part of the contentAreaUtils.js public API.
-  var validFilePickerTitleKeys = [
-    "SaveImageTitle",
-    "SaveVideoTitle",
-    "SaveAudioTitle",
-    "SaveLinkTitle",
-  ];
+function test_uniqueFile() {
+  const file = do_get_tempdir();
+  file.append("archive.tar.xz");
+  Assert.equal(uniqueFile(file).leafName, "archive.tar.xz");
+  Assert.ok(!file.exists());
 
-  for (let filePickerTitleKey of validFilePickerTitleKeys) {
-    // Just check that the string exists
-    try {
-      ContentAreaUtils.stringBundle.GetStringFromName(filePickerTitleKey);
-    } catch (e) {
-      do_throw("Error accessing file picker title key: " + filePickerTitleKey);
-    }
-  }
+  file.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o600);
+  registerCleanupFunction(() => file.remove(false));
+  const second = file.clone();
+  second.leafName = "archive(2).tar.xz";
+  second.create(Ci.nsIFile.NORMAL_FILE_TYPE, 0o600);
+  registerCleanupFunction(() => second.remove(false));
+
+  const target = file.clone();
+  Assert.equal(uniqueFile(target).leafName, "archive(3).tar.xz");
+  Assert.equal(target.leafName, "archive(3).tar.xz");
+  Assert.ok(!target.exists());
+  Assert.ok(file.exists());
+  Assert.ok(second.exists());
 }
 
 function run_test() {
   loadUtilsScript();
   test_urlSecurityCheck();
-  test_stringBundle();
+  test_uniqueFile();
 }

@@ -167,3 +167,36 @@ function getTestWebBasedURL(fileName, { crossOrigin = false } = {}) {
     fileName
   );
 }
+
+// Capture the suggested name for Save Page As or a media context menu command.
+async function getSuggestedSaveName(browser, selector, command) {
+  const picker = SpecialPowers.MockFilePicker;
+  picker.init();
+  picker.returnValue = picker.returnCancel;
+  const menu = document.getElementById("contentAreaContextMenu");
+  try {
+    const name = new Promise(resolve => {
+      picker.afterOpenCallback = fp => resolve(fp.defaultString);
+    });
+    if (selector) {
+      const shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
+      await BrowserTestUtils.synthesizeMouseAtCenter(
+        selector,
+        { type: "contextmenu", button: 2 },
+        browser
+      );
+      await shown;
+      document.getElementById(command).doCommand();
+    } else {
+      saveBrowser(browser);
+    }
+    return await name;
+  } finally {
+    picker.cleanup();
+    if (selector && menu.state == "open") {
+      const hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
+      menu.hidePopup();
+      await hidden;
+    }
+  }
+}

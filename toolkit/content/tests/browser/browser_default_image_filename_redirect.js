@@ -6,48 +6,17 @@
  * doggy.png in file picker dialog.
  */
 
-let MockFilePicker = SpecialPowers.MockFilePicker;
-MockFilePicker.init();
 add_task(async function () {
   // This URL will redirect to doggy.png.
   const URL_FIREBIRD =
     "http://mochi.test:8888/browser/toolkit/content/tests/browser/firebird.png";
 
   await BrowserTestUtils.withNewTab(URL_FIREBIRD, async function (browser) {
-    // Click image to show context menu.
-    let popupShownPromise = BrowserTestUtils.waitForEvent(
-      document,
-      "popupshown"
-    );
-    await BrowserTestUtils.synthesizeMouseAtCenter(
+    const filename = await getSuggestedSaveName(
+      browser,
       "img",
-      { type: "contextmenu", button: 2 },
-      browser
+      "context-saveimage"
     );
-    await popupShownPromise;
-
-    // Prepare mock file picker.
-    let showFilePickerPromise = new Promise(resolve => {
-      MockFilePicker.showCallback = fp => resolve(fp.defaultString);
-    });
-    registerCleanupFunction(function () {
-      MockFilePicker.cleanup();
-    });
-
-    // Select "Save Image As" option from context menu
-    var saveImageAsCommand = document.getElementById("context-saveimage");
-    saveImageAsCommand.doCommand();
-
-    let filename = await showFilePickerPromise;
-    is(filename, "doggy.png", "Verify image filename.");
-
-    // Close context menu.
-    let contextMenu = document.getElementById("contentAreaContextMenu");
-    let popupHiddenPromise = BrowserTestUtils.waitForEvent(
-      contextMenu,
-      "popuphidden"
-    );
-    contextMenu.hidePopup();
-    await popupHiddenPromise;
+    is(filename, "doggy.png", "Use the filename after the redirect");
   });
 });

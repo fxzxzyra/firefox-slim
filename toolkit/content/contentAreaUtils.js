@@ -9,6 +9,7 @@ var { XPCOMUtils } = ChromeUtils.importESModule(
 ChromeUtils.defineESModuleGetters(this, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   DownloadLastDir: "resource://gre/modules/DownloadLastDir.sys.mjs",
+  DownloadPaths: "resource://gre/modules/DownloadPaths.sys.mjs",
   Downloads: "resource://gre/modules/Downloads.sys.mjs",
   FileUtils: "resource://gre/modules/FileUtils.sys.mjs",
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
@@ -833,40 +834,17 @@ function promiseTargetFile(
   })();
 }
 
-// Since we're automatically downloading, we don't get the file picker's
-// logic to check for existing files, so we need to do that here.
-//
-// Note - this code is identical to that in
-//   mozilla/toolkit/mozapps/downloads/src/nsHelperAppDlg.js.in
-// If you are updating this code, update that code too! We can't share code
-// here since that code is called in a js component.
-function uniqueFile(aLocalFile) {
-  var collisionCount = 0;
-  while (aLocalFile.exists()) {
-    collisionCount++;
-    if (collisionCount == 1) {
-      // Append "(2)" before the last dot in (or at the end of) the filename
-      // special case .ext.gz etc files so we don't wind up with .tar(2).gz
-      if (aLocalFile.leafName.match(/\.[^\.]{1,3}\.(gz|bz2|Z)$/i)) {
-        aLocalFile.leafName = aLocalFile.leafName.replace(
-          /\.[^\.]{1,3}\.(gz|bz2|Z)$/i,
-          "(2)$&"
-        );
-      } else {
-        aLocalFile.leafName = aLocalFile.leafName.replace(
-          /(\.[^\.]*)?$/,
-          "(2)$&"
-        );
-      }
-    } else {
-      // replace the last (n) in the filename with (n+1)
-      aLocalFile.leafName = aLocalFile.leafName.replace(
-        /^(.*\()\d+\)/,
-        "$1" + (collisionCount + 1) + ")"
-      );
-    }
+// Automatic saves bypass the file picker. Choose a name without creating
+// the file, since the caller still needs to persist the download.
+function uniqueFile(file) {
+  if (file.exists()) {
+    const [base, ext] = DownloadPaths.splitBaseNameAndExtension(file.leafName);
+    let copy = 2;
+    do {
+      file.leafName = `${base}(${copy++})${ext}`;
+    } while (file.exists());
   }
-  return aLocalFile;
+  return file;
 }
 
 /**
