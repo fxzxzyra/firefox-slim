@@ -81,7 +81,6 @@
   "AboutNewTab",
   "AboutReaderParent",
   "AddonManager",
-  "BrowserTelemetryUtils",
   "BrowserUIUtils",
   "BrowserUsageTelemetry",
   "BrowserWindowTracker",

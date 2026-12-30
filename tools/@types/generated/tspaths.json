@@ -4930,6 +4930,9 @@
       "resource://gre/actors/FormHistoryChild.sys.mjs": [
         "../../../toolkit/components/satchel/FormHistoryChild.sys.mjs"
       ],
+      "resource://gre/actors/FormHistoryParent.sys.mjs": [
+        "../../../toolkit/components/satchel/FormHistoryParent.sys.mjs"
+      ],
       "resource://gre/modules/AboutPagesUtils.sys.mjs": [
         "../../../toolkit/modules/AboutPagesUtils.sys.mjs"
       ],
@@ -4980,9 +4983,6 @@
       ],
       "resource://gre/modules/Bookmarks.sys.mjs": [
         "../../../toolkit/components/places/Bookmarks.sys.mjs"
-      ],
-      "resource://gre/modules/BrowserTelemetryUtils.sys.mjs": [
-        "../../../toolkit/modules/BrowserTelemetryUtils.sys.mjs"
       ],
       "resource://gre/modules/BrowserUtils.sys.mjs": [
         "../../../toolkit/modules/BrowserUtils.sys.mjs"

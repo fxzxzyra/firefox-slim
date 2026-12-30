@@ -24,8 +24,8 @@ add_task(async function test_tab_telemetry_while_window_opening() {
     BrowserUsageTelemetry._doOnTabGroupExpandOrCollapse();
     const initialized = windows.filter(w => w != win);
     Assert.equal(
-      BrowserTelemetryUtils.computeSiteOriginCount(windows),
-      BrowserTelemetryUtils.computeSiteOriginCount(initialized),
+      BrowserUsageTelemetry.computeSiteOriginCount(windows),
+      BrowserUsageTelemetry.computeSiteOriginCount(initialized),
       "A window without tabs contributes no origins"
     );
     checked = true;

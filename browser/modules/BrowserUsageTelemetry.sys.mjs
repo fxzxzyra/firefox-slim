@@ -1816,6 +1816,42 @@ export let BrowserUsageTelemetry = {
     win.addEventListener("load", onLoad);
   },
 
+  computeSiteOriginCount(windows) {
+    const roots = [];
+    for (const win of windows) {
+      // A window may be listed before its tab browser is initialized.
+      for (const tab of win.gBrowser?.tabs ?? []) {
+        const { browsingContext } = tab.linkedBrowser;
+        if (browsingContext) {
+          roots.push(browsingContext);
+        }
+      }
+    }
+    return CanonicalBrowsingContext.countSiteOrigins(roots);
+  },
+
+  recordSiteOriginTelemetry() {
+    Services.tm.idleDispatchToMainThread(() => {
+      const now = Date.now();
+      // Skip the first load, which usually has just one tab.
+      if (this._lastSiteOriginSample === undefined) {
+        this._lastSiteOriginSample = now;
+        return;
+      }
+      const interval = Services.prefs.getIntPref(
+        "telemetry.number_of_site_origin.min_interval"
+      );
+      if (now - this._lastSiteOriginSample < interval) {
+        return;
+      }
+
+      const windows = Services.wm.getEnumerator("navigator:browser");
+      const count = this.computeSiteOriginCount(windows);
+      this._lastSiteOriginSample = now;
+      Glean.geckoview.documentSiteOrigins.accumulateSingleSample(count);
+    });
+  },
+
   /**
    * Record telemetry about the given tab counts.
    *

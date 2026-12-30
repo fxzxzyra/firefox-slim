@@ -1,9 +1,5 @@
 [DEFAULT]
 support-files = ["head.js"]
-prefs = [
-
-  "telemetry.number_of_site_origin.min_interval=0",
-]
 
 ["browser_BrowserDOMWindow_openURI.js"]
 
@@ -52,6 +48,7 @@ https_first_disabled = true
 https_first_disabled = true
 
 ["browser_Telemetry_numberOfSiteOrigins.js"]
+prefs = ["telemetry.number_of_site_origin.min_interval=0"]
 support-files = ["contain_iframe.html"]
 
 ["browser_Telemetry_numberOfSiteOriginsPerDocument.js"]

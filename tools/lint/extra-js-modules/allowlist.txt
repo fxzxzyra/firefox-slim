@@ -268,7 +268,6 @@ toolkit/modules/AppServicesTracing.sys.mjs
 toolkit/modules/AsanReporter.sys.mjs
 toolkit/modules/AsyncPrefs.sys.mjs
 toolkit/modules/BinarySearch.sys.mjs
-toolkit/modules/BrowserTelemetryUtils.sys.mjs
 toolkit/modules/BrowserUtils.sys.mjs
 toolkit/modules/CanonicalJSON.sys.mjs
 toolkit/modules/CertUtils.sys.mjs

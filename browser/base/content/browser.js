@@ -18,7 +18,6 @@ ChromeUtils.defineESModuleGetters(this, {
   ActionsProviderContextualSearch:
     "moz-src:///browser/components/urlbar/ActionsProviderContextualSearch.sys.mjs",
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
-  BrowserTelemetryUtils: "resource://gre/modules/BrowserTelemetryUtils.sys.mjs",
   BrowserUIUtils: "resource:///modules/BrowserUIUtils.sys.mjs",
   BrowserUsageTelemetry: "resource:///modules/BrowserUsageTelemetry.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
@@ -2661,7 +2660,7 @@ var TabsProgressListener = {
             aBrowser[timerIdField]
           );
           aBrowser[timerIdField] = null;
-          BrowserTelemetryUtils.recordSiteOriginTelemetry(browserWindows());
+          BrowserUsageTelemetry.recordSiteOriginTelemetry();
         }
       } else if (
         aStateFlags & Ci.nsIWebProgressListener.STATE_STOP &&
