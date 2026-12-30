@@ -204,7 +204,6 @@ def try_preprocess(
 @imports(_from="mozbuild.configure.constants", _import="CompilerType")
 @imports(_from="mozbuild.configure.constants", _import="CPU_preprocessor_checks")
 @imports(_from="mozbuild.configure.constants", _import="kernel_preprocessor_checks")
-@imports(_from="mozbuild.configure.constants", _import="OS_preprocessor_checks")
 @imports(_from="textwrap", _import="dedent")
 @imports(_from="__builtin__", _import="Exception")
 def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
@@ -241,7 +240,6 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
     for name, preprocessor_checks in (
         ("CPU", CPU_preprocessor_checks),
         ("KERNEL", kernel_preprocessor_checks),
-        ("OS", OS_preprocessor_checks),
     ):
         for n, (value, condition) in enumerate(preprocessor_checks.items()):
             check += dedent(
@@ -304,7 +302,6 @@ def get_compiler_info(configure_cache, compiler, language, wrapper=[]):
         cpu=data.get("CPU"),
         kernel=data.get("KERNEL"),
         endianness=data.get("ENDIANNESS"),
-        os=data.get("OS"),
         language="C++" if cplusplus else "C",
         language_version=cplusplus if cplusplus else stdc_version,
     )
@@ -319,7 +316,6 @@ def same_arch_different_bits():
 
 
 @imports(_from="mozshellutil", _import="quote")
-@imports(_from="mozbuild.configure.constants", _import="OS_preprocessor_checks")
 def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
     info = get_compiler_info(configure_cache, compiler, language, wrapper)
 
@@ -345,7 +341,6 @@ def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
 
     # Check compiler target
     # --------------------------------------------------------------------
-    has_target = False
     if (
         target.kernel == "WASI"
         and info.type == "clang"
@@ -356,24 +351,11 @@ def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
     else:
         toolchain = target.toolchain
 
-    if info.type == "clang":
-        if (
-            not info.kernel
-            or info.kernel != target.kernel
-            or not info.endianness
-            or info.endianness != target.endianness
-        ):
-            flags.append("--target=%s" % toolchain)
-            has_target = True
-
-        # Only override the target for operating systems we can detect.
-        elif target.os in OS_preprocessor_checks and (
-            not info.os or info.os != target.os
-        ):
-            flags.append("--target=%s" % toolchain)
-            has_target = True
-
-    if not has_target and (not info.cpu or info.cpu != target.cpu):
+    if info.type == "clang" and (
+        info.kernel != target.kernel or info.endianness != target.endianness
+    ):
+        flags.append("--target=%s" % toolchain)
+    elif info.cpu != target.cpu:
         same_arch = same_arch_different_bits()
         if (target.cpu, info.cpu) in same_arch:
             flags.append("-m32")
@@ -388,7 +370,6 @@ def check_compiler(configure_cache, compiler, language, target, wrapper=[]):
         target_cpu=info.cpu,
         target_kernel=info.kernel,
         target_endianness=info.endianness,
-        target_os=info.os,
         flags=flags,
     )
 

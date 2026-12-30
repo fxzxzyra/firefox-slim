@@ -24,23 +24,11 @@ class CompilerType(EnumString):
 
 
 class OS(EnumString):
-    POSSIBLE_VALUES = (
-        "Android",
-        "GNU",
-        "iOS",
-        "OSX",
-        "WINNT",
-        "WASI",
-    )
+    POSSIBLE_VALUES = ("GNU", "WASI")
 
 
 class Kernel(EnumString):
-    POSSIBLE_VALUES = (
-        "Darwin",
-        "Linux",
-        "WINNT",
-        "WASI",
-    )
+    POSSIBLE_VALUES = ("Linux", "WASI")
 
 
 CPU_bitness = {
@@ -80,10 +68,10 @@ class Endianness(EnumString):
 
 # The order of those checks matter
 CPU_preprocessor_checks = {
-    "x86": "__i386__ || _M_IX86",
-    "x86_64": "__x86_64__ || _M_X64",
-    "arm": "__arm__ || _M_ARM",
-    "aarch64": "__aarch64__ || _M_ARM64",
+    "x86": "__i386__",
+    "x86_64": "__x86_64__",
+    "arm": "__arm__",
+    "aarch64": "__aarch64__",
     "ia64": "__ia64__",
     "s390x": "__s390x__",
     "s390": "__s390__",
@@ -105,30 +93,16 @@ CPU_preprocessor_checks = {
 assert sorted(CPU_preprocessor_checks.keys()) == sorted(CPU.POSSIBLE_VALUES)
 
 kernel_preprocessor_checks = {
-    "Darwin": "__APPLE__",
-    "Linux": "__linux__",
-    "WINNT": "_WIN32 || __CYGWIN__",
+    "Linux": "__linux__ && !defined(__ANDROID__)",
     "WASI": "__wasi__",
 }
 
 assert sorted(kernel_preprocessor_checks.keys()) == sorted(Kernel.POSSIBLE_VALUES)
 
-OS_preprocessor_checks = {
-    "Android": "__ANDROID__",
-}
-
-# We intentionally don't include all possible OSes in our checks, because we
-# only care about OS mismatches for specific target OSes.
-# assert sorted(OS_preprocessor_checks.keys()) == sorted(OS.POSSIBLE_VALUES)
-
 # Prefix for tier-1 host toolchain/fetch task names, by (cpu, os, kernel).
 tier_1_host_toolchain_prefixes = {
     ("x86_64", "GNU", "Linux"): "linux64",
     ("aarch64", "GNU", "Linux"): "linux64-aarch64",
-    ("x86_64", "OSX", "Darwin"): "macosx64",
-    ("aarch64", "OSX", "Darwin"): "macosx64-aarch64",
-    ("x86_64", "WINNT", "WINNT"): "win64",
-    ("aarch64", "WINNT", "WINNT"): "win64-aarch64",
 }
 
 assert all(
