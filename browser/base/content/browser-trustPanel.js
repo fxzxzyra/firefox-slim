@@ -126,7 +126,6 @@ const CLOSING_REASONS = {
   HTTPS_ONLY_CHANGED: "httpsOnlyChanged",
   PRIVACY_SETTINGS_OPENED: "privacySettingsOpened",
   SMARTBLOCK_TOGGLED: "smartblockToggled",
-  MONITOR_OPENED: "monitorOpened",
 };
 
 // Indexed by the HTTPS-Only menulist values, see #getHttpsOnlyPermission.

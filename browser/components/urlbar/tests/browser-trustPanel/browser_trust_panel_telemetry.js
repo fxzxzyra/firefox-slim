@@ -22,7 +22,6 @@ const BAD_CERT_ORIGIN = "https://self-signed.example.com";
 const TRACKING_PAGE =
   // eslint-disable-next-line sdl/no-insecure-url
   "http://tracking.example.org/browser/browser/base/content/test/browser-protectionsUI/trackingPage.html";
-const BREACHED_ORIGIN = "https://example.org";
 const NAVIGATION_TARGET = `${TEST_ORIGIN}/?navigated`;
 
 async function toggleETP(tab) {

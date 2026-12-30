@@ -241,8 +241,7 @@ trustpanel:
           acting on it, "navigated" when the page navigated away, or the action
           taken, one of "etpToggled", "siteDataCleared",
           "clearSiteDataCancelled", "pageInfoOpened", "certExceptionRemoved",
-          "httpsOnlyChanged", "privacySettingsOpened", "smartblockToggled" and
-          "monitorOpened".
+          "httpsOnlyChanged", "privacySettingsOpened" and "smartblockToggled".
         type: string
       duration_ms:
         description: >
