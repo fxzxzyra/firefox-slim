@@ -37,7 +37,6 @@ async function waitForCommandEnabledState(expectedState) {
         return false;
       }
     }
-    Assert.ok("Commands finally reached the expected state.");
     return true;
   }, "Waiting for commands to reach the right state.");
 }
@@ -145,10 +144,6 @@ add_task(async function test_update_browser_zoom() {
 
     // Now change the default zoom to 200%, which is what we'll switch
     // back to when choosing to reset the zoom level.
-    //
-    // It's a bit maddening that changeDefaultZoom takes values in integer
-    // units from 30 to 500, whereas ZoomManager.zoom takes things in float
-    // units from 0.3 to 5.0, but c'est la vie for now.
     await FullZoomHelper.changeDefaultZoom(200);
     registerCleanupFunction(async () => {
       await FullZoomHelper.changeDefaultZoom(100);
@@ -160,7 +155,7 @@ add_task(async function test_update_browser_zoom() {
       reset: false,
     });
 
-    // 120% global zoom
+    // 220% global zoom
     info("Changing default zoom by a single level");
     ZoomManager.zoom = 2.2;
 
@@ -199,4 +194,37 @@ add_task(async function test_update_browser_zoom() {
     });
     await assertTextZoomCommandCheckedState(false);
   });
+});
+
+add_task(async function test_zoom_steps_follow_limits() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["toolkit.zoomManager.zoomValues", "1.2,1,0.8,1.1,0.9"]],
+  });
+  try {
+    Assert.deepEqual(ZoomManager.zoomValues, [0.8, 0.9, 1, 1.1, 1.2]);
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["zoom.minPercent", 90],
+        ["zoom.maxPercent", 110],
+      ],
+    });
+    try {
+      Assert.deepEqual(ZoomManager.zoomValues, [0.9, 1, 1.1]);
+      await BrowserTestUtils.withNewTab(TEST_PAGE_URL, browser => {
+        ZoomManager.setZoomForBrowser(browser, 1);
+        ZoomManager.enlargeForBrowser(browser);
+        ZoomManager.enlargeForBrowser(browser);
+        Assert.equal(ZoomManager.getZoomForBrowser(browser), 1.1);
+        ZoomManager.reduceForBrowser(browser);
+        ZoomManager.reduceForBrowser(browser);
+        ZoomManager.reduceForBrowser(browser);
+        Assert.equal(ZoomManager.getZoomForBrowser(browser), 0.9);
+      });
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
+    Assert.deepEqual(ZoomManager.zoomValues, [0.8, 0.9, 1, 1.1, 1.2]);
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 });

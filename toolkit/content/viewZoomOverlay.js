@@ -18,18 +18,11 @@ var ZoomManager = {
     return this.getZoomForBrowser(gBrowser);
   },
 
-  useFullZoomForBrowser: function ZoomManager_useFullZoomForBrowser(aBrowser) {
+  useFullZoomForBrowser(aBrowser) {
     return this.useFullZoom || aBrowser.isSyntheticDocument;
   },
 
-  getFullZoomForBrowser: function ZoomManager_getFullZoomForBrowser(aBrowser) {
-    if (!this.useFullZoomForBrowser(aBrowser)) {
-      return 1.0;
-    }
-    return this.getZoomForBrowser(aBrowser);
-  },
-
-  getZoomForBrowser: function ZoomManager_getZoomForBrowser(aBrowser) {
+  getZoomForBrowser(aBrowser) {
     let zoom = this.useFullZoomForBrowser(aBrowser)
       ? aBrowser.fullZoom
       : aBrowser.textZoom;
@@ -41,7 +34,7 @@ var ZoomManager = {
     this.setZoomForBrowser(gBrowser, aVal);
   },
 
-  setZoomForBrowser: function ZoomManager_setZoomForBrowser(aBrowser, aVal) {
+  setZoomForBrowser(aBrowser, aVal) {
     if (aVal < this.MIN || aVal > this.MAX) {
       throw Components.Exception("", Cr.NS_ERROR_INVALID_ARG);
     }
@@ -55,52 +48,40 @@ var ZoomManager = {
     }
   },
 
-  enlargeForBrowser: function ZoomManager_enlargeForBrowser(aBrowser) {
-    var i =
-      this.zoomValues.indexOf(this.snap(this.getZoomForBrowser(aBrowser))) + 1;
-    if (i < this.zoomValues.length) {
-      this.setZoomForBrowser(aBrowser, this.zoomValues[i]);
+  get zoomValues() {
+    const { MIN, MAX } = this;
+    return this._zoomValues.filter(value => value >= MIN && value <= MAX);
+  },
+
+  enlargeForBrowser(aBrowser) {
+    this._stepZoom(aBrowser, 1);
+  },
+
+  reduceForBrowser(aBrowser) {
+    this._stepZoom(aBrowser, -1);
+  },
+
+  _stepZoom(aBrowser, direction) {
+    const values = this.zoomValues;
+    const zoom = this.getZoomForBrowser(aBrowser);
+    // Start at the closest preset, preferring the larger one on ties.
+    let index = values.findIndex(value => value >= zoom);
+    if (index == -1) {
+      index = values.length - 1;
+    } else if (index > 0 && zoom - values[index - 1] < values[index] - zoom) {
+      index--;
+    }
+
+    const next = values[index + direction];
+    if (next !== undefined) {
+      this.setZoomForBrowser(aBrowser, next);
     }
   },
 
-  reduceForBrowser: function ZoomManager_reduceForBrowser(aBrowser) {
-    var i =
-      this.zoomValues.indexOf(this.snap(this.getZoomForBrowser(aBrowser))) - 1;
-    if (i >= 0) {
-      this.setZoomForBrowser(aBrowser, this.zoomValues[i]);
-    }
-  },
-
-  enlarge: function ZoomManager_enlarge() {
-    this.enlargeForBrowser(gBrowser);
-  },
-
-  reduce: function ZoomManager_reduce() {
-    this.reduceForBrowser(gBrowser);
-  },
-
-  reset: function ZoomManager_reset() {
-    this.zoom = 1;
-  },
-
-  toggleZoom: function ZoomManager_toggleZoom() {
-    var zoomLevel = this.zoom;
-
+  toggleZoom() {
+    const zoomLevel = this.zoom;
     this.useFullZoom = !this.useFullZoom;
     this.zoom = zoomLevel;
-  },
-
-  snap: function ZoomManager_snap(aVal) {
-    var values = this.zoomValues;
-    for (var i = 0; i < values.length; i++) {
-      if (values[i] >= aVal) {
-        if (i > 0 && aVal - values[i - 1] < values[i] - aVal) {
-          i--;
-        }
-        return values[i];
-      }
-    }
-    return values[i - 1];
   },
 };
 
@@ -108,7 +89,7 @@ XPCOMUtils.defineLazyPreferenceGetter(
   ZoomManager,
   "MIN",
   "zoom.minPercent",
-  30,
+  20,
   null,
   v => v / 100
 );
@@ -123,24 +104,11 @@ XPCOMUtils.defineLazyPreferenceGetter(
 
 XPCOMUtils.defineLazyPreferenceGetter(
   ZoomManager,
-  "zoomValues",
+  "_zoomValues",
   "toolkit.zoomManager.zoomValues",
   ".3,.5,.67,.8,.9,1,1.1,1.2,1.33,1.5,1.7,2,2.4,3,4,5",
   null,
-  zoomValues => {
-    zoomValues = zoomValues.split(",").map(parseFloat);
-    zoomValues.sort((a, b) => a - b);
-
-    while (zoomValues[0] < this.MIN) {
-      zoomValues.shift();
-    }
-
-    while (zoomValues[zoomValues.length - 1] > this.MAX) {
-      zoomValues.pop();
-    }
-
-    return zoomValues;
-  }
+  values => values.split(",").map(parseFloat).sort((a, b) => a - b)
 );
 
 XPCOMUtils.defineLazyPreferenceGetter(
