@@ -114,73 +114,76 @@ add_task(async function checkReturnToAboutHome() {
   }
 });
 
-// Security CertError Felt Privacy set to false only
-add_task(async function checkReturnToPreviousPage_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  info(
-    "Loading a bad cert page and making sure 'return to previous page' goes back"
-  );
-  for (let useFrame of [false, true]) {
-    let tab;
-    let browser;
-    if (useFrame) {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, GOOD_PAGE);
-      browser = tab.linkedBrowser;
-      await SpecialPowers.spawn(browser, [], () => {
-        content.document.notifyUserGestureActivation();
-      });
-
-      BrowserTestUtils.startLoadingURIString(browser, GOOD_PAGE_2);
-      await BrowserTestUtils.browserLoaded(browser, false, GOOD_PAGE_2);
-      await injectErrorPageFrame(tab, BAD_CERT);
-    } else {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, GOOD_PAGE);
-      browser = gBrowser.selectedBrowser;
-      await SpecialPowers.spawn(browser, [], () => {
-        content.document.notifyUserGestureActivation();
-      });
-
-      info("Loading and waiting for the cert error");
-      let certErrorLoaded = BrowserTestUtils.waitForErrorPage(browser);
-      BrowserTestUtils.startLoadingURIString(browser, BAD_CERT);
-      await certErrorLoaded;
-    }
-
-    is(browser.webNavigation.canGoBack, true, "webNavigation.canGoBack");
-    is(
-      browser.webNavigation.canGoForward,
-      false,
-      "!webNavigation.canGoForward"
-    );
-
-    // Populate the shistory entries manually, since it happens asynchronously
-    // and the following tests will be too soon otherwise.
-    await TabStateFlusher.flush(browser);
-    let { entries } = JSON.parse(SessionStore.getTabState(tab));
-    is(entries.length, 2, "there are two shistory entries");
-
-    info("Clicking the go back button on about:certerror");
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    let pageShownPromise = BrowserTestUtils.waitForContentEvent(
-      browser,
-      "pageshow",
-      true
-    );
-    await SpecialPowers.spawn(bc, [useFrame], async function () {
-      let returnButton = content.document.getElementById("returnButton");
-      returnButton.click();
+add_task(async function checkReturnToPreviousPage() {
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["security.certerrors.felt-privacy-v1", useCard]],
     });
-    await pageShownPromise;
+    try {
+      for (const useFrame of [false, true]) {
+        const tab = await BrowserTestUtils.openNewForegroundTab(
+          gBrowser,
+          GOOD_PAGE
+        );
+        const browser = tab.linkedBrowser;
+        try {
+          await SpecialPowers.spawn(browser, [], () => {
+            content.document.notifyUserGestureActivation();
+          });
+          if (useFrame) {
+            const loaded = BrowserTestUtils.browserLoaded(
+              browser,
+              false,
+              GOOD_PAGE_2
+            );
+            BrowserTestUtils.startLoadingURIString(browser, GOOD_PAGE_2);
+            await loaded;
+            await injectErrorPageFrame(tab, BAD_CERT);
+          } else {
+            const failed = BrowserTestUtils.waitForErrorPage(browser);
+            BrowserTestUtils.startLoadingURIString(browser, BAD_CERT);
+            await failed;
+          }
+          Assert.ok(browser.webNavigation.canGoBack);
+          Assert.ok(!browser.webNavigation.canGoForward);
+          // Populate the shistory entries manually, since it happens asynchronously
+          // and the following tests will be too soon otherwise.
+          await TabStateFlusher.flush(browser);
+          const { entries } = JSON.parse(SessionStore.getTabState(tab));
+          Assert.equal(entries.length, 2, "There are two history entries");
 
-    is(browser.webNavigation.canGoBack, false, "!webNavigation.canGoBack");
-    is(browser.webNavigation.canGoForward, true, "webNavigation.canGoForward");
-    is(gBrowser.currentURI.spec, GOOD_PAGE, "Went back");
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+          const shown = BrowserTestUtils.waitForContentEvent(
+            browser,
+            "pageshow",
+            true
+          );
+          const context = browser.browsingContext;
+          await SpecialPowers.spawn(
+            useFrame ? context.children[0] : context,
+            [useCard],
+            async cardEnabled => {
+              const doc = content.document;
+              if (cardEnabled) {
+                const card =
+                  doc.querySelector("net-error-card").wrappedJSObject;
+                await card.getUpdateComplete();
+                card.returnButton.click();
+              } else {
+                doc.getElementById("returnButton").click();
+              }
+            }
+          );
+          await shown;
+          Assert.ok(!browser.webNavigation.canGoBack);
+          Assert.ok(browser.webNavigation.canGoForward);
+          Assert.equal(browser.currentURI.spec, GOOD_PAGE, "Went back");
+        } finally {
+          BrowserTestUtils.removeTab(tab);
+        }
+      }
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
   }
 });
 
@@ -198,414 +201,290 @@ add_task(async function checkAppBuildIDIsDate() {
   Assert.ok(day >= 1 && day <= 31, "appBuildID contains a valid day");
 });
 
-add_task(async function checkAdvancedDetails_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  info(
-    "Loading a bad cert page and verifying the main error and advanced details section"
+async function checkCertificateViewer(tab, chain, commonName) {
+  const browser = tab.linkedBrowser;
+  const uri = new URL(browser.currentURI.spec);
+  Assert.equal(uri.protocol + uri.pathname, "about:certificate");
+  Assert.deepEqual(
+    uri.searchParams.getAll("cert"),
+    chain,
+    "The viewer receives the failed handshake chain in order"
   );
-  for (let useFrame of [false, true]) {
-    let tab = await openErrorPage(BAD_CERT, useFrame);
-    let browser = tab.linkedBrowser;
-
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    let message = await SpecialPowers.spawn(bc, [], async function () {
-      let doc = content.document;
-
-      const shortDesc = doc.getElementById("errorShortDesc");
-      const sdArgs = JSON.parse(shortDesc.dataset.l10nArgs);
-      is(
-        sdArgs.hostname,
-        "expired.example.com",
-        "Should list hostname in error message."
+  await SpecialPowers.spawn(browser, [commonName], async name => {
+    await ContentTaskUtils.waitForCondition(() => {
+      const section = content.document.querySelector("certificate-section");
+      const group = section?.shadowRoot?.querySelector("info-group");
+      const items = group?.shadowRoot?.querySelectorAll("info-item") ?? [];
+      return Array.from(items).some(
+        item => item.shadowRoot?.querySelector(".info")?.textContent == name
       );
+    }, "The viewer shows the server certificate subject");
+  });
+}
 
-      Assert.ok(
-        doc.getElementById("certificateErrorDebugInformation").hidden,
-        "Debug info is initially hidden"
-      );
-
-      let exceptionButton = doc.getElementById("exceptionDialogButton");
-      Assert.ok(
-        !exceptionButton.disabled,
-        "Exception button is not disabled by default."
-      );
-
-      let advancedButton = doc.getElementById("advancedButton");
-      advancedButton.click();
-
-      // Wait until fluent sets the errorCode inner text.
-      let errorCode;
-      await ContentTaskUtils.waitForCondition(() => {
-        errorCode = doc.getElementById("errorCode");
-        return errorCode && errorCode.textContent != "";
-      }, "error code has been set inside the advanced button panel");
-
-      return {
-        textContent: errorCode.textContent,
-        tagName: errorCode.tagName.toLowerCase(),
-      };
-    });
-    is(
-      message.textContent,
-      "SEC_ERROR_EXPIRED_CERTIFICATE",
-      "Correct error message found"
-    );
-    is(message.tagName, "a", "Error message is a link");
-
-    message = await SpecialPowers.spawn(bc, [], async function () {
-      let doc = content.document;
-      let errorCode = doc.getElementById("errorCode");
-      errorCode.click();
-      let div = doc.getElementById("certificateErrorDebugInformation");
-      let text = doc.getElementById("certificateErrorText");
-      Assert.notStrictEqual(
-        content.getComputedStyle(div).display,
-        "none",
-        "Debug information is visible"
-      );
-      let handshakeCertificates =
-        content.docShell.failedChannel.securityInfo.handshakeCertificates.map(
-          cert => cert.getBase64DERString()
-        );
-      return {
-        divDisplay: content.getComputedStyle(div).display,
-        text: text.textContent,
-        handshakeCertificates,
-      };
-    });
-    isnot(message.divDisplay, "none", "Debug information is visible");
-    ok(message.text.includes(BAD_CERT), "Correct URL found");
-    ok(
-      message.text.includes("Certificate has expired"),
-      "Correct error message found"
-    );
-    ok(
-      message.text.includes("HTTP Strict Transport Security: false"),
-      "Correct HSTS value found"
-    );
-    ok(
-      message.text.includes("HTTP Public Key Pinning: false"),
-      "Correct HPKP value found"
-    );
-    let certChain = getCertChainAsString(message.handshakeCertificates);
-    ok(message.text.includes(certChain), "Found certificate chain");
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  }
-});
-
-add_task(async function checkAdvancedDetailsForHSTS_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
+async function checkAdvancedDetails(
+  url,
+  errorCode,
+  useCard,
+  useFrame,
+  sandboxed = false
+) {
   info(
-    "Loading a bad STS cert page and verifying the advanced details section"
+    `Checking ${url} (card=${useCard}, frame=${useFrame}, sandboxed=${sandboxed})`
   );
-  for (let useFrame of [false, true]) {
-    let tab = await openErrorPage(BAD_STS_CERT, useFrame);
-    let browser = tab.linkedBrowser;
-
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    let message = await SpecialPowers.spawn(bc, [], async function () {
-      let doc = content.document;
-      let advancedButton = doc.getElementById("advancedButton");
-      advancedButton.click();
-
-      // Wait until fluent sets the errorCode inner text.
-      let ec;
-      await ContentTaskUtils.waitForCondition(() => {
-        ec = doc.getElementById("errorCode");
-        return ec.textContent != "";
-      }, "error code has been set inside the advanced button panel");
-
-      let cdl = doc.getElementById("cert_domain_link");
-      return {
-        ecTextContent: ec.textContent,
-        ecTagName: ec.tagName.toLowerCase(),
-        cdlTextContent: cdl.textContent,
-        cdlTagName: cdl.tagName.toLowerCase(),
-      };
-    });
-
-    const badStsUri = Services.io.newURI(BAD_STS_CERT);
-    is(
-      message.ecTextContent,
-      "SSL_ERROR_BAD_CERT_DOMAIN",
-      "Correct error message found"
-    );
-    is(message.ecTagName, "a", "Error message is a link");
-    const url = badStsUri.prePath.slice(badStsUri.prePath.indexOf(".") + 1);
-    is(message.cdlTextContent, url, "Correct cert_domain_link contents found");
-    is(message.cdlTagName, "a", "cert_domain_link is a link");
-
-    message = await SpecialPowers.spawn(bc, [], async function () {
-      let doc = content.document;
-      let errorCode = doc.getElementById("errorCode");
-      errorCode.click();
-      let div = doc.getElementById("certificateErrorDebugInformation");
-      let text = doc.getElementById("certificateErrorText");
-      let handshakeCertificates =
-        content.docShell.failedChannel.securityInfo.handshakeCertificates.map(
-          cert => cert.getBase64DERString()
+  const tab = await openErrorPage(url, useFrame, sandboxed);
+  let viewer;
+  try {
+    const context = tab.linkedBrowser.browsingContext;
+    const bc = useFrame ? context.children[0] : context;
+    const pinned = url == BAD_STS_CERT;
+    const details = await SpecialPowers.spawn(
+      bc,
+      [useCard, new URL(url).hostname, errorCode, pinned, !pinned && !useFrame],
+      async (cardEnabled, host, code, hasPins, allowException) => {
+        const doc = content.document;
+        const card = cardEnabled
+          ? doc.querySelector("net-error-card").wrappedJSObject
+          : null;
+        if (card) {
+          await card.getUpdateComplete();
+          Assert.ok(!card.advancedContainer, "Details start collapsed");
+        } else {
+          Assert.ok(doc.getElementById("badCertAdvancedPanel").hidden);
+          if (code == "MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT") {
+            Assert.ok(
+              doc
+                .getElementById("learnMoreLink")
+                .href.endsWith("security-error")
+            );
+          }
+        }
+        if (card || code == "SEC_ERROR_EXPIRED_CERTIFICATE") {
+          const intro = card
+            ? card.errorIntro
+            : doc.getElementById("errorShortDesc");
+          Assert.equal(
+            JSON.parse(intro.dataset.l10nArgs).hostname,
+            host,
+            "The warning identifies the failed host"
+          );
+        }
+        const advanced = card
+          ? card.advancedButton
+          : doc.getElementById("advancedButton");
+        advanced.scrollIntoView();
+        EventUtils.synthesizeMouseAtCenter(advanced, {}, content);
+        if (card) {
+          await card.getUpdateComplete();
+        }
+        const panel = card
+          ? card.advancedContainer
+          : doc.getElementById("badCertAdvancedPanel");
+        Assert.ok(
+          ContentTaskUtils.isVisible(panel),
+          "Advanced details are visible"
         );
-      return {
-        divDisplay: content.getComputedStyle(div).display,
-        text: text.textContent,
-        handshakeCertificates,
-      };
-    });
-    isnot(message.divDisplay, "none", "Debug information is visible");
-    ok(message.text.includes(badStsUri.spec), "Correct URL found");
-    ok(
-      message.text.includes(
-        "requested domain name does not match the server\u2019s certificate"
-      ),
-      "Correct error message found"
-    );
-    ok(
-      message.text.includes("HTTP Strict Transport Security: false"),
-      "Correct HSTS value found"
-    );
-    ok(
-      message.text.includes("HTTP Public Key Pinning: true"),
-      "Correct HPKP value found"
-    );
-    let certChain = getCertChainAsString(message.handshakeCertificates);
-    ok(message.text.includes(certChain), "Found certificate chain");
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  }
-});
-
-add_task(async function checkUnknownIssuerLearnMoreLink_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  info(
-    "Loading a cert error for self-signed pages and checking the correct link is shown"
-  );
-  for (let useFrame of [false, true]) {
-    let tab = await openErrorPage(UNKNOWN_ISSUER, useFrame);
-    let browser = tab.linkedBrowser;
-
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    let href = await SpecialPowers.spawn(bc, [], async function () {
-      let learnMoreLink = content.document.getElementById("learnMoreLink");
-      return learnMoreLink.href;
-    });
-    ok(href.endsWith("security-error"), "security-error in the Learn More URL");
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  }
-});
-
-add_task(async function checkViewCertificate_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  info("Loading a cert error and checking that the certificate can be shown.");
-  for (let useFrame of [true, false]) {
-    if (useFrame) {
-      // Bug #1573502
-      continue;
-    }
-    let tab = await openErrorPage(UNKNOWN_ISSUER, useFrame);
-    let browser = tab.linkedBrowser;
-
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    let loaded = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
-    await SpecialPowers.spawn(bc, [], async function () {
-      let viewCertificate = content.document.getElementById("viewCertificate");
-      viewCertificate.click();
-    });
-    await loaded;
-
-    let spec = gBrowser.currentURI.spec;
-    Assert.ok(
-      spec.startsWith("about:certificate"),
-      "about:certificate is the new opened tab"
-    );
-
-    await SpecialPowers.spawn(
-      gBrowser.selectedTab.linkedBrowser,
-      [],
-      async function () {
-        let doc = content.document;
-        let certificateSection = await ContentTaskUtils.waitForCondition(() => {
-          return doc.querySelector("certificate-section");
-        }, "Certificate section found");
-
-        let infoGroup =
-          certificateSection.shadowRoot.querySelector("info-group");
-        Assert.ok(infoGroup, "infoGroup found");
-
-        let items = infoGroup.shadowRoot.querySelectorAll("info-item");
-        let commonnameID = items[items.length - 1].shadowRoot
-          .querySelector("label")
-          .getAttribute("data-l10n-id");
-        Assert.equal(
-          commonnameID,
-          "certificate-viewer-common-name",
-          "The correct item was selected"
+        const button = card
+          ? card.exceptionButton
+          : doc.getElementById("exceptionDialogButton");
+        if (allowException) {
+          await ContentTaskUtils.waitForCondition(
+            () =>
+              button && ContentTaskUtils.isVisible(button) && !button.disabled,
+            "Top-level overridable errors permit an exception"
+          );
+        } else {
+          Assert.ok(
+            !button || ContentTaskUtils.isHidden(button),
+            "Pinned sites and frames cannot add exceptions"
+          );
+        }
+        const link = await ContentTaskUtils.waitForCondition(() => {
+          const error = card ? card.errorCode : doc.getElementById("errorCode");
+          return error?.textContent.includes(code) && error;
+        }, "The advanced panel identifies " + code);
+        if (hasPins && !card) {
+          const domain = doc.getElementById("cert_domain_link");
+          Assert.equal(domain.localName, "a");
+          Assert.equal(domain.textContent, host.slice(host.indexOf(".") + 1));
+        }
+        link.click();
+        if (card) {
+          await card.getUpdateComplete();
+        }
+        const diagnostic = card
+          ? card.certErrorText
+          : doc.getElementById("certificateErrorText");
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            diagnostic.textContent && ContentTaskUtils.isVisible(diagnostic),
+          "The error code reveals diagnostic information"
         );
-
-        let commonnameValue =
-          items[items.length - 1].shadowRoot.querySelector(".info").textContent;
-        Assert.equal(
-          commonnameValue,
-          "self-signed.example.com",
-          "Shows the correct certificate in the page"
+        const text = diagnostic.textContent;
+        const failure = doc.wrappedJSObject.getFailedCertSecurityInfo();
+        const labels = await doc.l10n.formatValues([
+          { id: "cert-error-details-hsts-label", args: { hasHSTS: "false" } },
+          {
+            id: "cert-error-details-key-pinning-label",
+            args: { hasHPKP: String(hasPins) },
+          },
+        ]);
+        Assert.ok(
+          labels.every(label => label && text.includes(label)),
+          "Diagnostics include the transport security and pinning state"
         );
+        Assert.ok(
+          failure.errorMessage && text.includes(failure.errorMessage),
+          "Diagnostics include the connection error"
+        );
+        Assert.equal(failure.hasHSTS, false);
+        Assert.equal(failure.hasHPKP, hasPins);
+        const security = content.docShell.failedChannel.securityInfo;
+        return {
+          text,
+          commonName: security.serverCert.commonName,
+          chain: security.handshakeCertificates.map(cert =>
+            cert.getBase64DERString()
+          ),
+        };
       }
     );
-    BrowserTestUtils.removeTab(gBrowser.selectedTab); // closes about:certificate
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  }
-});
+    Assert.ok(
+      details.text.includes(url),
+      "Diagnostics include the failed address"
+    );
+    Assert.ok(
+      details.chain.length &&
+        details.text.includes(getCertChainAsString(details.chain)),
+      "Diagnostics include the failed handshake chain"
+    );
 
-add_task(async function checkBadStsCertHeadline_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  info(
-    "Loading a bad sts cert error page and checking that the correct headline is shown"
-  );
-  for (let useFrame of [false, true]) {
-    let tab = await openErrorPage(BAD_CERT, useFrame);
-    let browser = tab.linkedBrowser;
-
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
+    // Bug 1573502 prevents opening the legacy viewer in a frame.
+    if (!sandboxed && (useCard || (!useFrame && url == UNKNOWN_ISSUER))) {
+      const opened = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
+      await SpecialPowers.spawn(bc, [useCard], cardEnabled => {
+        const doc = content.document;
+        const view = cardEnabled
+          ? doc.querySelector("net-error-card").wrappedJSObject.viewCertificate
+          : doc.getElementById("viewCertificate");
+        view.scrollIntoView();
+        EventUtils.synthesizeMouseAtCenter(view, {}, content);
+      });
+      viewer = await opened;
+      await checkCertificateViewer(viewer, details.chain, details.commonName);
     }
+  } finally {
+    if (viewer) {
+      BrowserTestUtils.removeTab(viewer);
+    }
+    BrowserTestUtils.removeTab(tab);
+  }
+}
 
-    await SpecialPowers.spawn(bc, [useFrame], async _useFrame => {
-      const titleText = content.document.querySelector(".title-text");
-      is(
-        titleText.dataset.l10nId,
-        _useFrame ? "nssBadCert-sts-title" : "nssBadCert-title",
-        "Error page title is set"
-      );
+add_task(async function test_advancedDetails() {
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["security.certerrors.felt-privacy-v1", useCard]],
     });
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+    try {
+      for (const useFrame of [false, true]) {
+        await checkAdvancedDetails(
+          BAD_CERT,
+          "SEC_ERROR_EXPIRED_CERTIFICATE",
+          useCard,
+          useFrame
+        );
+        await checkAdvancedDetails(
+          BAD_STS_CERT,
+          "SSL_ERROR_BAD_CERT_DOMAIN",
+          useCard,
+          useFrame
+        );
+        await checkAdvancedDetails(
+          UNKNOWN_ISSUER,
+          "MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT",
+          useCard,
+          useFrame
+        );
+      }
+      await checkAdvancedDetails(
+        BAD_CERT,
+        "SEC_ERROR_EXPIRED_CERTIFICATE",
+        useCard,
+        true,
+        true
+      );
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
   }
 });
 
-add_task(async function checkSandboxedIframe_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  info(
-    "Loading a bad sts cert error in a sandboxed iframe and check that the correct headline is shown"
+add_task(async function test_viewSourceException() {
+  const url = "view-source:" + BAD_CERT;
+  const overrides = Cc["@mozilla.org/security/certoverride;1"].getService(
+    Ci.nsICertOverrideService
   );
-  let useFrame = true;
-  let sandboxed = true;
-  let tab = await openErrorPage(BAD_CERT, useFrame, sandboxed);
-  let browser = tab.linkedBrowser;
-
-  let bc = browser.browsingContext.children[0];
-  await SpecialPowers.spawn(bc, [], async function () {
-    let doc = content.document;
-
-    const titleText = doc.querySelector(".title-text");
-    is(
-      titleText.dataset.l10nId,
-      "nssBadCert-sts-title",
-      "Title shows Did Not Connect: Potential Security Issue"
-    );
-
-    const errorLabel = doc.querySelector(
-      '[data-l10n-id="cert-error-code-prefix-link"]'
-    );
-    const elArgs = JSON.parse(errorLabel.dataset.l10nArgs);
-    is(
-      elArgs.error,
-      "SEC_ERROR_EXPIRED_CERTIFICATE",
-      "Correct error message found"
-    );
-    is(
-      doc.getElementById("errorCode").tagName.toLowerCase(),
-      "a",
-      "Error message contains a link"
-    );
-  });
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-});
-
-add_task(async function checkViewSource_feltPrivacyToFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  info(
-    "Loading a bad sts cert error in a sandboxed iframe and check that the correct headline is shown"
-  );
-  let uri = "view-source:" + BAD_CERT;
-  let tab = await openErrorPage(uri);
-  let browser = tab.linkedBrowser;
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    let doc = content.document;
-
-    const errorLabel = doc.querySelector(
-      '[data-l10n-id="cert-error-code-prefix-link"]'
-    );
-    const elArgs = JSON.parse(errorLabel.dataset.l10nArgs);
-    is(
-      elArgs.error,
-      "SEC_ERROR_EXPIRED_CERTIFICATE",
-      "Correct error message found"
-    );
-    is(
-      doc.getElementById("errorCode").tagName.toLowerCase(),
-      "a",
-      "Error message contains a link"
-    );
-
-    const titleText = doc.querySelector(".title-text");
-    is(titleText.dataset.l10nId, "nssBadCert-title", "Error page title is set");
-
-    const shortDesc = doc.getElementById("errorShortDesc");
-    const sdArgs = JSON.parse(shortDesc.dataset.l10nArgs);
-    is(
-      sdArgs.hostname,
-      "expired.example.com",
-      "Should list hostname in error message."
-    );
-  });
-
-  let loaded = BrowserTestUtils.browserLoaded(browser, false, uri);
-  info("Clicking the exceptionDialogButton in advanced panel");
-  await SpecialPowers.spawn(browser, [], async function () {
-    let doc = content.document;
-    let exceptionButton = doc.getElementById("exceptionDialogButton");
-    exceptionButton.click();
-  });
-
-  info("Loading the url after adding exception");
-  await loaded;
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    let doc = content.document;
-    ok(
-      !doc.documentURI.startsWith("about:certerror"),
-      "Exception has been added"
-    );
-  });
-
-  let certOverrideService = Cc[
-    "@mozilla.org/security/certoverride;1"
-  ].getService(Ci.nsICertOverrideService);
-  certOverrideService.clearValidityOverride("expired.example.com", -1, {});
-
-  loaded = BrowserTestUtils.waitForErrorPage(browser);
-  BrowserCommands.reloadSkipCache();
-  await loaded;
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["security.certerrors.felt-privacy-v1", useCard]],
+    });
+    let tab;
+    try {
+      tab = await openErrorPage(url);
+      const browser = tab.linkedBrowser;
+      try {
+        const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
+        await SpecialPowers.spawn(browser, [useCard], async cardEnabled => {
+          const doc = content.document;
+          const card = cardEnabled
+            ? doc.querySelector("net-error-card").wrappedJSObject
+            : null;
+          if (card) {
+            await card.getUpdateComplete();
+          }
+          const advanced = card
+            ? card.advancedButton
+            : doc.getElementById("advancedButton");
+          advanced.click();
+          if (card) {
+            await card.getUpdateComplete();
+          }
+          const button = card
+            ? card.exceptionButton
+            : doc.getElementById("exceptionDialogButton");
+          await ContentTaskUtils.waitForCondition(
+            () =>
+              button && ContentTaskUtils.isVisible(button) && !button.disabled,
+            "The source view permits a certificate exception"
+          );
+          const error = card ? card.errorCode : doc.getElementById("errorCode");
+          await ContentTaskUtils.waitForCondition(
+            () => error.textContent.includes("SEC_ERROR_EXPIRED_CERTIFICATE"),
+            "Source view identifies the expired certificate"
+          );
+          button.click();
+        });
+        await loaded;
+        await SpecialPowers.spawn(browser, [], () => {
+          Assert.ok(
+            !content.document.documentURI.startsWith("about:certerror"),
+            "Source loads after adding the exception"
+          );
+        });
+      } finally {
+        overrides.clearValidityOverride(new URL(BAD_CERT).hostname, -1, {});
+      }
+      const failed = BrowserTestUtils.waitForErrorPage(browser);
+      BrowserCommands.reloadSkipCache();
+      await failed;
+    } finally {
+      if (tab) {
+        BrowserTestUtils.removeTab(tab);
+      }
+      await SpecialPowers.popPrefEnv();
+    }
+  }
 });
 
 add_task(async function testCertificateTransparency() {
@@ -798,482 +677,3 @@ add_task(async function testCertificateTransparency_feltPrivacyTrue() {
   // Certificate transparency can only be enforced for our test certificates in
   // debug builds.
 }).skip(!AppConstants.DEBUG);
-
-/**
- * A reusable helper that runs assertions on a network error page.
- * It encapsulates the SpecialPowers.spawn call to be CSP-compliant.
- *
- * @param {object} params - Parameters for the assertion.
- * @param {string} params.expectedUrl - The URL to load and check.
- * @param {string} params.expectedHostname - The expected hostname to assert in the error page.
- * @param {string} params.expectedErrorCode - The expected error code to assert.
- * @param {string} params.expectedInfo - Info string for logging.
- * @param {string} params.expectedErrorMessage - Error message to assert in the error text.
- * @param {boolean} params.expectedHpkp - HPKP value to assert in the error text.
- */
-async function assertNetErrorPage({
-  expectedUrl,
-  expectedHostname,
-  expectedErrorCode,
-  expectedInfo,
-  expectedErrorMessage,
-  expectedHpkp,
-}) {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-  info(`${expectedInfo}`);
-
-  for (let useFrame of [false, true]) {
-    let tab = await openErrorPage(expectedUrl, useFrame);
-    let browser = tab.linkedBrowser;
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    const newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
-    const contentData = await SpecialPowers.spawn(
-      bc,
-      [expectedHostname, expectedErrorCode],
-      async function (hostname, errorCode) {
-        const netErrorCard = await ContentTaskUtils.waitForCondition(
-          () =>
-            content.document.querySelector("net-error-card")?.wrappedJSObject,
-          "Waiting for net-error-card"
-        );
-        await netErrorCard.getUpdateComplete();
-
-        // Assert Error Card Basics
-        Assert.ok(
-          netErrorCard.errorTitle,
-          "The error page title should exist."
-        );
-
-        const shortDesc = netErrorCard.errorIntro;
-        const shortDescArgs = JSON.parse(shortDesc.dataset.l10nArgs);
-        Assert.equal(
-          shortDescArgs.hostname,
-          hostname,
-          "Should list hostname in error message."
-        );
-
-        // Assert Advanced button
-        Assert.ok(
-          !netErrorCard.advancedContainer,
-          "The Advanced container should NOT be found in shadow DOM before click."
-        );
-        const advancedButton = netErrorCard.advancedButton;
-        Assert.ok(advancedButton, "The advanced button should exist.");
-        Assert.equal(
-          advancedButton.dataset.l10nId,
-          "fp-certerror-advanced-button",
-          "Button should have the 'advanced' l10n ID."
-        );
-
-        advancedButton.scrollIntoView(true);
-        EventUtils.synthesizeMouseAtCenter(advancedButton, {}, content);
-        await ContentTaskUtils.waitForCondition(
-          () => netErrorCard.advancedContainer,
-          "Wait for the advanced container."
-        );
-
-        const hideExceptionButton = netErrorCard.shouldHideExceptionButton();
-        if (!hideExceptionButton) {
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              netErrorCard.exceptionButton &&
-              !netErrorCard.exceptionButton.disabled,
-            "Wait for the exception button to be created."
-          );
-
-          Assert.ok(
-            !netErrorCard.exceptionButton.disabled,
-            "The exception button is now enabled."
-          );
-        }
-
-        Assert.equal(
-          advancedButton.dataset.l10nId,
-          "fp-certerror-hide-advanced-button",
-          "Button should have the 'hide-advanced' l10n ID."
-        );
-        Assert.ok(
-          netErrorCard.advancedShowing,
-          "Advanced showing attribute should be true"
-        );
-
-        // Assert Error Code
-        const certErrorCodeLink = netErrorCard.errorCode;
-        await ContentTaskUtils.waitForCondition(
-          () => certErrorCodeLink.textContent.includes(errorCode),
-          "Wait for Fluent to populate error code text"
-        );
-        Assert.equal(
-          certErrorCodeLink.textContent,
-          `Error Code: ${errorCode}`,
-          "Error code text is as expected"
-        );
-        Assert.equal(
-          certErrorCodeLink.tagName.toLowerCase(),
-          "a",
-          "Error code is a link"
-        );
-
-        certErrorCodeLink.scrollIntoView(true);
-        EventUtils.synthesizeMouse(certErrorCodeLink, 2, 2, {}, content);
-        Assert.ok(
-          netErrorCard.certErrorDebugInfoShowing,
-          "The 'certErrorDebugInfoShowing' boolean should be toggled (to true) after Advance button click on assertAdvancedButton."
-        );
-        await content.document.l10n.translateRoots();
-        Assert.ok(netErrorCard.certErrorText, "Error Code Detail should exist");
-
-        // Assert Site Certificate
-        info("Clicking the View Certificate button in advanced panel");
-        netErrorCard.viewCertificate.scrollIntoView(true);
-        EventUtils.synthesizeMouseAtCenter(
-          netErrorCard.viewCertificate,
-          {},
-          content
-        );
-
-        // Extract data needed by the parent process
-        const failedCertChain =
-          content.docShell.failedChannel.securityInfo.handshakeCertificates.map(
-            cert => cert.getBase64DERString()
-          );
-
-        return {
-          errorText: netErrorCard.certErrorText.textContent,
-          rawCertChain: failedCertChain,
-        };
-      }
-    );
-
-    Assert.ok(
-      contentData.errorText.includes(expectedHostname),
-      "Correct URL found"
-    );
-    Assert.ok(
-      contentData.errorText.includes(expectedErrorMessage),
-      "Correct error message exists"
-    );
-    Assert.ok(
-      contentData.errorText.includes("HTTP Strict Transport Security: false"),
-      "Correct HSTS value exists"
-    );
-    Assert.ok(
-      contentData.errorText.includes(
-        `HTTP Public Key Pinning: ${expectedHpkp}`
-      ),
-      "Correct HPKP value exists"
-    );
-
-    info("Loading the about:certificate page");
-    let newTab = await newTabPromise;
-
-    // Parent process checking if certificate viewer opened
-    const spec = gBrowser.currentURI.spec;
-    Assert.ok(
-      spec.startsWith("about:certificate"),
-      "about:certificate is the new opened tab"
-    );
-
-    await SpecialPowers.spawn(
-      gBrowser.selectedTab.linkedBrowser,
-      [expectedHostname],
-      async function (hostname) {
-        const doc = content.document;
-        const certificateSection = await ContentTaskUtils.waitForCondition(
-          () => {
-            // Content process checking if we're no longer on the error page
-            Assert.ok(
-              !doc.documentURI.startsWith("about:certerror"),
-              "We are now in a new tab with content including: about:certificate"
-            );
-            return doc.querySelector("certificate-section");
-          },
-          "Certificate section found"
-        );
-
-        const infoGroup =
-          certificateSection.shadowRoot.querySelector("info-group");
-        Assert.ok(infoGroup, "infoGroup found");
-
-        const items = infoGroup.shadowRoot.querySelectorAll("info-item");
-        const commonNameID = items[items.length - 1].shadowRoot
-          .querySelector("label")
-          .getAttribute("data-l10n-id");
-        Assert.equal(
-          commonNameID,
-          "certificate-viewer-common-name",
-          "The correct item was selected"
-        );
-
-        const commonNameValue =
-          items[items.length - 1].shadowRoot.querySelector(".info").textContent;
-
-        // Bug 1992278
-        // Structuring the logic this way avoids issue to be addressed
-        // in most cases the values match, "self-signed.example.com", "self-signed.example.com"
-        // in the case of pinning, the commonNameValue is shorter, "pinning-test.example.com",
-        // than the hostname "badchain.include-subdomains.pinning.example.com"
-        // as a temporary measure I have reversed the logic such that hostname includes commonNameValue
-        Assert.ok(
-          hostname.includes(commonNameValue),
-          "Error text should include the expected hostname"
-        );
-      }
-    );
-
-    BrowserTestUtils.removeTab(newTab);
-    BrowserTestUtils.removeTab(tab);
-  }
-}
-
-/**
- * A reusable helper that runs assertions on a view-source network error page.
- * It encapsulates the SpecialPowers.spawn call to be CSP-compliant.
- *
- * @param {object} params - Parameters for the assertion.
- * @param {string} params.expectedHostname - The expected hostname to assert in the error page.
- * @param {string} params.expectedUrl - The URL to load and check.
- */
-async function assertViewSourceNetErrorPage({
-  expectedHostname,
-  expectedUrl,
-  expectedInfo,
-}) {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-  info(`${expectedInfo}`);
-
-  let tab = await openErrorPage(expectedUrl);
-  const browser = tab.linkedBrowser;
-  const loaded = BrowserTestUtils.browserLoaded(browser, false, expectedUrl);
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    const netErrorCard = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("net-error-card")?.wrappedJSObject,
-      "Waiting for net-error-card"
-    );
-    await netErrorCard.getUpdateComplete();
-    // Advanced button
-    const advancedButton = netErrorCard.advancedButton;
-    advancedButton.scrollIntoView(true);
-    EventUtils.synthesizeMouseAtCenter(advancedButton, {}, content);
-    await ContentTaskUtils.waitForCondition(
-      () =>
-        netErrorCard.exceptionButton && !netErrorCard.exceptionButton.disabled,
-      "Wait for the exception button to be created."
-    );
-
-    info("Clicking the Proceed Risky button in advanced panel");
-    netErrorCard.exceptionButton.scrollIntoView(true);
-    EventUtils.synthesizeMouseAtCenter(
-      netErrorCard.exceptionButton,
-      {},
-      content
-    );
-  });
-
-  info("Loading the url after proceeding with risk");
-  await loaded;
-
-  // Clean up the cert override
-  const certOverrideService = Cc[
-    "@mozilla.org/security/certoverride;1"
-  ].getService(Ci.nsICertOverrideService);
-  certOverrideService.clearValidityOverride(expectedHostname, -1, {});
-
-  // To ensure the state is reset, reload and wait for the error page to return.
-  info("Reloading to ensure the certificate override was cleared.");
-  const errorPageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-
-  BrowserCommands.reloadSkipCache();
-  await errorPageLoaded;
-
-  info("Override cleared and error page is shown again.");
-  BrowserTestUtils.removeTab(tab);
-}
-
-// Security CertError Felt Privacy set to true only
-add_task(async function checkReturnToPreviousPage_feltPrivacyToTrue() {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-  info(
-    "Loading a bad cert page and making sure 'return to previous page' goes back"
-  );
-  for (let useFrame of [false, true]) {
-    let tab;
-    let browser;
-    if (useFrame) {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, GOOD_PAGE);
-      browser = tab.linkedBrowser;
-      await SpecialPowers.spawn(browser, [], () => {
-        content.document.notifyUserGestureActivation();
-      });
-
-      BrowserTestUtils.startLoadingURIString(browser, GOOD_PAGE_2);
-      await BrowserTestUtils.browserLoaded(browser, false, GOOD_PAGE_2);
-      await injectErrorPageFrame(tab, BAD_CERT);
-    } else {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, GOOD_PAGE);
-      browser = gBrowser.selectedBrowser;
-      await SpecialPowers.spawn(browser, [], () => {
-        content.document.notifyUserGestureActivation();
-      });
-
-      info("Loading and waiting for the cert error");
-      const certErrorLoaded = BrowserTestUtils.waitForErrorPage(browser);
-      BrowserTestUtils.startLoadingURIString(browser, BAD_CERT);
-      await certErrorLoaded;
-    }
-
-    Assert.ok(browser.webNavigation.canGoBack, "webNavigation.canGoBack");
-    Assert.ok(
-      !browser.webNavigation.canGoForward,
-      "!webNavigation.canGoForward"
-    );
-
-    // Populate the shistory entries manually, since it happens asynchronously
-    // and the following tests will be too soon otherwise.
-    await TabStateFlusher.flush(browser);
-    const { entries } = JSON.parse(SessionStore.getTabState(tab));
-    Assert.equal(entries.length, 2, "there are two history entries");
-
-    info("Clicking the go back button on about:certerror");
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    const pageShownPromise = BrowserTestUtils.waitForContentEvent(
-      browser,
-      "pageshow",
-      true
-    );
-    await SpecialPowers.spawn(bc, [useFrame], async function () {
-      const netErrorCard = await ContentTaskUtils.waitForCondition(
-        () => content.document.querySelector("net-error-card")?.wrappedJSObject
-      );
-      const returnButton = await ContentTaskUtils.waitForCondition(
-        () => netErrorCard.returnButton
-      );
-      returnButton.click();
-    });
-    await pageShownPromise;
-
-    Assert.ok(!browser.webNavigation.canGoBack, "!webNavigation.canGoBack");
-    Assert.ok(browser.webNavigation.canGoForward, "webNavigation.canGoForward");
-    Assert.equal(gBrowser.currentURI.spec, GOOD_PAGE, "Went back");
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  }
-});
-
-add_task(async function checkAdvancedDetails_feltPrivacyToTrue() {
-  // Helper function does all the content-side checks.
-  await assertNetErrorPage({
-    expectedUrl: BAD_CERT,
-    expectedHostname: new URL(BAD_CERT).hostname,
-    expectedErrorCode: "SEC_ERROR_EXPIRED_CERTIFICATE",
-    expectedInfo:
-      "Loading a bad cert page and verifying the main error and advanced details section",
-    expectedErrorMessage: "Certificate has expired",
-    expectedHpkp: false,
-  });
-});
-
-add_task(async function checkAdvancedDetailsForHSTS_feltPrivacyToTrue() {
-  // Helper function does all the content-side checks.
-  await assertNetErrorPage({
-    expectedUrl: BAD_STS_CERT,
-    expectedHostname: new URL(BAD_STS_CERT).hostname,
-    expectedErrorCode: "SSL_ERROR_BAD_CERT_DOMAIN",
-    expectedInfo:
-      "Loading a bad STS cert page and verifying the advanced details section",
-    expectedErrorMessage:
-      "requested domain name does not match the server\u2019s certificate", // Expected error message
-    expectedHpkp: true,
-  });
-});
-
-add_task(async function checkUnknownIssuerDetails_feltPrivacyToTrue() {
-  // Helper function does all the content-side checks.
-  await assertNetErrorPage({
-    expectedUrl: UNKNOWN_ISSUER,
-    expectedHostname: new URL(UNKNOWN_ISSUER).hostname,
-    expectedErrorCode: "MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT",
-    expectedInfo:
-      "Loading a cert error for self-signed pages and checking the correct link is shown",
-    expectedErrorMessage:
-      "The certificate is not trusted because it is self-signed.",
-    expectedHpkp: false,
-  });
-});
-
-add_task(async function checkViewSource_feltPrivacyToTrue() {
-  await assertViewSourceNetErrorPage({
-    expectedHostname: new URL(BAD_CERT).hostname,
-    expectedUrl: "view-source:" + BAD_CERT,
-    expectedInfo:
-      "Loading a bad sts cert error in a sandboxed iframe and check that the correct headline is shown",
-  });
-});
-
-add_task(async function checkSandboxedIframe_feltPrivacyToTrue() {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-  info(
-    "Loading a bad sts cert error in a sandboxed iframe and check that the correct headline is shown"
-  );
-  let useFrame = true;
-  let sandboxed = true;
-  let tab = await openErrorPage(BAD_CERT, useFrame, sandboxed);
-  let browser = tab.linkedBrowser;
-
-  let bc = browser.browsingContext.children[0];
-  await SpecialPowers.spawn(bc, [], async function () {
-    const netErrorCard = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("net-error-card")?.wrappedJSObject,
-      "Waiting for net-error-card"
-    );
-    await netErrorCard.getUpdateComplete();
-
-    // Assert Error Card Basics
-    Assert.ok(netErrorCard.errorTitle, "The error page title should exist.");
-    const advancedButton = netErrorCard.advancedButton;
-    advancedButton.scrollIntoView(true);
-    EventUtils.synthesizeMouseAtCenter(advancedButton, {}, content);
-    await ContentTaskUtils.waitForCondition(
-      () => netErrorCard.advancedContainer,
-      "Wait for the advanced container."
-    );
-
-    const hideExceptionButton = netErrorCard.shouldHideExceptionButton();
-    if (!hideExceptionButton) {
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          netErrorCard.exceptionButton &&
-          !netErrorCard.exceptionButton.disabled,
-        "Wait for the exception button to be created."
-      );
-    }
-
-    // Assert Error Code
-    const certErrorCodeLink = netErrorCard.errorCode;
-    await ContentTaskUtils.waitForCondition(
-      () =>
-        certErrorCodeLink.textContent.includes("SEC_ERROR_EXPIRED_CERTIFICATE"),
-      "Wait for Fluent to populate error code text"
-    );
-    Assert.equal(
-      certErrorCodeLink.textContent,
-      `Error Code: SEC_ERROR_EXPIRED_CERTIFICATE`,
-      "Error Code is as expected"
-    );
-    Assert.equal(
-      certErrorCodeLink.tagName.toLowerCase(),
-      "a",
-      "Error Code is a link"
-    );
-  });
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-});

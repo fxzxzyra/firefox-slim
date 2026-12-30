@@ -13,6 +13,7 @@ import {
   getCSSClass,
   getHostName,
   getSubjectAltNames,
+  addCertException,
   getFailedCertificatesAsPEMString,
   handleNSSFailure,
   recordSecurityUITelemetry,
@@ -1087,15 +1088,7 @@ export class NetErrorCard extends MozLitElement {
 
   handleProceedToUrlClick(e) {
     this.handleTelemetryClick(e);
-    const isPermanent =
-      !RPMIsWindowPrivate() &&
-      RPMGetBoolPref("security.certerrors.permanentOverride");
-    document.addCertException(!isPermanent).then(
-      () => {
-        location.reload();
-      },
-      () => {}
-    );
+    addCertException();
   }
 
   handleTryAgain(e) {

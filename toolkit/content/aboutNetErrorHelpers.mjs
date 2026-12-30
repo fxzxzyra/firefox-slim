@@ -91,6 +91,18 @@ export function retryThis(buttonEl) {
   buttonEl.disabled = true;
 }
 
+export function addCertException() {
+  const isPermanent =
+    !RPMIsWindowPrivate() &&
+    RPMGetBoolPref("security.certerrors.permanentOverride");
+  document.addCertException(!isPermanent).then(
+    () => {
+      location.reload();
+    },
+    () => {}
+  );
+}
+
 export async function getFailedCertificatesAsPEMString() {
   let locationUrl = document.location.href;
   let failedCertInfo = document.getFailedCertSecurityInfo();

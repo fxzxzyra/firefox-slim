@@ -15,6 +15,7 @@ import {
   getHostName,
   getLoopbackInfo,
   getSubjectAltNames,
+  addCertException,
   getFailedCertificatesAsPEMString,
   recordSecurityUITelemetry,
   getCSSClass,
@@ -645,18 +646,6 @@ function initCertErrorPageActions() {
   document
     .getElementById("exceptionDialogButton")
     .addEventListener("click", addCertException);
-}
-
-function addCertException() {
-  const isPermanent =
-    !RPMIsWindowPrivate() &&
-    RPMGetBoolPref("security.certerrors.permanentOverride");
-  document.addCertException(!isPermanent).then(
-    () => {
-      location.reload();
-    },
-    () => {}
-  );
 }
 
 function onReturnButtonClick() {
