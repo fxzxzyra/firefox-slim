@@ -2,7 +2,6 @@
 
 ["test_autocomplete_change_after_focus.html"]
 skip-if = [
-  "os == 'android'",
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && ccov && xorigin",
 ]
 
@@ -23,12 +22,5 @@ support-files = [
 skip-if = [
   "http2",
   "http3",
-  "os == 'android'",
   "xorigin", # SecurityError: Permission denied to access property "scrollX" on cross-origin object at runTests@http://mochi.test:8888/tests/toolkit/content/tests/mochitest/test_mousecapture.xhtml:170:17, inconsistent fail/pass
-]
-
-["test_video_control_no_control_overlay.html"]
-support-files = ["gizmo.mp4"]
-run-if = [
-  "os == 'android'",
 ]

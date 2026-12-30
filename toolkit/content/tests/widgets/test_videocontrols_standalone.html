@@ -110,9 +110,7 @@
       }
 
       function runTestAudio(aAudio) {
-        info("User agent (help diagnose bug #943556): " + navigator.userAgent);
-        var isAndroid = navigator.userAgent.includes("Android");
-        var expectedHeight = isAndroid ? 103 : 40;
+        const expectedHeight = 40;
         var condition = function () {
           var boundingRect = aAudio.getBoundingClientRect();
           return boundingRect.height == expectedHeight;

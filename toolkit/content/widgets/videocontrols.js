@@ -551,11 +551,9 @@ this.VideoControlsImplWidget = class {
                 propertyName += "-" + control.modifier;
               }
 
-              // These only depend on videocontrols.css and on touch mode, so
-              // they're cached and shared across all instances.
-              let cacheKey = `${this.isTouchControls}:${propertyName}`;
+              // The stylesheet defines the same widths for all instances.
               let cachedWidths = VideoControlsWidget.controlWidthCache;
-              let width = cachedWidths.get(cacheKey);
+              let width = cachedWidths.get(propertyName);
               if (width !== undefined) {
                 return width;
               }
@@ -573,7 +571,7 @@ this.VideoControlsImplWidget = class {
               }
 
               width = parseInt(preDefinedSize, 10);
-              cachedWidths.set(cacheKey, width);
+              cachedWidths.set(propertyName, width);
               return width;
             },
           },
@@ -767,13 +765,6 @@ this.VideoControlsImplWidget = class {
           case "play":
             this.setPlayButtonState(false);
             this.setupStatusFader();
-            if (
-              !this._triggeredByControls &&
-              this.dynamicControls &&
-              this.isTouchControls
-            ) {
-              this.startFadeOut(this.controlBar);
-            }
             if (!this._triggeredByControls) {
               this.startFadeOut(this.clickToPlay, true);
             }
@@ -1117,11 +1108,13 @@ this.VideoControlsImplWidget = class {
         }
 
         try {
-          for (let { el, type, capture = false } of this.controlsEvents) {
-            el.removeEventListener(type, this, {
-              mozSystemGroup: true,
-              capture,
-            });
+          for (let {
+            el,
+            type,
+            mozSystemGroup = true,
+            capture = false,
+          } of this.controlsEvents) {
+            el.removeEventListener(type, this, { mozSystemGroup, capture });
           }
         } catch (ex) {}
 
@@ -1934,20 +1927,11 @@ this.VideoControlsImplWidget = class {
         if (event.shiftKey) {
           keystroke += "shift-";
         }
-        if (this.window.navigator.platform.startsWith("Mac")) {
-          if (event.metaKey) {
-            keystroke += "accel-";
-          }
-          if (event.ctrlKey) {
-            keystroke += "control-";
-          }
-        } else {
-          if (event.metaKey) {
-            keystroke += "meta-";
-          }
-          if (event.ctrlKey) {
-            keystroke += "accel-";
-          }
+        if (event.metaKey) {
+          keystroke += "meta-";
+        }
+        if (event.ctrlKey) {
+          keystroke += "accel-";
         }
         if (event.key == " ") {
           keystroke += "Space";
@@ -2521,8 +2505,6 @@ this.VideoControlsImplWidget = class {
         this.shadowRoot = shadowRoot;
         this.prefs = prefs;
 
-        this.controlsContainer =
-          this.shadowRoot.getElementById("controlsContainer");
         this.statusIcon = this.shadowRoot.getElementById("statusIcon");
         this.controlBar = this.shadowRoot.getElementById("controlBar");
         this.playButton = this.shadowRoot.getElementById("playButton");
@@ -2558,23 +2540,6 @@ this.VideoControlsImplWidget = class {
         this.pictureInPictureToggle = this.shadowRoot.getElementById(
           "pictureInPictureToggle"
         );
-
-        let isMobile = this.window.navigator.appVersion.includes("Android");
-        if (isMobile) {
-          this.controlsContainer.classList.add("mobile");
-          this.shadowRoot
-            .getElementById("pictureInPicture")
-            .setAttribute(
-              "data-l10n-id",
-              "videocontrols-status-picture-in-picture-android"
-            );
-        }
-
-        // TODO: Switch to touch controls on touch-based desktops (bug 1447547)
-        this.isTouchControls = isMobile;
-        if (this.isTouchControls) {
-          this.controlsContainer.classList.add("touch");
-        }
 
         // XXX: Calling getComputedStyle() here by itself doesn't cause any reflow,
         // but there is no guard proventing accessing any properties and methods
@@ -2618,10 +2583,8 @@ this.VideoControlsImplWidget = class {
           { el: this.playButton, type: "click" },
           { el: this.clickToPlay, type: "click" },
 
-          // On touch videocontrols, tapping controlsSpacer should show/hide
-          // the control bar, instead of playing the video or toggle fullscreen.
-          { el: this.controlsSpacer, type: "click", nonTouchOnly: true },
-          { el: this.controlsSpacer, type: "dblclick", nonTouchOnly: true },
+          { el: this.controlsSpacer, type: "click" },
+          { el: this.controlsSpacer, type: "dblclick" },
 
           { el: this.textTrackList, type: "click" },
 
@@ -2654,17 +2617,9 @@ this.VideoControlsImplWidget = class {
         for (let {
           el,
           type,
-          nonTouchOnly = false,
-          touchOnly = false,
           mozSystemGroup = true,
           capture = false,
         } of this.controlsEvents) {
-          if (
-            (this.isTouchControls && nonTouchOnly) ||
-            (!this.isTouchControls && touchOnly)
-          ) {
-            continue;
-          }
           el.addEventListener(type, this, { mozSystemGroup, capture });
         }
 
@@ -2672,154 +2627,7 @@ this.VideoControlsImplWidget = class {
       },
     };
 
-    this.TouchUtils = {
-      videocontrols: null,
-      video: null,
-      controlsTimer: null,
-      controlsTimeout: 5000,
-
-      get visible() {
-        return (
-          !this.Utils.controlBar.hasAttribute("fadeout") &&
-          !this.Utils.controlBar.hidden
-        );
-      },
-
-      firstShow: false,
-
-      toggleControls() {
-        if (!this.Utils.dynamicControls || !this.visible) {
-          this.showControls();
-        } else {
-          this.delayHideControls(0);
-        }
-      },
-
-      showControls() {
-        if (this.Utils.dynamicControls) {
-          this.Utils.startFadeIn(this.Utils.controlBar);
-          this.delayHideControls(this.controlsTimeout);
-        }
-      },
-
-      clearTimer() {
-        if (this.controlsTimer) {
-          this.window.clearTimeout(this.controlsTimer);
-          this.controlsTimer = null;
-        }
-      },
-
-      delayHideControls(aTimeout) {
-        this.clearTimer();
-        this.controlsTimer = this.window.setTimeout(
-          () => this.hideControls(),
-          aTimeout
-        );
-      },
-
-      hideControls() {
-        if (!this.Utils.dynamicControls) {
-          return;
-        }
-        this.Utils.startFadeOut(this.Utils.controlBar);
-      },
-
-      handleEvent(aEvent) {
-        switch (aEvent.type) {
-          case "click":
-            switch (aEvent.currentTarget) {
-              case this.Utils.playButton:
-                if (!this.video.paused) {
-                  this.delayHideControls(0);
-                } else {
-                  this.showControls();
-                }
-                break;
-              case this.Utils.muteButton:
-                this.delayHideControls(this.controlsTimeout);
-                break;
-            }
-            break;
-          case "touchstart":
-            this.clearTimer();
-            break;
-          case "touchend":
-            this.delayHideControls(this.controlsTimeout);
-            break;
-          case "mouseup":
-            if (aEvent.originalTarget == this.Utils.controlsSpacer) {
-              if (this.firstShow) {
-                this.Utils.video.play().catch(() => {
-                  /* Do nothing on rejection */
-                });
-                this.firstShow = false;
-              }
-              this.toggleControls();
-            }
-
-            break;
-        }
-      },
-
-      terminate() {
-        try {
-          for (let { el, type, mozSystemGroup = true } of this.controlsEvents) {
-            el.removeEventListener(type, this, { mozSystemGroup });
-          }
-        } catch (ex) {}
-
-        this.clearTimer();
-      },
-
-      init(shadowRoot, utils) {
-        this.Utils = utils;
-        this.videocontrols = this.Utils.videocontrols;
-        this.video = this.Utils.video;
-        this.document = this.videocontrols.ownerDocument;
-        this.window = this.document.defaultView;
-        this.shadowRoot = shadowRoot;
-
-        this.controlsEvents = [
-          { el: this.Utils.playButton, type: "click" },
-          { el: this.Utils.scrubber, type: "touchstart" },
-          { el: this.Utils.scrubber, type: "touchend" },
-          { el: this.Utils.muteButton, type: "click" },
-          { el: this.Utils.controlsSpacer, type: "mouseup" },
-        ];
-
-        for (let { el, type, mozSystemGroup = true } of this.controlsEvents) {
-          el.addEventListener(type, this, { mozSystemGroup });
-        }
-
-        // The first time the controls appear we want to just display
-        // a play button that does not fade away. The firstShow property
-        // makes that happen. But because of bug 718107 this init() method
-        // may be called again when we switch in or out of fullscreen
-        // mode. So we only set firstShow if we're not autoplaying and
-        // if we are at the beginning of the video and not already playing
-        if (
-          !this.video.autoplay &&
-          this.Utils.dynamicControls &&
-          this.video.paused &&
-          this.video.currentTime === 0
-        ) {
-          this.firstShow = true;
-        }
-
-        // If the video is not at the start, then we probably just
-        // transitioned into or out of fullscreen mode, and we don't want
-        // the controls to remain visible. this.controlsTimeout is a full
-        // 5s, which feels too long after the transition.
-        if (this.video.currentTime !== 0) {
-          this.delayHideControls(this.Utils.HIDE_CONTROLS_TIMEOUT_MS);
-        }
-      },
-    };
-
     this.Utils.init(this.shadowRoot, this.prefs);
-    if (this.Utils.isTouchControls) {
-      this.TouchUtils.init(this.shadowRoot, this.Utils);
-    }
     this._setupEventListeners();
   }
 
@@ -2936,7 +2744,6 @@ this.VideoControlsImplWidget = class {
 
   teardown() {
     this.Utils.terminate();
-    this.TouchUtils.terminate();
     this.l10n.disconnectRoot(this.shadowRoot);
     this.l10n = null;
   }
@@ -2948,21 +2755,15 @@ this.VideoControlsImplWidget = class {
 
   _setupEventListeners() {
     this.shadowRoot.firstChild.addEventListener("mouseover", event => {
-      if (!this.Utils.isTouchControls) {
-        this.Utils.onMouseInOut(event);
-      }
+      this.Utils.onMouseInOut(event);
     });
 
     this.shadowRoot.firstChild.addEventListener("mouseout", event => {
-      if (!this.Utils.isTouchControls) {
-        this.Utils.onMouseInOut(event);
-      }
+      this.Utils.onMouseInOut(event);
     });
 
     this.shadowRoot.firstChild.addEventListener("mousemove", event => {
-      if (!this.Utils.isTouchControls) {
-        this.Utils.onMouseMove(event);
-      }
+      this.Utils.onMouseMove(event);
     });
   }
 };
@@ -3006,15 +2807,6 @@ this.NoControlsPictureInPictureImplWidget = class {
       </div>`
     );
     this.shadowRoot.importNodeAndAppendChildAt(this.shadowRoot, template, true);
-    let isMobile = this.window.navigator.appVersion.includes("Android");
-    if (isMobile) {
-      this.shadowRoot
-        .getElementById("pictureInPicture")
-        .setAttribute(
-          "data-l10n-id",
-          "videocontrols-status-picture-in-picture-android"
-        );
-    }
     this.l10n = new this.window.DOMLocalization([
       "branding/brand.ftl",
       "toolkit/global/videocontrols.ftl",

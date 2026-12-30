@@ -44,15 +44,6 @@
 
   color: #fff;
 }
-.controlsContainer.touch {
-  --clickToPlay-size: 64px;
-  --button-size: 40px;
-  --timer-size: 52px;
-  --timer-long-size: 78px;
-  --track-size: 7px;
-  --thumb-size: 16px;
-  --label-font-size: 16px;
-}
 
 /* Some CSS custom properties defined here are referenced by videocontrols.js */
 .controlBar {
@@ -69,13 +60,6 @@
   --durationSpan-width: var(--timer-size);
   --positionDurationBox-width-long: var(--timer-long-size);
   --durationSpan-width-long: var(--timer-long-size);
-}
-
-.touch .controlBar {
-  /* Do not delete: these variables are accessed by JavaScript directly.
-     see videocontrols.js and search for |-width|. */
-  --scrubberStack-width: 84px;
-  --volumeStack-width: 64px;
 }
 
 .controlsContainer [hidden],
@@ -151,10 +135,6 @@
   background-color: rgba(26, 26, 26, 0.8);
 }
 
-.touch .controlBar {
-  height: 52px;
-}
-
 .controlBar > .button {
   /* Prevent #textTrackListContainer from blocking clicks on controls */
   z-index: 1;
@@ -184,10 +164,6 @@
 .textTrackList > .textTrackItem:focus-visible {
   outline: var(--control-focus-outline);
   outline-offset: var(--control-focus-outline-offset);
-}
-
-.touch .controlBar > .button {
-  background-size: 24px 24px;
 }
 
 .controlBar > .button:enabled:hover {
@@ -390,10 +366,6 @@
   overflow-y: auto;
 }
 
-.touch .textTrackList {
-  bottom: 58px;
-}
-
 .textTrackList > .textTrackItem {
   display: block;
   width: 100%;
@@ -446,15 +418,14 @@
   margin-bottom: 20px;
 }
 
-/* Not showing the throbber on mobile because of conflict with m.youtube.com (see bug 1289412) */
-.controlsContainer:not(.mobile) .statusIcon[type="throbber"] {
+.controlsContainer .statusIcon[type="throbber"] {
   background: url(chrome://global/skin/icons/loading.svg) no-repeat center;
   background-size: contain;
   -moz-context-properties: fill;
   fill: currentColor;
 }
 
-.controlsContainer:not(.mobile) .statusIcon[type="throbber"][stalled] {
+.controlsContainer .statusIcon[type="throbber"][stalled] {
   opacity: 0.65;
 }
 
