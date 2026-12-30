@@ -28,66 +28,15 @@ OF THE TREE CAN RESULT IN BAD TREE STATE. USE AT YOUR OWN RISK.
 """.strip()
 
 
-class PriorityError(Exception):
-    pass
+BUILD_NICENESS = {"idle": 19, "less": 10, "normal": 0, "more": -10, "high": -20}
 
 
 def _set_priority(command_context, priority, verbose):
-    # Choose the Windows API structure to standardize on.
-    PRIO_CLASS_BY_KEY = {
-        "idle": "IDLE_PRIORITY_CLASS",
-        "less": "BELOW_NORMAL_PRIORITY_CLASS",
-        "normal": "NORMAL_PRIORITY_CLASS",
-        "more": "ABOVE_NORMAL_PRIORITY_CLASS",
-        "high": "HIGH_PRIORITY_CLASS",
-    }
-    try:
-        prio_class = PRIO_CLASS_BY_KEY[priority]
-    except KeyError:
-        raise KeyError(f"priority '{priority}' not in {list(PRIO_CLASS_BY_KEY)}")
-
-    if "nice" in dir(os):
-        # Translate the Windows priority classes into niceness values.
-        NICENESS_BY_PRIO_CLASS = {
-            "IDLE_PRIORITY_CLASS": 19,
-            "BELOW_NORMAL_PRIORITY_CLASS": 10,
-            "NORMAL_PRIORITY_CLASS": 0,
-            "ABOVE_NORMAL_PRIORITY_CLASS": -10,
-            "HIGH_PRIORITY_CLASS": -20,
-        }
-        niceness = NICENESS_BY_PRIO_CLASS[prio_class]
-
-        try:
-            os.nice(niceness)
-        except OSError as e:
-            raise PriorityError(f"os.nice({niceness}) failed: {e}") from e
-        if verbose:
-            command_context.log(
-                logging.INFO, "priority", {"niceness": niceness}, "os.nice({niceness})"
-            )
-        return
-
-    try:
-        import psutil
-
-        prio_class_val = getattr(psutil, prio_class)
-    except ModuleNotFoundError as e:
-        raise PriorityError("psutil is not installed") from e
-    except AttributeError as e:
-        raise PriorityError(f"psutil has no {prio_class} on this platform") from e
-
-    try:
-        psutil.Process().nice(prio_class_val)
-    except psutil.AccessDenied as e:
-        raise PriorityError(
-            f"psutil.Process().nice(psutil.{prio_class}) failed: {e}"
-        ) from e
+    niceness = BUILD_NICENESS[priority]
+    os.nice(niceness)
     if verbose:
         command_context.log(
-            logging.INFO,
-            "priority",
-            {"prio_class": prio_class},
-            "psutil.Process().nice(psutil.{prio_class})",
+            logging.INFO, "priority", {"niceness": niceness}, "os.nice({niceness})"
         )
 
 
@@ -148,9 +97,8 @@ def _set_priority(command_context, priority, verbose):
 @CommandArgument(
     "--priority",
     default="idle",
-    metavar="priority",
-    type=str,
-    help="idle/less/normal/more/high. (Default idle)",
+    choices=tuple(BUILD_NICENESS),
+    help="Build process priority (default: idle)",
 )
 @CommandArgument(
     "--show-all-warnings",
@@ -293,7 +241,7 @@ def build(
         # will also inherit this same priority.
         try:
             _set_priority(command_context, priority, verbose)
-        except PriorityError as e:
+        except OSError as e:
             command_context.log(
                 logging.WARNING,
                 "priority",
