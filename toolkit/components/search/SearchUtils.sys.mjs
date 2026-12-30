@@ -151,14 +151,6 @@ export class SearchEngineInstallError extends Error {
 
 export var SearchUtils = {
   /**
-   * This is the Remote Settings key that we use to get the ignore lists for
-   * engines.
-   *
-   * @readonly
-   */
-  SETTINGS_IGNORELIST_KEY: "hijack-blocklists",
-
-  /**
    * This is the Remote Settings key that we use to get the allow lists for
    * overriding the default engines.
    *

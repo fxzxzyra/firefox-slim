@@ -69,6 +69,7 @@ add_task(async function test_ignoreList_reentry() {
     "Should not have returned the second result yet."
   );
 
+  Assert.ok(getStub.calledOnce, "Concurrent subscribers share one read");
   promise.resolve(IGNORELIST_TEST_DATA);
 
   await Promise.all([firstCallPromise, secondCallPromise]);
@@ -204,4 +205,27 @@ add_task(async function test_ignoreList_db_modification_never_succeeds() {
   Assert.equal(dbTimestamp, null, "Should have cleared the database.");
 
   Assert.deepEqual(result, [], "Should have returned an empty result.");
+});
+
+add_task(async function test_ignoreList_retry_after_clear_failure() {
+  const db = RemoteSettings(IGNORELIST_KEY).db;
+  const clear = sinon.stub(db, "clear").rejects(new Error("clear failed"));
+  getStub.reset();
+  getStub
+    .onFirstCall()
+    .rejects(new RemoteSettingsClient.InvalidSignatureError("abc"));
+  getStub.onSecondCall().returns(IGNORELIST_TEST_DATA);
+
+  const listener = () => {};
+  try {
+    await Assert.rejects(IgnoreLists.getAndSubscribe(listener), /clear failed/);
+    Assert.deepEqual(
+      await IgnoreLists.getAndSubscribe(listener),
+      IGNORELIST_TEST_DATA,
+      "A later subscriber can read the list after a failed reset"
+    );
+  } finally {
+    clear.restore();
+    IgnoreLists.unsubscribe(listener);
+  }
 });

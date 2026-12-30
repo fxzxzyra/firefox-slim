@@ -26,14 +26,8 @@ class IgnoreListsManager {
    */
   #ignoreListSettings;
 
-  /**
-   * Initializes the manager, if it is not already initialised.
-   */
-  #init() {
-    if (!this.#ignoreListSettings) {
-      this.#ignoreListSettings = lazy.RemoteSettings(SETTINGS_IGNORELIST_KEY);
-    }
-  }
+  /** @type {Promise<object[]>} */
+  #getSettingsPromise;
 
   /**
    * Gets the current collection, subscribing to the collection after the
@@ -42,12 +36,12 @@ class IgnoreListsManager {
    * @param {Function} listener
    */
   async getAndSubscribe(listener) {
-    this.#init();
+    this.#ignoreListSettings ??= lazy.RemoteSettings(SETTINGS_IGNORELIST_KEY);
+    this.#getSettingsPromise ??= this.#getIgnoreListSettings().finally(() => {
+      this.#getSettingsPromise = undefined;
+    });
 
-    // Trigger a get of the initial value.
-    const settings = await this.#getIgnoreList();
-
-    // Listen for future updates after we first get the values.
+    const settings = await this.#getSettingsPromise;
     this.#ignoreListSettings.on("sync", listener);
 
     return settings;
@@ -59,27 +53,7 @@ class IgnoreListsManager {
    * @param {Function} listener
    */
   unsubscribe(listener) {
-    if (!this.#ignoreListSettings) {
-      return;
-    }
-
-    this.#ignoreListSettings.off("sync", listener);
-  }
-
-  /**
-   * @type {Promise<object[]>}
-   */
-  #getSettingsPromise;
-
-  async #getIgnoreList() {
-    if (this.#getSettingsPromise) {
-      return this.#getSettingsPromise;
-    }
-
-    const settings = await (this.#getSettingsPromise =
-      this.#getIgnoreListSettings());
-    this.#getSettingsPromise = undefined;
-    return settings;
+    this.#ignoreListSettings?.off("sync", listener);
   }
 
   /**
