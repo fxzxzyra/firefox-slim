@@ -64,7 +64,6 @@
   "warnAboutClosingWindow",
   "MailIntegration",
   "gRemoteControl",
-  "PrivateBrowsingUI",
   "switchToTabHavingURI",
   "gRestoreLastSessionObserver",
   "safeModeRestart",
