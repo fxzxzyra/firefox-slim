@@ -68,90 +68,56 @@ add_task(async function () {
   ok(!val, "Bucket sample returns false for a known sample");
 });
 
-// Preference tests
-add_task(async function () {
-  let val;
+add_task(async function test_preferences() {
+  const prefs = Services.prefs;
+  const root = "test.filterExpressions.";
+  const context = {
+    numberPref: root + "number",
+    stringPref: root + "string",
+    lockedPref: root + "locked",
+    missingPref: root + "missing",
+  };
+  const evaluate = expr => FilterExpressions.eval(expr, context);
 
-  // Set up the preferences used throughout this task.
-  Services.prefs.setIntPref("normandy.test.value", 3);
-  Services.prefs.getDefaultBranch("").setBoolPref("normandy.test.locked", true);
-  Services.prefs.lockPref("normandy.test.locked");
-  registerCleanupFunction(() => {
-    Services.prefs.clearUserPref("normandy.test.value");
-    Services.prefs.unlockPref("normandy.test.locked");
-    Services.prefs.deleteBranch("normandy.test.locked");
-  });
+  try {
+    prefs.setIntPref(context.numberPref, 0);
+    prefs.setStringPref(context.stringPref, "");
+    prefs.getDefaultBranch("").setBoolPref(context.lockedPref, false);
+    prefs.lockPref(context.lockedPref);
 
-  val = await FilterExpressions.eval(
-    '"normandy.test.value"|preferenceValue == 3'
-  );
-  ok(val, "preferenceValue expression compares against preference values");
-  val = await FilterExpressions.eval(
-    '"normandy.test.value"|preferenceValue == "test"'
-  );
-  ok(!val, "preferenceValue expression fails value checks appropriately");
+    Assert.strictEqual(await evaluate("numberPref|preferenceValue(5)"), 0);
+    Assert.strictEqual(
+      await evaluate('stringPref|preferenceValue("fallback")'),
+      ""
+    );
+    Assert.strictEqual(
+      await evaluate("lockedPref|preferenceValue(true)"),
+      false
+    );
+    Assert.strictEqual(
+      await evaluate("missingPref|preferenceValue"),
+      undefined
+    );
+    Assert.strictEqual(
+      await evaluate("missingPref|preferenceValue(false)"),
+      false
+    );
 
-  // preferenceValue can take a default value as an optional argument, which
-  // defaults to `undefined`.
-  val = await FilterExpressions.eval(
-    '"normandy.test.default"|preferenceValue(false) == false'
-  );
-  ok(
-    val,
-    "preferenceValue takes optional 'default value' param for prefs without set values"
-  );
-  val = await FilterExpressions.eval(
-    '"normandy.test.value"|preferenceValue(5) == 5'
-  );
-  ok(
-    !val,
-    "preferenceValue default param is not returned for prefs with set values"
-  );
+    ok(await evaluate("numberPref|preferenceExists"));
+    ok(await evaluate("numberPref|preferenceIsUserSet"));
+    ok(!(await evaluate("numberPref|preferenceIsLocked")));
 
-  // Compare if the preference is user set
-  val = await FilterExpressions.eval(
-    '"normandy.test.isSet"|preferenceIsUserSet == true'
-  );
-  ok(
-    !val,
-    "preferenceIsUserSet expression determines if preference is set at all"
-  );
-  val = await FilterExpressions.eval(
-    '"normandy.test.value"|preferenceIsUserSet == true'
-  );
-  ok(
-    val,
-    "preferenceIsUserSet expression determines if user's preference has been set"
-  );
+    ok(await evaluate("lockedPref|preferenceExists"));
+    ok(!(await evaluate("lockedPref|preferenceIsUserSet")));
+    ok(await evaluate("lockedPref|preferenceIsLocked"));
 
-  // Compare if the preference has _any_ value, whether it's user-set or default,
-  val = await FilterExpressions.eval(
-    '"normandy.test.nonexistant"|preferenceExists == true'
-  );
-  ok(
-    !val,
-    "preferenceExists expression determines if preference exists at all"
-  );
-  val = await FilterExpressions.eval(
-    '"normandy.test.value"|preferenceExists == true'
-  );
-  ok(val, "preferenceExists expression fails existence check appropriately");
-
-  val = await FilterExpressions.eval(
-    '"normandy.test.locked"|preferenceIsLocked == true'
-  );
-  ok(val, "preferenceIsLocked expression detects a locked preference");
-  val = await FilterExpressions.eval(
-    '"normandy.test.value"|preferenceIsLocked == true'
-  );
-  ok(!val, "preferenceIsLocked expression is false for an unlocked preference");
-  val = await FilterExpressions.eval(
-    '"normandy.test.doesntexist"|preferenceIsLocked == true'
-  );
-  ok(
-    !val,
-    "preferenceIsLocked expression is false for a nonexistent preference"
-  );
+    ok(!(await evaluate("missingPref|preferenceExists")));
+    ok(!(await evaluate("missingPref|preferenceIsUserSet")));
+    ok(!(await evaluate("missingPref|preferenceIsLocked")));
+  } finally {
+    prefs.unlockPref(context.lockedPref);
+    prefs.deleteBranch(root);
+  }
 });
 
 // keys tests
