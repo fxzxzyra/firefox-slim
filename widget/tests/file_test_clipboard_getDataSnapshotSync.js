@@ -166,13 +166,9 @@ add_task(async function test_clipboard_getDataSnapshotSync_html_data() {
 
   let request = getClipboardDataSnapshotSync(clipboard.kGlobalClipboard);
   isDeeply(request.flavorList, ["text/html"], "Check flavorList");
-  // On Windows, widget adds extra data into HTML clipboard.
-  let expectedData = navigator.platform.includes("Win")
-    ? `<html><body>\n<!--StartFragment-->${html_str}<!--EndFragment-->\n</body>\n</html>`
-    : html_str;
   is(
     await asyncClipboardRequestGetData(request, "text/html"),
-    expectedData,
+    html_str,
     "Check data"
   );
   // Requesting a flavor that is not in the list should throw error.
@@ -182,7 +178,7 @@ add_task(async function test_clipboard_getDataSnapshotSync_html_data() {
 
   is(
     syncClipboardRequestGetData(request, "text/html"),
-    expectedData,
+    html_str,
     "Check data (sync)"
   );
   // Requesting a flavor that is not in the list should throw error.

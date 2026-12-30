@@ -15,7 +15,6 @@
 <div id="container"></div>
 
 <textarea id="toCopyPlaintext" style="display: none;"></textarea>
-<iframe id="toCopyHTMLContent" srcdoc="<body></body>" style="display: none;"></iframe>
 
 <pre id="test">
 
@@ -50,30 +49,20 @@ async function copyPlaintext(aText) {
   });
 }
 
-async function copyHTMLContent(aInnerHTML) {
-  let iframe = document.getElementById("toCopyHTMLContent");
-  iframe.style.display = "block";
-  iframe.contentDocument.body.scrollTop;
-  iframe.contentDocument.body.innerHTML = aInnerHTML;
-  iframe.contentWindow.focus();
-  iframe.contentWindow.getSelection().selectAllChildren(iframe.contentDocument.body);
-  return new Promise(resolve => {
-    SimpleTest.waitForClipboard(
-      () => { return true; },
-      () => {
-        synthesizeKey("c", {accelKey: true}, iframe.contentWindow);
-      },
-      () => {
-        ok(true, `Succeeded to copy "${aInnerHTML}" to clipboard as HTML`);
-        iframe.style.display = "none";
-        resolve();
-      },
-      () => {
-        ok(false, `Failed to copy "${aInnerHTML}" to clipboard`);
-        SimpleTest.finish();
-      },
-      "text/html");
-  });
+function setHTMLForMiddleClick(html) {
+  const { Cc, Ci, Services } = SpecialPowers;
+  const trans = Cc["@mozilla.org/widget/transferable;1"].createInstance(Ci.nsITransferable);
+  trans.init(null);
+  trans.addDataFlavor("text/html");
+  const data = Cc["@mozilla.org/supports-string;1"].createInstance(Ci.nsISupportsString);
+  data.data = html;
+  trans.setTransferData("text/html", data);
+
+  // Middle clicks use the primary selection when available.
+  const type = SpecialPowers.supportsSelectionClipboard()
+    ? Ci.nsIClipboard.kSelectionClipboard
+    : Ci.nsIClipboard.kGlobalClipboard;
+  Services.clipboard.setData(trans, null, type);
 }
 
 function checkInputEvent(aEvent, aInputType, aData, aDataTransfer, aTargetRanges, aDescription) {
@@ -526,43 +515,26 @@ async function doContenteditableTests(aEditableDiv) {
 
   aEditableDiv.removeEventListener("paste", pasteEventLogger);
 
-  // Oddly, copyHTMLContent fails randomly only on Linux.  Let's skip this.
-  if (navigator.platform.startsWith("Linux")) {
-    aEditableDiv.removeEventListener("input", onInput);
-    return;
-  }
-
-  await copyHTMLContent("<p>abc</p><p>def</p><p>ghi</p>");
+  const html = "<p>abc</p><p>def</p><p>ghi</p>";
   aEditableDiv.focus();
+  setHTMLForMiddleClick(html);
   beforeInputEvents = [];
   inputEvents = [];
   synthesizeMouseAtCenter(aEditableDiv, {button: 1, ctrlKey: true});
-  if (!navigator.appVersion.includes("Android")) {
-    is(aEditableDiv.innerHTML,
-       "<blockquote type=\"cite\"><p>abc</p><p>def</p><p>ghi</p></blockquote>",
-       "Pasted HTML content should be set to the <blockquote>");
-  } else {
-    // Oddly, on Android, we use <br> elements for pasting <p> elements.
-    is(aEditableDiv.innerHTML,
-       "<blockquote type=\"cite\">abc<br><br>def<br><br>ghi</blockquote>",
-       "Pasted HTML content should be set to the <blockquote>");
-  }
-  // On windows, HTML clipboard includes extra data.
-  // The values are from widget/windows/nsDataObj.cpp.
-  const kHTMLPrefix = (navigator.platform.includes("Win")) ? kTextHtmlPrefixClipboardDataWindows : "";
-  const kHTMLPostfix = (navigator.platform.includes("Win")) ? kTextHtmlSuffixClipboardDataWindows : "";
+  is(aEditableDiv.innerHTML, '<blockquote type="cite">' + html + '</blockquote>',
+     "Pasted HTML content should be set to the <blockquote>");
   is(beforeInputEvents.length, 1,
      'One "beforeinput" event should be fired when pasting HTML');
   checkInputEvent(beforeInputEvents[0], "insertFromPasteAsQuotation", null,
                   [{type: "text/html",
-                    data: `${kHTMLPrefix}<p>abc</p><p>def</p><p>ghi</p>${kHTMLPostfix}`}],
+                    data: html}],
                   selectionRanges,
                   "when pasting HTML");
   is(inputEvents.length, 1,
      'One "input" event should be fired when pasting HTML');
   checkInputEvent(inputEvents[0], "insertFromPasteAsQuotation", null,
                   [{type: "text/html",
-                    data: `${kHTMLPrefix}<p>abc</p><p>def</p><p>ghi</p>${kHTMLPostfix}`}],
+                    data: html}],
                   [],
                   "when pasting HTML");
   aEditableDiv.innerHTML = "";

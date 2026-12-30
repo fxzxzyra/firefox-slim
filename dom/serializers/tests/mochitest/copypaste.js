@@ -108,18 +108,6 @@ async function testCopyPaste(isXHTML) {
     transferable.getTransferData(mime, data);
     return data;
   }
-  function testHtmlClipboardValue(mime, expected) {
-    // For Windows, navigator.platform returns "Win32".
-    var expectedValue = expected;
-    if (navigator.platform.includes("Win")) {
-      // Windows has extra content.
-      expectedValue =
-        kTextHtmlPrefixClipboardDataWindows +
-        expected.replace(/\n/g, "\n") +
-        kTextHtmlSuffixClipboardDataWindows;
-    }
-    testClipboardValue(mime, expectedValue);
-  }
   function testClipboardValue(mime, expected) {
     if (suppressHTMLCheck && mime == "text/html") {
       return null;
@@ -161,7 +149,7 @@ async function testCopyPaste(isXHTML) {
   await copyChildrenToClipboard("draggable");
   testSelectionToString("This is a draggable bit of text.");
   testClipboardValue("text/plain", "This is a draggable bit of text.");
-  testHtmlClipboardValue(
+  testClipboardValue(
     "text/html",
     `This is a <em>draggable</em> bit of text.`
   );
@@ -170,7 +158,7 @@ async function testCopyPaste(isXHTML) {
   await copyChildrenToClipboard("alist");
   testSelectionToString(" bla\n\n    foo\n    bar\n\n");
   testClipboardValue("text/plain", " bla\n\n    foo\n    bar\n\n");
-  testHtmlClipboardValue(
+  testClipboardValue(
     "text/html",
     `\n    bla\n    <ul>\n      <li>foo</li>\n      \n      <li>bar</li>\n    </ul>\n  `
   );
@@ -179,7 +167,7 @@ async function testCopyPaste(isXHTML) {
   await copyChildrenToClipboard("blist");
   testSelectionToString(" mozilla\n\n    foo\n    bar\n\n");
   testClipboardValue("text/plain", " mozilla\n\n    foo\n    bar\n\n");
-  testHtmlClipboardValue(
+  testClipboardValue(
     "text/html",
     `\n    mozilla\n    <ol>\n      <li>foo</li>\n      \n      <li>bar</li>\n    </ol>\n  `
   );
@@ -191,7 +179,7 @@ async function testCopyPaste(isXHTML) {
     "text/plain",
     " mzla\n\n    foo\n        bazzinga!\n    bar\n\n"
   );
-  testHtmlClipboardValue(
+  testClipboardValue(
     "text/html",
     `\n    mzla\n    <ul>\n      <li>foo<ul>\n        <li>bazzinga!</li>\n      </ul></li>\n      \n      <li>bar</li>\n    </ul>\n  `
   );
@@ -201,7 +189,7 @@ async function testCopyPaste(isXHTML) {
   testSelectionToString(" Tt t t ");
   testClipboardValue("text/plain", " Tt t t ");
   if (isXHTML) {
-    testHtmlClipboardValue(
+    testClipboardValue(
       "text/html",
       '<div id="div4">\n  T<textarea xmlns="http://www.w3.org/1999/xhtml">t t t</textarea>\n</div>'
     );
@@ -210,7 +198,7 @@ async function testCopyPaste(isXHTML) {
       '\n  T<textarea xmlns="http://www.w3.org/1999/xhtml">t t t</textarea>\n'
     );
   } else {
-    testHtmlClipboardValue("text/html", `\n  T<textarea>t t t</textarea>\n`);
+    testClipboardValue("text/html", `\n  T<textarea>t t t</textarea>\n`);
     testInnerHTML("div4", "\n  T<textarea>t t t</textarea>\n");
   }
   testPasteText(" Tt t t ");
@@ -219,7 +207,7 @@ async function testCopyPaste(isXHTML) {
   testSelectionToString(" T     ");
   testClipboardValue("text/plain", " T     ");
   if (isXHTML) {
-    testHtmlClipboardValue(
+    testClipboardValue(
       "text/html",
       '<div id="div5">\n  T<textarea xmlns="http://www.w3.org/1999/xhtml">     </textarea>\n</div>'
     );
@@ -228,7 +216,7 @@ async function testCopyPaste(isXHTML) {
       '\n  T<textarea xmlns="http://www.w3.org/1999/xhtml">     </textarea>\n'
     );
   } else {
-    testHtmlClipboardValue("text/html", `\n  T<textarea>     </textarea>\n`);
+    testClipboardValue("text/html", `\n  T<textarea>     </textarea>\n`);
     testInnerHTML("div5", "\n  T<textarea>     </textarea>\n");
   }
   testPasteText(" T     ");
@@ -281,7 +269,7 @@ async function testCopyPaste(isXHTML) {
   );
   testSelectionToString("div9");
   testClipboardValue("text/plain", "div9");
-  testHtmlClipboardValue("text/html", "div9");
+  testClipboardValue("text/html", "div9");
   testInnerHTML("div9", "div9");
 
   await copyToClipboard($("div10"), suppressUnicodeCheckIfHidden);
@@ -452,7 +440,7 @@ async function testCopyPaste(isXHTML) {
   await copyChildrenToClipboard("div13");
   testSelectionToString("__");
   testClipboardValue("text/plain", "__");
-  testHtmlClipboardValue("text/html", `__`);
+  testClipboardValue("text/html", `__`);
   testPasteText("__");
 
   // ============ converting cell boundaries to tabs in tables
@@ -465,7 +453,7 @@ async function testCopyPaste(isXHTML) {
 
     await copyRangeToClipboard($("tr2"), 0, $("tr3"), 0);
     testClipboardValue("text/plain", "1\t2\n3\t4\n");
-    testHtmlClipboardValue(
+    testClipboardValue(
       "text/html",
       '<table><tbody><tr id="tr2"><tr id="tr2"><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr><tr id="tr3"></tr></tr></tbody></table>'
     );
@@ -477,7 +465,7 @@ async function testCopyPaste(isXHTML) {
     addRange($("tr3"), 0, $("tr3"), 2);
     await copySelectionToClipboard();
     testClipboardValue("text/plain", "1\t2\n5\t6");
-    testHtmlClipboardValue(
+    testClipboardValue(
       "text/html",
       '<table><tbody><tr id="tr2"><td>1</td><td>2</td></tr><tr id="tr3"><td>5</td><td>6</td></tr></tbody></table>'
     );
@@ -492,7 +480,7 @@ async function testCopyPaste(isXHTML) {
     2
   );
   testClipboardValue("text/plain", "Xdiv11");
-  testHtmlClipboardValue("text/html", `<p>X<span>div</span>11</p>`);
+  testClipboardValue("text/html", `<p>X<span>div</span>11</p>`);
 
   await new Promise(resolve => {
     setTimeout(resolve, 0);
@@ -510,7 +498,7 @@ async function testCopyPaste(isXHTML) {
   );
 
   testClipboardValue("text/plain", "Xdiv12");
-  testHtmlClipboardValue("text/html", `<p>X<span>div</span>12</p>`);
+  testClipboardValue("text/html", `<p>X<span>div</span>12</p>`);
   await new Promise(resolve => {
     setTimeout(resolve, 0);
   });
@@ -522,7 +510,7 @@ async function testCopyPaste(isXHTML) {
 
   // ============ long lines in markup shouldn't be wrapped (bug 1498271)
   await copyChildrenToClipboard("long");
-  testHtmlClipboardValue(
+  testClipboardValue(
     "text/html",
     document.getElementById("long").textContent
   );

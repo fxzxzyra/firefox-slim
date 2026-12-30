@@ -30,9 +30,7 @@ async function emptyClipboardData(aType) {
   // other application (bug 1853884). As a workaround, we set dummy data
   // to the clipboard first to ensure the subsequent emptyClipboard call
   // works.
-  if (navigator.platform.includes("Linux")) {
-    writeStringToClipboard("foo", "text/plain", aType);
-  }
+  writeStringToClipboard("foo", "text/plain", aType);
 
   clipboard.emptyClipboard(aType);
 
@@ -119,7 +117,7 @@ function writeStringToClipboard(
 
   clipboard.setData(trans, aClipboardOwner, aClipboardType);
   // XXX gtk doesn't support get empty text data from clipboard, bug 1852983.
-  if (aStr == "" && navigator.platform.includes("Linux")) {
+  if (aStr == "") {
     todo_is(
       getClipboardData(aFlavor, aClipboardType),
       "",
@@ -128,10 +126,7 @@ function writeStringToClipboard(
   } else {
     is(
       getClipboardData(aFlavor, aClipboardType),
-      // On Windows, widget adds extra data into HTML clipboard.
-      aFlavor == "text/html" && navigator.platform.includes("Win")
-        ? `<html><body>\n<!--StartFragment-->${aStr}<!--EndFragment-->\n</body>\n</html>`
-        : aStr,
+      aStr,
       "ensure clipboard data is set"
     );
   }

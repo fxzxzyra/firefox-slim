@@ -56,19 +56,6 @@ function testSelectionToString(expected) {
   );
 }
 
-function testHtmlClipboardValue(suppressHTMLCheck, mime, expected) {
-  // For Windows, navigator.platform returns "Win32".
-  var expectedValue = expected;
-  if (navigator.platform.includes("Win")) {
-    // Windows has extra content.
-    expectedValue =
-      kTextHtmlPrefixClipboardDataWindows +
-      expected.replace(/\n/g, "\n") +
-      kTextHtmlSuffixClipboardDataWindows;
-  }
-  testClipboardValue(suppressHTMLCheck, mime, expectedValue);
-}
-
 function testPasteText(textarea, expected) {
   textarea.value = "";
   textarea.focus();
@@ -123,7 +110,7 @@ async function testCopyPasteShadowDOM() {
     "text/plain",
     "This is a draggable bit of text.\nShadow Content1 "
   );
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<div id="title" title="title to have a long HTML line">This is a <em>draggable</em> bit of text.</div>\n  <div id="host1">\n      <span id="shadow-content">Shadow Content1</span>\n    </div>'
@@ -140,7 +127,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("dow Content1\nLight");
   testClipboardValue(false, "text/plain", "dow Content1\nLight");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<div id="host1"><span id="shadow-content">dow Content1</span>\n    </div>\n\n  <span id="light-content">Light</span>'
@@ -156,7 +143,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("ht Content\nShado");
   testClipboardValue(false, "text/plain", "ht Content\nShado");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="light-content">ht Content</span>\n\n  <div id="host2">\n      <span id="shadow-content">Shado</span></div>'
@@ -174,7 +161,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("ht Content\nShadow Content2\nNeste");
   testClipboardValue(false, "text/plain", "ht Content\nShadow Content2\nNeste");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="light-content">ht Content</span>\n\n  <div id="host2">\n      <span id="shadow-content">Shadow Content2</span>\n      <div id="nested-host">\n          <span id="nested-shadow-content">Neste</span></div></div>'
@@ -197,7 +184,7 @@ async function testCopyPasteShadowDOM() {
     "text/plain",
     "dow Content1\nLight Content\nShadow Content2\nNeste"
   );
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<div id="host1"><span id="shadow-content">dow Content1</span>\n    </div>\n\n  <span id="light-content">Light Content</span>\n\n  <div id="host2">\n      <span id="shadow-content">Shadow Content2</span>\n      <div id="nested-host">\n          <span id="nested-shadow-content">Neste</span></div></div>'
@@ -218,7 +205,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("dow Content2\nNeste");
   testClipboardValue(false, "text/plain", "dow Content2\nNeste");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="shadow-content">dow Content2</span>\n      <div id="nested-host">\n          <span id="nested-shadow-content">Neste</span></div>'
@@ -235,7 +222,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("ht Content\nslotted1");
   testClipboardValue(false, "text/plain", "ht Content\nslotted1");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id=\"light-content2\">ht Content</span>\n  <div id=\"host3\">\n      <slot name=\"slot1\"><span slot=\"slot1\" id=\"slotted1\">slotted1</span></slot></div>'
@@ -256,7 +243,7 @@ async function testCopyPasteShadowDOM() {
     "text/plain",
     "ht Content\nslotted1 Shadow Content2 slotted2"
   );
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id=\"light-content2\">ht Content</span>\n  <div id=\"host3\">\n      <slot name=\"slot1\"><span slot=\"slot1\" id=\"slotted1\">slotted1</span></slot>\n      <span id=\"shadow-content\">Shadow Content2</span>\n      <slot name=\"slot2\"><span slot=\"slot2\" id=\"slotted2\">slotted2</span></slot></div>'
@@ -279,7 +266,7 @@ async function testCopyPasteShadowDOM() {
     "text/plain",
     "tted1 Shadow Content2\nNested Slotted ShadowNested\nslotted2"
   );
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<slot name=\"slot1\"><span slot=\"slot1\" id=\"slotted3\">tted1</span></slot>\n      <span id=\"shadow-content\">Shadow Content2</span>\n      <div id=\"nestedHost\">\n          <slot>\n        \n        <span>Nested Slotted</span>\n      </slot>\n          <span>ShadowNested</span>\n        </div>\n      <slot name=\"slot2\"><span slot=\"slot2\" id=\"slotted4\">slotted2</span></slot>'
@@ -295,7 +282,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("Light Content\nSlotted Shado");
   testClipboardValue(false, "text/plain", "Light Content\nSlotted Shado");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id=\"light-content3\">Light Content</span>\n  \n  <div id=\"host5\">\n      <slot>\n    \n    <span>Slotted</span>\n  </slot>\n      <span>Shado</span></div>'

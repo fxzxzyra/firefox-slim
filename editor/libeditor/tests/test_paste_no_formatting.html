@@ -20,13 +20,6 @@
 const expectedText = "Some Bold Text";
 const expectedHTML = `Some <b>Bold</b> Text`;
 
-const htmlPrefix = navigator.platform.includes("Win")
-  ? "<html><body>\n<!--StartFragment-->"
-  : "";
-const htmlPostfix = navigator.platform.includes("Win")
-  ? "<!--EndFragment-->\n</body>\n</html>"
-  : "";
-
 add_task(async function test_paste_formatted() {
   window.getSelection().selectAllChildren(document.getElementById("source"));
   synthesizeKey("c", { accelKey: true });
@@ -197,7 +190,7 @@ add_task(async function test_paste_formatted() {
     let result = await pastePromise;
     is(result.text, expectedText, `paste text into ${field}`);
     is(result.html,
-       htmlPrefix + expectedHTML + htmlPostfix,
+       expectedHTML,
        `paste html into ${field}`);
 
     // Unformatted paste

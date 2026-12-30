@@ -19,14 +19,8 @@
       function validatorFn(aData) {
         const testContent = document.getElementById(kTestContentId);
 
-        let expectedData = testContent.innerHTML;
-        if (navigator.platform.includes(kPlatformWindows)) {
-          expectedData = kTextHtmlPrefixClipboardDataWindows +
-            expectedData + kTextHtmlSuffixClipboardDataWindows;
-        }
-
         return SimpleTest.stripLinebreaksAndWhitespaceAfterTags(aData) ==
-          SimpleTest.stripLinebreaksAndWhitespaceAfterTags(expectedData);
+          SimpleTest.stripLinebreaksAndWhitespaceAfterTags(testContent.innerHTML);
       }
 
       function setupFn() {

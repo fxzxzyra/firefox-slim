@@ -56,19 +56,6 @@ function testSelectionToString(expected) {
   );
 }
 
-function testHtmlClipboardValue(suppressHTMLCheck, mime, expected) {
-  // For Windows, navigator.platform returns "Win32".
-  var expectedValue = expected;
-  if (navigator.platform.includes("Win")) {
-    // Windows has extra content.
-    expectedValue =
-      kTextHtmlPrefixClipboardDataWindows +
-      expected.replace(/\n/g, "\n") +
-      kTextHtmlSuffixClipboardDataWindows;
-  }
-  testClipboardValue(suppressHTMLCheck, mime, expectedValue);
-}
-
 function testPasteText(textarea, expected) {
   textarea.value = "";
   textarea.focus();
@@ -121,7 +108,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("art\nEn");
   testClipboardValue(false, "text/plain", "art\nEn");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="start1">art</span>\n  <div id="host1">\n      <slot>\n    \n    <span id="end1">En</span></slot></div>'
@@ -139,7 +126,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("art\nEnd Inn");
   testClipboardValue(false, "text/plain", "art\nEnd Inn");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="start1">art</span>\n  <div id="host1">\n      <slot>\n    \n    <span id="end1">End</span>\n  </slot>\n      <span id="inner1">Inn</span></div>'
@@ -155,7 +142,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("d Inn");
   testClipboardValue(false, "text/plain", "d Inn");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<slot><span id="end1">d</span>\n  </slot>\n      <span id="inner1">Inn</span>'
@@ -178,7 +165,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("art\nSlotted1Slott");
   testClipboardValue(false, "text/plain", "art\nSlotted1Slott");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="start2">art</span>\n  <div id="host2">\n      <slot name="slot1"><span id="host2_slot1" slot="slot1">Slotted1</span><span id="host2_slot2" slot="slot1">Slott</span></slot></div>'
@@ -196,7 +183,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("art\nSlotted1Slotted2");
   testClipboardValue(false, "text/plain", "art\nSlotted1Slotted2");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="start2">art</span>\n  <div id="host2">\n      <slot name="slot1"><span id="host2_slot1" slot="slot1">Slotted1</span><span id="host2_slot2" slot="slot1">Slotted2</span></slot></div>'
@@ -212,7 +199,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("art\nSlotted1Slotted2 Inn");
   testClipboardValue(false, "text/plain", "art\nSlotted1Slotted2 Inn");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="start2">art</span>\n  <div id="host2">\n      <slot name="slot1"><span id="host2_slot1" slot="slot1">Slotted1</span><span id="host2_slot2" slot="slot1">Slotted2</span></slot>\n      <span id="inner2">Inn</span></div>'
@@ -232,7 +219,7 @@ async function testCopyPasteShadowDOM() {
     "text/plain",
     "art\nSlotted1Slotted2 Inner Slotted3Slotted4"
   );
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<span id="start2">art</span>\n  <div id="host2">\n      <slot name="slot1"><span id="host2_slot1" slot="slot1">Slotted1</span><span id="host2_slot2" slot="slot1">Slotted2</span></slot>\n      <span id="inner2">Inner</span>\n      <slot name="slot2"><span slot="slot2">Slotted3</span><span id="host2_slot4" slot="slot2">Slotted4</span></slot></div>'
@@ -258,7 +245,7 @@ async function testCopyPasteShadowDOM() {
     "text/plain",
     "otted1 Slotted2 Inner Slotted3 Slotted4"
   );
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<slot name="slot1"><span id="host3_slot1" slot="slot1">otted1</span></slot>\n      <slot name="slot2"><span id="host3_slot2" slot="slot2">Slotted2</span></slot>\n      <span id="inner2">Inner</span>\n      <slot name="slot3"><span id="host3_slot3" slot="slot3">Slotted3</span></slot>\n      <slot name="slot4"><span id="host3_slot4" slot="slot4">Slotted4</span></slot>'
@@ -274,7 +261,7 @@ async function testCopyPasteShadowDOM() {
   );
   testSelectionToString("ted1 Slotted2 Inn");
   testClipboardValue(false, "text/plain", "ted1 Slotted2 Inn");
-  testHtmlClipboardValue(
+  testClipboardValue(
     false,
     "text/html",
     '<slot name="slot1"><span id="host3_slot1" slot="slot1">ted1</span></slot>\n      <slot name="slot2"><span id="host3_slot2" slot="slot2">Slotted2</span></slot>\n      <span id="inner2">Inn</span>'

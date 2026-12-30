@@ -69,10 +69,7 @@ function testCopyImage () {
   // Is the text/plain data correct ?
   testClipboardValue('text/plain', imgUrl);
   // Is the text/html data correct ?
-  var expected = `<img id="image" src="${imgUrl}">`;
-  if (navigator.platform.includes("Win")) {
-    expected = kTextHtmlPrefixClipboardDataWindows + expected + kTextHtmlSuffixClipboardDataWindows;
-  }
+  const expected = `<img id="image" src="${imgUrl}">`;
   testClipboardValue('text/html', expected);
 
   SimpleTest.finish();

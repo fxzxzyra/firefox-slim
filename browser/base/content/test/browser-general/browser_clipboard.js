@@ -27,15 +27,6 @@ add_task(async function () {
     );
   }
 
-  // On windows, HTML clipboard includes extra data.
-  // The values are from widget/windows/nsDataObj.cpp.
-  const htmlPrefix = navigator.platform.includes("Win")
-    ? "<html><body>\n<!--StartFragment-->"
-    : "";
-  const htmlPostfix = navigator.platform.includes("Win")
-    ? "<!--EndFragment-->\n</body>\n</html>"
-    : "";
-
   await SpecialPowers.spawn(browser, [], () => {
     var doc = content.document;
     var main = doc.getElementById("main");
@@ -64,55 +55,51 @@ add_task(async function () {
   await sendKey("c");
   await copyEventPromise;
 
-  let pastePromise = SpecialPowers.spawn(
-    browser,
-    [htmlPrefix, htmlPostfix],
-    (htmlPrefixChild, htmlPostfixChild) => {
-      let selection = content.document.getSelection();
-      selection.modify("move", "right", "line");
+  let pastePromise = SpecialPowers.spawn(browser, [], () => {
+    let selection = content.document.getSelection();
+    selection.modify("move", "right", "line");
 
-      return new Promise(resolve => {
-        content.addEventListener(
-          "paste",
-          event => {
-            let clipboardData = event.clipboardData;
-            Assert.equal(
-              clipboardData.mozItemCount,
-              1,
-              "One item on clipboard"
-            );
-            Assert.equal(
-              clipboardData.types.length,
-              2,
-              "Two types on clipboard"
-            );
-            Assert.equal(
-              clipboardData.types[0],
-              "text/html",
-              "text/html on clipboard"
-            );
-            Assert.equal(
-              clipboardData.types[1],
-              "text/plain",
-              "text/plain on clipboard"
-            );
-            Assert.equal(
-              clipboardData.getData("text/html"),
-              htmlPrefixChild + "t <b>Bold</b>" + htmlPostfixChild,
-              "text/html value"
-            );
-            Assert.equal(
-              clipboardData.getData("text/plain"),
-              "t Bold",
-              "text/plain value"
-            );
-            resolve();
-          },
-          { capture: true, once: true }
-        );
-      });
-    }
-  );
+    return new Promise(resolve => {
+      content.addEventListener(
+        "paste",
+        event => {
+          let clipboardData = event.clipboardData;
+          Assert.equal(
+            clipboardData.mozItemCount,
+            1,
+            "One item on clipboard"
+          );
+          Assert.equal(
+            clipboardData.types.length,
+            2,
+            "Two types on clipboard"
+          );
+          Assert.equal(
+            clipboardData.types[0],
+            "text/html",
+            "text/html on clipboard"
+          );
+          Assert.equal(
+            clipboardData.types[1],
+            "text/plain",
+            "text/plain on clipboard"
+          );
+          Assert.equal(
+            clipboardData.getData("text/html"),
+            "t <b>Bold</b>",
+            "text/html value"
+          );
+          Assert.equal(
+            clipboardData.getData("text/plain"),
+            "t Bold",
+            "text/plain value"
+          );
+          resolve();
+        },
+        { capture: true, once: true }
+      );
+    });
+  });
 
   await SpecialPowers.spawn(browser, [], () => {});
 
@@ -153,55 +140,51 @@ add_task(async function () {
   await sendKey("x");
   await copyPromise;
 
-  pastePromise = SpecialPowers.spawn(
-    browser,
-    [htmlPrefix, htmlPostfix],
-    (htmlPrefixChild, htmlPostfixChild) => {
-      let selection = content.document.getSelection();
-      selection.modify("move", "left", "line");
+  pastePromise = SpecialPowers.spawn(browser, [], () => {
+    let selection = content.document.getSelection();
+    selection.modify("move", "left", "line");
 
-      return new Promise(resolve => {
-        content.addEventListener(
-          "paste",
-          event => {
-            let clipboardData = event.clipboardData;
-            Assert.equal(
-              clipboardData.mozItemCount,
-              1,
-              "One item on clipboard 2"
-            );
-            Assert.equal(
-              clipboardData.types.length,
-              2,
-              "Two types on clipboard 2"
-            );
-            Assert.equal(
-              clipboardData.types[0],
-              "text/html",
-              "text/html on clipboard 2"
-            );
-            Assert.equal(
-              clipboardData.types[1],
-              "text/plain",
-              "text/plain on clipboard 2"
-            );
-            Assert.equal(
-              clipboardData.getData("text/html"),
-              htmlPrefixChild + "<i>Italic</i> " + htmlPostfixChild,
-              "text/html value 2"
-            );
-            Assert.equal(
-              clipboardData.getData("text/plain"),
-              "Some text",
-              "text/plain value 2"
-            );
-            resolve();
-          },
-          { capture: true, once: true }
-        );
-      });
-    }
-  );
+    return new Promise(resolve => {
+      content.addEventListener(
+        "paste",
+        event => {
+          let clipboardData = event.clipboardData;
+          Assert.equal(
+            clipboardData.mozItemCount,
+            1,
+            "One item on clipboard 2"
+          );
+          Assert.equal(
+            clipboardData.types.length,
+            2,
+            "Two types on clipboard 2"
+          );
+          Assert.equal(
+            clipboardData.types[0],
+            "text/html",
+            "text/html on clipboard 2"
+          );
+          Assert.equal(
+            clipboardData.types[1],
+            "text/plain",
+            "text/plain on clipboard 2"
+          );
+          Assert.equal(
+            clipboardData.getData("text/html"),
+            "<i>Italic</i> ",
+            "text/html value 2"
+          );
+          Assert.equal(
+            clipboardData.getData("text/plain"),
+            "Some text",
+            "text/plain value 2"
+          );
+          resolve();
+        },
+        { capture: true, once: true }
+      );
+    });
+  });
 
   await SpecialPowers.spawn(browser, [], () => {});
 
@@ -238,40 +221,34 @@ add_task(async function () {
   // Focus the content again
   await SimpleTest.promiseFocus(browser);
 
-  pastePromise = SpecialPowers.spawn(
-    browser,
-    [htmlPrefix, htmlPostfix],
-    (htmlPrefixChild, htmlPostfixChild) => {
-      var doc = content.document;
-      var main = doc.getElementById("main");
-      main.focus();
+  pastePromise = SpecialPowers.spawn(browser, [], () => {
+    var doc = content.document;
+    var main = doc.getElementById("main");
+    main.focus();
 
-      return new Promise((resolve, reject) => {
-        content.addEventListener(
-          "paste",
-          event => {
-            let clipboardData = event.clipboardData;
+    return new Promise((resolve, reject) => {
+      content.addEventListener(
+        "paste",
+        event => {
+          let clipboardData = event.clipboardData;
 
-            // DataTransfer doesn't support the image types yet, so only text/html
-            // will be present.
-            if (
-              clipboardData.getData("text/html") !==
-              htmlPrefixChild +
-                '<img id="img" tabindex="1" src="http://example.org/browser/browser/base/content/test/browser-general/moz.png">' +
-                htmlPostfixChild
-            ) {
-              reject(
-                "Clipboard Data did not contain an image, was " +
-                  clipboardData.getData("text/html")
-              );
-            }
-            resolve();
-          },
-          { capture: true, once: true }
-        );
-      });
-    }
-  );
+          // DataTransfer doesn't support the image types yet, so only text/html
+          // will be present.
+          if (
+            clipboardData.getData("text/html") !==
+            '<img id="img" tabindex="1" src="http://example.org/browser/browser/base/content/test/browser-general/moz.png">'
+          ) {
+            reject(
+              "Clipboard Data did not contain an image, was " +
+                clipboardData.getData("text/html")
+            );
+          }
+          resolve();
+        },
+        { capture: true, once: true }
+      );
+    });
+  });
 
   await SpecialPowers.spawn(browser, [], () => {});
   await sendKey("v");

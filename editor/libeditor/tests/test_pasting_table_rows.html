@@ -250,20 +250,8 @@
       /**
        * @return a promise.
        */
-      async _copyToClipboard(aExpectedPastedHTML) {
+      async _copyToClipboard(expectedPastedHTML) {
         const flavor = "text/html";
-
-        const expectedPastedHTML = (() => {
-          if (navigator.platform.includes(kPlatformWindows)) {
-            // TODO: ideally, this should be factored out, see bug 1669963.
-
-            // Windows wraps the pasted HTML, see
-            // https://searchfox.org/mozilla-central/rev/8f7b017a31326515cb467e69eef1f6c965b4f00e/widget/windows/nsDataObj.cpp#1798-1805,1839-1840,1842.
-            return kTextHtmlPrefixClipboardDataWindows +
-              aExpectedPastedHTML + kTextHtmlSuffixClipboardDataWindows;
-          }
-          return aExpectedPastedHTML;
-        })();
 
         function validatorFn(aData) {
           // The data's format doesn't specify whether there should be line
