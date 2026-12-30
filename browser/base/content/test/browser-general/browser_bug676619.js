@@ -1,39 +1,6 @@
 var MockFilePicker = SpecialPowers.MockFilePicker;
 MockFilePicker.init();
 
-function waitForNewWindow() {
-  return new Promise(resolve => {
-    var listener = {
-      onOpenWindow: aXULWindow => {
-        info("Download window shown...");
-        Services.wm.removeListener(listener);
-
-        function downloadOnLoad() {
-          domwindow.removeEventListener("load", downloadOnLoad, true);
-
-          is(
-            domwindow.document.location.href,
-            "chrome://mozapps/content/downloads/unknownContentType.xhtml",
-            "Download page appeared"
-          );
-          resolve(domwindow);
-        }
-
-        var domwindow = aXULWindow.docShell.domWindow;
-        domwindow.addEventListener("load", downloadOnLoad, true);
-      },
-      onCloseWindow: () => {},
-    };
-
-    Services.wm.addListener(listener);
-    registerCleanupFunction(() => {
-      try {
-        Services.wm.removeListener(listener);
-      } catch (e) {}
-    });
-  });
-}
-
 async function waitForFilePickerTest(link, name) {
   let filePickerShownPromise = new Promise(resolve => {
     MockFilePicker.showCallback = function (fp) {
@@ -68,13 +35,18 @@ async function testLink(link, name) {
       false
     )
   ) {
-    let winPromise = waitForNewWindow();
+    let winPromise = BrowserTestUtils.domWindowOpenedAndLoaded(null);
 
     SpecialPowers.spawn(gBrowser.selectedBrowser, [link], contentLink => {
       content.document.getElementById(contentLink).click();
     });
 
     let win = await winPromise;
+    is(
+      win.document.documentURI,
+      "chrome://mozapps/content/downloads/unknownContentType.xhtml",
+      "Download dialog opened"
+    );
 
     await SpecialPowers.spawn(gBrowser.selectedBrowser, [], () => {
       Assert.equal(
@@ -135,18 +107,14 @@ async function runTest(url) {
   let webmExtension = getMIMEInfoForType("video/webm").primaryExtension;
   await testLink("link13", "no file extension." + webmExtension);
 
-  // See https://bugzilla.mozilla.org/show_bug.cgi?id=1690051#c8
-  if (AppConstants.platform != "win") {
-    const PREF = "browser.download.sanitize_non_media_extensions";
-    ok(Services.prefs.getBoolPref(PREF), "pref is set before");
-
-    // Check that ics (iCal) extension is changed/fixed when the pref is true.
-    await testLink("link14", "dummy.ics");
-
-    // And not changed otherwise.
-    Services.prefs.setBoolPref(PREF, false);
+  await testLink("link14", "dummy.ics");
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.download.sanitize_non_media_extensions", false]],
+  });
+  try {
     await testLink("link14", "dummy.not-ics");
-    Services.prefs.clearUserPref(PREF);
+  } finally {
+    await SpecialPowers.popPrefEnv();
   }
 
   await testLink("link15", "download_page_3.txt");

@@ -1,363 +1,138 @@
-/* eslint-disable mozilla/no-arbitrary-setTimeout */
-
 const PREF_DISABLE_OPEN_NEW_WINDOW =
   "browser.link.open_newwindow.disabled_in_fullscreen";
-const PREF_BLOCK_TOPLEVEL_DATA =
-  "security.data_uri.block_toplevel_data_uri_navigations";
-const isOSX = Services.appinfo.OS === "Darwin";
-
 const TEST_FILE = "file_fullscreen-window-open.html";
 const gHttpTestRoot = getRootDirectory(gTestPath).replace(
   "chrome://mochitests/content/",
   "http://127.0.0.1:8888/"
 );
 
-var newWin;
-var newBrowser;
-
-async function test() {
-  waitForExplicitFinish();
-
-  Services.prefs.setBoolPref(PREF_DISABLE_OPEN_NEW_WINDOW, true);
-  Services.prefs.setBoolPref(PREF_BLOCK_TOPLEVEL_DATA, false);
-
-  newWin = await BrowserTestUtils.openNewBrowserWindow();
-  newBrowser = newWin.gBrowser;
-  await BrowserTestUtils.loadURIString({
-    browser: newBrowser.selectedTab.linkedBrowser,
-    uriString: gHttpTestRoot + TEST_FILE,
-  });
-
-  // Enter browser fullscreen mode.
-  newWin.BrowserCommands.fullScreen();
-
-  runNextTest();
-}
-
-registerCleanupFunction(async function () {
-  // Exit browser fullscreen mode.
-  newWin.BrowserCommands.fullScreen();
-
-  await BrowserTestUtils.closeWindow(newWin);
-
-  Services.prefs.clearUserPref(PREF_DISABLE_OPEN_NEW_WINDOW);
-  Services.prefs.clearUserPref(PREF_BLOCK_TOPLEVEL_DATA);
-});
-
-var gTests = [
-  test_open,
-  test_open_with_size,
-  test_open_with_pos,
-  test_open_with_outerSize,
-  test_open_with_innerSize,
-  test_open_with_dialog,
-  test_open_when_open_new_window_by_pref,
-  test_open_with_pref_to_disable_in_fullscreen,
-  test_open_from_chrome,
-];
-
-function runNextTest() {
-  let testCase = gTests.shift();
-  if (testCase) {
-    executeSoon(testCase);
-  } else {
-    finish();
-  }
-}
-
-// Test for window.open() with no feature.
-function test_open() {
-  waitForTabOpen({
-    message: {
-      title: "test_open",
-      param: "",
-    },
-    finalizeFn() {},
-  });
-}
-
-// Test for window.open() with width/height.
-function test_open_with_size() {
-  waitForTabOpen({
-    message: {
-      title: "test_open_with_size",
-      param: "width=400,height=400",
-    },
-    finalizeFn() {},
-  });
-}
-
-// Test for window.open() with top/left.
-function test_open_with_pos() {
-  waitForTabOpen({
-    message: {
-      title: "test_open_with_pos",
-      param: "top=200,left=200",
-    },
-    finalizeFn() {},
-  });
-}
-
-// Test for window.open() with outerWidth/Height.
-function test_open_with_outerSize() {
-  let [outerWidth, outerHeight] = [newWin.outerWidth, newWin.outerHeight];
-  waitForTabOpen({
-    message: {
-      title: "test_open_with_outerSize",
-      param: "outerWidth=200,outerHeight=200",
-    },
-    successFn() {
-      is(newWin.outerWidth, outerWidth, "Don't change window.outerWidth.");
-      is(newWin.outerHeight, outerHeight, "Don't change window.outerHeight.");
-    },
-    finalizeFn() {},
-  });
-}
-
-// Test for window.open() with innerWidth/Height.
-function test_open_with_innerSize() {
-  let [innerWidth, innerHeight] = [newWin.innerWidth, newWin.innerHeight];
-  waitForTabOpen({
-    message: {
-      title: "test_open_with_innerSize",
-      param: "innerWidth=200,innerHeight=200",
-    },
-    successFn() {
-      is(newWin.innerWidth, innerWidth, "Don't change window.innerWidth.");
-      is(newWin.innerHeight, innerHeight, "Don't change window.innerHeight.");
-    },
-    finalizeFn() {},
-  });
-}
-
-// Test for window.open() with dialog.
-function test_open_with_dialog() {
-  waitForTabOpen({
-    message: {
-      title: "test_open_with_dialog",
-      param: "dialog=yes",
-    },
-    finalizeFn() {},
-  });
-}
-
-// Test for window.open()
-// when "browser.link.open_newwindow" is nsIBrowserDOMWindow.OPEN_NEWWINDOW
-function test_open_when_open_new_window_by_pref() {
-  const PREF_NAME = "browser.link.open_newwindow";
-  Services.prefs.setIntPref(PREF_NAME, Ci.nsIBrowserDOMWindow.OPEN_NEWWINDOW);
-  is(
-    Services.prefs.getIntPref(PREF_NAME),
-    Ci.nsIBrowserDOMWindow.OPEN_NEWWINDOW,
-    PREF_NAME + " is nsIBrowserDOMWindow.OPEN_NEWWINDOW at this time"
+function openFromContent(browser, uri, title, option) {
+  return SpecialPowers.spawn(
+    browser,
+    [JSON.stringify({ uri, title, option })],
+    data => {
+      const link = content.document.getElementById("test");
+      link.setAttribute("data-test-param", data);
+      link.click();
+    }
   );
-
-  waitForTabOpen({
-    message: {
-      title: "test_open_when_open_new_window_by_pref",
-      param: "width=400,height=400",
-    },
-    finalizeFn() {
-      Services.prefs.clearUserPref(PREF_NAME);
-    },
-  });
 }
 
-// Test for the pref, "browser.link.open_newwindow.disabled_in_fullscreen"
-function test_open_with_pref_to_disable_in_fullscreen() {
-  Services.prefs.setBoolPref(PREF_DISABLE_OPEN_NEW_WINDOW, false);
-
-  waitForWindowOpen({
-    message: {
-      title: "test_open_with_pref_disabled_in_fullscreen",
-      param: "width=400,height=400",
-    },
-    finalizeFn() {
-      Services.prefs.setBoolPref(PREF_DISABLE_OPEN_NEW_WINDOW, true);
-    },
-  });
-}
-
-// Test for window.open() called from chrome context.
-function test_open_from_chrome() {
-  waitForWindowOpenFromChrome({
-    message: {
-      title: "test_open_from_chrome",
-      param: "",
-      option: "noopener",
-    },
-    finalizeFn() {},
-  });
-}
-
-function waitForTabOpen(aOptions) {
-  let message = aOptions.message;
-
-  if (!message.title) {
-    ok(false, "Can't get message.title.");
-    aOptions.finalizeFn();
-    runNextTest();
-    return;
-  }
-
-  info("Running test: " + message.title);
-
-  BrowserTestUtils.waitForNewTab(newBrowser, null, true).then(tab => {
+async function checkNewTab(win, title, features, dimensions = []) {
+  const { gBrowser } = win;
+  const before = dimensions.map(name => win[name]);
+  const opened = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
+  await openFromContent(
+    gBrowser.selectedBrowser,
+    "data:text/html;charset=utf-8," +
+      encodeURIComponent(`<!DOCTYPE html><title>${title}</title>`),
+    title,
+    features
+  );
+  const tab = await opened;
+  try {
     is(
       tab.linkedBrowser.contentTitle,
-      message.title,
-      "Opened Tab is expected: " + message.title
+      title,
+      "Opened the requested page in a tab"
     );
-
-    if (aOptions.successFn) {
-      aOptions.successFn();
+    for (const [index, name] of dimensions.entries()) {
+      is(win[name], before[index], `The request did not change ${name}`);
     }
-
-    newBrowser.removeTab(tab);
-    finalize();
-  });
-
-  let finalize = function () {
-    aOptions.finalizeFn();
-    info("Finished: " + message.title);
-    runNextTest();
-  };
-
-  const URI =
-    "data:text/html;charset=utf-8,<!DOCTYPE html><html><head><title>" +
-    message.title +
-    "<%2Ftitle><%2Fhead><body><%2Fbody><%2Fhtml>";
-
-  executeWindowOpenInContent({
-    uri: URI,
-    title: message.title,
-    option: message.param,
-  });
-}
-
-function waitForWindowOpen(aOptions) {
-  let message = aOptions.message;
-  let url = aOptions.url || "about:blank";
-
-  if (!message.title) {
-    ok(false, "Can't get message.title");
-    aOptions.finalizeFn();
-    runNextTest();
-    return;
+  } finally {
+    BrowserTestUtils.removeTab(tab);
   }
+}
 
-  info("Running test: " + message.title);
-
-  let onFinalize = function () {
-    aOptions.finalizeFn();
-
-    info("Finished: " + message.title);
-    runNextTest();
-  };
-
-  let listener = new WindowListener(
-    message.title,
+async function checkNewWindow(openWindow) {
+  const opened = BrowserTestUtils.domWindowOpenedAndLoaded(null);
+  await openWindow();
+  const win = await opened;
+  is(
+    win.document.documentURI,
     AppConstants.BROWSER_CHROME_URL,
-    {
-      onSuccess: aOptions.successFn,
-      onFinalize,
-    }
+    "Opened a browser window"
   );
-  Services.wm.addListener(listener);
+  await BrowserTestUtils.closeWindow(win);
+}
 
-  executeWindowOpenInContent({
-    uri: url,
-    title: message.title,
-    option: message.param,
+add_task(async function test_fullscreen_window_open() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [PREF_DISABLE_OPEN_NEW_WINDOW, true],
+      ["security.data_uri.block_toplevel_data_uri_navigations", false],
+    ],
   });
-}
+  const win = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    const browser = win.gBrowser.selectedBrowser;
+    await BrowserTestUtils.loadURIString({
+      browser,
+      uriString: gHttpTestRoot + TEST_FILE,
+    });
+    const entered = BrowserTestUtils.waitForEvent(win, "fullscreen");
+    win.BrowserCommands.fullScreen();
+    await entered;
 
-function executeWindowOpenInContent(aParam) {
-  SpecialPowers.spawn(
-    newBrowser.selectedBrowser,
-    [JSON.stringify(aParam)],
-    async function (dataTestParam) {
-      let testElm = content.document.getElementById("test");
-      testElm.setAttribute("data-test-param", dataTestParam);
-      testElm.click();
-    }
-  );
-}
+    await checkNewTab(win, "test_open", "");
+    await checkNewTab(win, "test_open_with_size", "width=400,height=400");
+    await checkNewTab(win, "test_open_with_pos", "top=200,left=200");
+    await checkNewTab(
+      win,
+      "test_open_with_outerSize",
+      "outerWidth=200,outerHeight=200",
+      ["outerWidth", "outerHeight"]
+    );
+    await checkNewTab(
+      win,
+      "test_open_with_innerSize",
+      "innerWidth=200,innerHeight=200",
+      ["innerWidth", "innerHeight"]
+    );
+    await checkNewTab(win, "test_open_with_dialog", "dialog=yes");
 
-function waitForWindowOpenFromChrome(aOptions) {
-  let message = aOptions.message;
-  let url = aOptions.url || "about:blank";
-
-  if (!message.title) {
-    ok(false, "Can't get message.title");
-    aOptions.finalizeFn();
-    runNextTest();
-    return;
-  }
-
-  info("Running test: " + message.title);
-
-  let onFinalize = function () {
-    aOptions.finalizeFn();
-
-    info("Finished: " + message.title);
-    runNextTest();
-  };
-
-  let listener = new WindowListener(
-    message.title,
-    AppConstants.BROWSER_CHROME_URL,
-    {
-      onSuccess: aOptions.successFn,
-      onFinalize,
-    }
-  );
-  Services.wm.addListener(listener);
-
-  newWin.open(url, message.title, message.option);
-}
-
-function WindowListener(aTitle, aUrl, aCallBackObj) {
-  this.test_title = aTitle;
-  this.test_url = aUrl;
-  this.callback_onSuccess = aCallBackObj.onSuccess;
-  this.callBack_onFinalize = aCallBackObj.onFinalize;
-}
-WindowListener.prototype = {
-  test_title: null,
-  test_url: null,
-  callback_onSuccess: null,
-  callBack_onFinalize: null,
-
-  onOpenWindow(aXULWindow) {
-    Services.wm.removeListener(this);
-
-    let domwindow = aXULWindow.docShell.domWindow;
-    let onLoad = () => {
-      is(
-        domwindow.document.location.href,
-        this.test_url,
-        "Opened Window is expected: " + this.test_title
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.link.open_newwindow", Ci.nsIBrowserDOMWindow.OPEN_NEWWINDOW],
+      ],
+    });
+    try {
+      await checkNewTab(
+        win,
+        "test_open_when_open_new_window_by_pref",
+        "width=400,height=400"
       );
-      if (this.callback_onSuccess) {
-        this.callback_onSuccess();
-      }
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
 
-      domwindow.removeEventListener("load", onLoad, true);
+    await SpecialPowers.pushPrefEnv({
+      set: [[PREF_DISABLE_OPEN_NEW_WINDOW, false]],
+    });
+    try {
+      await checkNewWindow(() =>
+        openFromContent(
+          browser,
+          "about:blank",
+          "test_open_with_pref_disabled_in_fullscreen",
+          "width=400,height=400"
+        )
+      );
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
 
-      // wait for trasition to fullscreen on OSX Lion later
-      if (isOSX) {
-        setTimeout(() => {
-          domwindow.close();
-          executeSoon(this.callBack_onFinalize);
-        }, 3000);
-      } else {
-        domwindow.close();
-        executeSoon(this.callBack_onFinalize);
-      }
-    };
-    domwindow.addEventListener("load", onLoad, true);
-  },
-  onCloseWindow() {},
-  QueryInterface: ChromeUtils.generateQI(["nsIWindowMediatorListener"]),
-};
+    // Test for window.open() called from chrome context.
+    await checkNewWindow(() =>
+      win.open("about:blank", "test_open_from_chrome", "noopener")
+    );
+  } finally {
+    if (win.fullScreen) {
+      const exited = BrowserTestUtils.waitForEvent(win, "fullscreen");
+      win.BrowserCommands.fullScreen();
+      await exited;
+    }
+    await BrowserTestUtils.closeWindow(win);
+    await SpecialPowers.popPrefEnv();
+  }
+});
