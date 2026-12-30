@@ -275,9 +275,8 @@
 
 #if defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxSettings.h"
-#    include "mozilla/SandboxBroker.h"
-#    include "mozilla/SandboxBrokerPolicyFactory.h"
-#    include "mozilla/SandboxInfo.h"
+#  include "mozilla/SandboxBroker.h"
+#  include "mozilla/SandboxBrokerPolicyFactory.h"
 #endif
 
 #ifdef MOZ_CODE_COVERAGE
@@ -491,7 +490,7 @@ ProcessID GetTelemetryProcessID(const RemoteType& remoteType) {
 }  // anonymous namespace
 
 StaticAutoPtr<LinkedList<ContentParent>> ContentParent::sContentParents;
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
 StaticAutoPtr<SandboxBrokerPolicyFactory>
     ContentParent::sSandboxBrokerPolicyFactory;
 #endif
@@ -568,10 +567,9 @@ void ContentParent::StartUp() {
   Preferences::RegisterCallbackAndCall(&OnFissionBlocklistPrefChange,
                                        kFissionOmitBlockListValues);
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   sSandboxBrokerPolicyFactory = new SandboxBrokerPolicyFactory();
 #endif
-
 }
 
 /*static*/
@@ -579,10 +577,9 @@ void ContentParent::ShutDown() {
   // For the most, we rely on normal process shutdown and
   // ClearOnShutdown() to clean up our state.
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   sSandboxBrokerPolicyFactory = nullptr;
 #endif
-
 }
 
 /*static*/
@@ -2603,16 +2600,8 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
   }
 
 #ifdef MOZ_SANDBOX
-  bool shouldSandbox = true;
-  Maybe<FileDescriptor> brokerFd;
-  // XXX: Checking the pref here makes it possible to enable/disable sandboxing
-  // during an active session. Currently the pref is only used for testing
-  // purpose. If the decision is made to permanently rely on the pref, this
-  // should be changed so that it is required to restart firefox for the change
-  // of value to take effect. Always send SetProcessSandbox message on macOS.
-  shouldSandbox = IsContentSandboxEnabled();
-
-  if (shouldSandbox) {
+  if (IsContentSandboxEnabled()) {
+    Maybe<FileDescriptor> brokerFd;
     MOZ_ASSERT(!mSandboxBroker);
     bool isFileProcess = mRemoteType.IsFile();
     UniquePtr<SandboxBroker::Policy> policy =
@@ -2627,9 +2616,9 @@ bool ContentParent::InitInternal(ProcessPriority aInitialPriority) {
       }
       MOZ_ASSERT(brokerFd.ref().IsValid());
     }
-  }
-  if (shouldSandbox && !SendSetProcessSandbox(brokerFd)) {
-    KillHard("SandboxInitFailed");
+    if (!SendSetProcessSandbox(brokerFd)) {
+      KillHard("SandboxInitFailed");
+    }
   }
 #endif
 

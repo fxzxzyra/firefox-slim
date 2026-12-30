@@ -16,7 +16,7 @@
 #include "mozilla/StaticPrefs_general.h"
 #include "nsXULAppAPI.h"
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxBrokerPolicyFactory.h"
 #endif
 
@@ -148,7 +148,7 @@ void UtilityProcessHost::InitAfterConnect(bool aSucceeded) {
 
   Maybe<FileDescriptor> brokerFd;
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   UniquePtr<SandboxBroker::Policy> policy;
   if (IsUtilitySandboxEnabled(mUtilitySandbox)) {
     switch (mUtilitySandbox) {
@@ -171,7 +171,7 @@ void UtilityProcessHost::InitAfterConnect(bool aSucceeded) {
     (void)NS_WARN_IF(mSandboxBroker == nullptr);
     MOZ_ASSERT(brokerFd.ref().IsValid());
   }
-#endif  // XP_LINUX && MOZ_SANDBOX
+#endif  // MOZ_SANDBOX
 
   bool isReadyForBackgroundProcessing = false;
 

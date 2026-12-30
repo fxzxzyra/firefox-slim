@@ -210,7 +210,7 @@ static CommandLineArg<uint64_t> sCrashHelperPid{"-crashHelperPid",
                                                 "crashhelperpid"};
 
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
 static CommandLineArg<UniqueFileHandle> sSandboxReporter{"-sandboxReporter",
                                                          "sandboxreporter"};
 static CommandLineArg<UniqueFileHandle> sChrootClient{"-chrootClient",

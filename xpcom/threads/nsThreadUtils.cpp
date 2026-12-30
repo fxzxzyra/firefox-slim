@@ -541,7 +541,7 @@ nsISerialEventTarget* GetMainThreadSerialEventTarget() {
 }
 
 size_t GetNumberOfProcessors() {
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   static const PRInt32 procs = PR_GetNumberOfProcessors();
 #else
   PRInt32 procs = PR_GetNumberOfProcessors();

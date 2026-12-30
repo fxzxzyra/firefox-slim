@@ -137,10 +137,10 @@
 #include "nsXPLookAndFeel.h"
 
 #if defined(MOZ_SANDBOX)
-#    include "CubebUtils.h"
-#    include "mozilla/Sandbox.h"
-#    include "mozilla/SandboxInfo.h"
-#    include "mozilla/SandboxProfilerObserver.h"
+#  include "CubebUtils.h"
+#  include "mozilla/Sandbox.h"
+#  include "mozilla/SandboxInfo.h"
+#  include "mozilla/SandboxProfilerObserver.h"
 #  if defined(MOZ_DEBUG) && defined(ENABLE_TESTS)
 #    include "mozilla/SandboxTestingChild.h"
 #  endif
@@ -2021,7 +2021,7 @@ mozilla::ipc::IPCResult ContentChild::RecvSetCaptivePortalState(
 }
 
 void ContentChild::ActorDestroy(ActorDestroyReason why) {
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   DestroySandboxProfiler();
 #endif
 

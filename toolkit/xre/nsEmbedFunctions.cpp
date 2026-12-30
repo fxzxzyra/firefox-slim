@@ -55,24 +55,19 @@
 
 #include "ProfilerControl.h"
 
-
 #if defined(MOZ_SANDBOX)
 #  include "XREChildData.h"
 #  include "mozilla/SandboxSettings.h"
-#endif
-
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
 #  include "mozilla/Sandbox.h"
 #endif
 
-#  include <sys/prctl.h>
-#  ifndef PR_SET_PTRACER
-#    define PR_SET_PTRACER 0x59616d61
-#  endif
-#  ifndef PR_SET_PTRACER_ANY
-#    define PR_SET_PTRACER_ANY ((unsigned long)-1)
-#  endif
-
+#include <sys/prctl.h>
+#ifndef PR_SET_PTRACER
+#  define PR_SET_PTRACER 0x59616d61
+#endif
+#ifndef PR_SET_PTRACER_ANY
+#  define PR_SET_PTRACER_ANY ((unsigned long)-1)
+#endif
 
 #if defined(MOZ_ENABLE_FORKSERVER)
 #  include "mozilla/ipc/ForkServer.h"
@@ -181,7 +176,7 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
   }
 #endif
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   // This has to happen before glib thread pools are started.
   mozilla::SandboxEarlyInit(geckoargs::sSandboxReporter.Get(aArgc, aArgv),
                             geckoargs::sChrootClient.Get(aArgc, aArgv));
@@ -234,11 +229,11 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
 
   if (PR_GetEnv("MOZ_DEBUG_CHILD_PROCESS") ||
       PR_GetEnv("MOZ_DEBUG_CHILD_PAUSE")) {
-#  if defined(XP_LINUX) && defined(DEBUG)
+#ifdef DEBUG
     if (prctl(PR_SET_PTRACER, PR_SET_PTRACER_ANY, 0, 0, 0) != 0) {
       printf_stderr("Could not allow ptrace from any process.\n");
     }
-#  endif
+#endif
     printf_stderr(
         "\n\nCHILDCHILDCHILDCHILD (process type %s)\n  debug me @ %d\n\n",
         XRE_GetProcessTypeString(), base::GetCurrentProcId());

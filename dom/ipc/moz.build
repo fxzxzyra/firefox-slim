@@ -215,9 +215,7 @@ include("/ipc/chromium/chromium-config.mozbuild")
 
 FINAL_LIBRARY = "xul"
 
-if CONFIG["MOZ_SANDBOX"] and (
-    CONFIG["OS_ARCH"] == "Linux" or CONFIG["TARGET_OS"] == "OSX"
-):
+if CONFIG["MOZ_SANDBOX"]:
     USE_LIBS += [
         "mozsandbox",
     ]

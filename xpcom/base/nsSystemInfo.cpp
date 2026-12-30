@@ -39,7 +39,7 @@
 #include "prsystem.h"
 #include "xpcpublic.h"
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxInfo.h"
 #endif
 
@@ -936,7 +936,7 @@ nsresult nsSystemInfo::Init() {
                                               : nsDependentCString("unknown"));
   }
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   SandboxInfo sandInfo = SandboxInfo::Get();
 
   SetPropertyAsBool(u"hasSeccompBPF"_ns,
@@ -955,7 +955,7 @@ nsresult nsSystemInfo::Init() {
   if (sandInfo.Test(SandboxInfo::kEnabledForMedia)) {
     SetPropertyAsBool(u"canSandboxMedia"_ns, sandInfo.CanSandboxMedia());
   }
-#endif  // XP_LINUX && MOZ_SANDBOX
+#endif  // MOZ_SANDBOX
 
   return NS_OK;
 }

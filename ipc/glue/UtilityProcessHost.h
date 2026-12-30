@@ -15,7 +15,7 @@
 #include "mozilla/media/MediaUtils.h"
 #include "mozilla/ipc/ProcessUtils.h"
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
 #  include "mozilla/SandboxBroker.h"
 #endif
 
@@ -137,7 +137,7 @@ class UtilityProcessHost final : public mozilla::ipc::GeckoChildProcessHost {
   // Will be set to true if the Utility process as successfully started.
   bool mLaunchCompleted = false;
 
-#if defined(XP_LINUX) && defined(MOZ_SANDBOX)
+#if defined(MOZ_SANDBOX)
   RefPtr<SandboxBroker> mSandboxBroker{};
 #endif
 };

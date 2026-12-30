@@ -158,7 +158,7 @@ LOCAL_INCLUDES += [
 if CONFIG["MOZ_SYSTEM_SQLITE"]:
     CXXFLAGS += CONFIG["MOZ_SQLITE_CFLAGS"]
 
-if CONFIG["MOZ_SANDBOX"] and CONFIG["OS_ARCH"] == "Linux":
+if CONFIG["MOZ_SANDBOX"]:
     USE_LIBS += [
         "mozsandbox",
     ]
