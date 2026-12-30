@@ -39,12 +39,11 @@ const SUPPORTED_SELECT_PROPERTIES = [
 // via SelectContentHelper.open.
 var gOpen = false;
 
-export var SelectContentHelper = function (aElement, aOptions, aActor) {
+export var SelectContentHelper = function (aElement, aActor) {
   this.element = aElement;
   this.initialSelection = aElement[aElement.selectedIndex] || null;
   this.actor = aActor;
   this.closedWithClickOn = false;
-  this.isOpenedViaTouch = aOptions.isOpenedViaTouch;
   this._closeAfterBlur = true;
   this._pseudoStylesSetup = false;
   this.init();
@@ -112,7 +111,6 @@ SelectContentHelper.prototype = {
       this.element
     );
     this.actor.sendAsyncMessage("Forms:ShowDropDown", {
-      isOpenedViaTouch: this.isOpenedViaTouch,
       options,
       rect,
       custom: this._allowCustomStyling(computedStyles),
@@ -445,50 +443,18 @@ function buildOptionList(select, group, uniqueStyles) {
   return result;
 }
 
-// Hold the instance of SelectContentHelper created
-// when the dropdown list is opened. This variable helps
-// re-route the received message from SelectChild to SelectContentHelper object.
-let currentSelectContentHelper = new WeakMap();
-
 export class SelectChild extends JSWindowActorChild {
+  #helper;
+
   handleEvent(event) {
     if (SelectContentHelper.open) {
-      // The SelectContentHelper object handles captured
-      // events when the <select> popup is open.
-      let contentHelper = currentSelectContentHelper.get(this);
-      if (contentHelper) {
-        contentHelper.handleEvent(event);
-      }
-      return;
-    }
-
-    switch (event.type) {
-      case "mozshowdropdown": {
-        let contentHelper = new SelectContentHelper(
-          event.target,
-          { isOpenedViaTouch: false },
-          this
-        );
-        currentSelectContentHelper.set(this, contentHelper);
-        break;
-      }
-
-      case "mozshowdropdown-sourcetouch": {
-        let contentHelper = new SelectContentHelper(
-          event.target,
-          { isOpenedViaTouch: true },
-          this
-        );
-        currentSelectContentHelper.set(this, contentHelper);
-        break;
-      }
+      this.#helper?.handleEvent(event);
+    } else if (event.type == "mozshowdropdown") {
+      this.#helper = new SelectContentHelper(event.target, this);
     }
   }
 
   receiveMessage(message) {
-    let contentHelper = currentSelectContentHelper.get(this);
-    if (contentHelper) {
-      contentHelper.receiveMessage(message);
-    }
+    this.#helper?.receiveMessage(message);
   }
 }

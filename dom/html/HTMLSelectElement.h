@@ -326,8 +326,7 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
 
   bool IsBaseSelectAppearance() const;
   nsGenericHTMLElement* GetPickerElement() const;
-  MOZ_CAN_RUN_SCRIPT void TogglePickerInternal(
-      bool aIsSourceTouchEvent = false);
+  MOZ_CAN_RUN_SCRIPT void TogglePickerInternal();
 
   bool OpenInParentProcess() const { return mIsOpenInParentProcess; }
   void SetOpenInParentProcess(bool aVal) {
@@ -521,9 +520,6 @@ class HTMLSelectElement final : public nsGenericHTMLFormControlElementWithState,
 
   HTMLOptionElement* GetNonDisabledOptionFrom(
       int32_t aFromIndex, int32_t* aFoundIndex = nullptr) const;
-
-  MOZ_CAN_RUN_SCRIPT void FireDropDownEvent(bool aShow,
-                                            bool aIsSourceTouchEvent);
 
   void ContentAppendedOrInserted(nsIContent* aFirstNewContent, bool aIsAppend);
 

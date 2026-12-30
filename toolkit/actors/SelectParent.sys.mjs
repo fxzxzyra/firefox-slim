@@ -177,8 +177,7 @@ export var SelectParentHelper = {
           "--content-select-background-image",
           `linear-gradient(${parsedColor}, ${parsedColor})`
         );
-        // Always drop the background color to avoid messing with the custom
-        // shadow on Windows 10 styling.
+        // Only the scrollbox should paint the author color over its base.
         menupopup.style.backgroundColor = "";
         // If the background is set, we also make sure we set the color, to
         // prevent contrast issues.
@@ -274,7 +273,7 @@ export var SelectParentHelper = {
     );
   },
 
-  open(browser, menulist, rect, isOpenedViaTouch, selectParentActor) {
+  open(browser, menulist, rect, selectParentActor) {
     const canOpen = (() => {
       if (!selectParentActor.browsingContext.canOpenModalPicker) {
         return false;
@@ -303,7 +302,6 @@ export var SelectParentHelper = {
     this._registerListeners(menulist.menupopup);
 
     let menupopup = menulist.menupopup;
-    menupopup.classList.toggle("isOpenedViaTouch", isOpenedViaTouch);
 
     let win = menulist.documentGlobal;
     if (browser) {
@@ -810,7 +808,6 @@ export class SelectParent extends JSWindowActorParent {
           this.relevantBrowser,
           menulist,
           data.rect,
-          data.isOpenedViaTouch,
           this
         );
         break;

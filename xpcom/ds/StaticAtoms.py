@@ -2051,7 +2051,6 @@ STATIC_ATOMS = [
     Atom("onUnselectedTabHover_Disable", "onUnselectedTabHover:Disable"),
     Atom("onUnselectedTabHover_Enable", "onUnselectedTabHover:Enable"),
     Atom("onmozshowdropdown", "onmozshowdropdown"),
-    Atom("onmozshowdropdown_sourcetouch", "onmozshowdropdown-sourcetouch"),
     Atom("onprintPreviewUpdate", "onprintPreviewUpdate"),
     Atom("onscrollend", "onscrollend"),
     Atom("onbeforetoggle", "onbeforetoggle"),

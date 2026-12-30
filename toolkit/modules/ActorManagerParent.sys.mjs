@@ -535,7 +535,6 @@ const JSWINDOWACTORS = {
       esModuleURI: "moz-src:///toolkit/actors/SelectChild.sys.mjs",
       events: {
         mozshowdropdown: {},
-        "mozshowdropdown-sourcetouch": {},
         mozhidedropdown: { mozSystemGroup: true },
       },
     },

@@ -118,8 +118,6 @@ async function doSelectTests(contentType, content) {
   let selectPopup = await openSelectPopup();
   let menulist = selectPopup.parentNode;
 
-  let isWindows = navigator.platform.includes("Win");
-
   is(menulist.selectedIndex, 1, "Initial selection");
   is(
     selectPopup.firstElementChild.localName,
@@ -136,15 +134,14 @@ async function doSelectTests(contentType, content) {
 
   EventUtils.synthesizeKey("KEY_ArrowDown");
   is(menulist.activeChild, menulist.getItemAtIndex(2), "Select item 2");
-  is(menulist.selectedIndex, isWindows ? 2 : 1, "Select item 2 selectedIndex");
+  is(menulist.selectedIndex, 1, "Select item 2 selectedIndex");
 
   EventUtils.synthesizeKey("KEY_ArrowDown");
   is(menulist.activeChild, menulist.getItemAtIndex(3), "Select item 3");
-  is(menulist.selectedIndex, isWindows ? 3 : 1, "Select item 3 selectedIndex");
+  is(menulist.selectedIndex, 1, "Select item 3 selectedIndex");
 
   EventUtils.synthesizeKey("KEY_ArrowDown");
 
-  // On Windows, one can navigate on disabled menuitems
   is(
     menulist.activeChild,
     menulist.getItemAtIndex(9),
@@ -152,8 +149,8 @@ async function doSelectTests(contentType, content) {
   );
   is(
     menulist.selectedIndex,
-    isWindows ? 9 : 1,
-    "Select or skip disabled item selectedIndex"
+    1,
+    "Skipping disabled items does not commit a selection"
   );
 
   for (let i = 0; i < 10; i++) {
@@ -166,24 +163,20 @@ async function doSelectTests(contentType, content) {
 
   EventUtils.synthesizeKey("KEY_ArrowUp");
   is(menulist.activeChild, menulist.getItemAtIndex(3), "Select item 3 again");
-  is(menulist.selectedIndex, isWindows ? 3 : 1, "Select item 3 selectedIndex");
+  is(menulist.selectedIndex, 1, "Select item 3 selectedIndex");
 
   is(await getInputEvents(), 0, "Before closed - number of input events");
   is(await getChangeEvents(), 0, "Before closed - number of change events");
   is(await getClickEvents(), 0, "Before closed - number of click events");
 
   EventUtils.synthesizeKey("a", { accelKey: true });
-  await SpecialPowers.spawn(
-    gBrowser.selectedBrowser,
-    [{ isWindows }],
-    function (args) {
-      Assert.equal(
-        String(content.getSelection()).trim(),
-        args.isWindows ? "Text" : "",
-        "Select all while popup is open"
-      );
-    }
-  );
+  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], function () {
+    Assert.equal(
+      String(content.getSelection()).trim(),
+      "",
+      "Select all while popup is open"
+    );
+  });
 
   // Backspace should not go back
   let handleKeyPress = function () {
@@ -241,35 +234,35 @@ async function doSelectTests(contentType, content) {
   await hideSelectPopup("escape");
   is(
     await getInputEvents(),
-    isWindows ? 2 : 1,
-    "Open and close with change - number of input events"
+    1,
+    "Cancel navigation with Escape - number of input events"
   );
   is(
     await getChangeEvents(),
-    isWindows ? 2 : 1,
-    "Open and close with change - number of change events"
+    1,
+    "Cancel navigation with Escape - number of change events"
   );
   is(
     await getClickEvents(),
     2,
-    "Open and close with change - number of click events"
+    "Cancel navigation with Escape - number of click events"
   );
   EventUtils.synthesizeKey("KEY_Tab");
   EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
   is(
     await getInputEvents(),
-    isWindows ? 2 : 1,
-    "Tab away from select with change - number of input events"
+    1,
+    "Tab away after Escape - number of input events"
   );
   is(
     await getChangeEvents(),
-    isWindows ? 2 : 1,
-    "Tab away from select with change - number of change events"
+    1,
+    "Tab away after Escape - number of change events"
   );
   is(
     await getClickEvents(),
     2,
-    "Tab away from select with change - number of click events"
+    "Tab away after Escape - number of click events"
   );
 
   is(

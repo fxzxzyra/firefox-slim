@@ -128,8 +128,7 @@
     return MozMenuBase;
   };
 
-  // The <menucaption> element is used for rendering <html:optgroup> inside of <html:select>,
-  // See SelectParentHelper.sys.mjs.
+  // The <menucaption> element is used for rendering <html:optgroup> inside of <html:select>.
   class MozMenuCaption extends MozMenuBaseMixin(MozXULElement) {
     static get inheritedAttributes() {
       return {

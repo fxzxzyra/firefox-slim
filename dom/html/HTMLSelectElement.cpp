@@ -33,7 +33,6 @@
 #include "mozilla/dom/HTMLSelectedContentElement.h"
 #include "mozilla/dom/HTMLSlotElement.h"
 #include "mozilla/dom/HTMLSlotElementBinding.h"
-#include "mozilla/dom/MouseEventBinding.h"
 #include "mozilla/dom/NameSpaceConstants.h"
 #include "mozilla/dom/ShadowRoot.h"
 #include "mozilla/dom/ShadowRootBinding.h"
@@ -200,7 +199,7 @@ nsGenericHTMLElement* HTMLSelectElement::GetPickerElement() const {
       FindShadowPseudo(PseudoStyleType::Picker));
 }
 
-void HTMLSelectElement::TogglePickerInternal(bool aIsSourceTouchEvent) {
+void HTMLSelectElement::TogglePickerInternal() {
   if (IsBaseSelectAppearance()) {
     if (RefPtr<nsGenericHTMLElement> picker = GetPickerElement()) {
       IgnoredErrorResult rv;
@@ -213,7 +212,8 @@ void HTMLSelectElement::TogglePickerInternal(bool aIsSourceTouchEvent) {
     }
   }
   if (!OpenInParentProcess()) {
-    FireDropDownEvent(true, aIsSourceTouchEvent);
+    nsContentUtils::DispatchChromeEvent(this, u"mozshowdropdown"_ns,
+                                        CanBubble::eYes, Cancelable::eNo);
   }
 }
 
@@ -1984,19 +1984,6 @@ HTMLOptionElement* HTMLSelectElement::GetNonDisabledOptionFrom(
   return nullptr;
 }
 
-void HTMLSelectElement::FireDropDownEvent(bool aShow,
-                                          bool aIsSourceTouchEvent) {
-  const auto eventName = [&] {
-    if (aShow) {
-      return aIsSourceTouchEvent ? u"mozshowdropdown-sourcetouch"_ns
-                                 : u"mozshowdropdown"_ns;
-    }
-    return u"mozhidedropdown"_ns;
-  }();
-  nsContentUtils::DispatchChromeEvent(this, eventName, CanBubble::eYes,
-                                      Cancelable::eNo);
-}
-
 void HTMLSelectElement::PostHandleKeyEvent(int32_t aNewIndex,
                                            uint32_t aCharCode, bool aIsShift,
                                            bool aIsControlOrMeta) {
@@ -2380,9 +2367,7 @@ nsresult HTMLSelectElement::HandleMouseDown(EventChainPostVisitor& aVisitor) {
         return NS_OK;
       }
     }
-    const bool isSourceTouchEvent =
-        mouseEvent->mInputSource == MouseEvent_Binding::MOZ_SOURCE_TOUCH;
-    TogglePickerInternal(isSourceTouchEvent);
+    TogglePickerInternal();
     return NS_OK;
   }
 

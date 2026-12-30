@@ -199,45 +199,6 @@ const gSelects = {
      <option style="font-family: sans-serif">Two</option>
    </select></body></html>
 `,
-  DEFAULT_DARKMODE: `
-   <html><body><select id='one'>
-     <option>{"unstyled": "true"}</option>
-     <option>{"unstyled": "true"}</option>
-     <option selected="true">{"end": "true"}</option>
-   </select></body></html>
-`,
-
-  DEFAULT_DARKMODE_DARK: `
-   <meta name=color-scheme content=dark>
-   <select id='one'>
-     <option>{"color": "MenuText", "backgroundColor": "rgba(0, 0, 0, 0)"}</option>
-     <option>{"color": "MenuText", "backgroundColor": "rgba(0, 0, 0, 0)"}</option>
-     <option selected="true">{"end": "true"}</option>
-   </select>
-`,
-
-  SPLIT_FG_BG_OPTION_DARKMODE: `
-   <html><head><style>
-     select { background-color: #fff; }
-     option { color: #2b2b2b; }
-   </style></head><body><select id='one'>
-     <option>{"color": "rgb(43, 43, 43)", "backgroundColor": "rgb(255, 255, 255)"}</option>
-     <option>{"color": "rgb(43, 43, 43)", "backgroundColor": "rgb(255, 255, 255)"}</option>
-     <option selected="true">{"end": "true"}</option>
-   </select></body></html>
-`,
-
-  IDENTICAL_BG_DIFF_FG_OPTION_DARKMODE: `
-   <html><head><style>
-     select { background-color: #fff; }
-     option { color: #2b2b2b; background-color: #fff; }
-   </style></head><body><select id='one'>
-     <option>{"colorScheme": "light", "color": "rgb(43, 43, 43)", "backgroundColor": "rgb(255, 255, 255)"}</option>
-     <option>{"colorScheme": "light", "color": "rgb(43, 43, 43)", "backgroundColor": "rgb(255, 255, 255)"}</option>
-     <option selected="true">{"end": "true"}</option>
-   </select></body></html>
-`,
-
   BG_IMAGE_ON_SELECT: `
  <html><head><style>
    select { background-image: linear-gradient(#fff); }
@@ -260,14 +221,6 @@ const gSelects = {
  </select></body></html>
 `,
 };
-
-function rgbaToString(parsedColor) {
-  let { r, g, b, a } = parsedColor;
-  if (a == 1) {
-    return `rgb(${r}, ${g}, ${b})`;
-  }
-  return `rgba(${r}, ${g}, ${b}, ${a})`;
-}
 
 function testOptionColors(test, index, item) {
   // The label contains a JSON string of the expected colors for
@@ -806,68 +759,3 @@ add_task(async function test_bg_image() {
     skipSelectColorTest: true,
   });
 });
-
-if (AppConstants.platform == "win") {
-  add_task(async function test_darkmode() {
-    let lightSelectColor = rgbaToString(InspectorUtils.colorToRGBA("MenuText"));
-    let lightSelectBgColor = rgbaToString(InspectorUtils.colorToRGBA("Menu"));
-
-    // Force dark mode:
-    let darkModeQuery = matchMedia("(prefers-color-scheme: dark)");
-    let darkModeChange = BrowserTestUtils.waitForEvent(darkModeQuery, "change");
-    await SpecialPowers.pushPrefEnv({ set: [["ui.systemUsesDarkTheme", 1]] });
-    await darkModeChange;
-
-    // Determine colours from the main context menu:
-    let darkSelectColor = rgbaToString(InspectorUtils.colorToRGBA("MenuText"));
-    let darkSelectBgColor = rgbaToString(InspectorUtils.colorToRGBA("Menu"));
-
-    isnot(lightSelectColor, darkSelectColor);
-    isnot(lightSelectBgColor, darkSelectBgColor);
-
-    let { tab } = await openSelectPopup(gSelects.DEFAULT_DARKMODE);
-
-    await testSelectColors("DEFAULT_DARKMODE", 3, {
-      selectColor: lightSelectColor,
-      selectBgColor: lightSelectBgColor,
-    });
-
-    await hideSelectPopup("escape");
-
-    await testSelectColors("DEFAULT_DARKMODE_DARK", 3, {
-      selectColor: darkSelectColor,
-      selectBgColor: darkSelectBgColor,
-    });
-
-    await hideSelectPopup("escape");
-    BrowserTestUtils.removeTab(tab);
-
-    ({ tab } = await openSelectPopup(
-      gSelects.IDENTICAL_BG_DIFF_FG_OPTION_DARKMODE
-    ));
-
-    // Custom styling on the options enforces using the select styling, too,
-    // even if it matched the UA style. They'll be overridden on individual
-    // options where necessary.
-    await testSelectColors("IDENTICAL_BG_DIFF_FG_OPTION_DARKMODE", 3, {
-      selectColor: "rgb(0, 0, 0)",
-      selectBgColor: "rgb(255, 255, 255)",
-    });
-
-    await hideSelectPopup("escape");
-    BrowserTestUtils.removeTab(tab);
-
-    ({ tab } = await openSelectPopup(gSelects.SPLIT_FG_BG_OPTION_DARKMODE));
-
-    // Like the previous case, but here the bg colour is defined on the
-    // select, and the fg colour on the option. The behaviour should be the
-    // same.
-    await testSelectColors("SPLIT_FG_BG_OPTION_DARKMODE", 3, {
-      selectColor: "rgb(0, 0, 0)",
-      selectBgColor: "rgb(255, 255, 255)",
-    });
-
-    await hideSelectPopup("escape");
-    BrowserTestUtils.removeTab(tab);
-  });
-}
