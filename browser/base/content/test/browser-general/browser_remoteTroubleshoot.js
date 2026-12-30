@@ -2,9 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-var { WebChannel } = ChromeUtils.importESModule(
-  "resource://gre/modules/WebChannel.sys.mjs"
-);
 const { PermissionTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/PermissionTestUtils.sys.mjs"
 );
@@ -14,26 +11,12 @@ const TEST_URL_TAIL =
 const TEST_URI_GOOD = Services.io.newURI("https://" + TEST_URL_TAIL);
 const TEST_URI_BAD = Services.io.newURI("http://" + TEST_URL_TAIL);
 
-// Loads the specified URI in a new tab and waits for it to send us data via
-// the SpecialPowers.spawn() call and resolves with that data.
-async function promiseNewChannelResponse(uri) {
-  let tab = gBrowser.addTab(uri.spec, {
-    inBackground: false,
-    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-  });
-  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-
-  let data = await SpecialPowers.spawn(
-    gBrowser.selectedBrowser,
-    [],
-    async function () {
+function promiseNewChannelResponse(uri) {
+  return BrowserTestUtils.withNewTab(uri.spec, browser =>
+    SpecialPowers.spawn(browser, [], async () => {
       return Cu.waiveXrays(content).remoteTroubleShootingResult;
-    }
+    })
   );
-
-  await gBrowser.removeTab(tab);
-
-  return data;
 }
 
 add_task(async function () {
@@ -80,15 +63,9 @@ add_task(async function () {
   );
 
   // And check some keys we know we decline to return.
-  Assert.ok(
-    !got.modifiedPreferences,
-    "should not have a modifiedPreferences key"
-  );
-  Assert.ok(
-    !got.printingPreferences,
-    "should not have a printingPreferences key"
-  );
-  Assert.ok(!got.crashes, "should not have crash info");
+  for (const key of ["modifiedPreferences", "printingPreferences", "crashes"]) {
+    Assert.ok(!Object.hasOwn(got, key), `Response must omit ${key}`);
+  }
 
   // Now a http:// URI - should receive an error
   got = await promiseNewChannelResponse(TEST_URI_BAD);

@@ -2,18 +2,16 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 add_task(async function checkIdentityOfAboutSupport() {
-  let tab = gBrowser.addTab("about:support", {
-    referrerURI: null,
-    inBackground: false,
-    allowThirdPartyFixup: false,
-    relatedToCurrent: false,
-    skipAnimation: true,
-    allowMixedContent: false,
-    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+  const identityBox = document.getElementById("identity-box");
+  await BrowserTestUtils.withNewTab("https://example.com/", async () => {
+    const webTab = gBrowser.selectedTab;
+    await BrowserTestUtils.withNewTab("about:support", async () => {
+      const supportTab = gBrowser.selectedTab;
+      ok(identityBox.classList.contains("chromeUI"), "Internal page identity");
+      await BrowserTestUtils.switchTab(gBrowser, webTab);
+      ok(!identityBox.classList.contains("chromeUI"), "Web page identity");
+      await BrowserTestUtils.switchTab(gBrowser, supportTab);
+      ok(identityBox.classList.contains("chromeUI"), "Internal identity restored");
+    });
   });
-
-  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  let identityBox = document.getElementById("identity-box");
-  is(identityBox.className, "chromeUI", "Should know that we're chrome.");
-  gBrowser.removeTab(tab);
 });
