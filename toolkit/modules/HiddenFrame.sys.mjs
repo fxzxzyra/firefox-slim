@@ -34,8 +34,6 @@ function ensureCleanupRegistered() {
  * passing the window containing a blank XUL <window> back.
  */
 export class HiddenFrame {
-  /** @type {Window} */
-  #frame = null;
   /** @type {?nsIWindowlessBrowser} */
   #browser = null;
   /** @type {object} */
@@ -62,16 +60,6 @@ export class HiddenFrame {
   }
 
   /**
-   * Fetch a sync ref to the window inside the frame (needed for the add-on SDK).
-   *
-   * @returns {Window}
-   */
-  getWindow() {
-    this.get();
-    return this.#browser.document.documentGlobal;
-  }
-
-  /**
    * Destroys the browser, freeing resources.
    */
   destroy() {
@@ -81,7 +69,6 @@ export class HiddenFrame {
         this.#listener = null;
         this.#webProgress = null;
       }
-      this.#frame = null;
       this.#deferred = null;
 
       gAllHiddenFrames.delete(this);
@@ -118,9 +105,7 @@ export class HiddenFrame {
         this.#webProgress.removeProgressListener(this.#listener);
         this.#listener = null;
         this.#webProgress = null;
-        // Get the window reference via the document.
-        this.#frame = this.#browser.document.documentGlobal;
-        this.#deferred.resolve(this.#frame);
+        this.#deferred.resolve(this.#browser.document.documentGlobal);
       }
     };
     this.#webProgress.addProgressListener(
