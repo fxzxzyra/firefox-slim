@@ -1119,7 +1119,9 @@ pub static FUNCTION_LIST: CK_FUNCTION_LIST = CK_FUNCTION_LIST {
 };
 
 #[no_mangle]
-pub unsafe fn TRUST_ANCHORS_GetFunctionList(ppFunctionList: CK_FUNCTION_LIST_PTR_PTR) -> CK_RV {
+pub unsafe extern "C" fn TRUST_ANCHORS_GetFunctionList(
+    ppFunctionList: CK_FUNCTION_LIST_PTR_PTR,
+) -> CK_RV {
     if ppFunctionList.is_null() {
         return CKR_ARGUMENTS_BAD;
     }

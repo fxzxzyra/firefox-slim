@@ -4,7 +4,6 @@
 
 DIRS += ["dynamic-library"]
 
-# For some reason, plain linux builds need these flags.
 OS_LIBS += CONFIG["DL_LIBS"]
 
 RustLibrary("pkcs11testmodule-static")

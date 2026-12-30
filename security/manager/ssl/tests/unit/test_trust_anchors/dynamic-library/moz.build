@@ -6,16 +6,8 @@ FINAL_TARGET = "_tests/xpcshell/security/manager/ssl/tests/unit/test_trust_ancho
 
 USE_LIBS += ["test-trust-anchors-static"]
 
-# On Linux (but not when building for Android), this needs to use the C++
-# version to avoid linking against the wrong libc symbols.
-# On Android, this needs to use the C version to avoid multiple definitions
-# of symbols caused by their presence in libgcc and trust-anchors-static.
-
-SOURCES += [
-    "stub.cpp",
-]
-
-
+# Link as C++ to resolve the correct libc symbols on Linux.
+SOURCES += ["stub.cpp"]
 
 SharedLibrary("test_trust_anchors")
 
