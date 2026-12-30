@@ -8,10 +8,7 @@ support-files = [
 ]
 tags = "webextensions webextensions-e10s"
 
-# Make sure that loading the default settings for url-classifier-skip-urls
-# doesn't interfere with running our tests while IDB operations are in
-# flight by overriding the remote settings server URL to
-# ensure that the IDB database isn't created in the first place.
+# Keep Remote Settings requests local during extension tests.
 prefs = ["services.settings.server='data:,#remote-settings-dummy/v1'"]
 
 ["include:xpcshell-common-e10s.toml"]
