@@ -6,73 +6,56 @@
 /* global module */
 async function test(context, commands) {
   await context.selenium.driver.setContext("chrome");
-  let elementData = await context.selenium.driver.executeAsyncScript(
-    function () {
-      let callback = arguments[arguments.length - 1];
-      (async function () {
-        let lightDOM = document.querySelectorAll("*");
-        let elementsWithoutIDs = {};
-        let idElements = [];
-        let lightDOMDetails = { idElements, elementsWithoutIDs };
-        lightDOM.forEach(n => {
-          if (n.id) {
-            idElements.push(n.id);
-          } else {
-            if (!elementsWithoutIDs.hasOwnProperty(n.localName)) {
-              elementsWithoutIDs[n.localName] = 0;
-            }
-            elementsWithoutIDs[n.localName]++;
-          }
-        });
-        let lightDOMCount = lightDOM.length;
-
-        // Recursively explore shadow DOM:
-        function getShadowElements(root) {
-          let allElems = Array.from(root.querySelectorAll("*"));
-          let shadowRoots = allElems.map(n => n.openOrClosedShadowRoot);
-          for (let innerRoot of shadowRoots) {
-            if (innerRoot) {
-              allElems.push(getShadowElements(innerRoot));
-            }
-          }
-          return allElems;
-        }
-        let totalDOMCount = Array.from(lightDOM, node => {
-          if (node.openOrClosedShadowRoot) {
-            return [node].concat(
-              getShadowElements(node.openOrClosedShadowRoot)
-            );
-          }
-          return node;
-        }).flat().length;
-        let panelMenuCount = document.querySelectorAll(
-          "panel,menupopup,popup,popupnotification"
-        ).length;
-        return {
-          panelMenuCount,
-          lightDOMCount,
-          totalDOMCount,
-          lightDOMDetails,
-        };
-      })().then(callback);
+  let data = await context.selenium.driver.executeAsyncScript(function () {
+    let callback = arguments[arguments.length - 1];
+    let lightDOM = document.querySelectorAll("*");
+    let idElements = [];
+    let elementsWithoutIDs = Object.create(null);
+    for (let node of lightDOM) {
+      if (node.id) {
+        idElements.push(node.id);
+      } else {
+        let name = node.localName;
+        elementsWithoutIDs[name] = (elementsWithoutIDs[name] || 0) + 1;
+      }
     }
-  );
-  let { lightDOMDetails } = elementData;
-  delete elementData.lightDOMDetails;
-  lightDOMDetails.idElements.sort();
-  for (let id of lightDOMDetails.idElements) {
+
+    // Recursively explore shadow DOM:
+    function countElements(elements) {
+      let count = elements.length;
+      for (let node of elements) {
+        let root = node.openOrClosedShadowRoot;
+        if (root) {
+          count += countElements(root.querySelectorAll("*"));
+        }
+      }
+      return count;
+    }
+
+    callback({
+      counts: {
+        panelMenuCount: document.querySelectorAll(
+          "panel,menupopup,popup,popupnotification"
+        ).length,
+        lightDOMCount: lightDOM.length,
+        totalDOMCount: countElements(lightDOM),
+      },
+      idElements,
+      elementsWithoutIDs,
+    });
+  });
+
+  for (let id of data.idElements.sort()) {
     console.log(id);
   }
   console.log("Elements without ids:");
-  for (let [localName, count] of Object.entries(
-    lightDOMDetails.elementsWithoutIDs
-  )) {
+  for (let [localName, count] of Object.entries(data.elementsWithoutIDs)) {
     console.log(count.toString().padStart(4) + " " + localName);
   }
-  console.log(elementData);
+  console.log(data.counts);
   await context.selenium.driver.setContext("content");
   await commands.measure.start("data:text/html,BrowserDOM");
-  commands.measure.addObject(elementData);
+  commands.measure.addObject(data.counts);
 }
 
 module.exports = {
@@ -81,5 +64,5 @@ module.exports = {
   name: "Dom-size",
   description: "Measures the size of the DOM",
   supportedBrowsers: ["Desktop"],
-  supportedPlatforms: ["Windows", "Linux", "macOS"],
+  supportedPlatforms: ["Linux"],
 };

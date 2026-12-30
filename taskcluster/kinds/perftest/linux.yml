@@ -138,7 +138,7 @@ domcount:
             --browsertime-binary ${MOZ_FETCHES_DIR}/firefox/firefox-bin
             --flavor desktop-browser
             --perfherder
-            --perfherder-metrics name:totalDOMCount,unit:count name:panelMenuCount,unit:count name:lightDOMCount,unit:count name:lightDOMDetails,unit:count
+            --perfherder-metrics name:totalDOMCount,unit:count name:panelMenuCount,unit:count name:lightDOMCount,unit:count
             --browsertime-geckodriver ${MOZ_FETCHES_DIR}/geckodriver
             --output $MOZ_FETCHES_DIR/../artifacts
 
