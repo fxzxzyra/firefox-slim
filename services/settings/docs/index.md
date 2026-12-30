@@ -177,28 +177,22 @@ It is possible to package a dump of the server records that will be loaded into 
 
 The JSON dump will serve as the default dataset for `.get()`, instead of doing a round-trip to pull the latest data. It will also reduce the amount of data to be downloaded on the first synchronization.
 
-1. Place the JSON dump of the server records in the `services/settings/dumps/main/` folder. Using this command:
+To package a collection in the default `main` bucket:
 
-   ```
+1. Save the records and collection timestamp in `services/settings/dumps/main/<collection>.json`:
+
+   ```sh
    CID="your-collection"
-   curl "https://firefox.settings.services.mozilla.com/v2/buckets/main/collections/${CID}/changeset?_expected=0" | jq '{"data": .changes, "timestamp": .timestamp}' > services/settings/dumps/main/${CID}.json``
+   curl -fsS "https://firefox.settings.services.mozilla.com/v2/buckets/main/collections/${CID}/changeset?_expected=0" |
+     jq '{data: .changes, timestamp: .timestamp}' > "services/settings/dumps/main/${CID}.json"
    ```
 
-2. Add the filename to the relevant `FINAL_TARGET_FILES` list in `services/settings/dumps/main/moz.build`
+2. Add `main/<collection>.json` to `dump_files` in `services/settings/dumps/moz.build`.
+   For a different bucket, replace `main` with the bucket name in both paths.
 
-- Please consider the application(s) where the collection is used and only include the dump file in the relevant builds.
-- If it is only for Firefox desktop, i.e. `browser/`, then add it to a build-specific browser section.
-- If it is for all applications, i.e. outside of `browser/` are other specific area, then add it to the global section.
-
-Now, when `RemoteSettings("some-key").get()` is called from an empty profile, the `some-key.json` file is going to be loaded before the results are returned.
-
-JSON dumps in the tree are periodically updated by `taskcluster/docker/periodic-updates/scripts/periodic_file_updates.sh`.
-If your collection's in-tree dump should not be kept up to date by this automation, place the JSON file in `services/settings/static-dumps/` instead.
-
-:::{note}
-The example above uses "main" because that's the default bucket name.
-If you have customized the bucket name, use the actual bucket name instead of "main".
-:::
+The build generates `last_modified.json` from the collection timestamps.
+The periodic update script at `taskcluster/docker/periodic-updates/scripts/periodic_file_updates.sh`
+updates collections with existing dump files.
 
 (services-packaging-attachments)=
 
@@ -224,8 +218,7 @@ To package an attachment for consumers of the `download()` method:
    attachment selection logic needs to be codified in a `jq` filter in the script.
    For an example, see [Bug 1636158](https://bugzilla.mozilla.org/show_bug.cgi?id=1636158).
 4. Register the location of the `<attachment id>.meta.json` and `<attachment id>` in the
-   `moz.build` file of the collection folder, and possibly `package-manifest.in`,
-   as described in `the previous section about registering JSON dumps <services-initial-data>`.
+   bucket's `moz.build` file under the collection name. See {ref}`Initial data <services-initial-data>`.
 
 :::{note}
 `<attachment id>` is used to derive the file names of the packaged attachment dump, and as the

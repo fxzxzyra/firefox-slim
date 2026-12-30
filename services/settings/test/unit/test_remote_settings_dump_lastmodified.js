@@ -1,23 +1,5 @@
 "use strict";
 
-async function getLocalDumpLastModified(bucket, collection) {
-  let res;
-  try {
-    res = await fetch(
-      `resource://app/defaults/settings/${bucket}/${collection}.json`
-    );
-  } catch (e) {
-    return -1;
-  }
-  const { timestamp } = await res.json();
-  Assert.greaterOrEqual(
-    timestamp,
-    0,
-    `${bucket}/${collection} dump has timestamp`
-  );
-  return timestamp;
-}
-
 add_task(async function lastModified_of_non_existing_dump() {
   ok(!Utils._dumpStats, "_dumpStats not initialized");
   equal(
@@ -34,22 +16,19 @@ add_task(async function lastModified_of_non_existing_dump() {
 add_task(async function lastModified_summary_is_correct() {
   ok(!!Object.keys(Utils._dumpStats).length, "Contains summary of dumps");
 
-  let checked = 0;
-  for (let [identifier, lastModified] of Object.entries(Utils._dumpStats)) {
-    let [bucket, collection] = identifier.split("/");
-    let actual = await getLocalDumpLastModified(bucket, collection);
-    if (actual < 0) {
-      info(`${identifier} has no dump, skip.`);
-      continue;
-    }
-    info(`Checking correctness of ${identifier}`);
-    equal(
+  for (const [identifier, lastModified] of Object.entries(Utils._dumpStats)) {
+    const [bucket, collection] = identifier.split("/");
+    const { timestamp } = await SharedUtils.loadJSONDump(bucket, collection);
+    Assert.ok(Number.isInteger(timestamp) && timestamp >= 0, identifier);
+    Assert.equal(
       await Utils.getLocalDumpLastModified(bucket, collection),
       lastModified,
-      `Expected last_modified value for ${identifier}`
+      `Cached timestamp for ${identifier}`
     );
-    equal(lastModified, actual, `last_modified should match collection`);
-    checked++;
+    Assert.equal(
+      lastModified,
+      timestamp,
+      `Packaged timestamp for ${identifier}`
+    );
   }
-  Assert.greater(checked, 0, "At least one dump was packaged and checked.");
 });

@@ -5,11 +5,35 @@
 DIRS += [
     "blocklists",
     "main",
-    "security-state",
 ]
 
+dump_files = [
+    "blocklists/addons-bloomfilters.json",
+    "blocklists/gfx.json",
+    "main/anti-tracking-url-decoration.json",
+    "main/devtools-compatibility-browsers.json",
+    "main/devtools-devices.json",
+    "main/example.json",
+    "main/hijack-blocklists.json",
+    "main/language-dictionaries.json",
+    "main/moz-essential-domain-fallbacks.json",
+    "main/search-config-icons.json",
+    "main/search-config-v2.json",
+    "main/search-config-v3.json",
+    "main/search-default-override-allowlist.json",
+    "main/search-telemetry-v2.json",
+    "main/url-classifier-skip-urls.json",
+    "main/url-parser-default-unknown-schemes-interventions.json",
+    "main/urlbar-persisted-search-terms.json",
+    "security-state/intermediates.json",
+    "security-state/onecrl.json",
+]
+for dump in dump_files:
+    bucket = dump.split("/")[0]
+    FINAL_TARGET_FILES.defaults.settings[bucket] += [dump]
+
 dump_summary = "last_modified.json"
-GeneratedFile(dump_summary, script="gen_last_modified.py")
+GeneratedFile(dump_summary, script="gen_last_modified.py", inputs=dump_files)
 FINAL_TARGET_FILES.defaults.settings += ["!%s" % dump_summary]
 
 DIST_SUBDIR = "browser"

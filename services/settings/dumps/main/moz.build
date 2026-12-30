@@ -2,26 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-FINAL_TARGET_FILES.defaults.settings.main += [
-    "anti-tracking-url-decoration.json",
-    "devtools-compatibility-browsers.json",
-    "devtools-devices.json",
-    "example.json",
-    "hijack-blocklists.json",
-    "language-dictionaries.json",
-    "moz-essential-domain-fallbacks.json",
-    "search-config-icons.json",
-    "search-config-v2.json",
-    "search-config-v3.json",
-    "search-default-override-allowlist.json",
-    "search-telemetry-v2.json",
-    "url-classifier-skip-urls.json",
-    "url-parser-default-unknown-schemes-interventions.json",
-    "urlbar-persisted-search-terms.json",
-]
-
-
-
 # These search config icons only apply to desktop.
 FINAL_TARGET_FILES.defaults.settings.main["search-config-icons"] += [
     "search-config-icons/001500a9-1a6c-3f5a-ba15-a5f5a075d256",

@@ -5,12 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Toolkit", "Blocklist Implementation")
 
-# These collections are referenced in toolkit/ or other core code.
-FINAL_TARGET_FILES.defaults.settings.blocklists += [
-    "addons-bloomfilters.json",
-    "gfx.json",
-]
-
 FINAL_TARGET_FILES.defaults.settings.blocklists["addons-bloomfilters"] += [
     "addons-bloomfilters/addons-mlbf.bin",
     "addons-bloomfilters/addons-mlbf.bin.meta.json",
