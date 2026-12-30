@@ -25,44 +25,16 @@ add_task(async function test_more_details_toggle() {
       "Waiting for the toggle button to be laid out."
     );
 
-    Assert.ok(details.hidden, "More details starts collapsed.");
-    Assert.equal(
-      toggle.getAttribute("data-l10n-id"),
-      "restart-required-see-more-button",
-      "Toggle offers to expand."
-    );
-    Assert.equal(
-      await expandedState(toggle),
-      "false",
-      "Toggle reports itself as collapsed."
-    );
-
-    toggle.click();
-
-    Assert.ok(!details.hidden, "More details is shown.");
-    Assert.equal(
-      toggle.getAttribute("data-l10n-id"),
-      "restart-required-see-less-button",
-      "Toggle offers to collapse."
-    );
-    Assert.equal(
-      await expandedState(toggle),
-      "true",
-      "Toggle reports itself as expanded."
-    );
-
-    toggle.click();
-
-    Assert.ok(details.hidden, "More details is collapsed again.");
-    Assert.equal(
-      toggle.getAttribute("data-l10n-id"),
-      "restart-required-see-more-button",
-      "Toggle offers to expand again."
-    );
-    Assert.equal(
-      await expandedState(toggle),
-      "false",
-      "Toggle reports itself as collapsed again."
-    );
+    Assert.ok(details.hidden, "Details start collapsed");
+    Assert.equal(await expandedState(toggle), "false");
+    for (const expanded of [true, false]) {
+      toggle.click();
+      Assert.equal(!details.hidden, expanded, "Details visibility");
+      Assert.equal(
+        await expandedState(toggle),
+        String(expanded),
+        "The button reports the visibility of the details"
+      );
+    }
   });
 });

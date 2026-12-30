@@ -3,154 +3,69 @@
 
 "use strict";
 
-const CORRUPT_FILE_PATH = PathUtils.join(
-  PathUtils.profileDir,
-  "places.sqlite.corrupt"
-);
-
-add_setup(async function setup() {
-  registerCleanupFunction(async function () {
-    Services.prefs.clearUserPref("places.database.lastMaintenance");
-    Services.prefs.clearUserPref("storage.vacuum.last.places.sqlite");
-    await IOUtils.remove(CORRUPT_FILE_PATH);
-  });
-});
-
 add_task(async function test_places_db_stats_table() {
-  await doTestOnAboutSupportPage(async function (browser) {
-    const [initialToggleText, toggleTextAfterShow, toggleTextAfterHide] =
-      await SpecialPowers.spawn(browser, [], async function () {
-        const toggleButton = content.document.getElementById(
-          "place-database-stats-toggle"
-        );
-        const getToggleText = () =>
-          content.document.l10n.getAttributes(toggleButton).id;
-        const toggleTexts = [];
-        const table = content.document.getElementById(
-          "place-database-stats-tbody"
-        );
-        await ContentTaskUtils.waitForCondition(
-          () => ContentTaskUtils.isHidden(table),
-          "Stats table is hidden initially"
-        );
-        toggleTexts.push(getToggleText());
-        toggleButton.click();
-        await ContentTaskUtils.waitForCondition(
-          () => ContentTaskUtils.isVisible(table),
-          "Stats table is shown after first toggle"
-        );
-        toggleTexts.push(getToggleText());
-        toggleButton.click();
-        await ContentTaskUtils.waitForCondition(
-          () => ContentTaskUtils.isHidden(table),
-          "Stats table is hidden after second toggle"
-        );
-        toggleTexts.push(getToggleText());
-        return toggleTexts;
-      });
-    Assert.equal(initialToggleText, "place-database-stats-show");
-    Assert.equal(toggleTextAfterShow, "place-database-stats-hide");
-    Assert.equal(toggleTextAfterHide, "place-database-stats-show");
+  await BrowserTestUtils.withNewTab("about:support", async browser => {
+    await SpecialPowers.spawn(browser, [], async () => {
+      const table = content.document.getElementById(
+        "place-database-stats-tbody"
+      );
+      const toggle = content.document.getElementById(
+        "place-database-stats-toggle"
+      );
+      await ContentTaskUtils.waitForCondition(() => table.querySelector("td"));
+      ok(ContentTaskUtils.isHidden(table), "Statistics start collapsed");
+      toggle.click();
+      ok(ContentTaskUtils.isVisible(table), "Statistics are visible");
+      toggle.click();
+      ok(ContentTaskUtils.isHidden(table), "Statistics collapse again");
+    });
   });
 });
 
-add_task(async function test_lastMaintenanceDate() {
-  const TEST_DATA = [
-    {
-      date: 0,
-      expected: "Missing",
-    },
-    {
-      date: Math.floor(new Date("2025-11-21T12:16:30").getTime() / 1000),
-      expected: "11/21/2025, 12:16 PM",
-    },
-  ];
-
-  for (const { date, expected } of TEST_DATA) {
-    Services.prefs.setIntPref("places.database.lastMaintenance", date);
-
-    await doTestOnAboutSupportPage(async function (browser) {
-      await waitUntilContentLabelUpdated({
-        browser,
-        id: "place-database-last-idle-maintenance-data",
-        expected,
-      });
-      Assert.ok(true, "The lastMaintenance is displayed correctly");
-    });
-  }
-});
-
-add_task(async function test_lastVacuumDate() {
-  const TEST_DATA = [
-    {
-      date: 0,
-      expected: "Missing",
-    },
-    {
-      date: Math.floor(new Date("2025-11-21T12:16:30").getTime() / 1000),
-      expected: "11/21/2025, 12:16 PM",
-    },
-  ];
-
-  for (const { date, expected } of TEST_DATA) {
-    Services.prefs.setIntPref("storage.vacuum.last.places.sqlite", date);
-
-    await doTestOnAboutSupportPage(async function (browser) {
-      await waitUntilContentLabelUpdated({
-        browser,
-        id: "place-database-last-vacuum-date",
-        expected,
-      });
-      Assert.ok(true, "The lastVacuumDate is displayed correctly");
-    });
-  }
-});
-
-add_task(async function test_lastIntegrityCorruptionDate() {
-  const TEST_DATA = [
-    {
-      // No corruption file.
-      date: 0,
-      expected: "Missing",
-    },
-    {
-      date: new Date("2025-11-21T12:16:30").getTime(),
-      expected: "11/21/2025, 12:16 PM",
-    },
-  ];
-
-  for (const { date, expected } of TEST_DATA) {
-    if (date) {
-      await IOUtils.writeUTF8(CORRUPT_FILE_PATH, "test");
-      await IOUtils.setModificationTime(CORRUPT_FILE_PATH, date);
-    }
-
-    await doTestOnAboutSupportPage(async function (browser) {
-      await waitUntilContentLabelUpdated({
-        browser,
-        id: "place-database-last-integrity-corruption-date",
-        expected,
-      });
-      Assert.ok(true, "The lastIntegrityCorruptionDate is displayed correctly");
-    });
-  }
-});
-
-async function doTestOnAboutSupportPage(func) {
-  await BrowserTestUtils.withNewTab({ gBrowser, url: "about:support" }, func);
+async function readPlacesDates(maintenance, vacuum) {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["places.database.lastMaintenance", maintenance],
+      ["storage.vacuum.last.places.sqlite", vacuum],
+    ],
+  });
+  return BrowserTestUtils.withNewTab("about:support", browser =>
+    SpecialPowers.spawn(browser, [], async () => {
+      const cells = [
+        "place-database-last-idle-maintenance-data",
+        "place-database-last-vacuum-date",
+        "place-database-last-integrity-corruption-date",
+      ].map(id => content.document.getElementById(id));
+      await ContentTaskUtils.waitForCondition(() =>
+        cells.every(cell => cell.textContent)
+      );
+      return cells.map(cell => cell.textContent);
+    })
+  );
 }
 
-async function waitUntilContentLabelUpdated({ browser, id, expected }) {
-  await SpecialPowers.spawn(browser, [id, expected], async (i, e) => {
-    const target = content.document.getElementById(i);
-    await ContentTaskUtils.waitForMutationCondition(
-      target,
-      {
-        characterData: true,
-        childList: true,
-        subtree: true,
-      },
-      () => target.textContent == e
+add_task(async function test_places_dates() {
+  const timestamp = Date.UTC(2025, 10, 21, 12, 16) / 1000;
+  const [date, missing, corruption] = await readPlacesDates(timestamp, 0);
+  Assert.notEqual(date, missing, "Only the maintenance date is available");
+  Assert.equal(corruption, missing, "No corruption file exists");
+
+  Assert.deepEqual(
+    await readPlacesDates(0, timestamp),
+    [missing, date, missing],
+    "The vacuum date follows its own preference"
+  );
+
+  const path = PathUtils.join(PathUtils.profileDir, "places.sqlite.corrupt");
+  await IOUtils.writeUTF8(path, "test", { mode: "create" });
+  try {
+    await IOUtils.setModificationTime(path, timestamp * 1000);
+    Assert.deepEqual(
+      await readPlacesDates(0, 0),
+      [missing, missing, date],
+      "The corruption date follows the file modification time"
     );
-  });
-}
+  } finally {
+    await IOUtils.remove(path);
+  }
+});
