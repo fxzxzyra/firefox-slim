@@ -33,7 +33,7 @@ struct GMPTestRunner {
 };
 
 template <class T, class Base,
-          nsresult (NS_STDCALL GeckoMediaPluginService::*Getter)(
+          nsresult (GeckoMediaPluginService::*Getter)(
               GMPCrashHelper*, nsTArray<nsCString>*, const nsACString&,
               UniquePtr<Base>&&)>
 class RunTestGMPVideoCodec : public Base {

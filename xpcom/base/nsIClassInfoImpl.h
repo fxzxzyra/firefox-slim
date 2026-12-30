@@ -84,13 +84,9 @@
 class GenericClassInfo : public nsIClassInfo {
  public:
   struct ClassInfoData {
-    // This function pointer uses NS_CALLBACK_ because it's always set to an
-    // NS_IMETHOD function, which uses __stdcall on Win32.
-    typedef NS_CALLBACK_(nsresult, GetInterfacesProc)(nsTArray<nsIID>& aArray);
+    typedef nsresult (*GetInterfacesProc)(nsTArray<nsIID>& aArray);
     GetInterfacesProc getinterfaces;
 
-    // This function pointer doesn't use NS_CALLBACK_ because it's always set to
-    // a vanilla function.
     typedef nsresult (*GetScriptableHelperProc)(nsIXPCScriptable** aHelper);
     GetScriptableHelperProc getscriptablehelper;
 

@@ -196,8 +196,8 @@ static bool IsCaretOnInWindow(nsPIDOMWindowOuter* aWindow,
 static constexpr struct BrowseCommand {
   Command reverse, forward;
   KeyboardScrollAction::KeyboardScrollActionType scrollAction;
-  nsresult (NS_STDCALL nsISelectionController::*scroll)(bool);
-  nsresult (NS_STDCALL nsISelectionController::*move)(bool, bool);
+  nsresult (nsISelectionController::*scroll)(bool);
+  nsresult (nsISelectionController::*move)(bool, bool);
 } browseCommands[] = {
     {Command::ScrollTop, Command::ScrollBottom,
      KeyboardScrollAction::eScrollComplete,
@@ -281,7 +281,7 @@ static const struct PhysicalBrowseCommand {
   Command command;
   int16_t direction, amount;
   KeyboardScrollAction::KeyboardScrollActionType scrollAction;
-  nsresult (NS_STDCALL nsISelectionController::*scroll)(bool);
+  nsresult (nsISelectionController::*scroll)(bool);
 } physicalBrowseCommands[] = {
     {Command::MoveLeft, nsISelectionController::MOVE_LEFT, 0,
      KeyboardScrollAction::eScrollCharacter,
@@ -354,7 +354,7 @@ nsresult nsPhysicalSelectMoveScrollCommand::DoCommand(
 
 static const struct SelectCommand {
   Command reverse, forward;
-  nsresult (NS_STDCALL nsISelectionController::*select)(bool, bool);
+  nsresult (nsISelectionController::*select)(bool, bool);
 } selectCommands[] = {
     {Command::SelectCharPrevious, Command::SelectCharNext,
      &nsISelectionController::CharacterMove},

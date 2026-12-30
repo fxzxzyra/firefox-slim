@@ -87,23 +87,6 @@ template <typename C, typename R, typename... As>
 struct FunctionTypeTraits<R (C::*)(As...) const>
     : FunctionTypeTraits<R(As...)> {};
 
-#ifdef NS_HAVE_STDCALL
-// Specialization for __stdcall free functions.
-template <typename R, typename... As>
-struct FunctionTypeTraits<R NS_STDCALL(As...)> : FunctionTypeTraits<R(As...)> {
-};
-
-// Specialization for __stdcall non-const member functions.
-template <typename C, typename R, typename... As>
-struct FunctionTypeTraits<R (NS_STDCALL C::*)(As...)>
-    : FunctionTypeTraits<R(As...)> {};
-
-// Specialization for __stdcall const member functions.
-template <typename C, typename R, typename... As>
-struct FunctionTypeTraits<R (NS_STDCALL C::*)(As...) const>
-    : FunctionTypeTraits<R(As...)> {};
-#endif  // NS_HAVE_STDCALL
-
 }  // namespace mozilla
 
 #endif  // mozilla_FunctionTypeTraits_h

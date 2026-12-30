@@ -113,13 +113,10 @@ BootstrapResult GetBootstrap(
 #else
 /**
  * Creates and returns the singleton instance of the bootstrap object.
- * @param `b` is an outparam. We use a parameter and not a return value
- *        because MSVC doesn't let us return a c++ class from a function with
- *        "C" linkage. On failure this will be null.
+ * @param b Receives the bootstrap instance.
  * @note This function may only be called once and will crash if called again.
  */
-extern "C" NS_EXPORT void NS_FROZENCALL
-XRE_GetBootstrap(Bootstrap::UniquePtr& b);
+extern "C" NS_EXPORT void XRE_GetBootstrap(Bootstrap::UniquePtr& b);
 
 inline BootstrapResult GetBootstrap(
     const char* aXPCOMFile = nullptr,

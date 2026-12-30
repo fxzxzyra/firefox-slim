@@ -79,22 +79,15 @@
  *
  * - NS_IMETHOD/NS_IMETHOD_: use for in-class declarations and definitions.
  * - NS_IMETHODIMP/NS_IMETHODIMP_: use for out-of-class definitions.
- * - NS_METHOD_: usually used in conjunction with NS_CALLBACK_. Best avoided.
- * - NS_CALLBACK_: used in some legacy situations. Best avoided.
  */
 
-
-#  define NS_IMPORT NS_EXTERNAL_VIS
-#  define NS_IMPORT_(type) NS_EXTERNAL_VIS_(type)
-#  define NS_EXPORT NS_EXTERNAL_VIS
-#  define NS_EXPORT_(type) NS_EXTERNAL_VIS_(type)
-#  define NS_IMETHOD_(type) virtual type
-#  define NS_IMETHODIMP_(type) type
-#  define NS_METHOD_(type) type
-#  define NS_CALLBACK_(_type, _name) _type(*_name)
-#  define NS_STDCALL
-#  define NS_FROZENCALL
-
+#define NS_IMPORT NS_EXTERNAL_VIS
+#define NS_IMPORT_(type) NS_EXTERNAL_VIS_(type)
+#define NS_EXPORT NS_EXTERNAL_VIS
+#define NS_EXPORT_(type) NS_EXTERNAL_VIS_(type)
+#define NS_IMETHOD_(type) virtual type
+#define NS_IMETHODIMP_(type) type
+#define NS_METHOD_(type) type
 
 #define NS_IMETHOD NS_IMETHOD_(nsresult)
 #define NS_IMETHODIMP NS_IMETHODIMP_(nsresult)

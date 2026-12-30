@@ -68,9 +68,7 @@ class BootstrapImpl final : public Bootstrap {
 #endif
 };
 
-
-extern "C" NS_EXPORT void NS_FROZENCALL
-XRE_GetBootstrap(Bootstrap::UniquePtr& b) {
+extern "C" NS_EXPORT void XRE_GetBootstrap(Bootstrap::UniquePtr& b) {
   static bool sBootstrapInitialized = false;
   MOZ_RELEASE_ASSERT(!sBootstrapInitialized);
 

@@ -314,14 +314,6 @@ struct nsMethodTypeTraits<R(C::*)(As...)>
   typedef C class_type;
 };
 
-#ifdef NS_HAVE_STDCALL
-template <class C, typename R, typename... As>
-struct nsMethodTypeTraits<R(__stdcall C::*)(As...)>
-{
-  typedef C class_type;
-};
-#endif
-
 
 // This class provides a useful helper that allows chaining of setter operations
 class MOZ_STACK_CLASS NS_MutateURI

@@ -772,55 +772,6 @@ struct nsRunnableMethodTraits<PtrType, R (C::*)(As...) const, Owning, Kind> {
   static const bool can_cancel = Kind == mozilla::RunnableKind::Cancelable;
 };
 
-#  ifdef NS_HAVE_STDCALL
-template <typename PtrType, class C, typename R, bool Owning,
-          mozilla::RunnableKind Kind, typename... As>
-struct nsRunnableMethodTraits<PtrType, R (__stdcall C::*)(As...), Owning,
-                              Kind> {
-  using class_type = mozilla::RemoveRawOrSmartPointer<PtrType>;
-  static_assert(std::is_base_of<C, class_type>::value,
-                "Stored class must inherit from method's class");
-  using return_type = R;
-  using base_type = nsRunnableMethod<C, R, Owning, Kind>;
-  static const bool can_cancel = Kind == mozilla::RunnableKind::Cancelable;
-};
-
-template <typename PtrType, class C, typename R, bool Owning,
-          mozilla::RunnableKind Kind>
-struct nsRunnableMethodTraits<PtrType, R (NS_STDCALL C::*)(), Owning, Kind> {
-  using class_type = mozilla::RemoveRawOrSmartPointer<PtrType>;
-  static_assert(std::is_base_of<C, class_type>::value,
-                "Stored class must inherit from method's class");
-  using return_type = R;
-  using base_type = nsRunnableMethod<C, R, Owning, Kind>;
-  static const bool can_cancel = Kind == mozilla::RunnableKind::Cancelable;
-};
-
-template <typename PtrType, class C, typename R, bool Owning,
-          mozilla::RunnableKind Kind, typename... As>
-struct nsRunnableMethodTraits<PtrType, R (__stdcall C::*)(As...) const, Owning,
-                              Kind> {
-  using class_type = const mozilla::RemoveRawOrSmartPointer<PtrType>;
-  static_assert(std::is_base_of<C, class_type>::value,
-                "Stored class must inherit from method's class");
-  using return_type = R;
-  using base_type = nsRunnableMethod<C, R, Owning, Kind>;
-  static const bool can_cancel = Kind == mozilla::RunnableKind::Cancelable;
-};
-
-template <typename PtrType, class C, typename R, bool Owning,
-          mozilla::RunnableKind Kind>
-struct nsRunnableMethodTraits<PtrType, R (NS_STDCALL C::*)() const, Owning,
-                              Kind> {
-  using class_type = const mozilla::RemoveRawOrSmartPointer<PtrType>;
-  static_assert(std::is_base_of<C, class_type>::value,
-                "Stored class must inherit from method's class");
-  using return_type = R;
-  using base_type = nsRunnableMethod<C, R, Owning, Kind>;
-  static const bool can_cancel = Kind == mozilla::RunnableKind::Cancelable;
-};
-#  endif
-
 // IsParameterStorageClass<T>::value is true if T is a parameter-storage class
 // that will be recognized by NS_New[NonOwning]RunnableMethodWithArg[s] to
 // force a specific storage&passing strategy (instead of inferring one,

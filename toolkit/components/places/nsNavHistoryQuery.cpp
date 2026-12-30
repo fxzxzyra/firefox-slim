@@ -26,10 +26,9 @@ using namespace mozilla::places;
 static nsresult ParseQueryBooleanString(const nsCString& aString, bool* aValue);
 
 // query getters
-using BoolQueryGetter = nsresult (NS_STDCALL nsINavHistoryQuery::*)(bool*);
-using Uint32QueryGetter =
-    nsresult (NS_STDCALL nsINavHistoryQuery::*)(uint32_t*);
-using Int64QueryGetter = nsresult (NS_STDCALL nsINavHistoryQuery::*)(int64_t*);
+using BoolQueryGetter = nsresult (nsINavHistoryQuery::*)(bool*);
+using Uint32QueryGetter = nsresult (nsINavHistoryQuery::*)(uint32_t*);
+using Int64QueryGetter = nsresult (nsINavHistoryQuery::*)(int64_t*);
 static void AppendBoolKeyValueIfTrue(nsACString& aString,
                                      const nsCString& aName,
                                      nsINavHistoryQuery* aQuery,
@@ -44,9 +43,9 @@ static void AppendInt64KeyValueIfNonzero(nsACString& aString,
                                          Int64QueryGetter getter);
 
 // query setters
-using BoolQuerySetter = nsresult (NS_STDCALL nsINavHistoryQuery::*)(bool);
-using Uint32QuerySetter = nsresult (NS_STDCALL nsINavHistoryQuery::*)(uint32_t);
-using Int64QuerySetter = nsresult (NS_STDCALL nsINavHistoryQuery::*)(int64_t);
+using BoolQuerySetter = nsresult (nsINavHistoryQuery::*)(bool);
+using Uint32QuerySetter = nsresult (nsINavHistoryQuery::*)(uint32_t);
+using Int64QuerySetter = nsresult (nsINavHistoryQuery::*)(int64_t);
 static void SetQueryKeyBool(const nsCString& aValue, nsINavHistoryQuery* aQuery,
                             BoolQuerySetter setter);
 static void SetQueryKeyUint32(const nsCString& aValue,
@@ -57,12 +56,9 @@ static void SetQueryKeyInt64(const nsCString& aValue,
                              Int64QuerySetter setter);
 
 // options setters
-using BoolOptionsSetter =
-    nsresult (NS_STDCALL nsINavHistoryQueryOptions::*)(bool);
-using Uint32OptionsSetter =
-    nsresult (NS_STDCALL nsINavHistoryQueryOptions::*)(uint32_t);
-using Uint16OptionsSetter =
-    nsresult (NS_STDCALL nsINavHistoryQueryOptions::*)(uint16_t);
+using BoolOptionsSetter = nsresult (nsINavHistoryQueryOptions::*)(bool);
+using Uint32OptionsSetter = nsresult (nsINavHistoryQueryOptions::*)(uint32_t);
+using Uint16OptionsSetter = nsresult (nsINavHistoryQueryOptions::*)(uint16_t);
 static void SetOptionsKeyBool(const nsCString& aValue,
                               nsINavHistoryQueryOptions* aOptions,
                               BoolOptionsSetter setter);

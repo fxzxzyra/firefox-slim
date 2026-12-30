@@ -721,7 +721,7 @@ bool SelectionMoveCommands::IsCommandEnabled(Command aCommand,
 static const struct ScrollCommand {
   Command mReverseScroll;
   Command mForwardScroll;
-  nsresult (NS_STDCALL nsISelectionController::*scroll)(bool);
+  nsresult (nsISelectionController::*scroll)(bool);
 } scrollCommands[] = {{Command::ScrollTop, Command::ScrollBottom,
                        &nsISelectionController::CompleteScroll},
                       {Command::ScrollPageUp, Command::ScrollPageDown,
@@ -734,7 +734,7 @@ static const struct MoveCommand {
   Command mForwardMove;
   Command mReverseSelect;
   Command mForwardSelect;
-  nsresult (NS_STDCALL nsISelectionController::*move)(bool, bool);
+  nsresult (nsISelectionController::*move)(bool, bool);
 } moveCommands[] = {
     {Command::CharPrevious, Command::CharNext, Command::SelectCharPrevious,
      Command::SelectCharNext, &nsISelectionController::CharacterMove},

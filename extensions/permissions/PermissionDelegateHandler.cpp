@@ -225,7 +225,7 @@ nsresult PermissionDelegateHandler::GetPermission(const nsACString& aType,
     return NS_OK;
   }
 
-  nsresult (NS_STDCALL nsIPermissionManager::*testPermission)(
+  nsresult (nsIPermissionManager::*testPermission)(
       nsIPrincipal*, const nsACString&, uint32_t*) =
       aExactHostMatch ? &nsIPermissionManager::TestExactPermissionFromPrincipal
                       : &nsIPermissionManager::TestPermissionFromPrincipal;
@@ -403,9 +403,9 @@ void PermissionDelegateHandler::UpdateDelegatedPermission(
 bool PermissionDelegateHandler::UpdateDelegatePermissionInternal(
     PermissionDelegateHandler::DelegatedPermissionList& aList,
     const nsACString& aType, size_t aIdx,
-    nsresult (NS_STDCALL nsIPermissionManager::*aTestFunc)(nsIPrincipal*,
-                                                           const nsACString&,
-                                                           uint32_t*)) {
+    nsresult (nsIPermissionManager::*aTestFunc)(nsIPrincipal*,
+                                               const nsACString&,
+                                               uint32_t*)) {
   MOZ_ASSERT(aTestFunc);
   MOZ_ASSERT(mPermissionManager);
   MOZ_ASSERT(mPrincipal);
