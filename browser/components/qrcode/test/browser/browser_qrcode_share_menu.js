@@ -202,21 +202,13 @@ add_task(async function test_qrcode_dialog_shows_error_on_generation_failure() {
     info("Testing QR code dialog error state");
 
     let dialogBox = gBrowser.getTabDialogBox(browser);
-    let dialogManager = dialogBox.getTabDialogManager();
-
     // Open the dialog directly with null qrCodeDataURI to simulate failure.
-    dialogBox.open(
+    const { dialog, closedPromise } = dialogBox.open(
       "chrome://browser/content/qrcode/qrcode-dialog.html",
       { features: "resizable=no", allowDuplicateDialogs: false },
       { url: TEST_URL, qrCodeDataURI: null }
     );
 
-    await TestUtils.waitForCondition(
-      () => dialogManager._dialogs.length,
-      "Waiting for QR code subdialog"
-    );
-
-    let dialog = dialogManager._dialogs[0];
     await dialog._dialogReady;
 
     let dialogDoc = dialog._frame.contentDocument;
@@ -231,8 +223,23 @@ add_task(async function test_qrcode_dialog_shows_error_on_generation_failure() {
     Assert.equal(feedbackBar.type, "error", "Message bar should be error type");
     Assert.ok(BrowserTestUtils.isVisible(feedbackBar), "Error is visible");
 
-    dialog._frame.contentWindow.close();
-    info("Error state test completed");
+    const closeButton = dialogDoc.getElementById("close-button");
+    await TestUtils.waitForCondition(
+      () => dialogDoc.activeElement === closeButton,
+      "The close button should receive focus when no image is available"
+    );
+
+    const enter = new dialogDoc.defaultView.KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    Assert.ok(
+      dialogDoc.body.dispatchEvent(enter),
+      "Enter outside a button should not be intercepted for copying"
+    );
+    closeButton.click();
+    await closedPromise;
   });
 });
 

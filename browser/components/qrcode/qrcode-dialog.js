@@ -33,19 +33,34 @@ const QRCodeDialog = {
       this._qrCodeDataURI = params.qrCodeDataURI;
     }
 
-    document.mozSubdialogReady = this.setupDialog();
+    const closeButton = document.getElementById("close-button");
+    closeButton.addEventListener("click", () => window.close());
+
+    if (!this._qrCodeDataURI) {
+      document.subDialogSetDefaultFocus = () => closeButton.focus();
+      document.mozSubdialogReady = this.showFeedback(
+        "error",
+        "qrcode-panel-error"
+      );
+      return;
+    }
+
+    const imageElement = document.getElementById("qrcode-image");
+    imageElement.src = this._qrCodeDataURI;
+
+    document.getElementById("success-container").hidden = false;
+
+    const urlElement = document.getElementById("qrcode-url");
+    urlElement.textContent = this._url;
+    urlElement.title = this._url;
 
     const copyButton = document.getElementById("copy-button");
-
     document.subDialogSetDefaultFocus = () => copyButton.focus();
 
     copyButton.addEventListener("click", () => this.copyImage());
     document
       .getElementById("save-button")
       .addEventListener("click", () => this.saveImage());
-    document
-      .getElementById("close-button")
-      .addEventListener("click", () => window.close());
 
     document.addEventListener("keydown", event => {
       if (
@@ -57,28 +72,6 @@ const QRCodeDialog = {
         this.copyImage();
       }
     });
-  },
-
-  /**
-   * Populates the dialog with the QR code image and URL, or shows an error
-   * if the QR code data URI is missing.
-   */
-  async setupDialog() {
-    const successContainer = document.getElementById("success-container");
-
-    if (!this._qrCodeDataURI) {
-      this.showFeedback("error", "qrcode-panel-error");
-      return;
-    }
-
-    const imageElement = document.getElementById("qrcode-image");
-    imageElement.src = this._qrCodeDataURI;
-
-    successContainer.hidden = false;
-
-    const urlElement = document.getElementById("qrcode-url");
-    urlElement.textContent = this._url;
-    urlElement.title = this._url;
   },
 
   /**
