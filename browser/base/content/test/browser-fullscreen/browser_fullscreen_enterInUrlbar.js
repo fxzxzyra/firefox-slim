@@ -2,8 +2,7 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // This test makes sure that when the user presses enter in the urlbar in full
-// screen, the toolbars are hidden.  This should not be run on macOS because we
-// don't hide the toolbars there.
+// screen, the toolbars are hidden.
 
 "use strict";
 

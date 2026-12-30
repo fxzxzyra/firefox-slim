@@ -3,8 +3,6 @@
 
 "use strict";
 
-// This test verifies that whether shortcut keys of toggling fullscreen modes
-// are reserved.
 add_task(async function test_keydown_event_reservation_toggling_fullscreen() {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -13,111 +11,40 @@ add_task(async function test_keydown_event_reservation_toggling_fullscreen() {
     ],
   });
 
-  let shortcutKeys = [{ key: "KEY_F11", modifiers: {} }];
-  if (navigator.platform.startsWith("Mac")) {
-    shortcutKeys.push({
-      key: "f",
-      modifiers: { metaKey: true, ctrlKey: true },
-    });
-    shortcutKeys.push({
-      key: "F",
-      modifiers: { metaKey: true, shiftKey: true },
-    });
-  }
-  function shortcutDescription(aShortcutKey) {
-    return `${
-      aShortcutKey.metaKey ? "Meta + " : ""
-    }${aShortcutKey.shiftKey ? "Shift + " : ""}${aShortcutKey.ctrlKey ? "Ctrl + " : ""}${aShortcutKey.key.replace("KEY_", "")}`;
-  }
   for (const useRequestFullscreen of [true, false]) {
-    for (const shortcutKey of shortcutKeys) {
-      const tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "https://example.org/browser/browser/base/content/test/browser-fullscreen/fullscreen.html"
-      );
-
-      await SimpleTest.promiseFocus(tab.linkedBrowser);
-
-      const fullScreenEntered = BrowserTestUtils.waitForEvent(
-        window,
-        "fullscreen"
-      );
-
-      await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-        content.wrappedJSObject.keydown = null;
-        content.window.addEventListener("keydown", event => {
-          switch (event.key) {
-            case "Shift":
-            case "Meta":
-            case "Control":
-              break;
-            default:
-              content.wrappedJSObject.keydown = event;
-          }
+    await BrowserTestUtils.withNewTab(
+      "https://example.org/browser/browser/base/content/test/browser-fullscreen/fullscreen.html",
+      async browser => {
+        await SimpleTest.promiseFocus(browser);
+        await SpecialPowers.spawn(browser, [], () => {
+          content.wrappedJSObject.f11Count = 0;
+          content.addEventListener("keydown", event => {
+            if (event.key === "F11") {
+              content.wrappedJSObject.f11Count++;
+            }
+          });
         });
-      });
 
-      if (useRequestFullscreen) {
-        info(
-          `Waiting for entering the fullscreen mode with requestFullscreen()...`
-        );
-        await DOMFullscreenTestUtils.changeFullscreen(tab.linkedBrowser, true);
-      } else {
-        info(
-          `Waiting for entering the fullscreen mode with synthesizing ${shortcutDescription(
-            shortcutKey
-          )}...`
-        );
-        EventUtils.synthesizeKey(shortcutKey.key, shortcutKey.modifiers);
+        const entered = BrowserTestUtils.waitForEvent(window, "fullscreen");
+        if (useRequestFullscreen) {
+          await DOMFullscreenTestUtils.changeFullscreen(browser, true);
+        } else {
+          EventUtils.synthesizeKey("KEY_F11", {});
+        }
+        await entered;
+
+        const count = () =>
+          SpecialPowers.spawn(browser, [], () => content.wrappedJSObject.f11Count);
+        const beforeExit = await count();
+        if (!useRequestFullscreen) {
+          is(beforeExit, 1, "Content receives F11 when entering fullscreen");
+        }
+
+        const exited = BrowserTestUtils.waitForEvent(window, "fullscreen");
+        EventUtils.synthesizeKey("KEY_F11", {});
+        await exited;
+        is(await count(), beforeExit, "Content does not receive F11 on exit");
       }
-
-      await fullScreenEntered;
-
-      info("Retrieving the result...");
-      if (!useRequestFullscreen) {
-        Assert.ok(
-          await SpecialPowers.spawn(
-            tab.linkedBrowser,
-            [],
-            async () => !!content.wrappedJSObject.keydown
-          ),
-          `Entering the fullscreen mode with ${shortcutDescription(
-            shortcutKey
-          )} should cause "keydown" event`
-        );
-      }
-
-      const fullScreenExited = BrowserTestUtils.waitForEvent(
-        window,
-        "fullscreen"
-      );
-
-      await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-        content.wrappedJSObject.keydown = null;
-      });
-
-      EventUtils.synthesizeKey(shortcutKey.key, shortcutKey.modifiers);
-
-      info(
-        `Waiting for exiting from the fullscreen mode with synthesizing ${shortcutDescription(
-          shortcutKey
-        )}...`
-      );
-      await fullScreenExited;
-
-      info("Retrieving the result...");
-      Assert.ok(
-        await SpecialPowers.spawn(
-          tab.linkedBrowser,
-          [],
-          async () => !content.wrappedJSObject.keydown
-        ),
-        `Exiting from the fullscreen mode with ${shortcutDescription(
-          shortcutKey
-        )} should not cause "keydown" event`
-      );
-
-      BrowserTestUtils.removeTab(tab);
-    }
+    );
   }
 });

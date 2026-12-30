@@ -2,11 +2,7 @@
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
 // This test checks whether fullscreen windows can transition to minimized windows,
-// and back again. This is sometimes not directly supported by the OS widgets. For
-// example, in macOS, the minimize button is greyed-out in the title bar of
-// fullscreen windows, making this transition impossible for users to initiate.
-// Still, web APIs do allow arbitrary combinations of window calls, and this test
-// exercises some of those combinations.
+// and back again through the window APIs.
 
 const restoreWindowToNormal = async () => {
   // Get the window to normal state by calling window.restore(). This may take

@@ -184,30 +184,21 @@ add_task(async function test_reserved_shortcuts_not_prevented_by_content() {
 });
 
 /**
- * The platform's exit-fullscreen shortcut must remain unconditionally reserved
- * even with keyboard lock active — it must exit fullscreen immediately and must
- * NOT be dispatched to content.
- * On macOS the shortcut is Cmd+Ctrl+F; on other platforms it is F11.
+ * F11 must exit fullscreen without reaching content even with keyboard lock.
  */
 add_task(async function test_fullscreen_exit_key_is_unconditionally_reserved() {
-  const { AppConstants } = ChromeUtils.importESModule(
-    "resource://gre/modules/AppConstants.sys.mjs"
-  );
-  const isMac = AppConstants.platform === "macosx";
-
   await BrowserTestUtils.withNewTab("https://example.com", async browser => {
     await DOMFullscreenTestUtils.changeFullscreen(browser, true, {
       keyboardLock: "browser",
     });
 
-    await SpecialPowers.spawn(browser, [isMac], mac => {
+    await SpecialPowers.spawn(browser, [], () => {
       content.window.exitKeyReceived = false;
       content.addEventListener(
         "keydown",
         e => {
           e.preventDefault();
-          const key = mac ? e.key === "f" || e.key === "F" : e.key === "F11";
-          if (key) {
+          if (e.key === "F11") {
             content.window.exitKeyReceived = true;
           }
         },
@@ -222,15 +213,7 @@ add_task(async function test_fullscreen_exit_key_is_unconditionally_reserved() {
       () => !document.fullscreenElement
     );
 
-    if (isMac) {
-      EventUtils.synthesizeKey(
-        "f",
-        { accelKey: true, ctrlKey: true },
-        browser.documentGlobal
-      );
-    } else {
-      EventUtils.synthesizeKey("KEY_F11", {}, browser.documentGlobal);
-    }
+    EventUtils.synthesizeKey("KEY_F11", {}, browser.documentGlobal);
     await fullScreenExited;
     await TestUtils.waitForTick();
 

@@ -5,10 +5,7 @@
 
 // The nav toolbox is autohidden in fullscreen by pulling it up with a negative
 // margin equal to its own height. Anything that changes that height afterwards
-// must not leave part of the toolbars on screen. On Windows the "fullscreen"
-// event that collapses the toolbox runs before the resize event that makes
-// automatic density re-evaluate, so entering fullscreen from compact mode grows
-// the toolbox right after it was measured (bug 2058900).
+// must not leave part of the toolbars on screen.
 
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
@@ -115,12 +112,6 @@ add_task(async function test_notification_shown_while_collapsed() {
   await exitFullscreen();
 });
 
-// In the wild it is automatic density that grows the toolbox here: fullscreen
-// takes the window past the auto-compact thresholds, and gUIDensity re-evaluates
-// them from its resize listener, which runs after the toolbox was collapsed.
-// Drive the density from the pref instead of relying on that ordering - an
-// explicit browser.uidensity value is also what stops the resize listener from
-// re-evaluating auto-compact and changing the density out from under the test.
 add_task(async function test_density_change_while_collapsed() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.uidensity", gUIDensity.MODE_COMPACT]],

@@ -82,9 +82,6 @@ history-show-all-shortcut =
 history-shortcut =
     .key = H
 
-full-screen-shortcut =
-    .key = F
-
 reader-mode-toggle-shortcut-other =
     .key = R
 

@@ -1,5 +1,6 @@
 [DEFAULT]
 support-files = [
+  "fullscreen.html",
   "head.js",
   "open_and_focus_helper.html",
 ]
@@ -7,10 +8,7 @@ support-files = [
 ["browser_bug1557041.js"]
 
 ["browser_bug1620341.js"]
-support-files = [
-  "fullscreen.html",
-  "fullscreen_frame.html",
-]
+support-files = ["fullscreen_frame.html"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && asan && swgl", # Bug 1864085
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && debug", # Bug 1864085
@@ -20,10 +18,7 @@ skip-if = [
 
 ["browser_fullscreen_api_fission.js"]
 https_first_disabled = true
-support-files = [
-  "fullscreen.html",
-  "FullscreenFrame.sys.mjs",
-]
+support-files = ["FullscreenFrame.sys.mjs"]
 
 ["browser_fullscreen_autohide_leave_window.js"]
 tags = "vertical-tabs"
@@ -31,20 +26,13 @@ tags = "vertical-tabs"
 ["browser_fullscreen_autohide_toolbox_height.js"]
 
 ["browser_fullscreen_context_menu.js"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && debug", # Bug 2034023, see also bug 1853186
-]
 
 ["browser_fullscreen_cross_origin.js"]
-support-files = [
-  "fullscreen.html",
-  "fullscreen_frame.html",
-]
+support-files = ["fullscreen_frame.html"]
 
 ["browser_fullscreen_enterInUrlbar.js"]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1648649
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'",
 ]
 
 ["browser_fullscreen_from_minimize.js"]
@@ -79,7 +67,6 @@ skip-if = [
 ]
 
 ["browser_fullscreen_toplevel_warning.js"]
-support-files = ["fullscreen.html"]
 
 ["browser_fullscreen_ui_state.js"]
 skip-if = [
@@ -87,15 +74,10 @@ skip-if = [
 ]
 
 ["browser_fullscreen_warning.js"]
-skip-if = [
-  "macos_vm", # Bug 2084943 - fails only on the macOS tart VMs
-]
-support-files = ["fullscreen.html"]
 
 ["browser_fullscreen_window_focus.js"]
 
 ["browser_fullscreen_window_open.js"]
 skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland' && swgl", # Bug 1795491
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && opt", # Bug 1861827
 ]

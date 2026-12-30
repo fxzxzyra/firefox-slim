@@ -626,22 +626,11 @@ var FullScreen = {
   },
 
   _toggleShortcutKeys() {
-    const kEnterKeyIds = [
-      "key_enterFullScreen",
-      "key_enterFullScreen_old",
-      "key_enterFullScreen_compat",
-    ];
-    const kExitKeyIds = [
-      "key_exitFullScreen",
-      "key_exitFullScreen_old",
-      "key_exitFullScreen_compat",
-    ];
-    for (let id of window.fullScreen ? kEnterKeyIds : kExitKeyIds) {
-      document.getElementById(id)?.setAttribute("disabled", "true");
-    }
-    for (let id of window.fullScreen ? kExitKeyIds : kEnterKeyIds) {
-      document.getElementById(id)?.removeAttribute("disabled");
-    }
+    const enter = document.getElementById("key_enterFullScreen");
+    const exit = document.getElementById("key_exitFullScreen");
+    const [disable, enable] = window.fullScreen ? [enter, exit] : [exit, enter];
+    disable.setAttribute("disabled", "true");
+    enable.removeAttribute("disabled");
   },
 
   /**
@@ -1147,12 +1136,8 @@ var FullScreen = {
     this._watchLauncherEdge();
 
     // The toolbox can still change height after it has been collapsed, which
-    // would leave the bottom of the toolbars peeking into view. On Windows the
-    // "fullscreen" event that brings us here runs before the resize event that
-    // makes automatic density re-evaluate, so entering fullscreen from compact
-    // mode grows the toolbox right after we measured it (bug 2058900). Keep the
-    // negative margin in sync with the measured height instead of relying on
-    // that ordering.
+    // would leave the bottom of the toolbars peeking into view. Keep the
+    // negative margin in sync with the measured height.
     if (!this._collapsedToolboxObserver) {
       this._collapsedToolboxObserver = new ResizeObserver(() =>
         this._updateCollapsedToolboxMargin()
