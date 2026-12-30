@@ -33,12 +33,6 @@
       },
     ],
     [
-      "--newtab-background-card",
-      {
-        lwtProperty: "ntp_card_background",
-      },
-    ],
-    [
       "--newtab-text-primary-color",
       {
         lwtProperty: "ntp_text",
@@ -56,15 +50,6 @@
           let darkMode = !_isTextColorDark(r, g, b);
           element.toggleAttribute("lwt-newtab-brighttext", darkMode);
           return `rgba(${r}, ${g}, ${b}, ${a})`;
-        },
-      },
-    ],
-    [
-      "--in-content-zap-gradient",
-      {
-        lwtProperty: "zap_gradient",
-        processColor(value) {
-          return value;
         },
       },
     ],
@@ -123,21 +108,11 @@
         lwtProperty: "sidebar_highlight_text",
       },
     ],
-    [
-      "--ai-background-color",
-      {
-        lwtProperty: "ai_background_color",
-        processColor(value) {
-          return value;
-        },
-      },
-    ],
   ];
 
   /**
-   * ContentThemeController handles theme updates sent by the frame script.
-   * To be able to use ContentThemeController, you must add your page to the whitelist
-   * in LightweightThemeChild.sys.mjs
+   * Pages using this controller must match the LightweightTheme actor in
+   * DesktopActorRegistry.sys.mjs.
    */
   const ContentThemeController = {
     /**

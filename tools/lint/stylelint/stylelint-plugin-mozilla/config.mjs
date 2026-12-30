@@ -106,7 +106,6 @@ const BackgroundColor = {
     "--identity-color",
     "--identity-tab-color",
     "--lwt-accent-color",
-    "--newtab-background-card",
     "--newtab-background-color-secondary",
     "--newtab-background-color",
     "--newtab-primary-action-background",
