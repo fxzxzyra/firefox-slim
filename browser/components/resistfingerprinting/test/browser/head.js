@@ -331,19 +331,11 @@ async function calcMaximumAvailSize(aChromeWidth, aChromeHeight) {
   );
 
   let availContentWidth = Math.min(maxInnerWidth, availWidth - chromeUIWidth);
-  let availContentHeight;
-
-  // If it is GTK window, we would consider the system decorations when we
-  // calculating avail content height since the system decorations won't be
-  // reported when we get available screen dimensions.
-  if (AppConstants.MOZ_WIDGET_GTK) {
-    availContentHeight = Math.min(
-      maxInnerHeight,
-      -40 + availHeight - chromeUIHeight
-    );
-  } else {
-    availContentHeight = Math.min(maxInnerHeight, availHeight - chromeUIHeight);
-  }
+  // GTK does not include window decorations in the available screen size.
+  let availContentHeight = Math.min(
+    maxInnerHeight,
+    availHeight - chromeUIHeight - 40
+  );
 
   // Rounded the desire size to the nearest 200x100.
   let maxAvailWidth = availContentWidth - (availContentWidth % 200);
@@ -722,10 +714,6 @@ async function runActualTest(uri, testFunction, expectedResults, extraData) {
 
   if ("noopener" in extraData) {
     await popupTabPromise;
-    if (Services.appinfo.OS === "WINNT") {
-      await new Promise(r => setTimeout(r, 1000));
-    }
-
     let popup_tab = browserWin.tabs[browserWin.tabs.length - 1];
     result = await SpecialPowers.spawn(
       popup_tab.linkedBrowser,

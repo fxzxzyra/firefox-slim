@@ -30,8 +30,6 @@ export const AppConstants: Readonly<{
 
   BUILT_BY_MOZILLA: boolean;
 
-  MOZ_CAN_FOLLOW_SYSTEM_TIME: boolean;
-
   MOZ_DIAGNOSTIC_ASSERT_ENABLED: boolean;
 
   MOZ_ENTERPRISE: boolean;
@@ -51,16 +49,7 @@ export const AppConstants: Readonly<{
   MOZ_FFVPX: boolean;
   MOZ_PNG_APNG: boolean;
 
-  // #ifdef MOZ_WIDGET_GTK
-  MOZ_WIDGET_GTK: boolean;
-
-  // #ifdef XP_UNIX
-  XP_UNIX: boolean;
-
-  readonly platform: "linux";
-
-  isPlatformAndVersionAtLeast(platform: Platform, version: string): boolean;
-  isPlatformAndVersionAtMost(platform: Platform, version: string): boolean;
+  platform: "linux";
 
   DEBUG: boolean;
 
@@ -90,10 +79,6 @@ export const AppConstants: Readonly<{
   MOZ_APP_NAME: "firefox";
   MOZ_APP_BASENAME: "Firefox";
 
-  // N.b.: you almost certainly want brandShortName/brand-short-name:
-  // MOZ_APP_DISPLAYNAME should only be used for static user-visible
-  // fields (e.g., DLL properties, Mac Bundle name, or similar).
-  MOZ_APP_DISPLAYNAME_DO_NOT_USE: "Firefox";
   MOZ_APP_VERSION: string;
   MOZ_APP_VERSION_DISPLAY: string;
   MOZ_BUILDID: string;
@@ -118,22 +103,15 @@ export const AppConstants: Readonly<{
   // On unofficial builds, this is an empty string.
   SOURCE_REVISION_URL: string;
 
-  HAVE_SHELL_SERVICE: boolean;
-
   MOZ_CODE_COVERAGE: boolean;
 
   TELEMETRY_PING_FORMAT_VERSION: number;
 
   ENABLE_WEBDRIVER: boolean;
 
-  // #ifdef !MOZ_THUNDERBIRD
   REMOTE_SETTINGS_SERVER_URLS: string[];
-
-  // #ifdef !MOZ_THUNDERBIRD
   REMOTE_SETTINGS_VERIFY_SIGNATURE: boolean;
-
-  // #ifdef !MOZ_THUNDERBIRD
-  REMOTE_SETTINGS_DEFAULT_BUCKET: "main" | "thunderbird";
+  REMOTE_SETTINGS_DEFAULT_BUCKET: "main";
 
   MOZ_JXL: boolean;
 
@@ -143,5 +121,3 @@ export const AppConstants: Readonly<{
 
   MOZ_SELECTABLE_PROFILES: boolean;
 }>;
-
-type Platform = "linux" | "win" | "macosx" | "ios" | "android" | "other";

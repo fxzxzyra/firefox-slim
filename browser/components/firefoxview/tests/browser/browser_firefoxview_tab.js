@@ -92,11 +92,7 @@ add_task(async function homepage_new_tab() {
 add_task(async function number_tab_select_shortcut() {
   await withFirefoxView({}, async browser => {
     let win = browser.documentGlobal;
-    EventUtils.synthesizeKey(
-      "1",
-      AppConstants.MOZ_WIDGET_GTK ? { altKey: true } : { accelKey: true },
-      win
-    );
+    EventUtils.synthesizeKey("1", { altKey: true }, win);
     ok(
       !win.FirefoxViewHandler.tab.selected,
       "Number shortcut to select the first tab skipped the Firefox View tab"

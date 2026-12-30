@@ -5,10 +5,6 @@
 import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
 import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 
-const { AppConstants } = ChromeUtils.importESModule(
-  "resource://gre/modules/AppConstants.sys.mjs"
-);
-
 Preferences.addAll([
   { id: "accessibility.blockautorefresh", type: "bool" },
   { id: "browser.display.document_color_use", type: "int" },
@@ -29,7 +25,6 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "mediaControlToggleEnabled",
   pref: "media.hardwaremediakeys.enabled",
-  visible: () => AppConstants.MOZ_WIDGET_GTK,
 });
 Preferences.addSetting({
   id: "useAutoScroll",
@@ -42,7 +37,6 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "useOverlayScrollbars",
   pref: "widget.gtk.overlay-scrollbars.enabled",
-  visible: () => AppConstants.MOZ_WIDGET_GTK,
 });
 Preferences.addSetting({
   id: "keyboardCustomkeysLink",

@@ -228,8 +228,6 @@ EXTRA_JS_MODULES.sessionstore += [
     "sessionstore/SessionStoreHelper.sys.mjs",
 ]
 
-DEFINES["HAVE_SHELL_SERVICE_BOOL"] = "true"
-
 EXTRA_PP_JS_MODULES += ["AppConstants.sys.mjs"]
 
 # `AppConstants.sys.mjs` does `#include @TOPOBJDIR@/source-repo.h` and
@@ -248,7 +246,6 @@ DEFINES["MOZ_GOOGLE_LOCATION_SERVICE_API_KEY"] = (
 for var in (
     "MOZ_APP_NAME",
     "MOZ_APP_BASENAME",
-    "MOZ_APP_DISPLAYNAME",
     "MOZ_APP_VERSION",
     "MOZ_APP_VERSION_DISPLAY",
     "MOZ_BING_API_CLIENTID",
@@ -262,17 +259,6 @@ for var in (
     "OMNIJAR_NAME",
 ):
     DEFINES[var] = CONFIG[var] or ""
-
-for var in (
-    "MOZ_ALLOW_ADDON_SIDELOAD",
-    "MOZ_SYSTEM_NSS",
-    "MOZ_SYSTEM_POLICIES",
-    "MOZ_UNSIGNED_APP_SCOPE",
-    "MOZ_UNSIGNED_SYSTEM_SCOPE",
-    "MOZ_WEBEXT_WEBIDL_ENABLED",
-):
-    if CONFIG[var]:
-        DEFINES[var] = True
 
 for var in (
     "NIGHTLY_BUILD",

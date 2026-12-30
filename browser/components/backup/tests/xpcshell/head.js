@@ -327,7 +327,7 @@ function setupProfile() {
   let didCreate = profileSvc.selectStartupProfile(
     ["xpcshell"],
     false,
-    AppConstants.UPDATE_CHANNEL,
+    AppConstants.MOZ_UPDATE_CHANNEL,
     {},
     {},
     createdProfile

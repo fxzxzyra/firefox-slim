@@ -12,18 +12,12 @@ add_task(async function test_close_current_tab() {
 
   async function observer(subject) {
     let dialogElement = subject.document.getElementById("commonDialog");
-    let buttons = Array.from(
-      dialogElement.buttonBox.getElementsByTagName("button")
+    const buttons = dialogElement.buttonBox.getElementsByTagName("button");
+    is(
+      buttons[2],
+      dialogElement.getButton("cancel"),
+      "Cancel is the third button"
     );
-
-    // button reordering only happens on Unix
-    if (AppConstants.XP_UNIX) {
-      is(
-        buttons[2].label,
-        dialogElement.getButton("cancel").label,
-        "Cancel button should be at position 2"
-      );
-    }
 
     let closePromise = BrowserTestUtils.waitForTabClosing(tab);
     dialogElement.getButton("extra1").click();

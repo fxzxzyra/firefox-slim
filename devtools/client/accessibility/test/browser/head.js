@@ -135,10 +135,9 @@ function isLinuxOpt() {
     "resource://gre/modules/AppConstants.sys.mjs"
   );
   return (
-    Services.appinfo.OS === "Linux" &&
     !AppConstants.DEBUG &&
     !AppConstants.ASAN &&
-    !AppConstants.CCOV &&
+    !AppConstants.MOZ_CODE_COVERAGE &&
     !AppConstants.TSAN
   );
 }

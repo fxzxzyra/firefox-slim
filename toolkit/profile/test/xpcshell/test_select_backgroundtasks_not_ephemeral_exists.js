@@ -56,22 +56,19 @@ add_task(async () => {
   // sorts before `unrelated_task`.
   Assert.equal(profileData.backgroundTasksProfiles.length, 2);
 
-  //make sure the new salted path is recorded in profiles.ini
-  let createdProfile = profileData.backgroundTasksProfiles.find(
+  const createdProfile = profileData.backgroundTasksProfiles.find(
     searchProfile => searchProfile.name == profileName
   );
-  Assert.ok(
-    rootDir.path.endsWith(createdProfile.path),
-    `rootDir "${rootDir.path}" ends with salted path "${saltedPath}"`
+  Assert.equal(
+    createdProfile.path,
+    saltedPath,
+    "The existing path is preserved"
   );
 
-  // Really, "UAppData", but this is xpcshell.
-  let backgroundTasksProfilesPath = gDataHome;
-  if (!AppConstants.XP_UNIX || AppConstants.platform === "macosx") {
-    backgroundTasksProfilesPath.append("Background Tasks Profiles");
-  }
+  const expectedRoot = gDataHome.clone();
+  expectedRoot.append(saltedPath);
   Assert.ok(
-    rootDir.path.startsWith(backgroundTasksProfilesPath.path),
-    `rootDir "${rootDir.path}" is sibling to user profiles directory ${backgroundTasksProfilesPath}`
+    rootDir.equals(expectedRoot),
+    "Profile uses the recorded path under UAppData"
   );
 });

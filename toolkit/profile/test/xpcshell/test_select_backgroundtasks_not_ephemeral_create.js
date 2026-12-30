@@ -56,18 +56,10 @@ add_task(async () => {
     path: saltedPath,
   });
 
+  const expectedRoot = gDataHome.clone();
+  expectedRoot.append(saltedPath);
   Assert.ok(
-    rootDir.path.endsWith(saltedPath),
-    `rootDir "${rootDir.path}" ends with salted path "${saltedPath}"`
-  );
-
-  // Really, "UAppData", but this is xpcshell.
-  let backgroundTasksProfilesPath = gDataHome;
-  if (!AppConstants.XP_UNIX || AppConstants.platform === "macosx") {
-    backgroundTasksProfilesPath.append("Background Tasks Profiles");
-  }
-  Assert.ok(
-    rootDir.path.startsWith(backgroundTasksProfilesPath.path),
-    `rootDir "${rootDir.path}" is sibling to user profiles directory ${backgroundTasksProfilesPath}`
+    rootDir.equals(expectedRoot),
+    "Profile uses the recorded path under UAppData"
   );
 });

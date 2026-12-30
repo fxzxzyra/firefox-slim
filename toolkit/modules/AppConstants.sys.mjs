@@ -59,21 +59,7 @@ export var AppConstants = Object.freeze({
 
   MOZ_PNG_APNG: @MOZ_PNG_APNG_BOOL@,
 
-  MOZ_WIDGET_GTK: true,
-  XP_UNIX: true,
   platform: "linux",
-
-  isPlatformAndVersionAtLeast(platform, version) {
-    let platformVersion = Services.sysinfo.getProperty("version");
-    return platform == this.platform &&
-           Services.vc.compare(platformVersion, version) >= 0;
-  },
-
-  isPlatformAndVersionAtMost(platform, version) {
-    let platformVersion = Services.sysinfo.getProperty("version");
-    return platform == this.platform &&
-           Services.vc.compare(platformVersion, version) <= 0;
-  },
 
   DEBUG: @MOZ_DEBUG_BOOL@,
 
@@ -102,10 +88,6 @@ export var AppConstants = Object.freeze({
 
   MOZ_APP_NAME: "@MOZ_APP_NAME@",
   MOZ_APP_BASENAME: "@MOZ_APP_BASENAME@",
-  // N.b.: you almost certainly want brandShortName/brand-short-name:
-  // MOZ_APP_DISPLAYNAME should only be used for static user-visible
-  // fields (e.g., DLL properties, Mac Bundle name, or similar).
-  MOZ_APP_DISPLAYNAME_DO_NOT_USE: "@MOZ_APP_DISPLAYNAME@",
   MOZ_APP_VERSION: "@MOZ_APP_VERSION@",
   MOZ_APP_VERSION_DISPLAY: "@MOZ_APP_VERSION_DISPLAY@",
   MOZ_BUILDID: "@MOZ_BUILDID@",
@@ -133,45 +115,17 @@ export var AppConstants = Object.freeze({
 #endif
   SOURCE_REVISION_URL: "@MOZ_SOURCE_URL@",
 
-  HAVE_SHELL_SERVICE: @HAVE_SHELL_SERVICE_BOOL@,
-
   MOZ_CODE_COVERAGE: @MOZ_CODE_COVERAGE_BOOL@,
 
   TELEMETRY_PING_FORMAT_VERSION: @TELEMETRY_PING_FORMAT_VERSION@,
 
   ENABLE_WEBDRIVER: @ENABLE_WEBDRIVER_BOOL@,
 
-  REMOTE_SETTINGS_SERVER_URLS:
-#ifdef MOZ_THUNDERBIRD
-    [ "https://thunderbird-settings.thunderbird.net/v1" ],
-#else
-    [ "https://firefox.settings.services.mozilla.com/v2" ],
-#endif
-
-  REMOTE_SETTINGS_VERIFY_SIGNATURE:
-#ifdef MOZ_THUNDERBIRD
-    false,
-#else
-    true,
-#endif
-
-  REMOTE_SETTINGS_DEFAULT_BUCKET:
-#ifdef MOZ_THUNDERBIRD
-    "thunderbird",
-#else
-    "main",
-#endif
+  REMOTE_SETTINGS_SERVER_URLS: ["https://firefox.settings.services.mozilla.com/v2"],
+  REMOTE_SETTINGS_VERIFY_SIGNATURE: true,
+  REMOTE_SETTINGS_DEFAULT_BUCKET: "main",
 
   MOZ_JXL: @MOZ_JXL_BOOL@,
-
-#if defined(MOZ_THUNDERBIRD) || defined(MOZ_SUITE)
-  MOZ_CAN_FOLLOW_SYSTEM_TIME:
-  #ifdef MOZ_ENABLE_DBUS
-    true,
-#else
-    false,
-  #endif
-#endif
 
   MOZ_SYSTEM_SQLITE: @MOZ_SYSTEM_SQLITE_BOOL@,
 
@@ -184,5 +138,4 @@ export var AppConstants = Object.freeze({
   USE_LIBZ_RS: @USE_LIBZ_RS_BOOL@,
 
   MOZ_DIAGNOSTIC_ASSERT_ENABLED: @MOZ_DIAGNOSTIC_ASSERT_ENABLED_BOOL@,
-
 });
