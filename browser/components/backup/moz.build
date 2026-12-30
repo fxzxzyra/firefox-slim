@@ -17,31 +17,23 @@ MOCHITEST_CHROME_MANIFESTS += ["tests/chrome/chrome.toml"]
 MOZ_SRC_FILES += [
     "actors/BackupUIChild.sys.mjs",
     "actors/BackupUIParent.sys.mjs",
-]
-
-MOZ_SRC_FILES += [
     "Archive.worker.mjs",
     "ArchiveEncryption.sys.mjs",
     "ArchiveEncryptionState.sys.mjs",
     "ArchiveUtils.sys.mjs",
     "BackupError.mjs",
     "BackupResources.sys.mjs",
+    "BackupService.sys.mjs",
     "MeasurementUtils.sys.mjs",
     "resources/AddonsBackupResource.sys.mjs",
     "resources/BackupResource.sys.mjs",
     "resources/BookmarksBackupResource.sys.mjs",
+    "resources/CredentialsAndSecurityBackupResource.sys.mjs",
     "resources/FormHistoryBackupResource.sys.mjs",
+    "resources/MiscDataBackupResource.sys.mjs",
     "resources/PlacesBackupResource.sys.mjs",
     "resources/PreferencesBackupResource.sys.mjs",
     "resources/SelectableProfileBackupResource.sys.mjs",
     "resources/SessionStoreBackupResource.sys.mjs",
     "resources/SiteSettingsBackupResource.sys.mjs",
 ]
-
-OBJDIR_FILES['dist/bin/moz-src'].browser.components.backup += [
-    "BackupService.sys.mjs",
-]
-
-MOZ_SRC_FILES += ["resources/CredentialsAndSecurityBackupResource.sys.mjs"]
-
-MOZ_SRC_FILES += ["resources/MiscDataBackupResource.sys.mjs"]

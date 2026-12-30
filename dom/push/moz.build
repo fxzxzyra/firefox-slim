@@ -18,9 +18,6 @@ MOZ_SRC_FILES += [
     "PushDB.sys.mjs",
     "PushRecord.sys.mjs",
     "PushService.sys.mjs",
-]
-
-MOZ_SRC_FILES += [
     "PushServiceWebSocket.sys.mjs",
 ]
 

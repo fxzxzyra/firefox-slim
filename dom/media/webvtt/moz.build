@@ -32,15 +32,12 @@ XPIDL_SOURCES += [
 XPIDL_MODULE = "webvtt"
 
 MOZ_SRC_FILES += [
+    "vtt.sys.mjs",
     "WebVTTParserWrapper.sys.mjs",
 ]
 
 XPCOM_MANIFESTS += [
     "components.conf",
-]
-
-MOZ_SRC_FILES += [
-    "vtt.sys.mjs",
 ]
 
 XPCSHELL_TESTS_MANIFESTS += ["test/xpcshell/xpcshell.toml"]

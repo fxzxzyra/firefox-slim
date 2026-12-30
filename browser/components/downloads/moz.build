@@ -8,6 +8,7 @@ with Files("*"):
 JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
+    "DownloadsCommon.sys.mjs",
     "DownloadSpamProtection.sys.mjs",
     "DownloadsTaskbar.sys.mjs",
     "DownloadsViewableInternally.sys.mjs",
@@ -16,12 +17,9 @@ MOZ_SRC_FILES += [
 
 toolkit = CONFIG["MOZ_WIDGET_TOOLKIT"]
 
-
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "Downloads Panel")
 
 XPCSHELL_TESTS_MANIFESTS += ["test/unit/xpcshell.toml"]
 BROWSER_CHROME_MANIFESTS += ["test/browser/browser.toml"]
 MOCHITEST_CHROME_MANIFESTS += ["test/chrome/chrome.toml"]
-
-MOZ_SRC_FILES += ["DownloadsCommon.sys.mjs"]

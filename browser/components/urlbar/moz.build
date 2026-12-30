@@ -12,8 +12,12 @@ DIRS += [
 MOZ_SRC_FILES += [
     "ActionsProvider.sys.mjs",
     "ActionsProviderContextualSearch.sys.mjs",
+    "ActionsProviderQuickActions.sys.mjs",
     "ActionsProviderTabGroups.sys.mjs",
+    "QuickActionsLoaderDefault.sys.mjs",
+    "UrlbarMuxerStandard.sys.mjs",
     "UrlbarOpenTabs.sys.mjs",
+    "UrlbarParentController.sys.mjs",
     "UrlbarPrefs.sys.mjs",
     "UrlbarProviderAboutPages.sys.mjs",
     "UrlbarProviderActionsSearchMode.sys.mjs",
@@ -34,6 +38,7 @@ MOZ_SRC_FILES += [
     "UrlbarProviderRestrictKeywords.sys.mjs",
     "UrlbarProviderRestrictKeywordsAutofill.sys.mjs",
     "UrlbarProviderSearchSuggestions.sys.mjs",
+    "UrlbarProvidersManager.sys.mjs",
     "UrlbarProviderTabToSearch.sys.mjs",
     "UrlbarProviderTokenAliasEngines.sys.mjs",
     "UrlbarProviderTopSites.sys.mjs",
@@ -45,8 +50,6 @@ MOZ_SRC_FILES += [
     "UrlbarUtils.sys.mjs",
     "UrlbarValueFormatter.sys.mjs",
 ]
-
-
 
 TESTING_JS_MODULES += [
     "tests/UrlbarTestUtils.sys.mjs",
@@ -76,25 +79,3 @@ XPCSHELL_TESTS_MANIFESTS += [
 SPHINX_TREES["/browser/urlbar"] = "docs"
 
 JAR_MANIFESTS += ["jar.mn"]
-
-
-
-
-
-
-MOZ_SRC_FILES += [
-    "UrlbarMuxerStandard.sys.mjs",
-    "UrlbarProvidersManager.sys.mjs",
-]
-
-
-OBJDIR_FILES['dist/bin/moz-src'].browser.components.urlbar += [
-    "UrlbarParentController.sys.mjs",
-]
-
-OBJDIR_FILES['dist/bin/moz-src'].browser.components.urlbar += [
-    "ActionsProviderQuickActions.sys.mjs",
-]
-
-
-MOZ_SRC_FILES += ["QuickActionsLoaderDefault.sys.mjs"]

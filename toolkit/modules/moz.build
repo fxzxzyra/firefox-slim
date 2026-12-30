@@ -134,8 +134,13 @@ with Files("docs/**"):
 
 MOZ_SRC_FILES += [
     "AuthLogger.sys.mjs",
+    "ColorPickerPanel.sys.mjs",
+    "DateTimePickerPanel.sys.mjs",
+    "FaviconUtils.sys.mjs",
+    "InputPickerPanelCommon.sys.mjs",
+    "PrefUtils.sys.mjs",
+    "WebAuthnPromptHelper.sys.mjs",
 ]
-
 
 EXTRA_JS_MODULES += [
     "AboutPagesUtils.sys.mjs",
@@ -206,13 +211,6 @@ EXTRA_JS_MODULES += [
     "URLKeywordStopWords.sys.mjs",
     "UrlUtils.sys.mjs",
     "WebChannel.sys.mjs",
-]
-
-MOZ_SRC_FILES += [
-    "ColorPickerPanel.sys.mjs",
-    "DateTimePickerPanel.sys.mjs",
-    "FaviconUtils.sys.mjs",
-    "InputPickerPanelCommon.sys.mjs",
 ]
 
 if CONFIG["MOZ_ASAN_REPORTER"]:
@@ -309,8 +307,3 @@ XPIDL_SOURCES += [
 ]
 
 XPIDL_MODULE = "toolkit_modules"
-
-MOZ_SRC_FILES += [
-    "PrefUtils.sys.mjs",
-    "WebAuthnPromptHelper.sys.mjs",
-]

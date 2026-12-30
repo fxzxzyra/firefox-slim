@@ -19,6 +19,7 @@ TESTING_JS_MODULES += [
 
 MOZ_SRC_FILES += [
     "CustomizableUI.sys.mjs",
+    "CustomizableWidgets.sys.mjs",
     "CustomizeMode.sys.mjs",
     "DragPositionManager.sys.mjs",
     "PanelMultiView.sys.mjs",
@@ -26,8 +27,6 @@ MOZ_SRC_FILES += [
     "ToolbarContextMenu.sys.mjs",
     "ToolbarDropHandler.sys.mjs",
 ]
-
-MOZ_SRC_FILES += ["CustomizableWidgets.sys.mjs"]
 
 SPHINX_TREES["docs"] = "docs"
 

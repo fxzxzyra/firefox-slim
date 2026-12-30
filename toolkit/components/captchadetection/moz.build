@@ -9,9 +9,6 @@ MOZ_SRC_FILES += [
     "CaptchaDetectionChild.sys.mjs",
     "CaptchaDetectionCommunicationChild.sys.mjs",
     "CaptchaDetectionParent.sys.mjs",
-]
-
-MOZ_SRC_FILES += [
     "CaptchaDetectionPingUtils.sys.mjs",
     "CaptchaResponseObserver.sys.mjs",
 ]

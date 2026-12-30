@@ -10,11 +10,10 @@ SPHINX_TREES["pictureinpicture"] = "docs"
 JAR_MANIFESTS += ["jar.mn"]
 
 MOZ_SRC_FILES += [
+    "PictureInPicture.sys.mjs",
     "PictureInPictureControls.sys.mjs",
 ]
 
 BROWSER_CHROME_MANIFESTS += [
     "tests/browser.toml",
 ]
-
-MOZ_SRC_FILES += ["PictureInPicture.sys.mjs"]

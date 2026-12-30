@@ -31,22 +31,30 @@ MOZ_SRC_FILES += [
     "AboutHttpsOnlyErrorParent.sys.mjs",
     "AudioPlaybackChild.sys.mjs",
     "AudioPlaybackParent.sys.mjs",
+    "AutoCompleteChild.sys.mjs",
+    "AutoCompleteParent.sys.mjs",
     "AutoplayChild.sys.mjs",
     "AutoplayParent.sys.mjs",
     "AutoScrollChild.sys.mjs",
     "AutoScrollParent.sys.mjs",
     "BrowserElementChild.sys.mjs",
     "BrowserElementParent.sys.mjs",
+    "ColorPickerChild.sys.mjs",
+    "ColorPickerParent.sys.mjs",
     "ContentMetaChild.sys.mjs",
     "ContentMetaParent.sys.mjs",
     "ControllersChild.sys.mjs",
     "ControllersParent.sys.mjs",
+    "DateTimePickerChild.sys.mjs",
+    "DateTimePickerParent.sys.mjs",
     "ExtFindChild.sys.mjs",
     "FindBarChild.sys.mjs",
     "FindBarParent.sys.mjs",
     "FinderChild.sys.mjs",
     "InlineSpellCheckerChild.sys.mjs",
     "InlineSpellCheckerParent.sys.mjs",
+    "InputPickerChildCommon.sys.mjs",
+    "InputPickerParentCommon.sys.mjs",
     "KeyPressEventModelCheckerChild.sys.mjs",
     "NetErrorChild.sys.mjs",
     "NetErrorParent.sys.mjs",
@@ -71,25 +79,6 @@ MOZ_SRC_FILES += [
     "ViewSourceChild.sys.mjs",
     "ViewSourcePageChild.sys.mjs",
     "ViewSourcePageParent.sys.mjs",
-]
-
-OBJDIR_FILES['dist/bin/moz-src'].toolkit.actors += [
-    "AutoCompleteChild.sys.mjs",
-]
-
-MOZ_SRC_FILES += [
     "WebChannelChild.sys.mjs",
     "WebChannelParent.sys.mjs",
 ]
-
-MOZ_SRC_FILES += [
-    "ColorPickerChild.sys.mjs",
-    "ColorPickerParent.sys.mjs",
-    "DateTimePickerChild.sys.mjs",
-    "DateTimePickerParent.sys.mjs",
-    "InputPickerChildCommon.sys.mjs",
-    "InputPickerParentCommon.sys.mjs",
-]
-
-
-MOZ_SRC_FILES += ["AutoCompleteParent.sys.mjs"]

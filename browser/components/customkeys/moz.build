@@ -8,9 +8,6 @@ DIRS += [
 
 MOZ_SRC_FILES += [
     "CustomKeys.sys.mjs",
-]
-
-MOZ_SRC_FILES += [
     "CustomKeysChild.sys.mjs",
     "CustomKeysParent.sys.mjs",
 ]
