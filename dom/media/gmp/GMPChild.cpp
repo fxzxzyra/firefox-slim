@@ -133,13 +133,6 @@ void GMPChild::Shutdown() {
   }
 }
 
-mozilla::ipc::IPCResult GMPChild::RecvProvideStorageId(
-    const nsCString& aStorageId) {
-  GMP_CHILD_LOG_DEBUG("{}", __FUNCTION__);
-  mStorageId = aStorageId;
-  return IPC_OK();
-}
-
 GMPErr GMPChild::GetAPI(const char* aAPIName, void* aHostAPI, void** aPluginAPI,
                         const nsACString& aKeySystem) {
   if (!mGMPLoader) {

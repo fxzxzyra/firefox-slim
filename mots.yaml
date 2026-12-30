@@ -2385,7 +2385,6 @@ modules:
       - media/libvpx/**/*
       - third_party/libvpx/**/*
       - dom/media/platforms/omx/**/*
-      - dom/media/gmp/rlz/**/*
     meta:
       owners_emeritus:
         - Robert O'Callahan

@@ -6,7 +6,6 @@
 
 #include <type_traits>
 
-#include "CDMStorageIdProvider.h"
 #include "GMPContentChild.h"
 #include "GMPLog.h"
 #include "GMPMessageUtils.h"
@@ -58,12 +57,10 @@ cdm::KeyStatus ChromiumCDMChild::ClampKeyStatus(cdm::KeyStatus aValue) const {
   return aValue;
 }
 
-void ChromiumCDMChild::Init(cdm::ContentDecryptionModule_11* aCDM,
-                            const nsACString& aStorageId) {
+void ChromiumCDMChild::Init(cdm::ContentDecryptionModule_11* aCDM) {
   MOZ_ASSERT(IsOnMessageLoopThread());
   mCDM = aCDM;
   MOZ_ASSERT(mCDM);
-  mStorageId = aStorageId;
 }
 
 void ChromiumCDMChild::TimerExpired(void* aContext) {
@@ -396,21 +393,8 @@ cdm::FileIO* ChromiumCDMChild::CreateFileIO(cdm::FileIOClient* aClient) {
 void ChromiumCDMChild::RequestStorageId(uint32_t aVersion) {
   MOZ_ASSERT(IsOnMessageLoopThread());
   GMP_LOG_DEBUG("ChromiumCDMChild::RequestStorageId() aVersion = {}", aVersion);
-  // aVersion >= 0x80000000 are reserved.
-  if (aVersion >= 0x80000000) {
-    mCDM->OnStorageId(aVersion, nullptr, 0);
-    return;
-  }
-  if (aVersion > CDMStorageIdProvider::kCurrentVersion) {
-    mCDM->OnStorageId(aVersion, nullptr, 0);
-    return;
-  }
-
-  mCDM->OnStorageId(CDMStorageIdProvider::kCurrentVersion,
-                    !mStorageId.IsEmpty()
-                        ? reinterpret_cast<const uint8_t*>(mStorageId.get())
-                        : nullptr,
-                    mStorageId.Length());
+  // Linux does not provide a device-specific storage ID.
+  mCDM->OnStorageId(aVersion, nullptr, 0);
 }
 
 void ChromiumCDMChild::ReportMetrics(cdm::MetricName aMetricName,

@@ -24,8 +24,7 @@ class ChromiumCDMChild final : public PChromiumCDMChild,
 
   explicit ChromiumCDMChild(GMPContentChild* aPlugin);
 
-  void Init(cdm::ContentDecryptionModule_11* aCDM,
-            const nsACString& aStorageId);
+  void Init(cdm::ContentDecryptionModule_11* aCDM);
 
   void TimerExpired(void* aContext);
 
@@ -142,7 +141,6 @@ class ChromiumCDMChild final : public PChromiumCDMChild,
   bool mDecoderInitialized = false;
   bool mPersistentStateAllowed = false;
   bool mDestroyed = false;
-  nsCString mStorageId;
 
   typedef MozPromise<bool, nsresult, /* IsExclusive = */ true> InitPromise;
   // Created when we RecvInit, should be resolved once the CDM is initialized

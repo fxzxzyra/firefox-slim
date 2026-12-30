@@ -4,7 +4,6 @@
 
 #include "GMPParent.h"
 
-#include "CDMStorageIdProvider.h"
 #include "ChromiumCDMAdapter.h"
 #include "GMPContentParent.h"
 #include "GMPLog.h"
@@ -214,18 +213,6 @@ nsresult GMPParent::LoadProcess() {
     }
     GMP_PARENT_LOG_DEBUG("{}: Opened channel to new child process",
                          __FUNCTION__);
-
-    // ComputeStorageId may return empty string, we leave the error handling to
-    // CDM. The CDM will reject the promise once we provide a empty string of
-    // storage id.
-    bool ok =
-        SendProvideStorageId(CDMStorageIdProvider::ComputeStorageId(mNodeId));
-    if (!ok) {
-      GMP_PARENT_LOG_DEBUG("{}: Failed to send storage id to child process",
-                           __FUNCTION__);
-      return NS_ERROR_FAILURE;
-    }
-    GMP_PARENT_LOG_DEBUG("{}: Sent storage id to child process", __FUNCTION__);
 
     if (!mLibs.IsEmpty()) {
       bool ok = SendPreloadLibs(mLibs);

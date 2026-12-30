@@ -63,7 +63,6 @@ EXPORTS += [
 ]
 
 UNIFIED_SOURCES += [
-    "CDMStorageIdProvider.cpp",
     "ChromiumCDMAdapter.cpp",
     "ChromiumCDMCallbackProxy.cpp",
     "ChromiumCDMChild.cpp",
@@ -101,7 +100,6 @@ UNIFIED_SOURCES += [
 ]
 
 DIRS += [
-    "rlz",
     "widevine-adapter",
 ]
 
@@ -143,7 +141,6 @@ LOCAL_INCLUDES += [
 ]
 
 SOURCE_HEADERS += [
-    "CDMStorageIdProvider.h",
     "ChromiumCDMAdapter.h",
     "ChromiumCDMCallbackProxy.h",
     "ChromiumCDMChild.h",

@@ -47,8 +47,6 @@ class GMPChild : public PGMPChild {
 
   bool GetPluginName(nsACString& aPluginName) const;
 
-  mozilla::ipc::IPCResult RecvProvideStorageId(const nsCString& aStorageId);
-
   mozilla::ipc::IPCResult RecvStartPlugin(const nsString& aAdapter);
   mozilla::ipc::IPCResult RecvPreloadLibs(const nsCString& aLibs);
 
@@ -92,7 +90,6 @@ class GMPChild : public PGMPChild {
 
   MessageLoop* mGMPMessageLoop;
   nsString mPluginPath;
-  nsCString mStorageId;
   UniquePtr<GMPLoader> mGMPLoader;
   nsTArray<void*> mLibHandles;
 };

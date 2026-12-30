@@ -103,8 +103,7 @@ mozilla::ipc::IPCResult GMPContentChild::RecvPChromiumCDMConstructor(
         static_cast<cdm::ContentDecryptionModule_10*>(cdm));
   }
 
-  child->Init(static_cast<cdm::ContentDecryptionModule_11*>(cdm),
-              mGMPChild->mStorageId);
+  child->Init(static_cast<cdm::ContentDecryptionModule_11*>(cdm));
 
   return IPC_OK();
 }
