@@ -140,16 +140,6 @@ if CONFIG["MOZ_JXL"]:
         "third_party/rust/jxl_transforms",
     ]
 
-LICENSES += ["bspatch"]
-LICENSES["bspatch"].title = "bspatch License"
-LICENSES["bspatch"].text = "bspatch.txt"
-LICENSES["bspatch"].spdx = "BSD-2-Clause"
-LICENSES["bspatch"].notice = """
-<p>
-              This license applies to the following files:
-            </p>
-"""
-
 LICENSES += ["chromium"]
 LICENSES["chromium"].title = "Chromium License"
 LICENSES["chromium"].text = "chromium.txt"
@@ -315,15 +305,6 @@ LICENSES["k_exp"].spdx = "BSD-2-Clause"
 LICENSES["k_exp"].notice = """
 <p>This license applies to the file <code>third_party/fdlibm/k_exp.cpp</code>.</p>
 """
-
-if CONFIG["MOZ_USE_LIBCXX"]:
-    LICENSES += ["libc++"]
-    LICENSES["libc++"].title = "libc++ License"
-    LICENSES["libc++"].text = "libc++.txt"
-    LICENSES["libc++"].spdx = "MIT"
-    LICENSES["libc++"].notice = """
-    <p class="correctme">This license applies to the copy of libc++ obtained from the Android NDK.</p>
-    """
 
 LICENSES += ["libffi"]
 LICENSES["libffi"].title = "libffi License"
