@@ -629,10 +629,6 @@ export class NetErrorCard extends MozLitElement {
     };
   }
 
-  getNSSErrorWhyDangerousL10nId(errorString) {
-    return errorString.toLowerCase().replace(/_/g, "-");
-  }
-
   certErrorCodeTemplate() {
     if (!this.errorConfig?.errorCode || !gIsCertError) {
       return null;

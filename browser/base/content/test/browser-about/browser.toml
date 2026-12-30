@@ -9,8 +9,6 @@ support-files = [
 
 ["browser_aboutCertError_accesskey.js"]
 
-["browser_aboutCertError_caInvalid.js"]
-
 ["browser_aboutCertError_clockSkew.js"]
 
 ["browser_aboutCertError_coep.js"]
@@ -26,19 +24,15 @@ support-files = [
 
 ["browser_aboutCertError_exception.js"]
 
+["browser_aboutCertError_exceptionPolicy.js"]
+
 ["browser_aboutCertError_mitm.js"]
 
 ["browser_aboutCertError_noSubjectAltName.js"]
 
-["browser_aboutCertError_notYetValid.js"]
-
 ["browser_aboutCertError_offlineSupport.js"]
 
-["browser_aboutCertError_revoked.js"]
-
 ["browser_aboutCertError_telemetry.js"]
-
-["browser_aboutCertError_untrustedIssuer.js"]
 
 ["browser_aboutDialog_distribution.js"]
 
@@ -77,8 +71,6 @@ support-files = [
 ]
 
 ["browser_aboutNetError_internet_connection_offline.js"]
-
-["browser_aboutNetError_invalid_cert_noUserFix.js"]
 
 ["browser_aboutNetError_invalid_header.js"]
 support-files = [
