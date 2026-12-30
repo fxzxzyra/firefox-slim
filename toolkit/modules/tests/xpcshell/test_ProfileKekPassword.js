@@ -318,30 +318,30 @@ add_task(async function test_moveDeks_rolls_back_the_target_on_failure() {
 });
 
 add_task(async function test_moveDeks_drops_the_emptied_source() {
-  const deleted = [];
-  const stub = {
-    migrateDeks: () => Promise.resolve(),
-    deleteKek: kekRef => {
-      deleted.push(kekRef);
-      return Promise.resolve();
-    },
-  };
+  for (const failCleanup of [false, true]) {
+    const calls = [];
+    const stub = {
+      async migrateDeks(from, to) {
+        calls.push(["migrate", from, to]);
+      },
+      async deleteKek(kekRef) {
+        calls.push(["delete", kekRef]);
+        if (failCleanup) {
+          throw new Error("delete failed");
+        }
+      },
+    };
 
-  await ProfileKekPassword.moveDeks(stub, PW_KEK, LOCAL_KEK);
-
-  Assert.deepEqual(deleted, [PW_KEK], "the emptied source KEK is dropped");
-});
-
-add_task(async function test_moveDeks_survives_a_failed_cleanup() {
-  const stub = {
-    migrateDeks: () => Promise.resolve(),
-    deleteKek: () => Promise.reject(new Error("delete failed")),
-  };
-
-  // A leftover source KEK is harmless; it must not turn a completed
-  // migration into a reported failure.
-  await ProfileKekPassword.moveDeks(stub, PW_KEK, LOCAL_KEK);
-  Assert.ok(true, "moveDeks resolved despite the cleanup failure");
+    await ProfileKekPassword.moveDeks(stub, PW_KEK, LOCAL_KEK);
+    Assert.deepEqual(
+      calls,
+      [
+        ["migrate", PW_KEK, LOCAL_KEK],
+        ["delete", PW_KEK],
+      ],
+      "Cleanup targets only the emptied source, even if deletion fails"
+    );
+  }
 });
 
 add_task(async function test_changePassword_skips_unlock_when_locked() {
@@ -368,14 +368,25 @@ add_task(async function test_changePassword_skips_unlock_when_locked() {
 });
 
 add_task(async function test_changePassword_tolerates_failed_unlock() {
+  const calls = [];
   const stub = {
     isKekUnlocked: () => true,
-    changeKekPassword: () => Promise.resolve(),
-    unlockKek: () => Promise.reject(new Error("unlock failed")),
+    async changeKekPassword(kekRef, oldPassword, newPassword) {
+      calls.push(["change", kekRef, oldPassword, newPassword]);
+    },
+    async unlockKek(kekRef, password) {
+      calls.push(["unlock", kekRef, password]);
+      throw new Error("unlock failed");
+    },
   };
 
-  // A failed restore leaves the KEK locked, which no longer concerns the
-  // password change itself: the next startup prompts and unlocks it.
   await ProfileKekPassword.changePassword(stub, PW, PW2);
-  Assert.ok(true, "changePassword resolved despite the failed relock");
+  Assert.deepEqual(
+    calls,
+    [
+      ["change", PW_KEK, PW, PW2],
+      ["unlock", PW_KEK, PW2],
+    ],
+    "A failed unlock with the new password does not undo the change"
+  );
 });
