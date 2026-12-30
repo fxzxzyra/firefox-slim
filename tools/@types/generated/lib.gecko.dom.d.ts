@@ -5932,8 +5932,6 @@ interface ReceiveMessageArgument {
 interface RedirectBlockedEventInit extends EventInit {
     /** <!-- binding_to(idl, attribute, WEBIDL_RedirectBlockedEventInit_redirectURI) --> */
     redirectURI?: URI | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_RedirectBlockedEventInit_requestingWindow) --> */
-    requestingWindow?: Window | null;
 }
 
 interface RegistrationOptions {
@@ -29202,8 +29200,6 @@ interface ReadableStreamGenericReader {
 interface RedirectBlockedEvent extends Event {
     /** <!-- binding_to(idl, attribute, WEBIDL_RedirectBlockedEvent_redirectURI) --> */
     readonly redirectURI: URI | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_RedirectBlockedEvent_requestingWindow) --> */
-    readonly requestingWindow: Window | null;
 }
 
 declare var RedirectBlockedEvent: {

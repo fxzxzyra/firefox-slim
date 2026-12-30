@@ -152,12 +152,19 @@ export class PopupAndRedirectBlocker {
     }
 
     const actor = sourceWG.getActor("PopupAndRedirectBlocking");
-    const redirect = await actor.sendQuery("GetBlockedRedirect");
+    const redirectURISpec = await actor.sendQuery("GetBlockedRedirect");
+    if (
+      !redirectURISpec ||
+      sourceBC.currentWindowGlobal !== sourceWG ||
+      browserBC.currentWindowGlobal !== browserWG
+    ) {
+      return null;
+    }
 
     return {
       browsingContext: sourceBC,
       innerWindowId: sourceWG.innerWindowId,
-      redirectURISpec: redirect.redirectURISpec,
+      redirectURISpec,
     };
   }
 

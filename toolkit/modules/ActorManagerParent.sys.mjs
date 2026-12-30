@@ -382,9 +382,6 @@ const JSWINDOWACTORS = {
       events: {
         DOMPopupBlocked: { capture: true },
         DOMRedirectBlocked: { capture: true },
-        // Only listen for the `pageshow` event after the actor has already been
-        // created for some other reason.
-        pageshow: { createActor: false },
       },
     },
     allFrames: true,

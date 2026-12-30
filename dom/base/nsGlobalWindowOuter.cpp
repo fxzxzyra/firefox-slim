@@ -5260,7 +5260,6 @@ void nsGlobalWindowOuter::FireRedirectBlockedEvent(nsIURI* aRedirectURI) {
   RedirectBlockedEventInit init;
   init.mBubbles = true;
   init.mCancelable = true;
-  init.mRequestingWindow = GetCurrentInnerWindowInternal(this);
   init.mRedirectURI = aRedirectURI;
 
   RefPtr<RedirectBlockedEvent> event =

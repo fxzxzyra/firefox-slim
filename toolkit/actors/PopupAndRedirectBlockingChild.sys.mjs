@@ -27,11 +27,7 @@ export class PopupAndRedirectBlockingChild extends JSWindowActorChild {
    * }>} popups
    *   List of blocked popup attempts for the document.
    *
-   * @property {null | {
-   *   redirectURISpec: string,
-   *   requestingWindow: Window,
-   *   requestingDocument: Document
-   * }} redirect
+   * @property {string | null} redirectURISpec
    *   First blocked redirect for the document, or null if none.
    */
 
@@ -58,7 +54,7 @@ export class PopupAndRedirectBlockingChild extends JSWindowActorChild {
     if (!state) {
       state = {
         popups: [],
-        redirect: null,
+        redirectURISpec: null,
       };
       this.#mWeakDocStates.set(this.document, state);
     }
@@ -71,7 +67,7 @@ export class PopupAndRedirectBlockingChild extends JSWindowActorChild {
       case "GetBlockedPopups":
         return this.#getBlockedPopups();
       case "GetBlockedRedirect":
-        return this.#getBlockedRedirect();
+        return this.#getOrCreateDocState().redirectURISpec;
       case "UnblockPopup":
         this.#unblockPopup(aMessage);
         break;
@@ -101,17 +97,6 @@ export class PopupAndRedirectBlockingChild extends JSWindowActorChild {
     }
 
     return result;
-  }
-
-  #getBlockedRedirect() {
-    const redirect = this.#getOrCreateDocState().redirect;
-    if (!redirect) {
-      return null;
-    }
-
-    return {
-      redirectURISpec: redirect.redirectURISpec,
-    };
   }
 
   #unblockPopup(aMessage) {
@@ -169,17 +154,11 @@ export class PopupAndRedirectBlockingChild extends JSWindowActorChild {
     const state = this.#getOrCreateDocState();
     // In case of multiple blocked redirects, we only store the first
     // since after redirecting the whole state would be destroyed anyway.
-    if (state.redirect) {
+    if (state.redirectURISpec !== null) {
       return;
     }
 
-    const redirect = {
-      redirectURISpec: aEvent.redirectURI.spec,
-      requestingWindow: aEvent.requestingWindow,
-      requestingDocument: aEvent.requestingWindow.document,
-    };
-    state.redirect = redirect;
-
+    state.redirectURISpec = aEvent.redirectURI.spec;
     this.#updateParentAboutBlockedRedirect();
   }
 

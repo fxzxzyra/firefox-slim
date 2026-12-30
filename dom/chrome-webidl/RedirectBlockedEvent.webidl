@@ -11,12 +11,10 @@ interface RedirectBlockedEvent : Event
   constructor(DOMString type,
               optional RedirectBlockedEventInit eventInitDict = {});
 
-  readonly attribute Window? requestingWindow;
   readonly attribute URI? redirectURI;
 };
 
 dictionary RedirectBlockedEventInit : EventInit
 {
-  Window? requestingWindow = null;
   URI? redirectURI = null;
 };
