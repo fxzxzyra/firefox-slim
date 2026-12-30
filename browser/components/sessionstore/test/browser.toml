@@ -117,7 +117,7 @@ run-if = [
   "crashreporter",
 ]
 
-["browser_csp_policy_container_migration.js"]
+["browser_csp_policy_container.js"]
 
 ["browser_docshell_uuid_consistency.js"]
 

@@ -30,11 +30,9 @@ const SESSION_DATA = JSON.stringify({
               triggeringPrincipal_base64,
               charset: "UTF-8",
               ID: 0,
-              docshellID: 2,
               originalURI:
                 "http://www.example.com/browser/browser/components/sessionstore/test/browser_1267910_page.html",
               docIdentifier: 0,
-              persist: true,
             },
           ],
           lastAccessed: 1463893009321,
@@ -93,11 +91,9 @@ const SESSION_DATA_OA = JSON.stringify({
               triggeringPrincipal_base64,
               charset: "UTF-8",
               ID: 0,
-              docshellID: 2,
               originalURI:
                 "http://www.example.com/browser/browser/components/sessionstore/test/browser_1267910_page.html",
               docIdentifier: 0,
-              persist: true,
             },
           ],
           lastAccessed: 1463893009321,

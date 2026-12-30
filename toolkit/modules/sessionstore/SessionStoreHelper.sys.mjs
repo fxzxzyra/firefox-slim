@@ -2,19 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/**
- * The external API exported by this module.
- */
-export var SessionStoreHelper = Object.freeze({
-  buildRestoreData(formdata, scroll) {
-    return SessionStoreHelperInternal.buildRestoreData(formdata, scroll);
-  },
-});
-
-/**
- * The internal API for the SessionStoreHelper module.
- */
-var SessionStoreHelperInternal = {
+export const SessionStoreHelper = Object.freeze({
   /**
    * Builds a single nsISessionStoreRestoreData tree for the provided |formdata|
    * and |scroll| trees.
@@ -100,10 +88,13 @@ var SessionStoreHelperInternal = {
     );
     for (let i = 0; i < childrenLength; i++) {
       root.addChild(
-        this.buildRestoreData(formdata?.children?.[i], scroll?.children?.[i]),
+        SessionStoreHelper.buildRestoreData(
+          formdata?.children?.[i],
+          scroll?.children?.[i]
+        ),
         i
       );
     }
     return root;
   },
-};
+});
