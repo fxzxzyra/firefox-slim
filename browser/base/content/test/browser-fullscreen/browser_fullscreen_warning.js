@@ -13,15 +13,6 @@ function checkWarningState(aWarningElement, aExpectedState, aMsg) {
   });
 }
 
-async function waitForWarningState(aWarningElement, aExpectedState) {
-  await BrowserTestUtils.waitForAttribute(aExpectedState, aWarningElement, "");
-  checkWarningState(
-    aWarningElement,
-    aExpectedState,
-    `Wait for ${aExpectedState} state`
-  );
-}
-
 add_setup(async function init() {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -69,20 +60,7 @@ add_task(async function test_fullscreen_display_none() {
         });
       });
       await warningShownPromise;
-      ok(true, "Fullscreen warning shown");
-      // Exit fullscreen
-      let warningHiddenPromise = DOMFullscreenTestUtils.waitForWarningState(
-        browser,
-        "hidden"
-      );
-      let exitFullscreenPromise = BrowserTestUtils.waitForEvent(
-        document,
-        "fullscreenchange",
-        false,
-        () => !document.fullscreenElement
-      );
-      document.getElementById("fullscreen-exit-button").click();
-      await Promise.all([exitFullscreenPromise, warningHiddenPromise]);
+      await exitFullscreenWithButton(browser);
     }
   );
 });

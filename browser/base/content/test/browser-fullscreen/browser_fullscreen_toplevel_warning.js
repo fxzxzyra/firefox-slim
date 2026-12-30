@@ -15,17 +15,13 @@ function getWarningDomain(warning) {
   return args ? JSON.parse(args).domain : null;
 }
 
-async function waitForWarningState(aWarningElement, aExpectedState) {
-  await BrowserTestUtils.waitForAttribute(aExpectedState, aWarningElement, "");
-}
-
 async function waitForWarningOnScreen(browser) {
   let fullscreenEntered = DOMFullscreenTestUtils.waitForFullScreenState(
     browser,
     true
   );
   let warning = document.getElementById("fullscreen-warning");
-  await waitForWarningState(warning, "onscreen");
+  await DOMFullscreenTestUtils.waitForWarningState(browser, "onscreen");
   let animations = warning.getAnimations();
   await Promise.all([
     fullscreenEntered,
@@ -96,13 +92,7 @@ add_task(async function test_fullscreen_warning_cross_origin_shows_toplevel() {
       "Warning shows top-level domain, not the active fullscreen frame's domain"
     );
 
-    let warningHidden = waitForWarningState(warning, "hidden");
-    let exitPromise = DOMFullscreenTestUtils.waitForFullScreenState(
-      browser,
-      false
-    );
-    document.getElementById("fullscreen-exit-button").click();
-    await Promise.all([exitPromise, warningHidden]);
+    await exitFullscreenWithButton(browser);
   });
 });
 
@@ -142,16 +132,6 @@ add_task(async function test_fullscreen_warning_three_nested_origins() {
       });
     });
 
-    async function exitFullscreen() {
-      let warningHidden = waitForWarningState(warning, "hidden");
-      let exitPromise = DOMFullscreenTestUtils.waitForFullScreenState(
-        browser,
-        false
-      );
-      document.getElementById("fullscreen-exit-button").click();
-      await Promise.all([exitPromise, warningHidden]);
-    }
-
     // Step 1: Top-level (example.com) requests fullscreen on its div.
     let warningShown = waitForWarningOnScreen(browser);
     await SpecialPowers.spawn(browser, [], () => {
@@ -163,7 +143,7 @@ add_task(async function test_fullscreen_warning_three_nested_origins() {
       "example.com",
       "Top-level fullscreen: warning shows top-level domain"
     );
-    await exitFullscreen();
+    await exitFullscreenWithButton(browser);
 
     // Step 2: Middle frame (example.org) requests fullscreen on its div.
     warningShown = waitForWarningOnScreen(browser);
@@ -180,7 +160,7 @@ add_task(async function test_fullscreen_warning_three_nested_origins() {
       "example.com",
       "Middle frame fullscreen: warning shows top-level domain"
     );
-    await exitFullscreen();
+    await exitFullscreenWithButton(browser);
 
     // Step 3: Inner frame (example.net) requests fullscreen on an element.
     warningShown = waitForWarningOnScreen(browser);
@@ -200,6 +180,6 @@ add_task(async function test_fullscreen_warning_three_nested_origins() {
       "example.com",
       "Inner frame fullscreen: warning shows top-level domain"
     );
-    await exitFullscreen();
+    await exitFullscreenWithButton(browser);
   });
 });

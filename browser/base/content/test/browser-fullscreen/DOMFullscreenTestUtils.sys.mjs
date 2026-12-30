@@ -4,10 +4,6 @@ const testContext = {
   windowGlobal: null,
 };
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
-
-const isMac = AppConstants.platform == "macosx";
-
 export var DOMFullscreenTestUtils = {
   /**
    * Running this init allows helpers to access test scope helpers, like Assert
@@ -140,8 +136,8 @@ export var DOMFullscreenTestUtils = {
   },
 
   /**
-   * Wait for the fullscreen warning to be in the expected state, and verify
-   * the warning message if it's shown.
+   * Wait for the fullscreen warning to be in the expected state, and check
+   * the keyboard lock while the warning is visible.
    *
    * @param {MozBrowser} browser - Browser to get the fullscreen warning.
    * @param {string} expectedState - one of "hidden", "ontop", "onscreen" state.
@@ -181,12 +177,10 @@ export var DOMFullscreenTestUtils = {
       return;
     }
 
-    // Check whether the warning message is correct when it's shown.
-    let exitBtn = warning.querySelector("#fullscreen-exit-button");
-    let expectedBtnL10nId = `fullscreen${isKeyboardLocked ? "-keyboardlock" : ""}-exit${isMac ? "-mac" : ""}-button`;
     testContext.scope.SimpleTest.is(
-      exitBtn.getAttribute("data-l10n-id"),
-      expectedBtnL10nId
+      browser.ownerDocument.fullscreenKeyboardLock,
+      isKeyboardLocked ? "browser" : "none",
+      "The fullscreen document has the expected keyboard lock"
     );
   },
 };

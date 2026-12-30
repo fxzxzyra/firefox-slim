@@ -39,6 +39,21 @@ add_task(async function test_keyboard_lock_initial_warning() {
   });
 });
 
+add_task(async function test_keyboard_lock_exit_button() {
+  await BrowserTestUtils.withNewTab("https://example.com", async browser => {
+    const shown = DOMFullscreenTestUtils.waitForWarningState(
+      browser,
+      "onscreen",
+      true
+    );
+    await DOMFullscreenTestUtils.changeFullscreen(browser, true, {
+      keyboardLock: "browser",
+    });
+    await shown;
+    await exitFullscreenWithButton(browser);
+  });
+});
+
 add_task(async function test_keyboard_lock_warning_reappear() {
   await BrowserTestUtils.withNewTab("https://example.com", async browser => {
     info("start fullscreen with keyboard lock");

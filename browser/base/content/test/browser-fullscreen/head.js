@@ -6,6 +6,16 @@ const { DOMFullscreenTestUtils } = ChromeUtils.importESModule(
 );
 DOMFullscreenTestUtils.init(this, window);
 
+async function exitFullscreenWithButton(browser) {
+  const button = browser.ownerDocument.getElementById("fullscreen-exit-button");
+  Assert.ok(BrowserTestUtils.isVisible(button), "The exit button is visible");
+  Assert.ok(!button.disabled, "The exit button is enabled");
+  const hidden = DOMFullscreenTestUtils.waitForWarningState(browser, "hidden");
+  const exited = DOMFullscreenTestUtils.waitForFullScreenState(browser, false);
+  button.click();
+  await Promise.all([exited, hidden]);
+}
+
 // Keyboard lock long press. Needs a time, because systems may have repeat disabled
 const KEYBOARD_LOCK_LONGPRESS_TIME = 100;
 
