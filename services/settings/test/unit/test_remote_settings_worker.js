@@ -60,6 +60,11 @@ add_task(async function test_throws_error_if_worker_fails_async() {
     error => error.name == "RemoteSettingsWorkerError"
   );
   Assert.equal(RemoteSettingsWorker.callbacks.size, 0);
+
+  // A failed worker import must leave the main thread able to initialize the DB.
+  Database._cancelShutdown();
+  const client = new RemoteSettingsClient("language-dictionaries");
+  Assert.equal(await client.db.getLastModified(), null);
 });
 
 add_task(async function test_throws_error_if_worker_crashes() {

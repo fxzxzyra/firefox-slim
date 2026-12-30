@@ -138,16 +138,12 @@ async function openIDB(allowUpgrades = true) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     request.onupgradeneeded = event => {
-      if (!allowUpgrades) {
-        reject(
-          new Error(
-            `IndexedDB: Error accessing ${DB_NAME} IDB at version ${DB_VERSION}`
-          )
-        );
+      const transaction = event.target.transaction;
+      if (!allowUpgrades || event.oldVersion !== 0) {
+        // Rejecting the promise alone would commit an empty database.
+        transaction.abort();
         return;
       }
-      // When an upgrade is needed, a transaction is started.
-      const transaction = event.target.transaction;
       transaction.onabort = event => {
         const error =
           event.target.error ||
@@ -159,32 +155,15 @@ async function openIDB(allowUpgrades = true) {
       const db = event.target.result;
       db.onerror = event => reject(new IndexedDBError(event.target.error));
 
-      if (event.oldVersion < 1) {
-        // Records store
-        const recordsStore = db.createObjectStore("records", {
-          keyPath: ["_cid", "id"],
-        });
-        // An index to obtain all the records in a collection.
-        recordsStore.createIndex("cid", "_cid");
-        // Last modified field
-        recordsStore.createIndex("last_modified", ["_cid", "last_modified"]);
-        // Timestamps store
-        db.createObjectStore("timestamps", {
-          keyPath: "cid",
-        });
-      }
-      if (event.oldVersion < 2) {
-        // Collections store
-        db.createObjectStore("collections", {
-          keyPath: "cid",
-        });
-      }
-      if (event.oldVersion < 3) {
-        // Attachment store
-        db.createObjectStore("attachments", {
-          keyPath: ["cid", "attachmentId"],
-        });
-      }
+      const records = db.createObjectStore("records", {
+        keyPath: ["_cid", "id"],
+      });
+      records.createIndex("cid", "_cid");
+      db.createObjectStore("timestamps", { keyPath: "cid" });
+      db.createObjectStore("collections", { keyPath: "cid" });
+      db.createObjectStore("attachments", {
+        keyPath: ["cid", "attachmentId"],
+      });
     };
     request.onerror = event => reject(new IndexedDBError(event.target.error));
     request.onsuccess = event => {
