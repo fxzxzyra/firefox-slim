@@ -19,14 +19,10 @@ var gExceptionPaths = [
   "resource://app/defaults/settings/security-state/",
   "resource://app/defaults/settings/main/",
   "resource://app/defaults/preferences/",
-  "resource://gre/modules/commonjs/",
   "resource://gre/defaults/pref/",
 
   // These chrome resources are referenced using relative paths from JS files.
   "chrome://global/content/certviewer/components/",
-
-  // Exclude all services-automation because they are used through webdriver
-  "resource://gre/modules/services-automation/",
 
   // Paths from this folder are constructed in NetErrorParent.sys.mjs based on
   // the type of cert or net error the user is encountering.
@@ -393,6 +389,8 @@ function parseCSSFile(fileUri) {
   });
 }
 
+const kDevToolsModuleExtension = /\.(properties|js|mjs|json|css)$/;
+
 function parseCodeFile(fileUri) {
   return fetchFile(fileUri.spec).then(data => {
     let baseUri;
@@ -475,7 +473,7 @@ function parseCodeFile(fileUri) {
             for (let rule of rules) {
               if (path.startsWith(rule[0] + "/")) {
                 path = path.replace(rule[0], rule[1]);
-                if (!/\.(properties|js|jsm|mjs|json|css)$/.test(path)) {
+                if (!kDevToolsModuleExtension.test(path)) {
                   path += ".js";
                 }
                 addCodeReference(path, fileUri);
@@ -489,7 +487,7 @@ function parseCodeFile(fileUri) {
             let url = match[1];
             url = Services.io.newURI(url, null, baseUri || fileUri).spec;
             url = convertToCodeURI(url);
-            if (!/\.(properties|js|jsm|mjs|json|css)$/.test(url)) {
+            if (!kDevToolsModuleExtension.test(url)) {
               url += ".js";
             }
             if (
@@ -531,7 +529,7 @@ function parseCodeFile(fileUri) {
         if (
           isDevtools &&
           line.includes("require(") &&
-          !/\.(properties|js|jsm|mjs|json|css)$/.test(url)
+          !kDevToolsModuleExtension.test(url)
         ) {
           url += ".js";
         }

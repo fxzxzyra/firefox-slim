@@ -19,28 +19,78 @@ var { PerfTestHelpers } = ChromeUtils.importESModule(
   "resource://testing-common/PerfTestHelpers.sys.mjs"
 );
 
-const kESModuleList = new Set([
-  /toolkit\/content\/global\/certviewer\/components\/.*\.js$/,
-  /toolkit\/content\/global\/certviewer\/.*\.js$/,
-]);
-
-/**
- * Check if a URI should be parsed as an ES module.
- *
- * @param uri the uri to check against the ES module list
- * @return true if the uri should be parsed as a module, otherwise parse it as a script.
- */
-function uriIsESModule(uri) {
-  if (uri.filePath.endsWith(".mjs")) {
-    return true;
+async function checkApplicationScripts(checkScript) {
+  // In debug builds, even on a fast machine, collecting the file list may take
+  // more than 30 seconds, and parsing all files may take four more minutes.
+  // For this reason, this test must be explicitly requested in debug builds by
+  // using the "--setpref parse=<filter>" argument to mach.  You can specify:
+  //  - A case-sensitive substring of the file name to test (slow).
+  //  - A single absolute URI printed out by a previous run (fast).
+  //  - An empty string to run the test on all files (slowest).
+  let parseRequested = Services.prefs.prefHasUserValue("parse");
+  let parseValue = parseRequested && Services.prefs.getCharPref("parse");
+  if (SpecialPowers.isDebugBuild) {
+    if (!parseRequested) {
+      ok(true, `To run ${gTestPath} on debug builds, set --setpref parse=<filter>`);
+      return;
+    }
+    // Request a 15 minutes timeout (30 seconds * 30) for debug builds.
+    requestLongerTimeout(30);
   }
 
-  for (let allowlistItem of kESModuleList) {
-    if (allowlistItem.test(uri.spec)) {
-      return true;
+  let uris;
+  // If an absolute URI is specified on the command line, use it immediately.
+  if (parseValue && parseValue.includes(":")) {
+    uris = [NetUtil.newURI(parseValue)];
+  } else {
+    // This asynchronously produces a list of URLs (sadly, mostly sync on our
+    // test infrastructure because it runs against jarfiles there, and
+    // our zipreader APIs are all sync)
+    let startTimeMs = Date.now();
+    info("Collecting URIs");
+    uris = await getApplicationResourceURIs([".js", ".mjs"]);
+    info("Collected URIs in " + (Date.now() - startTimeMs) + "ms");
+
+    // Apply the filter specified on the command line, if any.
+    if (parseValue) {
+      uris = uris.filter(uri => uri.spec.includes(parseValue));
     }
   }
-  return false;
+
+  // Normally we would use reflect.sys.mjs to get Reflect.parse. However, if
+  // we do that, then all the AST data is allocated in reflect.sys.mjs's
+  // zone. That exposes a bug in our GC. The GC collects reflect.sys.mjs's
+  // zone but not the zone in which our test code lives (since no new
+  // data is being allocated in it). The cross-compartment wrappers in
+  // our zone that point to the AST data never get collected, and so the
+  // AST data itself is never collected. We need to GC both zones at
+  // once to fix the problem.
+  const init = Cc["@mozilla.org/jsreflect;1"].createInstance();
+  init();
+
+  const checked = await PerfTestHelpers.throttledMapPromises(uris, async uri => {
+    if (uri.spec.endsWith("/browser/content/browser/places/controller.js")) {
+      info("Not checking allowlisted " + uri.spec);
+      return false;
+    }
+
+    let source = uri.spec;
+    let target =
+      uri.filePath.endsWith(".mjs") ||
+      uri.filePath.endsWith("/certviewer/vendor/pkijs.js")
+        ? "module"
+        : "script";
+    try {
+      info(`Checking ${target} ${source}`);
+      let text = await fetchFile(source, "application/javascript");
+      checkScript(text, { source, target });
+      return true;
+    } catch (ex) {
+      ok(false, `Script error reading ${source}: ${ex}`);
+      return false;
+    }
+  });
+  ok(checked.some(Boolean), "Read at least one non-allowlisted script");
 }
 
 /**
@@ -153,11 +203,14 @@ function* generateEntriesFromJarFile(jarFile, extension) {
   zr.close();
 }
 
-function fetchFile(uri) {
+function fetchFile(uri, mimeType) {
   return new Promise(resolve => {
     let xhr = new XMLHttpRequest();
     xhr.responseType = "text";
     xhr.open("GET", uri, true);
+    if (mimeType) {
+      xhr.overrideMimeType(mimeType);
+    }
     xhr.onreadystatechange = function () {
       if (this.readyState != this.DONE) {
         return;
