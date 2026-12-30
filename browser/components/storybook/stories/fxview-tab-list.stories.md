@@ -20,7 +20,7 @@ The source for `fxview-tab-list` can be found under
 `fxview-tab-list` can be imported into `.html`/`.xhtml` files:
 
 ```html
-<script type="module" src="chrome://content/browser/firefoxview/fxview-tab-list.mjs"></script>
+<script type="module" src="chrome://browser/content/firefoxview/fxview-tab-list.mjs"></script>
 ```
 
 And used as follows:
@@ -28,7 +28,8 @@ And used as follows:
 With context menu:
 ```html
 <fxview-tab-list
-    secondaryActionClass="options-button"
+    .secondaryActionClass=${"options-button"}
+    .updatesPaused=${false}
     .dateTimeFormat=${"relative"}
     .hasPopup=${"menu"}
     .maxTabsLength=${this.maxTabsLength}
@@ -52,7 +53,8 @@ With context menu:
 With dismiss button:
 ```html
 <fxview-tab-list
-    class="with-dismiss-button"
+    .secondaryActionClass=${"dismiss-button"}
+    .updatesPaused=${false}
     .dateTimeFormat=${"relative"}
     .maxTabsLength=${this.maxTabsLength}
     .tabItems=${this.tabItems}
@@ -73,7 +75,7 @@ You'll need to pass along some of the following properties:
         * `dateTime` (Ex: "4/1/23 4:00PM", "01/04/23 16:00", etc. - Will be formatted based on locale)
 * `hasPopup` (**Optional**): The optional aria-haspopup attribute for the secondary action, if required
 * `maxTabsLength` (**Optional**): The max number of tabs you want to display in the tabs list. The default value will be `25` if no max value is given. You may use any negative number such as `-1` to indicate no max.
-* `tabItems` (**Required**): An array of tab data such as History nodes, Bookmark nodes, Synced Tabs, etc.
+* `tabItems` (**Required**): An array of rows built from history entries, open tabs, or recently closed tabs.
     * The component is expecting to receive the following properties within each `tabItems` object (you may need to do some normalizing for this). If you just pass a title and an icon, it creates a header row that is not clickable.
         * `closedId` (**Optional**) - For a closed tab, this ID is used by SessionStore to retrieve the tab data for forgetting/re-opening the tab.
         * `icon` (**Required**) - The location string for the favicon. Will fallback to default favicon if none is found.
@@ -83,27 +85,16 @@ You'll need to pass along some of the following properties:
         * `tertiaryL10nId` (**Optional**) -  The l10n id to be used for the tertiary action button. This fluent string should ONLY define a `.title` attribute to describe the secondary button in each row.
         * `secondaryL10nArgs` (**Optional**) - The l10n args you can optionally pass for the secondary action button
         * `tertiaryL10nArgs` (**Optional**) - The l10n args you can optionally pass for the tertiary action button
-        * `secondaryActionClass` (**Optional**) - The class used to style the secondary action button. `options-button` or `dismiss-button`
-        * `tertiaryActionClass` (**Optional**) - The class used to style the tertiary action button. `options-button` or `dismiss-button`
         * `tabElement` (**Optional**) - The MozTabbrowserTab element for the tab item.
         * `sourceClosedId` (**Optional**) - The closedId of the closed window the tab is from if applicable.
         * `sourceWindowId` (**Optional**) - The SessionStore id of the window the tab is from if applicable.
-        * `tabid` (**Optional**) - Optional property expected for Recently Closed tab data
         * `time` (**Optional**) - The time in milliseconds for expected last interaction with the tab (for example, `closedAt` for recently closed tabs)
         * `title` (**Required**) - The title for the tab
         * `url` (**Optional**) - The full URL for the tab
 * `searchQuery` (**Optional**) - Highlights matches of the query string for titles of each row.
+* `updatesPaused` defaults to `true`. Set it to `false` when the list is visible so that it can render updates.
+* `secondaryActionClass` and `tertiaryActionClass` select the action icons for the list. Use `options-button`, `dismiss-button`, or `delete-button`. Supply the matching localization IDs on each row.
 
+### Actions
 
-### Notes
-
-* In order to keep this as generic as possible, the icon for the secondary action button will NOT have a default. You can supply a `class` attribute to an instance of `fxview-tab-list` in order to apply styles to things like the icon for the secondary action button. In the above example, I added a `secondaryActionClass` `"options-button"` to `fxview-tab-list`, so I can update the button's icon by using:
-```css
-    .fxview-tab-row-button {
-        &.options-button {
-            background-image: url("chrome://global/skin/icons/more.svg");
-        }
-    }
-```
-* You'll also need to define functions for the `fxview-tab-list-primary-action` and `fxview-tab-list-secondary-action` listeners in order to add functionality to the primary element and the secondary button.
-    * For the both handler functions, you can reference the `fxview-tab-row` associated with the interaction by using `event.originalTarget`. You can also reference the original event by using `event.detail.originalEvent`.
+Listen for `fxview-tab-list-primary-action` and `fxview-tab-list-secondary-action` on the list. The event detail contains the row in `item` and the triggering event in `originalEvent`.

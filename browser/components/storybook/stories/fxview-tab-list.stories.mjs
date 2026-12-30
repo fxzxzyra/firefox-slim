@@ -25,11 +25,9 @@ export default {
 };
 
 const Template = ({
-  listClass,
   dateTimeFormat,
   hasPopup,
   maxTabsLength,
-  primaryAction,
   secondaryAction,
   secondaryActionClass,
   tabItems,
@@ -38,12 +36,6 @@ const Template = ({
     main {
       max-width: 750px;
     }
-    fxview-tab-list.menu::part(secondary-button) {
-      background-image: url("chrome://global/skin/icons/more.svg");
-    }
-    fxview-tab-list.dismiss::part(secondary-button) {
-      background-image: url("chrome://global/skin/icons/close.svg");
-    }
     :host panel-item::part(button) {
       padding-inline-start: 12px;
       cursor: pointer;
@@ -51,7 +43,6 @@ const Template = ({
   </style>
   <main>
     <fxview-tab-list
-      class=${listClass}
       .hasPopup=${hasPopup}
       .dateTimeFormat=${dateTimeFormat}
       .maxTabsLength=${maxTabsLength}
@@ -59,7 +50,6 @@ const Template = ({
       .updatesPaused=${false}
       .secondaryActionClass=${secondaryActionClass}
       @fxview-tab-list-secondary-action=${secondaryAction}
-      @fxview-tab-list-primary-action=${primaryAction}
     >
       <panel-list slot="menu">
         <panel-item data-l10n-id="fxviewtabrow-delete"></panel-item>
@@ -81,12 +71,8 @@ const Template = ({
 
 const MAX_TABS_LENGTH = 25;
 
-let secondaryAction = e => {
+const secondaryAction = e => {
   e.target.querySelector("panel-list").toggle(e.detail.originalEvent);
-};
-
-let primaryAction = () => {
-  // Open in new tab
 };
 
 const tabItems = [
@@ -126,7 +112,7 @@ const recentlyClosedItems = [
     icon: "chrome://global/skin/icons/defaultFavicon.svg",
     title: "Example Domain",
     url: "example.net",
-    tabid: 1,
+    closedId: 1,
     time: 1678141738136,
     primaryL10nId: "fxviewtabrow-tabs-list-tab",
     primaryL10nArgs: JSON.stringify({ targetURI: "example.net" }),
@@ -139,7 +125,7 @@ const recentlyClosedItems = [
     icon: "chrome://global/skin/icons/defaultFavicon.svg",
     title: "Example Domain",
     url: "example.org",
-    tabid: 2,
+    closedId: 2,
     time: 1678141738136,
     primaryL10nId: "fxviewtabrow-tabs-list-tab",
     primaryL10nArgs: JSON.stringify({ targetURI: "example.net" }),
@@ -152,7 +138,7 @@ const recentlyClosedItems = [
     icon: "chrome://global/skin/icons/defaultFavicon.svg",
     title: "Example Domain",
     url: "example.com",
-    tabid: 3,
+    closedId: 3,
     time: 1678141738136,
     primaryL10nId: "fxviewtabrow-tabs-list-tab",
     primaryL10nArgs: JSON.stringify({ targetURI: "example.net" }),
@@ -163,56 +149,31 @@ const recentlyClosedItems = [
   },
 ];
 
+const menuArgs = {
+  hasPopup: "menu",
+  maxTabsLength: MAX_TABS_LENGTH,
+  secondaryAction,
+  secondaryActionClass: "options-button",
+  tabItems,
+};
+
 export const RelativeTime = Template.bind({});
-RelativeTime.args = {
-  listClass: "menu",
-  dateTimeFormat: "relative",
-  hasPopup: "menu",
-  maxTabsLength: MAX_TABS_LENGTH,
-  primaryAction,
-  secondaryAction,
-  secondaryActionClass: "options-button",
-  tabItems,
-};
+RelativeTime.args = { ...menuArgs, dateTimeFormat: "relative" };
+
 export const DateAndTime = Template.bind({});
-DateAndTime.args = {
-  listClass: "menu",
-  dateTimeFormat: "dateTime",
-  maxTabsLength: MAX_TABS_LENGTH,
-  primaryAction,
-  secondaryAction,
-  secondaryActionClass: "options-button",
-  tabItems,
-};
+DateAndTime.args = { ...menuArgs, dateTimeFormat: "dateTime" };
+
 export const DateOnly = Template.bind({});
-DateOnly.args = {
-  listClass: "menu",
-  dateTimeFormat: "date",
-  hasPopup: "menu",
-  maxTabsLength: MAX_TABS_LENGTH,
-  primaryAction,
-  secondaryAction,
-  secondaryActionClass: "options-button",
-  tabItems,
-};
+DateOnly.args = { ...menuArgs, dateTimeFormat: "date" };
+
 export const TimeOnly = Template.bind({});
-TimeOnly.args = {
-  listClass: "menu",
-  dateTimeFormat: "time",
-  hasPopup: "menu",
-  maxTabsLength: MAX_TABS_LENGTH,
-  primaryAction,
-  secondaryAction,
-  secondaryActionClass: "options-button",
-  tabItems,
-};
+TimeOnly.args = { ...menuArgs, dateTimeFormat: "time" };
+
 export const RecentlyClosed = Template.bind({});
 RecentlyClosed.args = {
-  listClass: "dismiss",
   dateTimeFormat: "relative",
   hasPopup: null,
   maxTabsLength: MAX_TABS_LENGTH,
-  primaryAction,
   secondaryAction: () => {},
   secondaryActionClass: "dismiss-button",
   tabItems: recentlyClosedItems,
