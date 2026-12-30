@@ -463,7 +463,6 @@ const JSWINDOWACTORS = {
       esModuleURI: "moz-src:///toolkit/actors/ViewSourcePageChild.sys.mjs",
       events: {
         pageshow: { capture: true },
-        click: {},
       },
     },
 

@@ -48,19 +48,29 @@ export class ViewSourceChild extends JSWindowActorChild {
    *        loading.
    */
   viewSource(URL, outerWindowID, lineNumber) {
-    let otherDocShell;
-    let forceEncodingDetection = false;
+    const sourceWindow = outerWindowID
+      ? Services.wm.getOuterWindowWithId(outerWindowID)
+      : null;
+    const otherDocShell = sourceWindow?.docShell;
+    const viewSrcURL = "view-source:" + URL;
 
-    if (outerWindowID) {
-      let contentWindow = Services.wm.getOuterWindowWithId(outerWindowID);
-      if (contentWindow) {
-        otherDocShell = contentWindow.docShell;
-
-        forceEncodingDetection = contentWindow.windowUtils.docCharsetIsForced;
-      }
+    if (sourceWindow?.windowUtils.docCharsetIsForced) {
+      this.docShell.forceEncodingDetection();
+    }
+    if (lineNumber) {
+      lazy.ViewSourcePageChild.setInitialLineNumber(lineNumber);
     }
 
-    this.loadSource(URL, otherDocShell, lineNumber, forceEncodingDetection);
+    if (otherDocShell) {
+      try {
+        const loader = this.docShell.QueryInterface(Ci.nsIWebPageDescriptor);
+        loader.loadPageAsViewSource(otherDocShell, viewSrcURL);
+        return;
+      } catch {
+        // Fall back to the URL if the cached page is unavailable.
+      }
+    }
+    this.loadSourceFromURL(viewSrcURL);
   }
 
   /**
@@ -87,45 +97,6 @@ export class ViewSourceChild extends JSWindowActorChild {
       baseURI: Services.io.newURI(baseURI),
     };
     webNav.fixupAndLoadURIString(uri, loadURIOptions);
-  }
-
-  /**
-   * Common utility function used by both the current and deprecated APIs
-   * for loading source.
-   *
-   * @param URL (required)
-   *        The URL string of the source to be shown.
-   * @param otherDocShell (optional)
-   *        The docshell of the content window that is hosting the document.
-   * @param lineNumber (optional)
-   *        The line number to focus as soon as the source has finished
-   *        loading.
-   * @param forceEncodingDetection (optional)
-   *        Force autodetection of the character encoding.
-   */
-  loadSource(URL, otherDocShell, lineNumber, forceEncodingDetection) {
-    const viewSrcURL = "view-source:" + URL;
-
-    if (forceEncodingDetection) {
-      this.docShell.forceEncodingDetection();
-    }
-
-    if (lineNumber) {
-      lazy.ViewSourcePageChild.setInitialLineNumber(lineNumber);
-    }
-
-    if (!otherDocShell) {
-      this.loadSourceFromURL(viewSrcURL);
-      return;
-    }
-
-    try {
-      let pageLoader = this.docShell.QueryInterface(Ci.nsIWebPageDescriptor);
-      pageLoader.loadPageAsViewSource(otherDocShell, viewSrcURL);
-    } catch (e) {
-      // We were not able to load the source from the network cache.
-      this.loadSourceFromURL(viewSrcURL);
-    }
   }
 
   /**
@@ -168,10 +139,7 @@ export class ViewSourceChild extends JSWindowActorChild {
     if (n == ancestor || !p) {
       return null;
     }
-    var path = [];
-    if (!path) {
-      return null;
-    }
+    const path = [];
     do {
       for (var i = 0; i < p.childNodes.length; i++) {
         if (p.childNodes.item(i) == n) {
@@ -351,9 +319,5 @@ export class ViewSourceChild extends JSWindowActorChild {
       drawSelection: canDrawSelection,
       baseURI: doc.baseURI,
     };
-  }
-
-  get wrapLongLines() {
-    return Services.prefs.getBoolPref("view_source.wrap_long_lines");
   }
 }

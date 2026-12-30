@@ -17,19 +17,10 @@ export class ViewSourcePageParent extends JSWindowActorParent {
     this.lastLineFound = null;
   }
 
-  /**
-   * Anything added to the messages array will get handled here, and should
-   * get dispatched to a specific function for the message name.
-   */
   receiveMessage(message) {
-    let data = message.data;
-
     switch (message.name) {
-      case "ViewSource:PromptAndGoToLine":
-        this.promptAndGoToLine();
-        break;
       case "ViewSource:GoToLine:Success":
-        this.onGoToLineSuccess(data.lineNumber);
+        this.lastLineFound = message.data.lineNumber;
         break;
       case "ViewSource:GoToLine:Failed":
         this.onGoToLineFailed();
@@ -90,19 +81,6 @@ export class ViewSourcePageParent extends JSWindowActorParent {
    */
   goToLine(lineNumber) {
     this.sendAsyncMessage("ViewSource:GoToLine", { lineNumber });
-  }
-
-  /**
-   * Called when the frame script reports that a line was successfully gotten
-   * to.
-   *
-   * @param lineNumber
-   *        The line number that we successfully got to.
-   */
-  onGoToLineSuccess(lineNumber) {
-    // We'll pre-populate the "Go to line" prompt with this value the next
-    // time it comes up.
-    this.lastLineFound = lineNumber;
   }
 
   /**

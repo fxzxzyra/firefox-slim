@@ -40,26 +40,14 @@ export class ViewSourcePageChild extends JSWindowActorChild {
   }
 
   receiveMessage(msg) {
-    switch (msg.name) {
-      case "ViewSource:GoToLine":
-        this.goToLine(msg.data.lineNumber);
-        break;
+    if (msg.name == "ViewSource:GoToLine") {
+      this.goToLine(msg.data.lineNumber);
     }
-    return undefined;
   }
 
-  /**
-   * Any events should get handled here, and should get dispatched to
-   * a specific function for the event type.
-   */
   handleEvent(event) {
-    switch (event.type) {
-      case "pageshow":
-        this.onPageShow(event);
-        break;
-      case "click":
-        this.onClick(event);
-        break;
+    if (event.type == "pageshow") {
+      this.onPageShow();
     }
   }
 
@@ -82,37 +70,6 @@ export class ViewSourcePageChild extends JSWindowActorChild {
       .getInterface(Ci.nsIWebBrowserFind);
   }
 
-  /**
-   * This handler is for click events from:
-   *   * error page content, which can show up if the user attempts to view the
-   *     source of an attack page.
-   */
-  onClick(event) {
-    let target = event.originalTarget;
-
-    // Don't trust synthetic events
-    if (!event.isTrusted || event.target.localName != "button") {
-      return;
-    }
-
-    let errorDoc = target.ownerDocument;
-
-    if (/^about:blocked/.test(errorDoc.documentURI)) {
-      // The event came from a button on a malware/phishing block page
-
-      if (target == errorDoc.getElementById("goBackButton")) {
-        // Instead of loading some safe page, just close the window
-        this.sendAsyncMessage("ViewSource:Close");
-      }
-    }
-  }
-
-  /**
-   * Handler for the pageshow event.
-   *
-   * @param event
-   *        The pageshow event being handled.
-   */
   onPageShow() {
     // If we need to draw the selection, wait until an actual view source page
     // has loaded, instead of about:blank.
