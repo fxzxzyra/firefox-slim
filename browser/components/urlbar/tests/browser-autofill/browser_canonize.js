@@ -60,13 +60,6 @@ add_task(async function () {
     autofilled: "example.com/",
     modified: UrlbarTestUtils.trimURL("https://www.exam.com"),
     waitForUrl: "https://www.exam.com/",
-    keys: [
-      [
-        "KEY_Enter",
-        AppConstants.platform == "macosx"
-          ? { metaKey: true }
-          : { ctrlKey: true },
-      ],
-    ],
+    keys: [["KEY_Enter", { ctrlKey: true }]],
   });
 });

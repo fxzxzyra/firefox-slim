@@ -312,25 +312,9 @@ export class UrlbarChildController {
       return;
     }
 
-    const isMac = UrlbarContentUtils.getPlatform() == "macosx";
-    // Handle readline/emacs-style navigation bindings on Mac.
-    if (
-      isMac &&
-      this.view.isOpen &&
-      event.ctrlKey &&
-      (event.key == "n" || event.key == "p")
-    ) {
-      if (executeAction) {
-        this.view.selectBy(1, { reverse: event.key == "p" });
-      }
-      event.preventDefault();
-      return;
-    }
-
     if (executeAction) {
-      // In native inputs on most platforms, Shift+Up/Down moves the caret to the
-      // start/end of the input and changes its selection, so in that case defer
-      // handling to the input instead of changing the view's selection.
+      // Let Shift+Up/Down extend the input selection instead of changing
+      // the selected result.
       if (
         event.shiftKey &&
         (event.keyCode === KeyEvent.DOM_VK_UP ||
@@ -603,9 +587,8 @@ export class UrlbarChildController {
   /**
    * Checks whether a keyboard event that would normally open the view should
    * instead be handled natively by the input field.
-   * On certain platforms, the up and down keys can be used to move the caret,
-   * in which case we only want to open the view if the caret is at the
-   * start or end of the input.
+   * Up and Down open the view only from a collapsed selection at the
+   * corresponding edge of the input.
    *
    * @param {KeyboardEvent} event
    *   The DOM KeyboardEvent.
@@ -615,12 +598,6 @@ export class UrlbarChildController {
    */
   keyEventMovesCaret(event) {
     if (this.view.isOpen) {
-      return false;
-    }
-    if (
-      UrlbarContentUtils.getPlatform() != "macosx" &&
-      UrlbarContentUtils.getPlatform() != "linux"
-    ) {
       return false;
     }
     let isArrowUp = event.keyCode == KeyEvent.DOM_VK_UP;
@@ -658,9 +635,7 @@ export class UrlbarChildController {
     let keyEvent = /** @type {KeyboardEvent} */ (event);
     return (
       keyEvent.keyCode == KeyEvent.DOM_VK_RETURN &&
-      (UrlbarContentUtils.getPlatform() == "macosx"
-        ? keyEvent.metaKey
-        : keyEvent.ctrlKey) &&
+      keyEvent.ctrlKey &&
       !(/** @type {any} */ (event)._disableCanonization) &&
       UrlbarPrefs.get("ctrlCanonizesURLs")
     );

@@ -130,8 +130,7 @@ add_task(async function plainEnterOnSuggestion() {
 });
 
 add_task(async function canonizeSuggestion() {
-  let modifiers =
-    AppConstants.platform == "macosx" ? { metaKey: true } : { ctrlKey: true };
+  let modifiers = { ctrlKey: true };
   await testPressEnterOnSuggestion("https://www.foofoo.com/", modifiers);
 });
 

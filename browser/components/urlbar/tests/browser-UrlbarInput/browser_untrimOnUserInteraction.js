@@ -74,11 +74,7 @@ let tests = [
     untrimmedValue: BrowserUIUtils.trimURLProtocol + "www.example.com/",
     execute() {
       EventUtils.synthesizeMouseAtCenter(gURLBar.inputField, {});
-      if (AppConstants.platform == "macosx") {
-        EventUtils.synthesizeKey("KEY_ArrowLeft", { metaKey: true });
-      } else {
-        EventUtils.synthesizeKey("KEY_Home");
-      }
+      EventUtils.synthesizeKey("KEY_Home");
     },
     shouldUntrim: true,
   },
@@ -121,14 +117,7 @@ let tests = [
     untrimmedValue: BrowserUIUtils.trimURLProtocol + "www.example.com/",
     execute() {
       EventUtils.synthesizeMouseAtCenter(gURLBar.inputField, {});
-      if (AppConstants.platform == "macosx") {
-        EventUtils.synthesizeKey("KEY_ArrowLeft", {
-          metaKey: true,
-          repeat: 3,
-        });
-      } else {
-        EventUtils.synthesizeKey("KEY_Home", { repeat: 3 });
-      }
+      EventUtils.synthesizeKey("KEY_Home", { repeat: 3 });
     },
     shouldUntrim: true,
   },

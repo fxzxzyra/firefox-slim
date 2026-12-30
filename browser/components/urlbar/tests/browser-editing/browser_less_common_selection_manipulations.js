@@ -46,18 +46,7 @@ const tests = [
       return [0, gURLBar.value.length];
     },
     manipulate() {
-      if (AppConstants.platform == "macosx") {
-        // Synthesized key events work differently from native ones, here
-        // we simulate the native behavior.
-        EventUtils.synthesizeKey("KEY_ArrowLeft", {
-          type: "keydown",
-          metaKey: true,
-        });
-        EventUtils.synthesizeKey("KEY_ArrowLeft", { type: "keyup" });
-        EventUtils.synthesizeKey("KEY_Meta", { type: "keyup" });
-      } else {
-        EventUtils.synthesizeKey("KEY_ArrowLeft", { ctrlKey: true });
-      }
+      EventUtils.synthesizeKey("KEY_ArrowLeft", { ctrlKey: true });
     },
     get modifiedSelection() {
       return [0, 0];
@@ -72,43 +61,13 @@ const tests = [
       return [0, gURLBar.value.length];
     },
     manipulate() {
-      if (AppConstants.platform == "macosx") {
-        // Synthesized key events work differently from native ones, here
-        // we simulate the native behavior.
-        EventUtils.synthesizeKey("KEY_ArrowLeft", {
-          type: "keydown",
-          altKey: true,
-          shiftKey: true,
-        });
-        EventUtils.synthesizeKey("KEY_ArrowLeft", { type: "keyup" });
-        EventUtils.synthesizeKey("KEY_Meta", { type: "keyup" });
-      } else {
-        EventUtils.synthesizeKey("KEY_ArrowLeft", {
-          ctrlKey: true,
-          shiftKey: true,
-        });
-      }
+      EventUtils.synthesizeKey("KEY_ArrowLeft", {
+        ctrlKey: true,
+        shiftKey: true,
+      });
     },
     get modifiedSelection() {
       return [0, gURLBar.value.lastIndexOf(".") + 1];
-    },
-  },
-  {
-    description: "Test CTRL A starting from full selection",
-    skipIf() {
-      return AppConstants.platform != "macosx";
-    },
-    openPanel() {
-      EventUtils.synthesizeKey("l", { accelKey: true });
-    },
-    get selection() {
-      return [0, gURLBar.value.length];
-    },
-    manipulate() {
-      EventUtils.synthesizeKey("A", { ctrlKey: true });
-    },
-    get modifiedSelection() {
-      return [0, 0];
     },
   },
   {
@@ -120,11 +79,7 @@ const tests = [
       return [0, gURLBar.value.length];
     },
     manipulate() {
-      if (AppConstants.platform == "macosx") {
-        EventUtils.synthesizeKey("KEY_ArrowRight", { metaKey: true });
-      } else {
-        EventUtils.synthesizeKey("KEY_End", {});
-      }
+      EventUtils.synthesizeKey("KEY_End", {});
     },
     get modifiedSelection() {
       return [gURLBar.value.length, gURLBar.value.length];
@@ -295,9 +250,6 @@ add_task(async function http() {
 async function doTest(url) {
   await BrowserTestUtils.withNewTab(url, async () => {
     for (let test of tests) {
-      if (test.skipIf?.()) {
-        continue;
-      }
       gURLBar.blur();
       info(test.description);
       await UrlbarTestUtils.promisePopupOpen(window, async () => {

@@ -4,7 +4,6 @@
 
 import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 import UrlbarPrefs from "chrome://browser/content/urlbar/UrlbarContentPrefs.mjs";
-import { UrlbarContentUtils } from "chrome://browser/content/urlbar/UrlbarContentUtils.mjs";
 
 /**
  * Array of keyCodes to defer.
@@ -248,12 +247,7 @@ export class UrlbarEventBufferer {
 
     // At this point, no events have been deferred for this search; we must
     // figure out if this event should be deferred.
-    let isMacNavigation =
-      UrlbarContentUtils.getPlatform() == "macosx" &&
-      event.ctrlKey &&
-      this.input.view.isOpen &&
-      (event.key === "n" || event.key === "p");
-    if (!DEFERRED_KEY_CODES.has(event.keyCode) && !isMacNavigation) {
+    if (!DEFERRED_KEY_CODES.has(event.keyCode)) {
       return false;
     }
 
@@ -265,14 +259,12 @@ export class UrlbarEventBufferer {
       return false;
     }
 
-    if (DEFERRED_KEY_CODES.has(event.keyCode)) {
-      // Defer while the user is composing.
-      if (this.input.isComposing) {
-        return true;
-      }
-      if (this.input.controller.keyEventMovesCaret(event)) {
-        return false;
-      }
+    // Defer while the user is composing.
+    if (this.input.isComposing) {
+      return true;
+    }
+    if (this.input.controller.keyEventMovesCaret(event)) {
+      return false;
     }
 
     // This is an event that we'd defer, but if enough time has passed since the
@@ -360,12 +352,7 @@ export class UrlbarEventBufferer {
       return false;
     }
 
-    let isMacDownNavigation =
-      UrlbarContentUtils.getPlatform() == "macosx" &&
-      event.ctrlKey &&
-      this.input.view.isOpen &&
-      event.key === "n";
-    if (event.keyCode == KeyEvent.DOM_VK_DOWN || isMacDownNavigation) {
+    if (event.keyCode == KeyEvent.DOM_VK_DOWN) {
       // Don't play the event if the last result is selected so that the user
       // doesn't accidentally arrow down into the one-off buttons when they
       // didn't mean to. Note TAB is unaffected because it only navigates

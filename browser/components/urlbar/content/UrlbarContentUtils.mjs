@@ -22,28 +22,10 @@
  *   The container's color as a CSS color, null if its color isn't a known one.
  */
 
-let platform;
-
 /**
  * Browser services used by the address-bar input and view.
  */
 export class UrlbarContentUtils {
-  /**
-   * The platform, as `AppConstants.platform` names it.
-   *
-   * @returns {string}
-   *   The platform, e.g. "macosx", "win" or "linux".
-   */
-  static getPlatform() {
-    if (platform) {
-      return platform;
-    }
-    platform = ChromeUtils.importESModule(
-      "resource://gre/modules/AppConstants.sys.mjs"
-    ).AppConstants.platform;
-    return platform;
-  }
-
   /**
    * Whether a window is private.
    *

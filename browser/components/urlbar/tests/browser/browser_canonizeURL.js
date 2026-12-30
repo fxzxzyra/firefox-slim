@@ -9,10 +9,8 @@ requestLongerTimeout(2);
 
 const TEST_ENGINE_BASENAME = "searchSuggestionEngine.xml";
 
-const CANONIZE_MODIFIERS =
-  AppConstants.platform == "macosx" ? { metaKey: true } : { ctrlKey: true };
-const MODIFIER_KEY =
-  AppConstants.platform == "macosx" ? "VK_META" : "VK_CONTROL";
+const CANONIZE_MODIFIERS = { ctrlKey: true };
+const MODIFIER_KEY = "VK_CONTROL";
 
 add_task(async function checkCanonizeWorks() {
   registerCleanupFunction(async function () {
@@ -353,13 +351,7 @@ function simulatePastingToUrlbar(text, win) {
     .getElementById("key_paste")
     .getAttribute("key")
     .toLowerCase();
-  EventUtils.synthesizeKey(
-    keyForPaste,
-    AppConstants.platform == "macosx"
-      ? { type: "keydown", metaKey: true }
-      : { type: "keydown", ctrlKey: true },
-    win
-  );
+  EventUtils.synthesizeKey(keyForPaste, { type: "keydown", ctrlKey: true }, win);
 
   win.gURLBar.select();
   EventUtils.sendString(text, win);

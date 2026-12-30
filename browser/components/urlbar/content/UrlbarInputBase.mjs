@@ -566,9 +566,6 @@ ${
     window.addEventListener("keyup", this);
 
     window.addEventListener("mousedown", this);
-    if (UrlbarContentUtils.getPlatform() == "win") {
-      window.addEventListener("draggableregionleftmousedown", this);
-    }
     this.addEventListener("mousedown", this);
 
     // This listener handles clicks from our children too, included the search mode
@@ -627,9 +624,6 @@ ${
     window.removeEventListener("keyup", this);
 
     window.removeEventListener("mousedown", this);
-    if (UrlbarContentUtils.getPlatform() == "win") {
-      window.removeEventListener("draggableregionleftmousedown", this);
-    }
     this.removeEventListener("mousedown", this);
 
     // This listener handles clicks from our children too, included the search mode
@@ -3681,9 +3675,6 @@ ${
         // The outcome differs depending on the input field contents and applied
         // formatting, and reports the final state of all the scrolling into an
         // attribute available to css rules.
-        // Note it's also possible to scroll an unfocused input field using
-        // SHIFT + mousewheel on Windows, or with just the mousewheel / touchpad
-        // scroll (without modifiers) on Mac.
         let side = "both";
         if (isRTL) {
           if (input.scrollLeft == 0) {
@@ -3832,10 +3823,7 @@ ${
     if (
       event.keyCode == KeyEvent.DOM_VK_SHIFT ||
       event.keyCode == KeyEvent.DOM_VK_ALT ||
-      event.keyCode ==
-        (UrlbarContentUtils.getPlatform() == "macosx"
-          ? KeyEvent.DOM_VK_META
-          : KeyEvent.DOM_VK_CONTROL)
+      event.keyCode == KeyEvent.DOM_VK_CONTROL
     ) {
       if (event.type == "keydown") {
         this._actionOverrideKeyCount++;
@@ -5124,8 +5112,6 @@ ${
       this._keyDownEnterDeferred = null;
     }
     this._isKeyDownWithCtrl = false;
-    this._isKeyDownWithMeta = false;
-    this._isKeyDownWithMetaAndLeft = false;
 
     Services.obs.notifyObservers(null, "urlbar-blur");
   }
@@ -5257,12 +5243,6 @@ ${
 
   _on_mouseover() {
     this._updateUrlTooltip();
-  }
-
-  _on_draggableregionleftmousedown() {
-    if (!UrlbarPrefs.get("ui.popup.disable_autohide")) {
-      this.view.close();
-    }
   }
 
   _on_mousedown(event) {
@@ -5726,27 +5706,14 @@ ${
         }
         this._keyDownEnterDeferred = Promise.withResolvers();
         this._keyDownEnterDeferred.inputEpoch = this.#inputEpoch;
-        event._disableCanonization =
-          UrlbarContentUtils.getPlatform() == "macosx"
-            ? this._isKeyDownWithMeta
-            : this._isKeyDownWithCtrl;
+        event._disableCanonization = this._isKeyDownWithCtrl;
       }
 
-      // Now set the keydown trackers for the current event, anything that wants
-      // to check the previous events should have happened before this point.
-      // The previously value is persisted until keyup, as we check if the
-      // modifiers were down, even if other keys are pressed in the meanwhile.
+      // Remember Ctrl combinations until Ctrl is released so pressing Enter
+      // after another shortcut does not trigger URL canonization.
       if (event.ctrlKey && event.keyCode != KeyEvent.DOM_VK_CONTROL) {
         this._isKeyDownWithCtrl = true;
       }
-      if (event.metaKey && event.keyCode != KeyEvent.DOM_VK_META) {
-        this._isKeyDownWithMeta = true;
-      }
-      // This is used in keyup, so it can be set every time.
-      this._isKeyDownWithMetaAndLeft =
-        this._isKeyDownWithMeta &&
-        !event.shiftKey &&
-        event.keyCode == KeyEvent.DOM_VK_LEFT;
 
       this._toggleActionOverride(event);
     } else if (event.keyCode == KeyEvent.DOM_VK_RETURN) {
@@ -5778,17 +5745,11 @@ ${
 
     if (this.#allTextSelectedOnKeyDown) {
       let moveCursorToStart = this.#isHomeKeyUpEvent(event);
-      // We must set the selection immediately because:
-      //  - on Mac Fn + Left is not handled properly as Home
-      //  - untrim depends on text not being fully selected.
+      // Untrimming requires the text to no longer be fully selected.
       if (moveCursorToStart) {
         this.selectionStart = this.selectionEnd = 0;
       }
       this.#maybeUntrimUrl({ moveCursorToStart });
-    }
-    if (event.keyCode === KeyEvent.DOM_VK_META) {
-      this._isKeyDownWithMeta = false;
-      this._isKeyDownWithMetaAndLeft = false;
     }
     if (event.keyCode === KeyEvent.DOM_VK_CONTROL) {
       this._isKeyDownWithCtrl = false;
@@ -6103,31 +6064,14 @@ ${
    * Check whether a key event has a similar effect as the Home key.
    *
    * @param {KeyboardEvent} event A Keyboard event
-   * @returns {boolean} Whether the even will act like the Home key.
+   * @returns {boolean} Whether the event acts like the Home key.
    */
   #isHomeKeyUpEvent(event) {
-    let isMac = UrlbarContentUtils.getPlatform() === "macosx";
     return (
-      // On MacOS this can be generated with Fn + Left.
       event.keyCode == KeyEvent.DOM_VK_HOME ||
-      // Windows and Linux also support Ctrl + Left.
-      (!isMac &&
-        event.keyCode == KeyboardEvent.DOM_VK_LEFT &&
+      (event.keyCode == KeyEvent.DOM_VK_LEFT &&
         event.ctrlKey &&
-        !event.shiftKey) ||
-      // MacOS supports other combos to move cursor at the start of the line.
-      // For example Ctrl + A.
-      (isMac &&
-        event.keyCode == KeyboardEvent.DOM_VK_A &&
-        event.ctrlKey &&
-        !event.shiftKey) ||
-      // And also Cmd (Meta) + Left.
-      // Unfortunately on MacOS it's not possible to detect combos with the meta
-      // key during the keyup event, due to how the OS handles events. Thus we
-      // record the combo on keydown, and check for it here.
-      (isMac &&
-        event.keyCode == KeyEvent.DOM_VK_META &&
-        this._isKeyDownWithMetaAndLeft)
+        !event.shiftKey)
     );
   }
 
