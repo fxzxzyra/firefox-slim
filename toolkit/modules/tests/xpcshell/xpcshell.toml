@@ -32,11 +32,6 @@ support-files = [
 ["test_CreditCard.js"]
 
 ["test_DeferredTask.js"]
-skip-if = [
-  "os == 'android'",
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'", # osx: Bug 1550141
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # osx: Bug 1550141
-]
 
 ["test_DeferredTask_gc.js"]
 
@@ -48,16 +43,10 @@ support-files = ["test_DeferredTask_window/*"]
 ["test_EventEmitter.js"]
 
 ["test_FileUtils.js"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_FinderIterator.js"]
 
 ["test_GMPInstallManager.js"]
-skip-if = [
-  "os == 'android'",
-]
 support-files = [
   "../../../mozapps/extensions/test/xpcshell/data/productaddons/content_signing_aus_ee.pem",
   "../../../mozapps/extensions/test/xpcshell/data/productaddons/content_signing_int.pem",
@@ -93,9 +82,6 @@ tags = "remote-settings"
 ["test_MatchURLFilters.js"]
 
 ["test_NewTabUtils.js"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_ObjectUtils.js"]
 
@@ -147,14 +133,8 @@ tags = "os_integration"
 
 ["test_sqlite.js"]
 prefs = ["security.storage.encryption.sqlite.enabled=false"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_sqlite_autoVacuum.js"]
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_sqlite_carray.js"]
 

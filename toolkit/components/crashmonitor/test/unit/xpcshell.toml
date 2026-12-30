@@ -1,8 +1,5 @@
 [DEFAULT]
 head = "head.js"
-skip-if = [
-  "os == 'android'",
-]
 
 ["test_init.js"]
 
