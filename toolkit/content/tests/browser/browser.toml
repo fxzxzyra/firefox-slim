@@ -8,7 +8,6 @@ support-files = [
   "file_findinframe.html",
   "file_mediaPlayback2.html",
   "file_multipleAudio.html",
-  "file_multiplePlayingAudio.html",
   "file_nonAutoplayAudio.html",
   "file_redirect.html",
   "file_redirect_to.html",

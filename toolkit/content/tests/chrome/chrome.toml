@@ -2,7 +2,6 @@
 support-files = [
   "../widgets/popup_shared.js",
   "../widgets/tree_shared.js",
-  "RegisterUnregisterChrome.js",
   "bug263683_window.xhtml",
   "bug304188_window.xhtml",
   "bug331215_window.xhtml",
