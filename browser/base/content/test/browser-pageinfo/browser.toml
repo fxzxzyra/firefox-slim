@@ -42,5 +42,5 @@ support-files = ["../browser-general/moz.png"]
 ["browser_pageinfo_svg_image.js"]
 support-files = [
   "svg_image.html",
-  "../browser-general/title_test.svg",
+  "title_test.svg",
 ]

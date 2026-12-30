@@ -9,7 +9,6 @@
 support-files = [
   "app_bug575561.html",
   "app_subframe_bug575561.html",
-  "audio.ogg",
   "browser_bug479408_sample.html",
   "browser_star_hsts.sjs",
   "bug792517-2.html",
@@ -29,7 +28,6 @@ support-files = [
   "navigating_window_with_download.html",
   "test_bug462673.html",
   "test_bug628179.html",
-  "title_test.svg",
   "unknownContentType_file.pif",
   "unknownContentType_file.pif^headers^",
   "!/image/test/mochitest/blue.png",
