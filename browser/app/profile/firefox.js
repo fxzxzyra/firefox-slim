@@ -12,8 +12,6 @@
 // improves readability, particular for conditional blocks that exceed a single
 // screen.
 
-    #define UNIX_BUT_NOT_MAC
-
 // Set add-ons abuse report related prefs specific to Firefox Desktop.
 pref("extensions.abuseReport.enabled", true);
 
@@ -92,11 +90,7 @@ pref("extensions.update.interval", 86400);  // Check for updates to Extensions a
   pref("browser.eme.ui.enabled", false);
 #endif
 
-#ifdef UNIX_BUT_NOT_MAC
-  pref("general.autoScroll", false);
-#else
-  pref("general.autoScroll", true);
-#endif
+pref("general.autoScroll", false);
 
 // UI density of the browser chrome. This mostly affects toolbarbutton
 // and urlbar spacing. The possible values are 0=normal, 1=compact, 2=touch.
@@ -132,14 +126,13 @@ pref("browser.chrome.site_icons", true);
 pref("browser.warnOnQuit", true);
 
 // Whether to warn when quitting when using the shortcut key.
-  pref("browser.warnOnQuitShortcut", true);
+pref("browser.warnOnQuitShortcut", true);
 
-// TODO bug 1702563: Renable fullscreen autohide by default on macOS.
-  pref("browser.fullscreen.autohide", true);
+pref("browser.fullscreen.autohide", true);
 
 pref("browser.overlink-delay", 80);
 
-  pref("browser.taskbarTabs.enabled", false);
+pref("browser.taskbarTabs.enabled", false);
 
 // How the shell service should create desktop entries on Unix-likes.
 // See ShellService.sys.mjs for the valid APIs.
@@ -395,7 +388,7 @@ pref("browser.download.alwaysOpenPanel", true);
 //   2 - Remove the download from both session list and history.
 pref("browser.download.clearHistoryOnDelete", 0);
 
-  pref("browser.helperApps.deleteTempFileOnExit", true);
+pref("browser.helperApps.deleteTempFileOnExit", true);
 
 // This controls the visibility of the radio button in the
 // Unknown Content Type (Helper App) dialog that will open
@@ -514,9 +507,7 @@ pref("browser.link.open_newwindow.restriction", 2);
 // If true, this pref causes windows opened by window.open to be forced into new
 // tabs (rather than potentially opening separate windows, depending on
 // window.open arguments) when the browser is in fullscreen mode.
-// We set this differently on Mac because the fullscreen implementation there is
-// different.
-  pref("browser.link.open_newwindow.disabled_in_fullscreen", false);
+pref("browser.link.open_newwindow.disabled_in_fullscreen", false);
 
 // If true, opening javscript: URLs using middle-click, CTRL+click etc. are blocked.
 pref("browser.link.alternative_click.block_javascript", true);
@@ -602,18 +593,14 @@ pref("browser.tabs.firefox-view.logLevel", "Warn");
 pref("security.allow_parent_unrestricted_js_loads", false);
 
 // Unload tabs when available memory is running low
-    pref("browser.tabs.unloadOnLowMemory", false);
+pref("browser.tabs.unloadOnLowMemory", false);
 
 // Tab Unloader does not unload tabs whose last inactive period is longer than
 // this value (in milliseconds).
 pref("browser.tabs.min_inactive_duration_before_unload", 600000);
 
 // Does middleclick paste of clipboard to new tab button
-#ifdef UNIX_BUT_NOT_MAC
 pref("browser.tabs.searchclipboardfor.middleclick", true);
-#else
-pref("browser.tabs.searchclipboardfor.middleclick", false);
-#endif
 
 // Use default or new-and-improved tab context menu structure
 pref("browser.tabs.contextmenu.altstructure.enabled", false);
@@ -744,17 +731,17 @@ pref("browser.gesture.swipe.up", "cmd_scrollTop");
 pref("browser.gesture.swipe.down", "cmd_scrollBottom");
 pref("browser.gesture.pinch.latched", false);
 pref("browser.gesture.pinch.threshold", 25);
-  // Enabled for touch input display zoom.
-  pref("browser.gesture.pinch.out", "cmd_fullZoomEnlarge");
-  pref("browser.gesture.pinch.in", "cmd_fullZoomReduce");
-  pref("browser.gesture.pinch.out.shift", "cmd_fullZoomReset");
-  pref("browser.gesture.pinch.in.shift", "cmd_fullZoomReset");
+// Enabled for touch input display zoom.
+pref("browser.gesture.pinch.out", "cmd_fullZoomEnlarge");
+pref("browser.gesture.pinch.in", "cmd_fullZoomReduce");
+pref("browser.gesture.pinch.out.shift", "cmd_fullZoomReset");
+pref("browser.gesture.pinch.in.shift", "cmd_fullZoomReset");
 pref("browser.gesture.twist.latched", false);
 pref("browser.gesture.twist.threshold", 0);
 pref("browser.gesture.twist.right", "cmd_gestureRotateRight");
 pref("browser.gesture.twist.left", "cmd_gestureRotateLeft");
 pref("browser.gesture.twist.end", "cmd_gestureRotateEnd");
-  pref("browser.gesture.tap", "cmd_fullZoomReset");
+pref("browser.gesture.tap", "cmd_fullZoomReset");
 
 pref("browser.history_swipe_animation.disabled", false);
 
@@ -764,14 +751,9 @@ pref("browser.history_swipe_animation.disabled", false);
 // 3: Zoom in or out (reflowing zoom).
 // 4: Treat vertical wheel as horizontal scroll
 // 5: Zoom in or out (pinch zoom).
-  // On the other platforms (non-macOS), user may use legacy mouse which
-  // supports only vertical wheel but want to scroll horizontally.  For such
-  // users, we should provide horizontal scroll with shift+wheel (same as
-  // Chrome). However, shift+wheel was used for navigating history.  For users
-  // who want to keep using this feature, let's enable it with alt+wheel.  This
-  // is better for consistency with macOS users.
-  pref("mousewheel.with_shift.action", 4);
-  pref("mousewheel.with_alt.action", 2);
+// Shift+wheel scrolls horizontally. Alt+wheel navigates history.
+pref("mousewheel.with_shift.action", 4);
+pref("mousewheel.with_alt.action", 2);
 
 pref("mousewheel.with_meta.action", 1);
 
@@ -907,9 +889,8 @@ pref("browser.sessionstore.logFlushIntervalSeconds", 3600);
 pref("browser.sessionstore.privacy_level", 0);
 // how many tabs can be reopened (per window)
 pref("browser.sessionstore.max_tabs_undo", 25);
-// how many windows will be saved and can be reopened per session - on non-macOS platforms this
-// pref may be ignored when dealing with pop-up windows to ensure the user actually gets
-// at least one window with a menu bar.
+// The list of recently closed windows may exceed this limit to include
+// the most recent non-popup window.
 pref("browser.sessionstore.max_windows_undo", 5);
 // number of crashes that can occur before the about:sessionrestore page is displayed
 // (this pref has no effect if more than 6 hours have passed since the last crash)
@@ -1957,10 +1938,6 @@ pref("devtools.settings.redesign-enabled", false);
 pref("first-startup.timeout", 30000);
 pref("first-startup.category-tasks-enabled", true);
 
-// Enable the default browser agent.
-// The agent still runs as scheduled if this pref is disabled,
-// but it exits immediately before taking any action.
-
 // Shows 'View Image Info' item in the image context menu
 #ifdef MOZ_DEV_EDITION
   pref("browser.menu.showViewImageInfo", true);
@@ -1981,24 +1958,19 @@ pref("browser.shareqrcode.embed_logo", true);
 // Turn on interaction measurements
 pref("browser.places.interactions.enabled", true);
 
-// Enables virtual list functionality in Firefox View.
-pref("browser.firefox-view.virtual-list.enabled", true);
-
 // Parameters for the swipe-to-navigation icon.
 //
 // `navigation-icon-{start|end}-position` is the start or the end position of
 // the icon movement in response to the user's swipe gesture. `0` means the icon
-// positions at the left edge of the browser window. For example on Mac, when
-// the user started swipe gesture left to right, the icon appears at a point
-// where left side 20px of the icon is outside of the browser window's view.
+// positions at the left edge of the browser window.
 //
 // `navigation-icon-{min|max}-radius` is the minimum or the maximum radius of
 // the icon's outer circle size in response to the user's swipe gesture.  `-1`
 // means that the circle radius never changes.
-  pref("browser.swipe.navigation-icon-start-position", -40);
-  pref("browser.swipe.navigation-icon-end-position", 60);
-  pref("browser.swipe.navigation-icon-min-radius", 12);
-  pref("browser.swipe.navigation-icon-max-radius", 20);
+pref("browser.swipe.navigation-icon-start-position", -40);
+pref("browser.swipe.navigation-icon-end-position", 60);
+pref("browser.swipe.navigation-icon-min-radius", 12);
+pref("browser.swipe.navigation-icon-max-radius", 20);
 
 pref("ui.new-webcompat-reporter.enabled", true);
 
