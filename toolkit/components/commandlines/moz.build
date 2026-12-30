@@ -15,6 +15,14 @@ XPIDL_SOURCES += [
 
 XPIDL_MODULE = "commandlines"
 
+MOZ_SRC_FILES += [
+    "DefaultCLH.sys.mjs",
+]
+
+XPCOM_MANIFESTS += [
+    "components.conf",
+]
+
 EXPORTS += [
     "nsCommandLine.h",
 ]

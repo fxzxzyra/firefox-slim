@@ -8,20 +8,22 @@ with Files("**"):
 with Files("uniffi*/**"):
     BUG_COMPONENT = ("Toolkit", "UniFFI Bindings")
 
-# These component dirs are built for all apps (including suite)
-if CONFIG["MOZ_HAS_REMOTE"]:
-    DIRS += ["remote"]
-
 DIRS += [
     "aboutcheckerboard",
+    "aboutconfig",
     "aboutmemory",
     "aboutprocesses",
+    "aboutwebauthn",
     "alerts",
     "antitracking",
     "asyncshutdown",
+    "autocomplete",
     "backgroundhangmonitor",
+    "backgroundtasks",
     "browser",
+    "build",
     "captchadetection",
+    "captivedetect",
     "cascade_bloom_filter",
     "certviewer",
     "cleardata",
@@ -47,22 +49,28 @@ DIRS += [
     "httpsonlyerror",
     "jsoncpp",
     "kvstore",
+    "languagedetector",
     "mediasniffer",
     "mozintl",
     "mozprotocol",
+    "narrate",
+    "nimbus",
+    "pictureinpicture",
     "places",
     "printing",
-    "processtools",
+    "printingui",
     "processsingleton",
+    "processtools",
     "promiseworker",
     "prompts",
     "qrcode",
     "reader",
-    "remotebrowserutils",
     "reflect",
-    "reputationservice",
+    "remotebrowserutils",
     "reportbrokensite",
+    "reputationservice",
     "resistfingerprinting",
+    "satchel",
     "search",
     "sessionstore",
     "shell",
@@ -70,13 +78,18 @@ DIRS += [
     "startup",
     "statusfilter",
     "telemetry",
+    "terminator",
     "thumbnails",
     "timermanager",
     "tooltiptext",
     "typeaheadfind",
-    "utils",
+    "uniffi-bindgen-gecko-js",
+    "uniffi-bindgen-gecko-js/components",
+    "uniffi-bindgen-gecko-js/test-fixtures",
+    "uniffi-js",
     "url-classifier",
     "urlformatter",
+    "utils",
     "viewsource",
     "widgets",
     "windowcreator",
@@ -85,53 +98,11 @@ DIRS += [
     "xulstore",
 ]
 
-DIRS += [
-    "aboutconfig",
-    "narrate",
-    "pictureinpicture",
-    "uniffi-js",
-    "uniffi-bindgen-gecko-js/components",
-]
-
-# `output_category="uniffi-target"` dependencies for `mach uniffi generate`.
-DIRS += [
-    "uniffi-bindgen-gecko-js",
-    "uniffi-bindgen-gecko-js/test-fixtures",
-]
-
 if CONFIG["BUILD_CTYPES"]:
     DIRS += ["ctypes"]
 
-DIRS += ["autocomplete", "printingui", "satchel", "captivedetect"]
-
-DIRS += ["terminator"]
-
-
-DIRS += ["build"]
-
-
-EXTRA_JS_MODULES += [
-    "DefaultCLH.sys.mjs",
-]
-
-XPCOM_MANIFESTS += [
-    "components.conf",
-]
-
-DIRS += ["aboutwebauthn"]
-
-DIRS += ["nimbus", "backgroundtasks"]
-
+if CONFIG["MOZ_HAS_REMOTE"]:
+    DIRS += ["remote"]
 
 if CONFIG["MOZ_UNIFFI_FIXTURES"]:
     DIRS += ["uniffi-bindgen-gecko-js/tests"]
-
-
-
-UNIFIED_SOURCES += [
-    "/toolkit/components/antitracking/ContentBlockingAllowList.cpp",
-]
-
-
-# LanguageDetector is shared with extensions and Reader Mode.
-DIRS += ["languagedetector"]
