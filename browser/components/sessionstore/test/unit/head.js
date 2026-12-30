@@ -44,8 +44,6 @@ function afterSessionStartupInitialization(cb) {
   SessionStartup.init();
 }
 
-// Compress the source file using lz4 and put the result to destination file.
-// After that, source file is deleted.
 /**
  * Writes the session file and the Crash Monitor checkpoints left by the
  * previous session, then waits for SessionStartup to initialize. Neither can
@@ -85,8 +83,7 @@ function shutdownOkCounts() {
   };
 }
 
-async function writeCompressedFile(source, destination) {
-  let s = await IOUtils.read(source);
-  await IOUtils.write(destination, s, { compress: true });
-  await IOUtils.remove(source);
+async function writeSessionFixture(name, destination) {
+  const data = await IOUtils.read(do_get_file("data/" + name).path);
+  await IOUtils.write(destination, data, { compress: true });
 }

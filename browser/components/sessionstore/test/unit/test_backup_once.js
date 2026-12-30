@@ -8,7 +8,7 @@ const { SessionWriter } = ChromeUtils.importESModule(
 );
 
 // Make sure that we have a profile before initializing SessionFile.
-const profd = do_get_profile();
+do_get_profile();
 const { SessionFile } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sessionstore/SessionFile.sys.mjs"
 );
@@ -26,9 +26,7 @@ updateAppInfo({
 });
 
 add_setup(async function () {
-  let source = do_get_file("data/sessionstore_valid.js");
-  source.copyTo(profd, "sessionstore.js");
-  await writeCompressedFile(Paths.clean.replace("jsonlz4", "js"), Paths.clean);
+  await writeSessionFixture("sessionstore_valid.js", Paths.clean);
 
   // Finish initialization of SessionFile
   await SessionFile.read();
@@ -133,4 +131,17 @@ add_task(async function test_shutdown() {
   Assert.ok(!(await IOUtils.exists(Paths.recovery)));
   Assert.ok(!(await IOUtils.exists(Paths.recoveryBackup)));
   await promise_check_contents(Paths.clean, output);
+});
+
+add_task(async function test_write_after_wipe() {
+  await SessionFile.wipe();
+  await promise_check_exist(Paths.backups, false);
+  await promise_check_exist(Paths.clean, false);
+  const result = await SessionFile.read();
+  Assert.equal(result.origin, "empty");
+  Assert.ok(result.noFilesFound);
+
+  const state = generateFileContents("fresh");
+  await SessionWriter.write(state, { isFinalWrite: true });
+  await promise_check_contents(Paths.clean, state);
 });

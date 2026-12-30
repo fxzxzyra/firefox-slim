@@ -7,12 +7,7 @@
  * This is a private API, meant to be used only by the session store.
  * It will change. Do not use it for any other purpose.
  *
- * Note that this module depends on SessionWriter and that it enqueues its I/O
- * requests and never attempts to simultaneously execute two I/O requests on
- * the files used by this module from two distinct threads.
- * Otherwise, we could encounter bugs, especially under Windows,
- * e.g. if a request attempts to write sessionstore.js while
- * another attempts to copy that file.
+ * SessionWriter serializes file operations so a write cannot race a backup.
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -175,22 +170,19 @@ export class SessionFile {
   // disk. It will be available _after_ a session file read() is done.
   static #readOrigin = null;
 
-  // `true` if the old, uncompressed, file format was used to read from disk, as
-  // a fallback mechanism.
-  static #usingOldExtension = false;
-
   /**
-   * Try each session backup file in priority order, returning the first
-   * one that parses successfully.
+   * Read the contents of the session file, asynchronously.
    *
-   * @param {boolean} useOldExtension - If true, look for uncompressed
-   *   legacy files (.js/.bak) instead of the current .jsonlz4/.baklz4.
-   * @returns {Promise<{ result: object|undefined, fileStates: Record<string, string> }>}
+   * Resolves to the parsed session, along with `fileStates`: what we observed
+   * of each candidate file while looking for one to load, keyed by the names
+   * used in `Paths.loadOrder`. Values are "present" (the read did not report
+   * the file missing), "absent", "not_examined" (an earlier file loaded first,
+   * so we never looked) or "not_configured" (no upgrade backup was ever
+   * taken). It describes the search, not the contents of the profile
+   * directory, and is only complete when nothing could be loaded.
    */
-  static async #readInternal(useOldExtension) {
+  static async read() {
     let result;
-    SessionFile.#usingOldExtension = useOldExtension;
-
     let loadOrder = SessionFile.Paths.loadOrder;
     /** @type {Record<string, string>} */
     let fileStates = {};
@@ -208,13 +200,13 @@ export class SessionFile {
       let corrupted = false;
       let exists = true;
       try {
-        let path;
+        const path = SessionFile.Paths[key];
         let startMs = Date.now();
 
         // Always attempt decryption: encrypted files written while the
         // encryption pref was on must be readable even when it is off, and
-        // unencrypted/legacy files pass through untouched.
-        let options = {};
+        // unencrypted files pass through untouched.
+        const options = { decompress: true };
         if (
           Services.prefs.getBoolPref(
             "browser.sessionstore.encryption.available",
@@ -223,35 +215,8 @@ export class SessionFile {
         ) {
           options.decrypt = DEK_NAME_SESSIONSTORE;
         }
-        if (useOldExtension) {
-          path = SessionFile.Paths[key]
-            .replace("jsonlz4", "js")
-            .replace("baklz4", "bak");
-        } else {
-          path = SessionFile.Paths[key];
-          options.decompress = true;
-        }
         let source = await IOUtils.readUTF8(path, options);
         let parsed = JSON.parse(source);
-
-        if (parsed._cachedObjs) {
-          try {
-            let cacheMap = new Map(parsed._cachedObjs);
-            for (let win of parsed.windows.concat(
-              parsed._closedWindows || []
-            )) {
-              for (let tab of win.tabs.concat(win._closedTabs || [])) {
-                tab.image = cacheMap.get(tab.image) || tab.image;
-              }
-            }
-          } catch (e) {
-            // This is temporary code to clean up after the backout of bug
-            // 1546847. Just in case there are problems in the format of
-            // the parsed data, continue on. Favicons might be broken, but
-            // the session will at least be recovered
-            lazy.sessionStoreLogger.error(e);
-          }
-        }
 
         if (
           !lazy.SessionStore.isFormatVersionCompatible(
@@ -276,12 +241,7 @@ export class SessionFile {
           corrupted = true;
           continue;
         }
-        result = {
-          origin: key,
-          source,
-          parsed,
-          useOldExtension,
-        };
+        result = { origin: key, source, parsed };
         Glean.sessionRestore.backupCanBeLoadedSessionFile.record({
           can_load: "true",
           path_key: key,
@@ -383,50 +343,6 @@ export class SessionFile {
         }
       }
     }
-    return { result, fileStates };
-  }
-
-  /**
-   * Combine the file states observed by the two format passes, keeping the
-   * strongest observation for each key: a file seen in either format counts as
-   * present, and a file looked for in either format counts as examined.
-   */
-  static #mergeFileStates(first, second) {
-    /** @type {Record<string, string>} */
-    let merged = {};
-    for (let key of Object.keys(first)) {
-      if (first[key] == "present" || second[key] == "present") {
-        merged[key] = "present";
-      } else if (first[key] == "absent" || second[key] == "absent") {
-        merged[key] = "absent";
-      } else {
-        merged[key] = first[key];
-      }
-    }
-    return merged;
-  }
-
-  /**
-   * Read the contents of the session file, asynchronously.
-   *
-   * Resolves to the parsed session, along with `fileStates`: what we observed
-   * of each candidate file while looking for one to load, keyed by the names
-   * used in `Paths.loadOrder`. Values are "present" (the read did not report
-   * the file missing), "absent", "not_examined" (an earlier file loaded first,
-   * so we never looked) or "not_configured" (no upgrade backup was ever
-   * taken). It describes the search, not the contents of the profile
-   * directory, and is only complete when nothing could be loaded.
-   */
-  static async read() {
-    // Load session files with lz4 compression.
-    let { result, fileStates } = await SessionFile.#readInternal(false);
-    if (!result) {
-      // No result? Probably because of migration, let's
-      // load uncompressed session files.
-      let r = await SessionFile.#readInternal(true);
-      result = r.result;
-      fileStates = SessionFile.#mergeFileStates(fileStates, r.fileStates);
-    }
 
     let noFilesFound = !Object.values(fileStates).some(
       state => state == "present"
@@ -445,7 +361,6 @@ export class SessionFile {
         origin: "empty",
         source: "",
         parsed: null,
-        useOldExtension: false,
       };
     }
     SessionFile.#readOrigin = result.origin;
@@ -463,25 +378,11 @@ export class SessionFile {
       }
 
       SessionFile.#initialized = true;
-      lazy.SessionWriter.init(
-        SessionFile.#readOrigin,
-        SessionFile.#usingOldExtension,
-        SessionFile.Paths,
-        {
-          maxUpgradeBackups: Services.prefs.getIntPref(
-            PREF_MAX_UPGRADE_BACKUPS,
-            3
-          ),
-          maxSerializeBack: Services.prefs.getIntPref(
-            PREF_MAX_SERIALIZE_BACK,
-            10
-          ),
-          maxSerializeForward: Services.prefs.getIntPref(
-            PREF_MAX_SERIALIZE_FWD,
-            -1
-          ),
-        }
-      );
+      lazy.SessionWriter.init(SessionFile.#readOrigin, SessionFile.Paths, {
+        maxUpgradeBackups: Services.prefs.getIntPref(PREF_MAX_UPGRADE_BACKUPS, 3),
+        maxSerializeBack: Services.prefs.getIntPref(PREF_MAX_SERIALIZE_BACK, 10),
+        maxSerializeForward: Services.prefs.getIntPref(PREF_MAX_SERIALIZE_FWD, -1),
+      });
     }
 
     return Promise.resolve(lazy.SessionWriter);
@@ -551,7 +452,7 @@ export class SessionFile {
       }
     );
 
-    // Ensure that we can write sessionstore.js cleanly before the profile
+    // Ensure that we can write the session file before the profile
     // becomes unaccessible.
     IOUtils.profileBeforeChange.addBlocker(
       "SessionFile: Finish writing Session Restore data",

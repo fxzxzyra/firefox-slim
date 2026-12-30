@@ -2,15 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/**
- * Test that calling |init| twice throws an error
- */
-add_task(function test_init() {
-  CrashMonitor.init();
-  try {
-    CrashMonitor.init();
-    Assert.ok(false);
-  } catch (ex) {
-    Assert.ok(true);
-  }
+add_task(async function test_init() {
+  Assert.throws(
+    () => CrashMonitor.previousCheckpoints,
+    /Error/,
+    "Checkpoints are unavailable before initialization"
+  );
+  const previous = CrashMonitor.init();
+  Assert.throws(() => CrashMonitor.init(), /Error/, "Reject reinitialization");
+  Assert.strictEqual(CrashMonitor.previousCheckpoints, previous);
+  await previous;
 });

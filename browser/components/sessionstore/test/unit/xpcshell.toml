@@ -1,7 +1,4 @@
 [DEFAULT]
-run-if = [
-  "os != 'android'",
-]
 head = "head.js"
 tags = "condprof"
 firefox-appdir = "browser"
@@ -31,11 +28,6 @@ skip-if = [
 
 ["test_histogram_corrupt_files.js"]
 
-["test_migration_lz4compression.js"]
-skip-if = [
-  "condprof", # Bug 1769154
-]
-
 ["test_restore_session_suggestion_count.js"]
 
 ["test_session_availability.js"]
@@ -52,8 +44,6 @@ support-files = [
 ["test_shutdown_success_final_write_incomplete.js"]
 
 ["test_shutdown_success_no_checkpoints.js"]
-
-["test_shutdown_success_stopped_state.js"]
 
 ["test_startup_invalid_session.js"]
 skip-if = [

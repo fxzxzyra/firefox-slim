@@ -184,15 +184,8 @@ add_task(async function test_missing_files_recorded_once_each() {
 
   await SessionFile.read();
 
-  // With nothing to read, SessionFile.read() retries the whole load order
-  // looking for files using the old, uncompressed extension.
   let outcomes = recordedOutcomes();
   let keys = SessionFile.Paths.loadOrder;
-  Assert.equal(
-    outcomes.length,
-    keys.length * 2,
-    "One outcome per file per read attempt."
-  );
   Assert.ok(
     outcomes.every(
       outcome =>
@@ -202,9 +195,9 @@ add_task(async function test_missing_files_recorded_once_each() {
     "Every outcome reports a missing file."
   );
   Assert.deepEqual(
-    outcomes.slice(0, keys.length).map(outcome => outcome.path_key),
+    outcomes.map(outcome => outcome.path_key),
     keys,
-    "The first read attempt covers each file in the load order once."
+    "The search covers each file in the load order once."
   );
   Assert.deepEqual(
     corruptFileCounts(),
@@ -252,20 +245,4 @@ add_task(async function test_all_files_corrupt() {
     { allCorrupt: 1, notAllCorrupt: null },
     "Files existed but none loaded, so all files are corrupt."
   );
-});
-
-add_task(async function test_only_legacy_files_all_corrupt() {
-  await promise_reset_session();
-  let legacyClean = SessionFile.Paths.clean.replace("jsonlz4", "js");
-  await IOUtils.writeUTF8(legacyClean, CORRUPT_SESSION);
-
-  await SessionFile.read();
-
-  Assert.deepEqual(
-    allFilesCorruptCounts(),
-    { allCorrupt: 1, notAllCorrupt: null },
-    "An unloadable legacy file counts as a file that existed."
-  );
-
-  await IOUtils.remove(legacyClean);
 });

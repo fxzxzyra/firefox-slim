@@ -5,20 +5,14 @@
 /**
  * Test that CrashMonitor.sys.mjs is correctly loaded from XPCOM component
  */
-add_task(function test_register() {
+add_task(async function test_register() {
   let cm = Cc["@mozilla.org/toolkit/crashmonitor;1"].createInstance(
     Ci.nsIObserver
   );
 
-  // Send "profile-after-change" to trigger the initialization
+  await IOUtils.writeJSON(sessionCheckpointsPath, { "final-ui-startup": true });
   cm.observe(null, "profile-after-change", null);
-
-  // If CrashMonitor was initialized properly a new call to |init|
-  // should fail
-  try {
-    CrashMonitor.init();
-    Assert.ok(false);
-  } catch (ex) {
-    Assert.ok(true);
-  }
+  Assert.deepEqual(await CrashMonitor.previousCheckpoints, {
+    "final-ui-startup": true,
+  });
 });

@@ -1,14 +1,14 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-// This tests are for a sessionstore.js atomic backup.
+// Test atomic session backups.
 // Each test will wait for a write to the Session Store
 // before executing.
 
 const PREF_SS_INTERVAL = "browser.sessionstore.interval";
 const Paths = SessionFile.Paths;
 
-// Global variables that contain sessionstore.jsonlz4 and sessionstore.baklz4 data for
+// Global variables that contain current and backup session data for
 // comparison between tests.
 var gSSData;
 var gSSBakData;
@@ -43,16 +43,6 @@ add_task(async function test_creation() {
   // Cancel all pending session saves so they won't get in our way.
   SessionSaver.cancel();
 
-  // Create dummy sessionstore backups
-  let OLD_BACKUP = PathUtils.join(PathUtils.profileDir, "sessionstore.baklz4");
-  let OLD_UPGRADE_BACKUP = PathUtils.join(
-    PathUtils.profileDir,
-    "sessionstore.baklz4-0000000"
-  );
-
-  await IOUtils.writeUTF8(OLD_BACKUP, "sessionstore.bak");
-  await IOUtils.writeUTF8(OLD_UPGRADE_BACKUP, "sessionstore upgrade backup");
-
   await reInitSessionFile();
 
   // Ensure none of the sessionstore files and backups exists
@@ -62,14 +52,7 @@ add_task(async function test_creation() {
       "After wipe " + k + " sessionstore file doesn't exist"
     );
   }
-  ok(
-    !(await IOUtils.exists(OLD_BACKUP)),
-    "After wipe, old backup doesn't exist"
-  );
-  ok(
-    !(await IOUtils.exists(OLD_UPGRADE_BACKUP)),
-    "After wipe, old upgrade backup doesn't exist"
-  );
+  ok(!(await IOUtils.exists(Paths.backups)), "The backup directory was removed");
 
   // Open a new tab, save session, ensure that the correct files exist.
   let URL_BASE =

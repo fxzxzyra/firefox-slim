@@ -15,9 +15,7 @@ session_restore:
     type: event
     description: >
       Recorded once for each session file we attempt to load at startup, whether or not the attempt succeeded, including files that don't exist.
-      Session Restore tries a series of candidate files in priority order and stops at the first that loads. A startup usually records one event per file tried.
-      If none of the compressed files load, it tries the whole list again using legacy uncompressed extensions, so a startup that loads nothing
-      records two events per candidate file.
+      Session Restore tries a series of candidate files in priority order and stops at the first that loads.
 
       Use can_load to tell success from failure, and loadfail_reason to tell a missing file from an unreadable or incompatible one.
       Before Firefox 157, every file that existed recorded a secondary event with loadfail_reason "N/A".
@@ -79,8 +77,7 @@ session_restore:
         type: string
       format:
         description: >
-          The format the session was loaded from, "jsonlz4" or the legacy "js",
-          or "none" if no session could be loaded
+          The format the session was loaded from, "jsonlz4" or "none" if no session could be loaded
         type: string
       clean:
         description: >
@@ -250,12 +247,10 @@ session_restore:
           "final-state-write-incomplete" means the CrashMonitor checkpoints showed we never
           finished writing the final state.
 
-          "session-state-missing-or-running-at-last-write" means we fell back to the session.state
-          flag in the session file, which was either absent or still "running".
+          "checkpoints-unavailable" means a session file was found but no
+          usable checkpoints were available.
 
-          "N/A" means we concluded the shutdown was clean, either from the CrashMonitor
-          checkpoints, or - if there were no checkpoints - from the session.state flag being
-          present and not "running".
+          "N/A" means no crash recovery was needed.
         type: string
     telemetry_mirror: Session_restore_ShutdownSuccess_SessionStartup
 
@@ -489,7 +484,7 @@ session_restore:
       step:
         description: >
           The first step of the write that failed, one of "make_backups_dir",
-          "move_clean", "migrate_legacy_clean", "write_clean",
+          "move_clean", "write_clean",
           "write_recovery", "stat", "copy_upgrade_backup", "list_backups",
           "remove_old_backup" or "unknown"
         type: string
@@ -552,14 +547,8 @@ session_restore:
     type: labeled_counter
     description: >
       Session restore: Whether at least one candidate session file existed
-      at startup but none of them could be loaded, across both the
-      lz4-compressed files and the legacy uncompressed .js/.bak files.
-      Recorded once per startup. "false" also covers profiles with no
-      session files at all.
-
-      Before Firefox 159 only the lz4-compressed files counted as existing,
-      so a profile whose only files were unloadable legacy ones recorded
-      "false".
+      at startup but none could be loaded. Recorded once per startup.
+      "false" also covers profiles with no session files at all.
 
       Profiles in permanent private browsing are not represented in this metric.
 

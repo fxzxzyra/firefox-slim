@@ -2,22 +2,14 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-var MonitorAPI = ChromeUtils.importESModule(
-  "resource://gre/modules/CrashMonitor.sys.mjs"
-).CrashMonitor;
+import { CrashMonitor as Monitor } from "resource://gre/modules/CrashMonitor.sys.mjs";
 
-export function CrashMonitor() {}
+export class CrashMonitor {
+  QueryInterface = ChromeUtils.generateQI(["nsIObserver"]);
 
-CrashMonitor.prototype = {
-  classID: Components.ID("{d9d75e86-8f17-4c57-993e-f738f0d86d42}"),
-  contractID: "@mozilla.org/toolkit/crashmonitor;1",
-
-  QueryInterface: ChromeUtils.generateQI(["nsIObserver"]),
-
-  observe(aSubject, aTopic) {
-    switch (aTopic) {
-      case "profile-after-change":
-        MonitorAPI.init();
+  observe(subject, topic) {
+    if (topic == "profile-after-change") {
+      Monitor.init();
     }
-  },
-};
+  }
+}

@@ -1,27 +1,16 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
-function run_test() {
+add_task(async function test_startup_invalid_session() {
   let profd = do_get_profile();
-  var SessionFile = ChromeUtils.importESModule(
+  const SessionFile = ChromeUtils.importESModule(
     "moz-src:///browser/components/sessionstore/SessionFile.sys.mjs"
   ).SessionFile;
-
-  let sourceSession = do_get_file("data/sessionstore_invalid.js");
-  sourceSession.copyTo(profd, "sessionstore.js");
 
   let sourceCheckpoints = do_get_file("data/sessionCheckpoints_all.json");
   sourceCheckpoints.copyTo(profd, "sessionCheckpoints.json");
 
-  // Compress sessionstore.js to sessionstore.jsonlz4
-  // and remove sessionstore.js
-  let oldExtSessionFile = SessionFile.Paths.clean.replace("jsonlz4", "js");
-  writeCompressedFile(oldExtSessionFile, SessionFile.Paths.clean).then(() => {
-    afterSessionStartupInitialization(function cb() {
-      Assert.equal(SessionStartup.sessionType, SessionStartup.NO_SESSION);
-      do_test_finished();
-    });
-  });
-
-  do_test_pending();
-}
+  await writeSessionFixture("sessionstore_invalid.js", SessionFile.Paths.clean);
+  await new Promise(resolve => afterSessionStartupInitialization(resolve));
+  Assert.equal(SessionStartup.sessionType, SessionStartup.NO_SESSION);
+});

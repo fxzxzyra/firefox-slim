@@ -43,8 +43,6 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///browser/components/sessionstore/SessionLogger.sys.mjs",
 });
 
-const STATE_RUNNING_STR = "running";
-
 const TYPE_NO_SESSION = 0;
 const TYPE_RECOVER_SESSION = 1;
 const TYPE_RESUME_SESSION = 2;
@@ -136,17 +134,12 @@ class _SessionStartup {
    * in init() rather than read again.
    *
    * @param origin Which file we loaded from, or "empty" if none.
-   * @param useOldExtension Whether |origin| used the legacy file format.
    * @param fileStates What we saw of each candidate file, see SessionFile.read.
    */
-  #recordSessionAvailability({ origin, useOldExtension, fileStates }) {
-    let format = "none";
-    if (origin != "empty") {
-      format = useOldExtension ? "js" : "jsonlz4";
-    }
+  #recordSessionAvailability({ origin, fileStates }) {
     let availability = {
       origin,
-      format,
+      format: origin == "empty" ? "none" : "jsonlz4",
       clean: fileStates.clean,
       recovery: fileStates.recovery,
       recovery_backup: fileStates.recoveryBackup,
@@ -170,20 +163,8 @@ class _SessionStartup {
    * @param source The Session State string read from disk.
    * @param parsed The object obtained by parsing |source| as JSON.
    */
-  #onSessionFileRead({
-    source,
-    parsed,
-    noFilesFound,
-    origin,
-    useOldExtension,
-    fileStates,
-  }) {
-    this.#recordSessionAvailability({ origin, useOldExtension, fileStates });
-    const crashReasons = {
-      FINAL_STATE_WRITING_INCOMPLETE: "final-state-write-incomplete",
-      SESSION_STATE_FLAG_MISSING:
-        "session-state-missing-or-running-at-last-write",
-    };
+  #onSessionFileRead({ source, parsed, noFilesFound, origin, fileStates }) {
+    this.#recordSessionAvailability({ origin, fileStates });
 
     // Let observers modify the state before it is used
     let supportsStateString = this.#createSupportsString(source);
@@ -253,63 +234,28 @@ class _SessionStartup {
       delete this.#initialState.lastSessionState;
     }
 
-    let previousSessionCrashedReason = "N/A";
     lazy.CrashMonitor.previousCheckpoints.then(checkpoints => {
-      if (checkpoints) {
-        // If the previous session finished writing the final state, we'll
-        // assume there was no crash.
-        this.#previousSessionCrashed =
-          !checkpoints["sessionstore-final-state-write-complete"];
-        if (!checkpoints["sessionstore-final-state-write-complete"]) {
-          previousSessionCrashedReason =
-            crashReasons.FINAL_STATE_WRITING_INCOMPLETE;
-        }
-      } else if (noFilesFound) {
-        // If the Crash Monitor could not load a checkpoints file it will
-        // provide null. This could occur on the first run after updating to
-        // a version including the Crash Monitor, or if the checkpoints file
-        // was removed, or on first startup with this profile, or after Firefox Reset.
+      // A fresh profile has no previous shutdown to recover from.
+      const shutdownOk = checkpoints
+        ? checkpoints["sessionstore-final-state-write-complete"] === true
+        : noFilesFound;
+      this.#previousSessionCrashed = !shutdownOk;
 
-        // There was no checkpoints file and no sessionstore.js or its backups,
-        // so we will assume that this was a fresh profile.
-        this.#previousSessionCrashed = false;
-      } else {
-        // If this is the first run after an update, sessionstore.js should
-        // still contain the session.state flag to indicate if the session
-        // crashed. If it is not present, we will assume this was not the first
-        // run after update and the checkpoints file was somehow corrupted or
-        // removed by a crash.
-        //
-        // If the session.state flag is present, we will fallback to using it
-        // for crash detection - If the last write of sessionstore.js had it
-        // set to "running", we crashed.
-        let stateFlagPresent =
-          this.#initialState.session && this.#initialState.session.state;
-
-        this.#previousSessionCrashed =
-          !stateFlagPresent ||
-          this.#initialState.session.state == STATE_RUNNING_STR;
-        if (
-          !stateFlagPresent ||
-          this.#initialState.session.state == STATE_RUNNING_STR
-        ) {
-          previousSessionCrashedReason =
-            crashReasons.SESSION_STATE_FLAG_MISSING;
-        }
+      let reason = "N/A";
+      if (!shutdownOk) {
+        reason = checkpoints
+          ? "final-state-write-incomplete"
+          : "checkpoints-unavailable";
       }
 
-      // Report shutdown success via telemetry. Shortcoming here are
-      // being-killed-by-OS-shutdown-logic, shutdown freezing after
-      // session restore was written, etc.
-      Glean.sessionRestore.shutdownOk[
-        this.#previousSessionCrashed ? "false" : "true"
-      ].add();
+      Glean.sessionRestore.shutdownOk[shutdownOk.toString()].add();
+      // The event uses the inverse polarity of the counter.
       Glean.sessionRestore.shutdownSuccessSessionStartup.record({
         shutdown_ok: this.#previousSessionCrashed.toString(),
-        shutdown_reason: previousSessionCrashedReason,
+        shutdown_reason: reason,
       });
       lazy.sessionStoreLogger.debug(
-        `Previous shutdown ok? ${this.#previousSessionCrashed}, reason: ${previousSessionCrashedReason}`
+        `Previous shutdown ok? ${shutdownOk}, reason: ${reason}`
       );
 
       Services.obs.addObserver(this, "sessionstore-windows-restored", true);

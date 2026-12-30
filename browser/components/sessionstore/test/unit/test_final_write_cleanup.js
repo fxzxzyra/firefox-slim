@@ -23,7 +23,7 @@ const MAX_ENTRIES = 9;
 const URL = "http://example.com/#";
 
 async function prepareWithLimit(back, fwd) {
-  SessionWriter.init("empty", false, Paths, {
+  SessionWriter.init("empty", Paths, {
     maxSerializeBack: back,
     maxSerializeForward: fwd,
     maxUpgradeBackups: 3,

@@ -46,187 +46,76 @@ const NOTIFICATIONS = [
   SESSIONSTORE_FINAL_STATE_WRITE_COMPLETE_TOPIC,
 ];
 
-const SHUTDOWN_PHASES = ["profile-before-change"];
+const path = PathUtils.join(PathUtils.profileDir, "sessionCheckpoints.json");
+const checkpoints = {};
+const finalWrite = Promise.withResolvers();
+let previousCheckpoints;
 
-var CrashMonitorInternal = {
-  /**
-   * Notifications received during the current session.
-   *
-   * Object where a property with a value of |true| means that the
-   * notification of the same name has been received at least once by
-   * the CrashMonitor during this session. Notifications that have not
-   * yet been received are not present as properties. |NOTIFICATIONS|
-   * lists the notifications tracked by the CrashMonitor.
-   */
-  checkpoints: {},
+async function loadPreviousCheckpoints() {
+  try {
+    const data = await IOUtils.readJSON(path);
+    if (data && typeof data == "object" && !Array.isArray(data)) {
+      return Object.freeze(data);
+    }
+    console.error("Invalid crash monitor data");
+  } catch (ex) {
+    if (ex.name != "NotFoundError") {
+      console.error("Error while loading crash monitor data:", ex.message);
+    }
+  }
+  return null;
+}
 
-  /**
-   * A deferred promise that resolves when all checkpoints have been written.
-   */
-  sessionStoreFinalWriteComplete: Promise.withResolvers(),
+async function writeCheckpoint(topic) {
+  checkpoints[topic] = true;
+  return IOUtils.writeJSON(path, checkpoints, { tmpPath: path + ".tmp" });
+}
 
-  /**
-   * Notifications received during previous session.
-   *
-   * Available after |loadPreviousCheckpoints|. Promise which resolves
-   * to an object containing a set of properties, where a property
-   * with a value of |true| means that the notification with the same
-   * name as the property name was received at least once last
-   * session.
-   */
-  previousCheckpoints: null,
-
-  /**
-   * Path to checkpoint file.
-   *
-   * Each time a new notification is received, this file is written to
-   * disc to reflect the information in |checkpoints|.
-   */
-  path: PathUtils.join(
-    Services.dirsvc.get("ProfD", Ci.nsIFile).path,
-    "sessionCheckpoints.json"
-  ),
-
-  /**
-   * Load checkpoints from previous session asynchronously.
-   *
-   * @return {Promise} A promise that resolves/rejects once loading is complete
-   */
-  loadPreviousCheckpoints() {
-    this.previousCheckpoints = (async function () {
-      let notifications;
-      try {
-        notifications = await IOUtils.readJSON(CrashMonitorInternal.path);
-      } catch (ex) {
-        // Ignore file not found errors, but report all others.
-        if (ex.name !== "NotFoundError") {
-          console.error("Error while loading crash monitor data:", ex.message);
-        }
-        return null;
-      }
-
-      // If `notifications` isn't an object, then the monitor data isn't valid.
-      if (Object(notifications) !== notifications) {
-        console.error(
-          "Error while parsing crash monitor data: invalid monitor data"
-        );
-        return null;
-      }
-
-      return Object.freeze(notifications);
-    })();
-
-    return this.previousCheckpoints;
-  },
-};
-
-export var CrashMonitor = {
-  /**
-   * Notifications received during previous session.
-   *
-   * Return object containing the set of notifications received last
-   * session as keys with values set to |true|.
-   *
-   * @return {Promise} A promise resolving to previous checkpoints
-   */
+export const CrashMonitor = Object.freeze({
   get previousCheckpoints() {
-    if (!CrashMonitorInternal.initialized) {
+    if (!previousCheckpoints) {
       throw new Error(
         "CrashMonitor must be initialized before getting previous checkpoints"
       );
     }
-
-    return CrashMonitorInternal.previousCheckpoints;
+    return previousCheckpoints;
   },
 
-  /**
-   * Initialize CrashMonitor.
-   *
-   * Should only be called from the CrashMonitor XPCOM component.
-   *
-   * @return {Promise}
-   */
   init() {
-    if (CrashMonitorInternal.initialized) {
+    if (previousCheckpoints) {
       throw new Error("CrashMonitor.init() must only be called once!");
     }
 
-    let promise = CrashMonitorInternal.loadPreviousCheckpoints();
-    // Add "profile-after-change" to checkpoint as this method is
-    // called after receiving it
-    CrashMonitorInternal.checkpoints["profile-after-change"] = true;
+    previousCheckpoints = loadPreviousCheckpoints();
+    checkpoints["profile-after-change"] = true;
+    for (const topic of NOTIFICATIONS) {
+      Services.obs.addObserver(this, topic);
+    }
 
-    NOTIFICATIONS.forEach(function (aTopic) {
-      Services.obs.addObserver(this, aTopic);
-    }, this);
-
-    // Add shutdown blocker for profile-before-change
     IOUtils.profileBeforeChange.addBlocker(
-      "CrashMonitor: Writing notifications to file after receiving profile-before-change and awaiting all checkpoints written",
+      "CrashMonitor: Finish writing session checkpoints",
       async () => {
-        await this.writeCheckpoint("profile-before-change");
-
-        // If SessionStore has not initialized, we don't want to wait for
-        // checkpoints that we won't hit, or we'll crash the browser during
-        // async shutdown.
+        await writeCheckpoint("profile-before-change");
+        // Private sessions and sessions that never restored windows may
+        // shut down without a final SessionStore notification.
         if (
           !PrivateBrowsingUtils.permanentPrivateBrowsing &&
-          CrashMonitorInternal.checkpoints[SESSIONSTORE_WINDOWS_RESTORED_TOPIC]
+          checkpoints[SESSIONSTORE_WINDOWS_RESTORED_TOPIC]
         ) {
-          await CrashMonitorInternal.sessionStoreFinalWriteComplete.promise;
+          await finalWrite.promise;
         }
       },
-      () => CrashMonitorInternal.checkpoints
+      () => checkpoints
     );
-
-    CrashMonitorInternal.initialized = true;
-    return promise;
+    return previousCheckpoints;
   },
 
-  /**
-   * Handle registered notifications.
-   *
-   * Update checkpoint file for every new notification received.
-   */
-  observe(aSubject, aTopic) {
-    this.writeCheckpoint(aTopic);
-
-    if (
-      NOTIFICATIONS.every(elem => elem in CrashMonitorInternal.checkpoints) &&
-      SHUTDOWN_PHASES.every(elem => elem in CrashMonitorInternal.checkpoints)
-    ) {
-      // All notifications received, unregister observers
-      NOTIFICATIONS.forEach(function (aTopic) {
-        Services.obs.removeObserver(this, aTopic);
-      }, this);
-    }
-
-    if (aTopic === SESSIONSTORE_FINAL_STATE_WRITE_COMPLETE_TOPIC) {
-      CrashMonitorInternal.sessionStoreFinalWriteComplete.resolve();
+  observe(subject, topic) {
+    // Only the first occurrence of each checkpoint matters.
+    Services.obs.removeObserver(this, topic);
+    const write = writeCheckpoint(topic).catch(console.error);
+    if (topic == SESSIONSTORE_FINAL_STATE_WRITE_COMPLETE_TOPIC) {
+      finalWrite.resolve(write);
     }
   },
-
-  async writeCheckpoint(aCheckpoint) {
-    if (!(aCheckpoint in CrashMonitorInternal.checkpoints)) {
-      // If this is the first time this notification is received,
-      // remember it and write it to file
-      CrashMonitorInternal.checkpoints[aCheckpoint] = true;
-
-      /* Write to the checkpoint file asynchronously, off the main
-       * thread, for performance reasons. Note that this means
-       * that there's not a 100% guarantee that the file will be
-       * written by the time the notification completes. The
-       * exception is profile-before-change which has a shutdown
-       * blocker. */
-      await IOUtils.writeJSON(
-        CrashMonitorInternal.path,
-        CrashMonitorInternal.checkpoints,
-        {
-          tmpPath: CrashMonitorInternal.path + ".tmp",
-        }
-      );
-    }
-  },
-};
-
-Object.freeze(CrashMonitor);
+});

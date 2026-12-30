@@ -56,7 +56,7 @@ function lockIOWithMutex() {
 }
 
 /**
- * @typedef {"make_backups_dir"|"move_clean"|"migrate_legacy_clean"|"write_clean"|"write_recovery"|"stat"|"copy_upgrade_backup"|"list_backups"|"remove_old_backup"} SessionWriteStep
+ * @typedef {"make_backups_dir"|"move_clean"|"write_clean"|"write_recovery"|"stat"|"copy_upgrade_backup"|"list_backups"|"remove_old_backup"} SessionWriteStep
  *   A step of SessionWriter.write. Must match the values listed for the
  *   `step` extra of the session_restore.write_failure event in metrics.yaml.
  */
@@ -99,11 +99,6 @@ export const SessionWriter = new (class {
   #state = null;
 
   /**
-   * A flag that indicates we loaded a session file with the deprecated .js extension.
-   */
-  #useOldExtension = false;
-
-  /**
    * Number of old upgrade backups that are being kept
    */
   #maxUpgradeBackups = null;
@@ -117,14 +112,12 @@ export const SessionWriter = new (class {
   /**
    * Initialize (or reinitialize) the writer.
    *
-   * @param {string} origin Which of sessionstore.js or its backups
+   * @param {string} origin Which of the session file or its backups
    *   was used. One of the `STATE_*` constants defined above.
-   * @param {boolean} useOldExtension Whether we loaded a session file with
-   *   extension .js.
    * @param {object} paths The paths at which to find the various files.
    * @param {object} prefs The preferences the writer needs to know.
    */
-  init(origin, useOldExtension, paths, prefs) {
+  init(origin, paths, prefs) {
     if (!(origin in paths || origin == STATE_EMPTY)) {
       throw new TypeError("Invalid origin: " + origin);
     }
@@ -140,7 +133,6 @@ export const SessionWriter = new (class {
       }
     }
 
-    this.#useOldExtension = useOldExtension;
     this.#state = origin;
     this.#paths = paths;
     this.#maxUpgradeBackups = prefs.maxUpgradeBackups;
@@ -233,21 +225,8 @@ export const SessionWriter = new (class {
       if (this.#state == STATE_CLEAN) {
         // Move $Path.clean out of the way, to avoid any ambiguity as
         // to which file is more recent.
-        if (!this.#useOldExtension) {
-          step = "move_clean";
-          await IOUtils.move(this.#paths.clean, this.#paths.cleanBackup);
-        } else {
-          // Since we are migrating from .js to .jsonlz4,
-          // we need to compress the deprecated $Path.clean
-          // and write it to $Path.cleanBackup.
-          step = "migrate_legacy_clean";
-          let oldCleanPath = this.#paths.clean.replace("jsonlz4", "js");
-          let d = await IOUtils.read(oldCleanPath);
-          await IOUtils.write(this.#paths.cleanBackup, d, {
-            compress: true,
-            encrypt,
-          });
-        }
+        step = "move_clean";
+        await IOUtils.move(this.#paths.clean, this.#paths.cleanBackup);
       }
 
       let startWriteMs = Date.now();
@@ -428,11 +407,6 @@ export const SessionWriter = new (class {
     // Erase main session state file
     try {
       await IOUtils.remove(this.#paths.clean);
-      // Remove old extension ones.
-      let oldCleanPath = this.#paths.clean.replace("jsonlz4", "js");
-      await IOUtils.remove(oldCleanPath, {
-        ignoreAbsent: true,
-      });
     } catch (ex) {
       // Don't stop immediately.
       exn = exn || ex;
@@ -445,57 +419,11 @@ export const SessionWriter = new (class {
       exn = exn || ex;
     }
 
-    // Wipe legacy Session Restore files from the profile directory
-    try {
-      await this.#wipeFromDir(PathUtils.profileDir, "sessionstore.bak");
-    } catch (ex) {
-      exn = exn || ex;
-    }
-
     this.#state = STATE_EMPTY;
     if (exn) {
       throw exn;
     }
 
     return { result: true };
-  }
-
-  /**
-   * Wipe a number of files from a directory.
-   *
-   * @param {string} path The directory.
-   * @param {string} prefix Remove files whose
-   * name starts with the prefix.
-   */
-  async #wipeFromDir(path, prefix) {
-    // Sanity check
-    if (!prefix) {
-      throw new TypeError("Must supply prefix");
-    }
-
-    let exn = null;
-
-    let children = await IOUtils.getChildren(path, {
-      ignoreAbsent: true,
-    });
-    for (let entryPath of children) {
-      if (!PathUtils.filename(entryPath).startsWith(prefix)) {
-        continue;
-      }
-      try {
-        let { type } = await IOUtils.stat(entryPath);
-        if (type == "directory") {
-          continue;
-        }
-        await IOUtils.remove(entryPath);
-      } catch (ex) {
-        // Don't stop immediately
-        exn = exn || ex;
-      }
-    }
-
-    if (exn) {
-      throw exn;
-    }
   }
 })();
