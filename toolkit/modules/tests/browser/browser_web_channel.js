@@ -16,9 +16,6 @@ const HTTP_REDIRECTED_IFRAME_PATH = "http://example.org";
 
 requestLongerTimeout(2); // timeouts in debug builds.
 
-// Keep this synced with /mobile/android/tests/browser/robocop/testWebChannel.js
-// as much as possible.  (We only have that since we can't run browser chrome
-// tests on Android.  Yet?)
 var gTests = [
   {
     desc: "WebChannel generic message",

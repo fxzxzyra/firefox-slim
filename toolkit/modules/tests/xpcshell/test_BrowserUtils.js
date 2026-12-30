@@ -25,16 +25,10 @@ add_task(function test_getShareableURL() {
     )
   );
 
-  // Reader mode:
-  if (AppConstants.platform !== "android") {
-    let readerUrl = Services.io.newURI(
-      "about:reader?url=" + encodeURIComponent("http://foo.com/")
-    );
-    Assert.equal(
-      BrowserUtils.getShareableURL(readerUrl).spec,
-      "http://foo.com/"
-    );
-  }
+  let readerUrl = Services.io.newURI(
+    "about:reader?url=" + encodeURIComponent("http://foo.com/")
+  );
+  Assert.equal(BrowserUtils.getShareableURL(readerUrl).spec, "http://foo.com/");
 });
 
 add_task(async function test_willLoadInBackground() {
