@@ -515,13 +515,13 @@ class HostSimpleProgram(HostMixin, BaseProgram):
         return []
 
 
-def cargo_output_directory(context, target_var, profile_suffix=""):
+def cargo_output_directory(context, target_var):
     # cargo creates several directories and places its build artifacts
     # in those directories.  The directory structure depends not only
     # on the target, but also what sort of build we are doing.
     return mozpath.join(
         context.config.substs[target_var],
-        get_rust_build_kind(context.config.substs, profile_suffix=profile_suffix),
+        get_rust_build_kind(context.config.substs),
     )
 
 
@@ -682,13 +682,10 @@ class SandboxedWasmLibrary(Library):
 class BaseRustLibrary:
     slots = (
         "cargo_file",
-        "crate_type",
         "dependencies",
         "features",
         "output_category",
         "is_gkrust",
-        "cargo_profile_suffix",
-        "cargo_crate_type",
         "no_lto",
     )
 
@@ -697,25 +694,18 @@ class BaseRustLibrary:
         context,
         basename,
         cargo_file,
-        crate_type,
         dependencies,
         features,
         is_gkrust,
-        cargo_profile_suffix,
-        cargo_crate_type,
         no_lto,
     ):
         self.is_gkrust = is_gkrust
-        self.cargo_profile_suffix = cargo_profile_suffix
-        self.cargo_crate_type = cargo_crate_type
         self.no_lto = no_lto
         self.cargo_file = cargo_file
-        self.crate_type = crate_type
         # We need to adjust our naming here because cargo replaces '-' in
         # package names defined in Cargo.toml with underscores in actual
         # filenames. But we need to keep the basename consistent because
         # many other things in the build system depend on that.
-        assert self.crate_type == "staticlib"
         self.lib_name = "%s%s%s" % (
             context.config.lib_prefix,
             basename.replace("-", "_"),
@@ -739,9 +729,7 @@ class BaseRustLibrary:
             self._context,
             "!/"
             + mozpath.join(
-                cargo_output_directory(
-                    self._context, self.TARGET_SUBST_VAR, self.cargo_profile_suffix
-                ),
+                cargo_output_directory(self._context, self.TARGET_SUBST_VAR),
                 self.import_name,
             ),
         )
@@ -761,12 +749,9 @@ class RustLibrary(BaseRustLibrary, StaticLibrary):
         context,
         basename,
         cargo_file,
-        crate_type,
         dependencies,
         features,
         is_gkrust=False,
-        cargo_profile_suffix="",
-        cargo_crate_type="",
         no_lto=False,
         link_into=None,
     ):
@@ -784,12 +769,9 @@ class RustLibrary(BaseRustLibrary, StaticLibrary):
             context,
             basename,
             cargo_file,
-            crate_type,
             dependencies,
             features,
             is_gkrust,
-            cargo_profile_suffix,
-            cargo_crate_type,
             no_lto,
         )
 
@@ -917,12 +899,9 @@ class HostRustLibrary(BaseRustLibrary, HostLibrary):
         context,
         basename,
         cargo_file,
-        crate_type,
         dependencies,
         features,
         is_gkrust,
-        cargo_profile_suffix="",
-        cargo_crate_type="",
         no_lto=False,
     ):
         HostLibrary.__init__(self, context, basename)
@@ -931,12 +910,9 @@ class HostRustLibrary(BaseRustLibrary, HostLibrary):
             context,
             basename,
             cargo_file,
-            crate_type,
             dependencies,
             features,
             is_gkrust,
-            cargo_profile_suffix,
-            cargo_crate_type,
             no_lto,
         )
 

@@ -1235,27 +1235,6 @@ class TestRecursiveMakeBackend(BackendTester):
 
         self.assertEqual(lines, expected)
 
-    def test_rust_library_with_cargo_profile(self):
-        """Test that a Rust library's Cargo profile is written to backend.mk."""
-        env = self._consume("rust-library-cargo-profile", RecursiveMakeBackend)
-
-        backend_path = mozpath.join(env.topobjdir, "backend.mk")
-        lines = [
-            l.strip()
-            for l in open(backend_path).readlines()[2:]
-            # Strip out computed flags, they're a PITA to test.
-            if not l.startswith("COMPUTED_")
-        ]
-
-        expected = [
-            "RUST_LIBRARY_FILE := "
-            "x86_64-unknown-linux-gnu/release-custom/libprofile_library.a",
-            "CARGO_FILE := $(srcdir)/Cargo.toml",
-            f"CARGO_TARGET_DIR := {env.topobjdir}",
-        ]
-
-        self.assertEqual(lines, expected)
-
     def _cargo_spec(self, env, filename):
         with open(mozpath.join(env.topobjdir, filename)) as fh:
             return json.load(fh)
@@ -1271,8 +1250,6 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertEqual(
             edge["outputs"], ["x86_64-unknown-linux-gnu/release/libtest_library.a"]
         )
-        self.assertEqual(edge["cargo_profile_suffix"], "")
-        self.assertEqual(edge["cargo_crate_type"], "")
         self.assertTrue(edge["manifest_path"].endswith("Cargo.toml"))
         self.assertEqual(edge["working_directory"], env.topobjdir)
         self.assertIs(edge["lto"], True)
@@ -1301,36 +1278,13 @@ class TestRecursiveMakeBackend(BackendTester):
         self.assertIn("RUST_TARGET", spec["config"])
         self.assertNotIn("LIB_SUFFIX", spec["config"])
 
-    def test_rust_megazord_library_command_spec(self):
-        """A library's Cargo profile and crate type reach its Cargo spec."""
-        env = self._consume("rust-megazord-library", RecursiveMakeBackend)
-
-        edge = self._cargo_spec(env, ".cargo-library-spec.json")["edge"]
-
-        self.assertEqual(edge["kind"], "library")
-        self.assertEqual(edge["cargo_profile_suffix"], "megazord")
-        self.assertEqual(edge["cargo_crate_type"], "staticlib")
-
-    def test_rust_megazord_tests_command_spec(self):
-        """A test colocated with a library uses that library's Cargo profile."""
-        env = self._consume("rust-megazord-library", RecursiveMakeBackend)
-
-        edge = self._cargo_spec(env, ".cargo-tests-spec.json")["edge"]
-
-        self.assertEqual(edge["kind"], "test")
-        self.assertEqual(edge["cargo_profile_suffix"], "megazord")
-        self.assertEqual(edge["cargo_crate_type"], "")
-        dist_bin = mozpath.join(env.topobjdir, "dist", "bin")
-        self.assertEqual(edge["rustflags"], ["-C", f"link-arg=-Wl,-rpath,{dist_bin}"])
-
     def test_rust_tests_command_spec(self):
-        """An ordinary test edge carries its package names and no Cargo profile."""
+        """A test edge carries package names and the runtime library search path."""
         env = self._consume("rust-library-flags", RecursiveMakeBackend)
 
         edge = self._cargo_spec(env, ".cargo-tests-spec.json")["edge"]
         self.assertEqual(edge["kind"], "test")
         self.assertEqual(edge["names"], ["flags-tests"])
-        self.assertEqual(edge["cargo_profile_suffix"], "")
         dist_bin = mozpath.join(env.topobjdir, "dist", "bin")
         self.assertEqual(edge["rustflags"], ["-C", f"link-arg=-Wl,-rpath,{dist_bin}"])
 

@@ -414,37 +414,6 @@ class TestComposeArgv(unittest.TestCase):
                 )
                 self.assertNotIn("--crate-type", argv)
 
-    def test_custom_profile_library_gets_its_crate_type(self):
-        argv = _argv(
-            _cmd(cargo_profile_suffix="megazord", cargo_crate_type="staticlib"),
-            {"CARGO": "cargo", "MOZ_CARGO_PROFILE_PREFIX": "release"},
-        )
-        self.assertEqual(argv[argv.index("--profile") + 1], "release-megazord")
-        self.assertEqual(argv[argv.index("--crate-type") + 1], "staticlib")
-
-    def test_custom_profile_replaces_the_default_profile_arguments(self):
-        argv = _argv(
-            _cmd(cargo_profile_suffix="megazord"),
-            {
-                "CARGO": "cargo",
-                "MOZ_CARGO_PROFILE_PREFIX": "dev",
-                "MOZ_CARGO_DEFAULT_PROFILE_ARGS": ["--release"],
-            },
-        )
-        self.assertEqual(argv[argv.index("--profile") + 1], "dev-megazord")
-        self.assertNotIn("--release", argv)
-
-    def test_custom_profile_test_edge_omits_crate_type(self):
-        # A colocated test edge uses the profile but must not receive
-        # --crate-type staticlib, which `cargo test` rejects.
-        cmd = _cmd(
-            kind="test", cargo_profile_suffix="megazord", cargo_crate_type="staticlib"
-        )
-        argv = _argv(cmd, {"CARGO": "cargo", "MOZ_CARGO_PROFILE_PREFIX": "release"})
-        self.assertEqual(argv[1], "test")
-        self.assertEqual(argv[argv.index("--profile") + 1], "release-megazord")
-        self.assertNotIn("--crate-type", argv)
-
     def test_test_edge_exact_argv(self):
         # Later CARGO_EXTRA_FLAGS override shared test build flags.
         cmd = _cmd(kind="test", features=("f",), names=("style",))

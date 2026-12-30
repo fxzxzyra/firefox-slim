@@ -151,16 +151,6 @@ CONFIGS = defaultdict(
                 "LIB_SUFFIX": "a",
             },
         },
-        "rust-megazord-library": {
-            "defines": {},
-            "substs": {
-                "COMPILE_ENVIRONMENT": "1",
-                "OS_TARGET": "Linux",
-                "RUST_TARGET": "x86_64-unknown-linux-gnu",
-                "LIB_PREFIX": "lib",
-                "LIB_SUFFIX": "a",
-            },
-        },
         "host-rust-library": {
             "defines": {},
             "substs": {
@@ -187,15 +177,6 @@ CONFIGS = defaultdict(
                 "COMPILE_ENVIRONMENT": "1",
                 "RUST_TARGET": "x86_64-unknown-linux-gnu",
                 "RUST_LTO_ELIGIBLE": "1",
-                "LIB_PREFIX": "lib",
-                "LIB_SUFFIX": "a",
-            },
-        },
-        "rust-library-cargo-profile": {
-            "defines": {},
-            "substs": {
-                "COMPILE_ENVIRONMENT": "1",
-                "RUST_TARGET": "x86_64-unknown-linux-gnu",
                 "LIB_PREFIX": "lib",
                 "LIB_SUFFIX": "a",
             },

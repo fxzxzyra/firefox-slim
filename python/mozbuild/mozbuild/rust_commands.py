@@ -72,7 +72,6 @@ CARGO_CONFIG_KEYS = {
     "MOZ_CARGO_CXXFLAGS_BASE": _as_list,
     "MOZ_CARGO_CXXFLAGS_FILTER": _as_list,
     "MOZ_CARGO_DEFAULT_PROFILE_ARGS": _as_list,
-    "MOZ_CARGO_DEFAULT_PROFILE_DIR": _as_str,
     "MOZ_CARGO_FROZEN_ARGS": _as_list,
     "MOZ_CARGO_HOST_CC": _as_list,
     "MOZ_CARGO_HOST_CC_ENV_SUFFIX": _as_str,
@@ -92,7 +91,6 @@ CARGO_CONFIG_KEYS = {
     "MOZ_CARGO_LD_CXX": _as_list,
     "MOZ_CARGO_LINKER": _as_str,
     "MOZ_CARGO_LINKER_ENV_VAR": _as_str,
-    "MOZ_CARGO_PROFILE_PREFIX": _as_str,
     "MOZ_CARGO_PROGRAM_LDFLAGS_FILTER_OUT": _as_list,
     "MOZ_CARGO_TARGET_ARGS": _as_list,
     "MOZ_CLANG_NEWER_THAN_RUSTC_LLVM": _as_str,
@@ -159,8 +157,6 @@ class CargoCommand:
     names: tuple = ()
     outputs: tuple = ()
     features: tuple = ()
-    cargo_profile_suffix: str = ""
-    cargo_crate_type: str = ""
     lto: bool = True
     computed_cflags: tuple = ()
     computed_cxxflags: tuple = ()
@@ -363,11 +359,7 @@ def _cargo_build_flags(cmd, substs, invocation, single_job=False):
     # (e.g. --color=always).
     flags = substs.get("CARGOFLAGS")
 
-    if cmd.cargo_profile_suffix:
-        flags += ["--profile", cargo_profile_dir(cmd, substs)]
-    else:
-        flags += substs.get("MOZ_CARGO_DEFAULT_PROFILE_ARGS")
-
+    flags += substs.get("MOZ_CARGO_DEFAULT_PROFILE_ARGS")
     flags += substs.get("MOZ_CARGO_FROZEN_ARGS")
     flags += ["--manifest-path", cmd.manifest_path]
 
@@ -390,14 +382,6 @@ def _cargo_build_flags(cmd, substs, invocation, single_job=False):
     flags += substs.get("MOZ_CARGO_BUILD_STD_ARGS")
 
     return flags
-
-
-def cargo_profile_dir(cmd, substs):
-    """The directory Cargo writes the edge's profile into, under the target triple."""
-    substs = _cargo_config(substs)
-    if cmd.cargo_profile_suffix:
-        return f"{substs.get('MOZ_CARGO_PROFILE_PREFIX')}-{cmd.cargo_profile_suffix}"
-    return substs.get("MOZ_CARGO_DEFAULT_PROFILE_DIR")
 
 
 def applies_library_lto(kind, lto, substs):
@@ -647,7 +631,7 @@ def compose_cargo_build_edge_argv(
         argv.append("--lib")
 
     if cmd.kind == "library":
-        argv += ["--crate-type", cmd.cargo_crate_type or "staticlib"]
+        argv += ["--crate-type", "staticlib"]
 
     argv.extend(_target_args(cmd, substs))
     argv.extend(_features_arg(cmd))

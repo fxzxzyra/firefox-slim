@@ -936,20 +936,12 @@ set_config(
 )
 
 
-# Custom profiles and their artifact directories use a dev or release prefix.
-# Other libraries use --release (or default dev profile for debug builds).
 @depends(debug_rust)
-def rust_cargo_profile(debug_rust):
-    if debug_rust:
-        return namespace(prefix="dev", default_dir="debug", default_args=[])
-    return namespace(
-        prefix="release", default_dir="release", default_args=["--release"]
-    )
+def rust_cargo_profile_args(debug_rust):
+    return [] if debug_rust else ["--release"]
 
 
-set_config("MOZ_CARGO_PROFILE_PREFIX", rust_cargo_profile.prefix)
-set_config("MOZ_CARGO_DEFAULT_PROFILE_DIR", rust_cargo_profile.default_dir)
-set_config("MOZ_CARGO_DEFAULT_PROFILE_ARGS", rust_cargo_profile.default_args)
+set_config("MOZ_CARGO_DEFAULT_PROFILE_ARGS", rust_cargo_profile_args)
 
 # The Spidermonkey library can be built from a package tarball outside the
 # tree, so we want to let Cargo create lock files in this case. When built

@@ -240,7 +240,7 @@ class CommonBackend(BuildBackend):
             "link_flags": self._computed_flag_list(relobjdir, "LDFLAGS"),
         }
 
-    def _rust_library_command(self, lib, profile_suffix):
+    def _rust_library_command(self, lib):
         is_host = isinstance(lib, HostRustLibrary)
         return CargoCommand(
             kind="host-library" if is_host else "library",
@@ -250,14 +250,12 @@ class CommonBackend(BuildBackend):
                 mozpath.relpath(lib.import_path.full_path, self.environment.topobjdir),
             ),
             features=lib.features or (),
-            cargo_profile_suffix=profile_suffix,
-            cargo_crate_type=lib.cargo_crate_type,
             lto=not lib.no_lto,
             working_directory=lib.objdir,
             **self._rust_computed_flags(lib.relobjdir),
         )
 
-    def _rust_program_command(self, programs, kind, profile_suffix):
+    def _rust_program_command(self, programs, kind):
         """Build one Cargo command for all Rust programs of one kind in a directory."""
         first = programs[0]
         objdir = first.objdir
@@ -267,13 +265,12 @@ class CommonBackend(BuildBackend):
             names=tuple(program.name for program in programs),
             outputs=tuple(program.location for program in programs),
             features=first.features or (),
-            cargo_profile_suffix=profile_suffix,
             working_directory=objdir,
             **self._rust_computed_flags(first.relobjdir),
         )
 
-    def _rust_tests_command(self, tests, profile_suffix=""):
-        """Build a Cargo test command using the directory's Cargo profile."""
+    def _rust_tests_command(self, tests):
+        """Build a Cargo test command with the runtime library search path."""
         dist_bin = mozpath.join(self.environment.topobjdir, "dist", "bin")
         rustflags = ("-C", f"link-arg=-Wl,-rpath,{dist_bin}")
         return CargoCommand(
@@ -281,7 +278,6 @@ class CommonBackend(BuildBackend):
             manifest_path=mozpath.join(tests.srcdir, "Cargo.toml"),
             names=tests.names,
             features=tests.features or (),
-            cargo_profile_suffix=profile_suffix,
             working_directory=tests.objdir,
             rustflags=rustflags,
             **self._rust_computed_flags(tests.relobjdir),
@@ -289,33 +285,20 @@ class CommonBackend(BuildBackend):
 
     def _rust_commands(self):
         """Yield each spec path and Cargo command after collecting directory flags."""
-        # Every Rust edge in a directory containing a target library with a custom
-        # Cargo profile uses that profile.
-        profile_suffixes = {
-            lib.relobjdir: lib.cargo_profile_suffix
-            for lib in self._rust_libraries_for_spec
-            if lib.KIND == "target" and lib.cargo_profile_suffix
-        }
         for lib in self._rust_libraries_for_spec:
-            command = self._rust_library_command(
-                lib, profile_suffixes.get(lib.relobjdir, "")
-            )
+            command = self._rust_library_command(lib)
             path = mozpath.join(lib.objdir, CARGO_SPEC_FILES[command.kind])
             yield (path, command)
 
-        for (relobjdir, kind_attr), programs in self._rust_programs_for_spec.items():
+        for (_, kind_attr), programs in self._rust_programs_for_spec.items():
             kind = "program" if kind_attr == "target" else "host-program"
             path = mozpath.join(programs[0].objdir, CARGO_SPEC_FILES[kind])
-            command = self._rust_program_command(
-                programs, kind, profile_suffixes.get(relobjdir, "")
-            )
+            command = self._rust_program_command(programs, kind)
             yield (path, command)
 
         for tests in self._rust_tests_for_spec:
             path = mozpath.join(tests.objdir, CARGO_SPEC_FILES["test"])
-            command = self._rust_tests_command(
-                tests, profile_suffixes.get(tests.relobjdir, "")
-            )
+            command = self._rust_tests_command(tests)
             yield (path, command)
 
     def _write_rust_command(self, path, command):

@@ -634,8 +634,6 @@ class TreeMetadataEmitter(LoggingMixin):
         libname,
         static_args,
         is_gkrust=False,
-        cargo_profile_suffix="",
-        cargo_crate_type="",
         no_lto=False,
         cls=RustLibrary,
     ):
@@ -669,15 +667,6 @@ class TreeMetadataEmitter(LoggingMixin):
                 context,
             )
 
-        if cargo_crate_type and cargo_crate_type != "staticlib":
-            raise SandboxValidationError(
-                f"cargo_crate_type {cargo_crate_type} for {libname} must be "
-                "'staticlib'",
-                context,
-            )
-
-        crate_type = "staticlib"
-
         dependencies = set(config.get("dependencies", {}).keys())
 
         features = context.get(cls.FEATURES_VAR, [])
@@ -693,12 +682,9 @@ class TreeMetadataEmitter(LoggingMixin):
             context,
             libname,
             cargo_file,
-            crate_type,
             dependencies,
             features,
             is_gkrust,
-            cargo_profile_suffix=cargo_profile_suffix,
-            cargo_crate_type=cargo_crate_type,
             no_lto=no_lto,
             **static_args,
         )
@@ -995,12 +981,6 @@ class TreeMetadataEmitter(LoggingMixin):
                         libname,
                         static_args,
                         is_gkrust=bool(context.get("IS_GKRUST")),
-                        cargo_profile_suffix=context.get(
-                            "RUST_LIBRARY_CARGO_PROFILE_SUFFIX", ""
-                        ),
-                        cargo_crate_type=context.get(
-                            "RUST_LIBRARY_CARGO_CRATE_TYPE", ""
-                        ),
                         no_lto=bool(context.get("RUST_LIBRARY_NO_LTO")),
                     )
                 else:

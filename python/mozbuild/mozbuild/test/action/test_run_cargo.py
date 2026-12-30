@@ -150,8 +150,6 @@ class TestRunCargo(unittest.TestCase):
     def _test_spec(self, **overrides):
         config = {
             "RUST_TARGET": "x86_64-unknown-linux-gnu",
-            "MOZ_CARGO_DEFAULT_PROFILE_DIR": "release",
-            "MOZ_CARGO_PROFILE_PREFIX": "release",
             "CARGO": "cargo",
             "MOZ_CARGO_FROZEN_ARGS": "--frozen",
         }
