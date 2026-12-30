@@ -22,17 +22,8 @@ https://bugzilla.mozilla.org/show_bug.cgi?id=1151663
       var subtests = [
         { file: "helper_scrollframe_activation_on_load.html", prefs },
         { file: "helper_bug982141.html", prefs },
+        { file: "helper_check_dp_size.html", prefs },
       ];
-
-      if (getPlatform() != "android") {
-        // promiseMoveMouseAndScrollWheelOver in helper_check_dp_size doesn't
-        // work on android. Trying to use promiseNativeTouchDrag on android
-        // leads to very large display ports (larger than even the bad case
-        // below), not sure why.
-        subtests.push(
-          { file: "helper_check_dp_size.html", prefs }
-        );
-      }
 
       window.onload = function() {
         runSubtestsSeriallyInFreshWindows(subtests)

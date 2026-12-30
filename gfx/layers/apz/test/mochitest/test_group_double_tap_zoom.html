@@ -42,7 +42,6 @@ subtests.push({"file": "helper_doubletap_zoom_small.html", "prefs": doubletap_pr
 {"file": "helper_doubletap_zoom_htmlelement.html", "prefs": doubletap_prefs});
 
 if (isApzEnabled()) {
-  // This has a lot of subtests, and Android emulators are slow.
   SimpleTest.requestLongerTimeout(2);
   SimpleTest.waitForExplicitFinish();
   window.onload = function() {

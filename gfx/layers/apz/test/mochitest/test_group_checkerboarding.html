@@ -10,15 +10,14 @@
     if (isApzEnabled()) {
       SimpleTest.waitForExplicitFinish();
 
-
-      var prefs = [
+      const commonPrefs = [
         ["apz.test.logging_enabled", true],
         ["apz.displayport_expiry_ms", 0],
-        ["general.smoothScroll", false],
         // Avoid extra paints from scrollbar fading out
         ["layout.testing.overlay-scrollbars.always-visible", true],
       ];
 
+      const prefs = [...commonPrefs, ["general.smoothScroll", false]];
       var px_ratio_1_prefs = [
         ...prefs,
         ["layout.css.devPixelsPerPx", 1.0],
@@ -45,26 +44,13 @@
         { file: "helper_checkerboard_zoom_during_load.html", "prefs": no_multiplier_prefs },
         { file: "helper_wide_crossorigin_iframe.html", prefs },
         { file: "helper_reset_zoom_bug1818967.html", prefs },
+        { file: "helper_checkerboard_zoomoverflowhidden.html", prefs: zoom_and_pan_prefs },
+        { file: "helper_scrollbarbuttonclick_checkerboard.html", prefs: [
+          ...commonPrefs,
+          ...getPrefs("SCROLLBAR_BUTTONS"),
+          ["general.smoothScroll", true],
+        ]},
       ];
-
-      let platform = getPlatform();
-      if (platform != "windows") {
-        subtests.push(
-          { file: "helper_checkerboard_zoomoverflowhidden.html", "prefs": zoom_and_pan_prefs }
-        );
-      }
-
-      var scrollbarbutton_prefs = [
-        ...prefs,
-        ["general.smoothScroll", true]
-      ];
-
-      // Only Windows has scrollbar buttons in automation.
-      if (platform == "windows") {
-        subtests.push(
-          { file: "helper_scrollbarbuttonclick_checkerboard.html", "prefs": scrollbarbutton_prefs},
-        );
-      }
 
       // Run the actual test in its own window, because it requires that the
       // root APZC be scrollable. Mochitest pages themselves often run

@@ -87,26 +87,13 @@
       {
         "file": "helper_fission_inactivescroller_under_oopif.html",
         "prefs": hit_test_prefs
-      }
+      },
+      { file: "helper_fission_event_region_override.html" },
+      { file: "helper_fission_scroll_handoff.html", prefs },
+      { file: "helper_fission_scroll_oopif.html" },
     ];
 
-    if (getPlatform() != "android") {
-      subtests.push(
-        { // Skip on Android because of missing native wheel event support
-          "file": "helper_fission_event_region_override.html"
-        },
-        {
-          "file": "helper_fission_scroll_handoff.html",
-          "prefs": prefs
-        },
-        {
-          "file": "helper_fission_scroll_oopif.html"
-        },
-      );
-    }
-
     if (isApzEnabled()) {
-      // This has a lot of subtests, and Android emulators are slow.
       SimpleTest.requestLongerTimeout(2);
       SimpleTest.waitForExplicitFinish();
       window.onload = function () {

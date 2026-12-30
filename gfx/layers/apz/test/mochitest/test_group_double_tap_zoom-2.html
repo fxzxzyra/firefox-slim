@@ -67,7 +67,6 @@ var subtests = [
 
 
 if (isApzEnabled()) {
-  // This has a lot of subtests, and Android emulators are slow.
   SimpleTest.requestLongerTimeout(2);
   SimpleTest.waitForExplicitFinish();
   window.onload = function() {

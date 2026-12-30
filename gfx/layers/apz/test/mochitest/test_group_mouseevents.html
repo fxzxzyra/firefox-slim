@@ -84,9 +84,7 @@ var subtests = [
    "prefs": [["apz.mousemove_hittest_optimization.enabled", true]]},
   {"file": "helper_scrollbarbutton_repeat.html", "prefs": [
     ["general.smoothScroll", false],
-    ["ui.useOverlayScrollbars", 0],
-    ["widget.non-native-theme.gtk.scrollbar.allow-buttons", true],
-    ["ui.scrollArrowStyle", 0x1001], // One arrow at each end.
+    ...getPrefs("SCROLLBAR_BUTTONS"),
   ]},
 ];
 

@@ -967,6 +967,12 @@ function hitTestScrollbar(params) {
 // Return a list of prefs for the given test identifier.
 function getPrefs(ident) {
   switch (ident) {
+    case "SCROLLBAR_BUTTONS":
+      return [
+        ["ui.useOverlayScrollbars", 0],
+        ["widget.non-native-theme.gtk.scrollbar.allow-buttons", true],
+        ["ui.scrollArrowStyle", 0x1001], // One arrow at each end.
+      ];
     case "TOUCH_ACTION":
     case "TOUCH_EVENTS:PAN":
       return [
@@ -1087,20 +1093,19 @@ function visualViewportAsZoomedRect() {
 // in order for the test data to be logged.
 function assertNotCheckerboarded(utils, scrollerId, msgPrefix) {
   utils.advanceTimeAndRefresh(0);
-  var data = utils.getCompositorAPZTestData();
-  //dump(JSON.stringify(data, null, 4));
-  var found = false;
-  for (apzcData of data.additionalData) {
-    if (apzcData.key == scrollerId) {
-      var checkerboarding = apzcData.value
-        .split(",")
-        .includes("checkerboarding");
-      ok(!checkerboarding, `${msgPrefix}: scroller is not checkerboarding`);
-      found = true;
+  try {
+    const data = utils.getCompositorAPZTestData();
+    const scrollers = data.additionalData.filter(entry => entry.key == scrollerId);
+    ok(scrollers.length > 0, `${msgPrefix}: Found the scroller in the APZ data`);
+    for (const scroller of scrollers) {
+      ok(
+        !scroller.value.split(",").includes("checkerboarding"),
+        `${msgPrefix}: scroller is not checkerboarding`
+      );
     }
+  } finally {
+    utils.restoreNormalRefresh();
   }
-  ok(found, `${msgPrefix}: Found the scroller in the APZ data`);
-  utils.restoreNormalRefresh();
 }
 
 function collectOverscrolledIds() {
