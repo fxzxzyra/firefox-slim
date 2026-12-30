@@ -9,11 +9,11 @@
 
 import { NET_ERROR_ILLUSTRATIONS } from "chrome://global/content/errors/net-error-illustrations.mjs";
 
-export const HTTPS_UPGRADES_MDN_DOCS =
+const HTTPS_UPGRADES_MDN_DOCS =
   "https://developer.mozilla.org/docs/Web/Security/HTTPS-Only_Mode";
-export const COOP_MDN_DOCS =
+const COOP_MDN_DOCS =
   "https://developer.mozilla.org/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy";
-export const COEP_MDN_DOCS =
+const COEP_MDN_DOCS =
   "https://developer.mozilla.org/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy";
 
 const DESCRIPTION_PARTS_MAP = {
