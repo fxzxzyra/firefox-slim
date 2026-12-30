@@ -2,8 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Now load the QRCode library with the full resource URI
-import { QR } from "moz-src:///toolkit/components/qrcode/encoder.mjs";
+import { encodeToMatrix } from "moz-src:///toolkit/components/qrcode/encoder.mjs";
 import { PromiseWorker } from "resource://gre/modules/workers/PromiseWorker.mjs";
 
 // Per ISO/IEC 18004, finder patterns are always 7x7 modules.
@@ -187,11 +186,7 @@ class QRCodeWorkerImpl {
    * @returns {{ matrix: boolean[][], dotCount: number }}
    */
   generateQRMatrix(url) {
-    if (!QR || !QR.encodeToMatrix) {
-      throw new Error("QRCode library not available in worker");
-    }
-    const { matrix, dotCount } = QR.encodeToMatrix(url, "M");
-    return { matrix, dotCount };
+    return encodeToMatrix(url, "M");
   }
 
   /**
@@ -235,7 +230,7 @@ class QRCodeWorkerImpl {
     let matrix, dotCount, ecLevel;
     for (const level of ["M", "L"]) {
       try {
-        ({ matrix, dotCount } = QR.encodeToMatrix(url, level));
+        ({ matrix, dotCount } = encodeToMatrix(url, level));
         ecLevel = level;
         break;
       } catch (e) {
