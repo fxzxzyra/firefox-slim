@@ -120,13 +120,6 @@ if (AppConstants.MOZ_CRASHREPORTER) {
     "moz-src:///toolkit/crashreporter/CrashSubmit.sys.mjs"
   );
 }
-// Bug 1798750
-if (AppConstants.platform != "linux") {
-  startupPhases["before handling user events"].denylist.modules.add(
-    "resource://gre/modules/PlacesBackups.sys.mjs",
-    "resource://gre/modules/PlacesExpiration.sys.mjs"
-  );
-}
 
 add_task(async function () {
   if (

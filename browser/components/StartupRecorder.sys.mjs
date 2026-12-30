@@ -24,13 +24,6 @@ XPCOMUtils.defineLazyPreferenceGetter(
   false
 );
 
-let firstPaintNotification = "xul-window-visible";
-// On Linux widget-first-paint fires much later than expected and
-// xul-window-visible fires too early for currently unknown reasons.
-if (AppConstants.platform == "linux") {
-  firstPaintNotification = "document-shown";
-}
-
 let win, canvas;
 let paints = [];
 let afterPaintListener = () => {
@@ -131,7 +124,8 @@ StartupRecorder.prototype = {
       let topics = [
         "profile-do-change", // This catches stuff loaded during app-startup
         "toplevel-window-ready", // Catches stuff from final-ui-startup
-        firstPaintNotification,
+        // On Linux xul-window-visible fires too early and widget-first-paint too late.
+        "document-shown",
         "sessionstore-windows-restored",
         "browser-startup-idle-tasks-finished",
       ];
@@ -151,26 +145,11 @@ StartupRecorder.prototype = {
       return;
     }
 
-    // We only care about the first paint notification for browser windows, and
-    // not other types (for example, the gfx sanity test window)
-    if (topic == firstPaintNotification) {
-      // In the case we're handling xul-window-visible, we'll have been handed
-      // an nsIAppWindow instead of an nsIDOMWindow.
-      if (subject instanceof Ci.nsIAppWindow) {
-        subject = subject
-          .QueryInterface(Ci.nsIInterfaceRequestor)
-          .getInterface(Ci.nsIDOMWindow);
-      }
-
-      // In the case we're handling document-shown, we'll have been handed
-      // an HTMLDocument instead of an nsIDOMWindow.
-      let doc = topic == "document-shown" ? subject : subject.document;
-
-      if (
-        doc.documentElement.getAttribute("windowtype") != "navigator:browser"
-      ) {
-        return;
-      }
+    if (
+      topic == "document-shown" &&
+      subject.documentElement.getAttribute("windowtype") != "navigator:browser"
+    ) {
+      return;
     }
 
     if (topic == "image-drawing" || topic == "image-loading") {
@@ -180,14 +159,9 @@ StartupRecorder.prototype = {
 
     Services.obs.removeObserver(this, topic);
 
-    if (topic == firstPaintNotification) {
-      // Because of the check for navigator:browser we made earlier, we know
-      // that if we got here, then the subject must be the first browser window.
-      win = topic == "document-shown" ? subject.defaultView : subject;
-      canvas = win.document.createElementNS(
-        "http://www.w3.org/1999/xhtml",
-        "canvas"
-      );
+    if (topic == "document-shown") {
+      win = subject.defaultView;
+      canvas = subject.createElementNS("http://www.w3.org/1999/xhtml", "canvas");
       canvas.mozOpaque = true;
       afterPaintListener();
       win.addEventListener("MozAfterPaint", afterPaintListener);
@@ -241,8 +215,8 @@ StartupRecorder.prototype = {
       const topicsToNames = {
         "profile-do-change": "before profile selection",
         "toplevel-window-ready": "before opening first browser window",
+        "document-shown": "before first paint",
       };
-      topicsToNames[firstPaintNotification] = "before first paint";
       this.record(topicsToNames[topic]);
     }
   },
