@@ -4,20 +4,12 @@
 
 #include <cmath>
 
-#include "gmock/gmock.h"
 #include "gtest/MozGTestBench.h"
 #include "gtest/gtest.h"
-#include "mozilla/SSE.h"
+#include "mozilla/Assertions.h"
 #include "mozilla/UniquePtr.h"
-#include "mozilla/arm.h"
 #include "qcms.h"
 #include "qcmsint.h"
-
-/* SSEv1 is only included in non-Windows or non-x86-64-bit builds. */
-#if defined(MOZILLA_MAY_SUPPORT_SSE) && \
-    (!(defined(_MSC_VER) && defined(_M_AMD64)))
-#  define QCMS_MAY_SUPPORT_SSE
-#endif
 
 using namespace mozilla;
 

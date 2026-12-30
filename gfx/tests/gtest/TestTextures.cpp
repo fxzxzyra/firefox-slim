@@ -2,6 +2,8 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
+#include <unistd.h>
+
 #include "ImageContainer.h"
 #include "gfx2DGlue.h"
 #include "gfxImageSurface.h"
@@ -362,11 +364,7 @@ TEST(Layers, TextureYCbCrSerialization)
   while (!imageBridge->IPCOpen() && retry) {
     // IPDL connection takes time especially in slow testing environment, like
     // VM machines. Here we added retry mechanism to wait for IPDL connnection.
-#ifdef XP_WIN
-    Sleep(1);
-#else
     sleep(1);
-#endif
     retry--;
   }
 
