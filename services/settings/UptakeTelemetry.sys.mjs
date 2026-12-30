@@ -19,16 +19,13 @@ export class UptakeTelemetry {
       BACKOFF: "backoff",
       PARSE_ERROR: "parse_error",
       CONTENT_ERROR: "content_error",
-      PREF_DISABLED: "pref_disabled",
       SIGNATURE_ERROR: "sign_error",
       SIGNATURE_RETRY_ERROR: "sign_retry_error",
-      CONFLICT_ERROR: "conflict_error",
       CORRUPTION_ERROR: "corruption_error",
       SYNC_START: "sync_start",
       SYNC_ERROR: "sync_error",
       APPLY_ERROR: "apply_error",
       SERVER_ERROR: "server_error",
-      CERTIFICATE_ERROR: "certificate_error",
       DOWNLOAD_START: "download_start",
       DOWNLOAD_ERROR: "download_error",
       TIMEOUT_ERROR: "timeout_error",
@@ -36,7 +33,6 @@ export class UptakeTelemetry {
       NETWORK_OFFLINE_ERROR: "offline_error",
       SHUTDOWN_ERROR: "shutdown_error",
       UNKNOWN_ERROR: "unknown_error",
-      CLEANUP_ERROR: "cleanup_error",
       SYNC_BROKEN_ERROR: "sync_broken_error",
       CUSTOM_1_ERROR: "custom_1_error",
       STALE_EXPECTED: "stale_expected",
@@ -48,7 +44,7 @@ export class UptakeTelemetry {
    *
    * @param {string} status        the uptake status (eg. "network_error")
    * @param {object} extra         extra values to report
-   * @param {string} extra.source  the update source (eg. "recipe-42").
+   * @param {string} extra.source  the update source (eg. "main/language-dictionaries").
    * @param {string} extra.trigger what triggered the polling/fetching (eg. "broadcast", "timer").
    * @param {int}    extra.age     age of pulled data in seconds
    */
