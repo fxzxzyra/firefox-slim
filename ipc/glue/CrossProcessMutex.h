@@ -12,7 +12,7 @@
 
 namespace mozilla {
 
-using CrossProcessMutexHandle = ipc::MutableSharedMemoryHandle;
+using CrossProcessMutexHandle = mozilla::ipc::MutableSharedMemoryHandle;
 
 class CrossProcessMutex {
  public:

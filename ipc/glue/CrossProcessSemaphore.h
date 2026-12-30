@@ -13,7 +13,7 @@
 
 namespace mozilla {
 
-using CrossProcessSemaphoreHandle = ipc::MutableSharedMemoryHandle;
+using CrossProcessSemaphoreHandle = mozilla::ipc::MutableSharedMemoryHandle;
 
 class CrossProcessSemaphore {
  public:
