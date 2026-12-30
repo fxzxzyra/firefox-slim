@@ -84,32 +84,16 @@ export class MozInputFolder extends MozInputText {
   }
 
   async getFolderFromPath(path) {
-    if (
-      Cu.isInAutomation &&
-      Services.appinfo.OS === "WINNT" &&
-      path?.includes("/")
-    ) {
-      console.error(
-        `moz-input-folder: path contains forward slashes: "${path}"`,
-        new Error().stack
-      );
-    }
-
-    let folder = null;
     try {
-      // nsIFile.initWithPath() accepts both forward and backward slashes and
-      // normalizes to platform-native format (backslashes on Windows).
       const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
       file.initWithPath(path);
-      folder = await IOUtils.getDirectory(file.path);
+      return await IOUtils.getDirectory(file.path);
     } catch (e) {
-      //Not a valid path
       console.error(
         "The error occurred while attempting to get directory from the moz-input-folder value"
       );
+      return null;
     }
-
-    return folder;
   }
 
   getInputIconSrc(folder) {

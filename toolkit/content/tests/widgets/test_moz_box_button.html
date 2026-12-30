@@ -176,9 +176,7 @@
           "Inner button element is not focused."
         );
 
-        let accessKeyDetails = navigator.platform.includes("Mac")
-          ? { altKey: true, ctrlKey: true }
-          : { altKey: true, shiftKey: true };
+        let accessKeyDetails = { altKey: true, shiftKey: true };
         synthesizeKey(accesskey, accessKeyDetails);
 
         is(

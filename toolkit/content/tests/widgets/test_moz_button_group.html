@@ -128,11 +128,6 @@
           let primaryButton = document.getElementById("primary-button");
           let secondaryButton = document.getElementById("secondary-button");
 
-          buttonGroup.platform = "win";
-          await buttonGroup.updateComplete;
-          await checkButtons(primaryButton, secondaryButton);
-
-          buttonGroup.platform = "macosx";
           await buttonGroup.updateComplete;
           await checkButtons(secondaryButton, primaryButton);
         }
@@ -169,13 +164,8 @@
           let secondaryButton = buttonGroup.querySelector(
             ".secondary, [type=default]"
           );
-          buttonGroup.platform = "win";
           await buttonGroup.updateComplete;
           is(primaryButton.slot, "primary", "primary button was auto-slotted");
-          await checkButtons(primaryButton, secondaryButton);
-
-          buttonGroup.platform = "macosx";
-          await buttonGroup.updateComplete;
           await checkButtons(secondaryButton, primaryButton);
         }
       });
@@ -194,13 +184,8 @@
         let buttonGroup = document.querySelector("moz-button-group");
         let submitButton = buttonGroup.querySelector("[type=submit]");
         let secondaryButton = buttonGroup.querySelector(".secondary");
-        buttonGroup.platform = "win";
         await buttonGroup.updateComplete;
         is(submitButton.slot, "primary", "submit button was auto-slotted");
-        await checkButtons(submitButton, secondaryButton);
-
-        buttonGroup.platform = "macosx";
-        await buttonGroup.updateComplete;
         await checkButtons(secondaryButton, submitButton);
       });
 
@@ -218,17 +203,12 @@
         let buttonGroup = document.querySelector("moz-button-group");
         let autofocusButton = buttonGroup.querySelector("[autofocus]");
         let secondaryButton = buttonGroup.querySelector(".secondary");
-        buttonGroup.platform = "win";
         await buttonGroup.updateComplete;
         is(
           autofocusButton.slot,
           "primary",
           "autofocus button was auto-slotted"
         );
-        await checkButtons(autofocusButton, secondaryButton);
-
-        buttonGroup.platform = "macosx";
-        await buttonGroup.updateComplete;
         await checkButtons(secondaryButton, autofocusButton);
       });
 
@@ -246,27 +226,22 @@
         let buttonGroup = document.querySelector("moz-button-group");
         let defaultButton = buttonGroup.querySelector("[default]");
         let secondaryButton = buttonGroup.querySelector(".secondary");
-        buttonGroup.platform = "win";
         await buttonGroup.updateComplete;
         is(defaultButton.slot, "primary", "default button was auto-slotted");
-        await checkButtons(defaultButton, secondaryButton);
-
-        buttonGroup.platform = "macosx";
-        await buttonGroup.updateComplete;
         await checkButtons(secondaryButton, defaultButton);
       });
 
       add_task(async function testInitialButtonLightDomReordering() {
         let markupOptions = [
-          platform => html`
-            <moz-button-group .platform=${platform}>
+          html`
+            <moz-button-group>
               <button class="primary">First</button>
               <button class="secondary">Secondary</button>
               <button default>Default</button>
             </moz-button-group>
           `,
-          platform => html`
-            <moz-button-group .platform=${platform}>
+          html`
+            <moz-button-group>
               <moz-button type="primary" class="primary">First</moz-button>
               <moz-button class="secondary">Secondary</moz-button>
               <moz-button type="primary" default>Default</moz-button>
@@ -275,26 +250,12 @@
         ];
 
         for (let markup of markupOptions) {
-          const renderPlatform = platform =>
-            render(markup(platform), renderArea);
-
-          renderPlatform("win");
+          render(markup, renderArea);
           let buttonGroup = document.querySelector("moz-button-group");
           await buttonGroup.updateComplete;
           let primaryButton = buttonGroup.querySelector(".primary");
           let defaultButton = buttonGroup.querySelector("[default]");
           let secondaryButton = buttonGroup.querySelector(".secondary");
-
-          is(primaryButton.slot, "primary", "primary button was auto-slotted");
-          is(defaultButton.slot, "primary", "default button was auto-slotted");
-          await checkButtons(primaryButton, defaultButton, secondaryButton);
-
-          renderPlatform("macosx");
-          buttonGroup = document.querySelector("moz-button-group");
-          await buttonGroup.updateComplete;
-          primaryButton = buttonGroup.querySelector(".primary");
-          defaultButton = buttonGroup.querySelector("[default]");
-          secondaryButton = buttonGroup.querySelector(".secondary");
 
           is(primaryButton.slot, "primary", "primary button was auto-slotted");
           is(defaultButton.slot, "primary", "default button was auto-slotted");

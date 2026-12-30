@@ -66,32 +66,10 @@
     </div>
     <script class="testbody" type="application/javascript">
       let labels = document.querySelectorAll("label[is='moz-label']");
-      let isMac = navigator.platform.includes("Mac");
 
       function performAccessKey(key) {
-        synthesizeKey(
-          key,
-          navigator.platform.includes("Mac")
-            ? { altKey: true, ctrlKey: true }
-            : { altKey: true, shiftKey: true }
-        );
+        synthesizeKey(key, { altKey: true, shiftKey: true });
       }
-
-      // Accesskey underlining is disabled by default on Mac.
-      // Reload the window and wait for load to ensure pref is applied.
-      add_setup(async function setup() {
-        if (isMac && !SpecialPowers.getIntPref("ui.key.menuAccessKey")) {
-          await SpecialPowers.pushPrefEnv(
-            { set: [["ui.key.menuAccessKey", 1]] },
-            async () => {
-              window.location.reload();
-              await new Promise(resolve => {
-                addEventListener("load", resolve, { once: true });
-              });
-            }
-          );
-        }
-      });
 
       add_task(async function testAccesskeyUnderlined() {
         labels.forEach(label => {

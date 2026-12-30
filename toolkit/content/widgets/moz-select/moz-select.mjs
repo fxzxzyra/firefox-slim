@@ -205,16 +205,6 @@ export class MozSelect extends MozBaseInputElement {
     if (event.button !== 0) {
       return;
     }
-    /**
-     * Bug 2017668 - This is required for the "Default search engine"
-     * and private search engine moz-selects. Otherwise, clicking on one
-     * of the select elements, using arrow keys to navigate, and then clicking
-     * on the other select element will cause focus to jump between the two
-     * moz-select elements while toggling their respective panels.
-     */
-    if (navigator.platform.includes("Mac")) {
-      this.panelTrigger?.focus();
-    }
     this.panelList?.toggle(event, this.panelTrigger);
   }
 
@@ -246,7 +236,7 @@ export class MozSelect extends MozBaseInputElement {
 
   /**
    * Handles keyboard events on the panel trigger button.
-   * Arrow keys change selection (Windows/Linux) or open the panel (Mac).
+   * Arrow keys change selection.
    * Space and Enter open the panel.
    *
    * @param {KeyboardEvent} event - The keyboard event.
@@ -260,11 +250,7 @@ export class MozSelect extends MozBaseInputElement {
       case "ArrowDown":
       case "ArrowUp":
         event.preventDefault();
-        if (navigator.platform.includes("Mac")) {
-          this.togglePanel(event);
-        } else {
-          this.selectNextOption(event.key === "ArrowDown" ? 1 : -1);
-        }
+        this.selectNextOption(event.key === "ArrowDown" ? 1 : -1);
         break;
       case "Enter":
         event.preventDefault();

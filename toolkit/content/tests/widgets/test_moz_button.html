@@ -382,12 +382,7 @@
         let seenEvents = [];
 
         function performAccessKey(aKey) {
-          synthesizeKey(
-            aKey,
-            navigator.platform.includes("Mac")
-              ? { altKey: true, ctrlKey: true }
-              : { altKey: true, shiftKey: true }
-          );
+          synthesizeKey(aKey, { altKey: true, shiftKey: true });
         }
 
         function trackEvent(event) {

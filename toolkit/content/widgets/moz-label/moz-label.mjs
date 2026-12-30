@@ -24,8 +24,8 @@ class MozTextLabel extends StylesMixin(HTMLLabelElement, styles) {
   #observer = null;
   #centerCropEnabled = false;
 
-  // Default to underlining accesskeys for Windows and Linux.
-  static #underlineAccesskey = !navigator.platform.includes("Mac");
+  static #underlineAccesskey = true;
+
   static get observedAttributes() {
     return ["accesskey", "shownaccesskey", "enable-center-crop"];
   }
@@ -40,10 +40,8 @@ class MozTextLabel extends StylesMixin(HTMLLabelElement, styles) {
     if (window.IS_STORYBOOK) {
       MozTextLabel.#underlineAccesskey = true;
     } else if (typeof Services !== "undefined") {
-      MozTextLabel.#underlineAccesskey = !!Services.prefs.getIntPref(
-        "ui.key.menuAccessKey",
-        Number(!navigator.platform.includes("Mac"))
-      );
+      MozTextLabel.#underlineAccesskey =
+        Services.prefs.getIntPref("ui.key.menuAccessKey") != 0;
       if (MozTextLabel.#underlineAccesskey) {
         try {
           this.#insertSeparator =

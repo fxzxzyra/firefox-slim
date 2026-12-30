@@ -173,11 +173,6 @@
       });
 
       add_task(async function testArrowKeySelection() {
-        // Arrow keys change selection on Windows/Linux only; on Mac they open the panel.
-        if (navigator.platform.startsWith("Mac")) {
-          return;
-        }
-
         // Append disabled, hidden, separator, and a regular option after the base 3.
         let children = testHelpers.html`
           <moz-option value="4" label="Four" iconSrc="chrome://global/skin/icons/info.svg" disabled></moz-option>
