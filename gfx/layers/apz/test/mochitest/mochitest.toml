@@ -133,10 +133,6 @@ run-if = [
 ]
 
 ["test_group_overscroll_behavior.html"]
-skip-if = [
-  "os == 'android'", # Native pan events are unavailable on Android
-  "os == 'linux'", # SpecialPowers.isHeadless is broken on Linux (bug 1889039)
-]
 
 ["test_group_overscroll_handoff.html"]
 run-if = [

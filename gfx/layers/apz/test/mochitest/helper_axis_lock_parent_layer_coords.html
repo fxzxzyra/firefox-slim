@@ -65,16 +65,10 @@ async function test() {
      "Horizontal screen pan did not scroll the scroller horizontally");
 }
 
-window.onload = async () => {
-  if (getPlatform() == "linux") {
-    // SpecialPowers.isHeadless is broken on Linux (bug 1889039).
-    ok(true, "Skipping test on Linux because of bug 1889039");
-    subtestDone();
-  } else {
-    waitUntilApzStable()
-    .then(async () => test())
+window.onload = () => {
+  waitUntilApzStable()
+    .then(test)
     .then(subtestDone, subtestFailed);
-  }
 };
 </script>
 </html>

@@ -1414,9 +1414,7 @@ if (!this.hasOwnProperty("NativePanHandler")) {
       updatePhase: SpecialPowers.DOMWindowUtils.PHASE_UPDATE,
       endPhase: SpecialPowers.DOMWindowUtils.PHASE_END,
       promiseNativePanEvent: promiseNativeTouchpadPanEventAndWaitForObserver,
-      get delta() {
-        return SpecialPowers.isHeadless ? 50 : -50;
-      },
+      delta: -50,
     },
   });
 }

@@ -21,9 +21,7 @@ async function test() {
   const preventDefault = e => e.preventDefault();
   window.addEventListener("wheel", preventDefault, { passive: false });
 
-  // Start in the middle of the page so the test does not depend on the
-  // scroll direction of the synthesized pan (which is reversed on Linux,
-  // see bug 1889039).
+  // Leave room to scroll in either direction.
   window.scrollTo(0, window.innerHeight * 2);
   await promiseApzFlushedRepaints();
   const startY = window.scrollY;

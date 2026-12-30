@@ -31,10 +31,6 @@ body {
 // scroll offset and SmoothScrollTo() takes its no-movement early return.
 // The queued transform-end from OnPanEnd must still fire so that scrollend
 // is dispatched.
-//
-// NOTE: Linux uses mSimulateMomentum which routes pan-end through
-// HandleEndOfPan instead of the OnPanEnd → ScrollSnapToDestination path
-// exercised by this test so this test don't fail on Linux.
 async function test() {
   is(window.scrollY, 0, "Initial position should be snapped to top of target");
 
@@ -71,16 +67,8 @@ async function test() {
   is(scrollendCount, 1, "Exactly one scrollend event should fire");
 }
 
-if (getPlatform() == "android" || getPlatform() == "linux") {
-  // We don't support native pan gestures on Android.
-  // Also, SpecialPowers.isHeadless is broken on Linux (bug 1889039),
-  // hence the scroll direction is reversed and the test fails on Linux.
-  ok(true, "Skipping test on " + getPlatform());
-  subtestDone();
-} else {
-  waitUntilApzStable()
-    .then(test)
-    .then(subtestDone, subtestFailed);
-}
+waitUntilApzStable()
+  .then(test)
+  .then(subtestDone, subtestFailed);
 </script>
 </html>

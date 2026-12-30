@@ -518,8 +518,9 @@ nsresult HeadlessWidget::SynthesizeNativeTouchpadPan(
   ScreenPoint touchpadPoint = ViewAs<ScreenPixel>(
       aPoint - WidgetToScreenOffset(),
       PixelCastJustification::LayoutDeviceIsScreenForUntransformedEvent);
+  // Match the direction of synthesized GTK scroll events on both axes.
   PanGestureInput input(eventType, TimeStamp::Now(), touchpadPoint,
-                        ScreenPoint(float(aDeltaX), float(aDeltaY)),
+                        ScreenPoint(float(-aDeltaX), float(-aDeltaY)),
                         // Same as SynthesizeNativeTouchPadPinch case we ignore
                         // aModifierFlags.
                         0);

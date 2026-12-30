@@ -113,6 +113,11 @@ var subtests = [
   },
   {
     file: "helper_pan_end_snap_to_current_position_scrollend.html",
+    // Exercise ScrollSnapToDestination directly on pan-end.
+    prefs: [
+      ["apz.gtk.kinetic_scroll.enabled", false],
+      ["apz.test.headless.simulate_momentum", false],
+    ],
   },
 ];
 
