@@ -22,10 +22,6 @@ interface GleanImpl {
     change: GleanTimingDistribution;
   }
 
-  browserApplicationmenu: {
-    setAsDefault: GleanEventNoExtras;
-  }
-
   browserEngagement: {
     bookmarksToolbarBookmarkAdded: GleanCounter;
     bookmarksToolbarBookmarkOpened: GleanCounter;
