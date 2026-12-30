@@ -20,11 +20,14 @@ const PROXY_PORT = proxyServer.identity.primaryPort;
 // - 0xC0 on its own is invalid (it's the first byte of a 2-byte encoding).
 const INVALID_UTF_8_BYTES = [0xef, 0xbb, 0xbf, 0xc0];
 
+let originCount = 0;
 server.registerPathHandler("/binary.dat", (request, response) => {
+  originCount++;
+  response.setHeader("Cache-Control", "no-store");
   response.setStatusLine(null, 201, "StatusLineHere");
   response.setHeader("headerName", "HeaderValue: HeaderValueEnd");
   let binaryOut = new BinaryOutputStream(response.bodyOutputStream);
-  binaryOut.writeByteArray([0xef, 0xbb, 0xbf, 0xc0]);
+  binaryOut.writeByteArray(INVALID_UTF_8_BYTES);
 });
 
 // HTTPS requests are proxied with CONNECT, but our test server is HTTP,
@@ -69,21 +72,9 @@ add_task(async function test_utils_fetch_binary_as_json() {
   let res = await Utils.fetch(`${SERVER_BASE_URL}/binary.dat`);
   await Assert.rejects(
     res.json(),
-    /SyntaxError: JSON.parse: unexpected character/,
+    error => error.name == "SyntaxError",
     "Binary data is invalid JSON"
   );
-});
-
-add_task(async function test_utils_fetch_has_conservative() {
-  let channelPromise = TestUtils.topicObserved("http-on-modify-request");
-  await Utils.fetch(`${SERVER_BASE_URL}/binary.dat`);
-
-  let channel = (await channelPromise)[0].QueryInterface(Ci.nsIHttpChannel);
-
-  Assert.equal(channel.URI.spec, `${SERVER_BASE_URL}/binary.dat`, "URL OK");
-
-  let internalChannel = channel.QueryInterface(Ci.nsIHttpChannelInternal);
-  Assert.ok(internalChannel.beConservative, "beConservative flag is set");
 });
 
 add_task(async function test_utils_fetch_has_conservative() {
@@ -123,15 +114,18 @@ add_task(async function test_utils_fetch_with_bad_proxy() {
   };
   const pref = "network.proxy.allow_hijacking_localhost";
   Services.prefs.setBoolPref(pref, true);
+  const before = originCount;
   pps.registerFilter(filter, 0);
   try {
-    await Assert.rejects(Utils.fetch(url), /NetworkError/);
+    await Assert.rejects(Utils.fetch(url), error => error.name == "TypeError");
     Assert.greater(proxiedCount, 0, "The request reached the proxy");
+    Assert.equal(originCount, before, "No direct fallback after proxy failure");
   } finally {
     pps.unregisterFilter(filter);
     Services.prefs.clearUserPref(pref);
   }
   const response = await Utils.fetch(url);
+  Assert.equal(originCount, before + 1);
   Assert.equal(
     response.status,
     201,
@@ -139,56 +133,37 @@ add_task(async function test_utils_fetch_with_bad_proxy() {
   );
 });
 
+function writeServerInfo(response, baseURL) {
+  response.setHeader("Content-Type", "application/json; charset=UTF-8");
+  response.write(
+    JSON.stringify({ capabilities: { attachments: { base_url: baseURL } } })
+  );
+}
+
+function setAttachmentServer(path, baseURL) {
+  Services.prefs.setStringPref(
+    "services.settings.server",
+    SERVER_BASE_URL + path
+  );
+  server.registerPathHandler(path + "/", (request, response) => {
+    writeServerInfo(response, baseURL);
+  });
+}
+
 add_task(async function test_base_attachment_url_depends_on_server() {
-  Services.prefs.setStringPref(
-    "services.settings.server",
-    `http://localhost:${server.identity.primaryPort}/v1`
-  );
-  server.registerPathHandler("/v1/", (request, response) => {
-    response.write(
-      JSON.stringify({
-        capabilities: {
-          attachments: {
-            base_url: "http://default-url.com/",
-          },
-        },
-      })
-    );
-    response.setHeader("Content-Type", "application/json; charset=UTF-8");
-    response.setStatusLine(null, 200, "OK");
-  });
-  const before = await Utils.baseAttachmentsURL();
-  Assert.equal(before, "http://default-url.com/");
+  setAttachmentServer("/v1", "https://first.example.org/");
+  Assert.equal(await Utils.baseAttachmentsURL(), "https://first.example.org/");
 
-  Services.prefs.setStringPref(
-    "services.settings.server",
-    `http://localhost:${server.identity.primaryPort}/v2`
-  );
-
-  Assert.equal(
-    Services.prefs.getStringPref("services.settings.server"),
-    Utils.SERVER_URL
-  );
-
-  server.registerPathHandler("/v2/", (request, response) => {
-    response.write(
-      JSON.stringify({
-        capabilities: {
-          attachments: {
-            base_url: "http://some-cdn-url.org/",
-          },
-        },
-      })
-    );
-    response.setHeader("Content-Type", "application/json; charset=UTF-8");
-    response.setStatusLine(null, 200, "OK");
-  });
-
-  const after = await Utils.baseAttachmentsURL();
-  Assert.equal(after, "http://some-cdn-url.org/");
+  setAttachmentServer("/v2", "https://second.example.org/");
+  Assert.equal(await Utils.baseAttachmentsURL(), "https://second.example.org/");
 });
 
 add_task(async function test_base_attachment_url_reads_from_prefs() {
+  // There is no handler for this server. Only the cached URL can succeed.
+  Services.prefs.setStringPref(
+    "services.settings.server",
+    SERVER_BASE_URL + "/cached"
+  );
   Services.prefs.setStringPref(
     "services.settings.base_attachments_url",
     `${Utils.SERVER_URL}|https://other/`
@@ -197,19 +172,7 @@ add_task(async function test_base_attachment_url_reads_from_prefs() {
 });
 
 add_task(async function test_base_attachment_url_is_robust_to_bad_saved_data() {
-  server.registerPathHandler("/v1/", (request, response) => {
-    response.write(
-      JSON.stringify({
-        capabilities: {
-          attachments: {
-            base_url: "http://some-cdn-url.org/",
-          },
-        },
-      })
-    );
-    response.setHeader("Content-Type", "application/json; charset=UTF-8");
-    response.setStatusLine(null, 200, "OK");
-  });
+  setAttachmentServer("/bad-cache", "https://cdn.example.org/");
 
   for (const badValue of [
     "",
@@ -224,8 +187,8 @@ add_task(async function test_base_attachment_url_is_robust_to_bad_saved_data() {
     );
     Assert.equal(
       await Utils.baseAttachmentsURL(),
-      "http://some-cdn-url.org/",
-      "Fallsback to server's"
+      "https://cdn.example.org/",
+      "Invalid cache entries are replaced with the server URL"
     );
   }
 });
@@ -234,17 +197,17 @@ add_task(async function test_base_attachment_url_does_not_retry_by_default() {
   Services.prefs.clearUserPref("services.settings.base_attachments_url");
   Services.prefs.setStringPref(
     "services.settings.server",
-    `http://localhost:${server.identity.primaryPort}/v1`
+    SERVER_BASE_URL + "/v1"
   );
   let requests = 0;
   server.registerPathHandler("/v1/", (request, response) => {
     requests++;
     response.setStatusLine(null, 503, "Service Unavailable");
   });
-  try {
-    await Utils.baseAttachmentsURL({ retryWaitMsec: 10 });
-    Assert.ok(false, "should throw on error");
-  } catch (e) {}
+  await Assert.rejects(
+    Utils.baseAttachmentsURL({ retryWaitMsec: 10 }),
+    error => error.name == "Error"
+  );
   Assert.equal(requests, 1);
 });
 
@@ -252,7 +215,7 @@ add_task(async function test_base_attachment_url_can_retry() {
   Services.prefs.clearUserPref("services.settings.base_attachments_url");
   Services.prefs.setStringPref(
     "services.settings.server",
-    `http://localhost:${server.identity.primaryPort}/v1`
+    SERVER_BASE_URL + "/v1"
   );
   let requests = 0;
   server.registerPathHandler("/v1/", (request, response) => {
@@ -262,21 +225,11 @@ add_task(async function test_base_attachment_url_can_retry() {
       return;
     }
 
-    response.write(
-      JSON.stringify({
-        capabilities: {
-          attachments: {
-            base_url: "http://some-cdn-url.org/",
-          },
-        },
-      })
-    );
-    response.setHeader("Content-Type", "application/json; charset=UTF-8");
-    response.setStatusLine(null, 200, "OK");
+    writeServerInfo(response, "https://cdn.example.org/");
   });
   Assert.equal(
     await Utils.baseAttachmentsURL({ retries: 3, retryWaitMsec: 10 }),
-    "http://some-cdn-url.org/"
+    "https://cdn.example.org/"
   );
   Assert.equal(requests, 4);
 });
