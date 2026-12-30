@@ -46,37 +46,6 @@
     "synthesizeNativeTouchForFastFling has to wait for a period of the time where touch events trigger a fast fling"
   );
 
-  // The information collected above is a snapshot of the current state,
-  // and an overscroll effect only exists while the fling is running, so
-  // collect the information repeatedly. SimpleTest.promiseWaitForCondition()
-  // can't do the sampling: it waits on the window SimpleTest.js was loaded in,
-  // which is the opener, and the opener is in the background while a subtest
-  // runs, so its timers are clamped to dom.min_background_timeout_value, which
-  // the test profile pins at 1s.
-  async function promiseOverscrolledScrollIds(aPredicate) {
-    const overscrolledIds = new Set();
-    const deadline = performance.now() + 3000;
-    do {
-      const apzData =
-        SpecialPowers.DOMWindowUtils.getCompositorAPZTestData().additionalData;
-      for (const data of apzData) {
-        const wrapped = SpecialPowers.wrap(data);
-        if (wrapped.value.split(",").includes("overscrolled")) {
-          overscrolledIds.add(String(wrapped.key));
-        }
-      }
-      if (aPredicate(overscrolledIds)) {
-        break;
-      }
-      await new Promise(resolve => setTimeout(resolve, 10));
-    } while (performance.now() < deadline);
-    return overscrolledIds;
-  }
-
-  function scrollIdOf(aElement) {
-    return String(SpecialPowers.DOMWindowUtils.getViewId(aElement));
-  }
-
   async function test() {
     ok(innermost.scrollTopMax > 0,
        "The innermost scroll container is scrollable");
@@ -104,20 +73,15 @@
     await synthesizeNativeTouchForFastFling(
       innermost, 200, 100, SpecialPowers.DOMWindowUtils.TOUCH_REMOVE);
 
-    // On Android the overscroll effect is handled by the widget,
-    // which never puts the APZC itself into an overscrolled state,
-    // so these checks only work on desktop.
-    if (getPlatform() != "android") {
-      const overscrolledIds = await promiseOverscrolledScrollIds(
-        ids => ids.has(scrollIdOf(innermost)));
+    const overscrolledIds = await promiseOverscrolledScrollIds(
+      ids => ids.has(scrollIdOf(innermost)));
 
-      ok(overscrolledIds.has(scrollIdOf(innermost)),
-         "The innermost scroll container took the velocity as an overscroll effect");
-      ok(!overscrolledIds.has(scrollIdOf(middle)),
-         "The middle scroll container was not overscrolled");
-      ok(!overscrolledIds.has(scrollIdOf(document.scrollingElement)),
-         "The root scroll container was not overscrolled");
-    }
+    ok(overscrolledIds.has(scrollIdOf(innermost)),
+       "The innermost scroll container took the velocity as an overscroll effect");
+    ok(!overscrolledIds.has(scrollIdOf(middle)),
+       "The middle scroll container was not overscrolled");
+    ok(!overscrolledIds.has(scrollIdOf(document.scrollingElement)),
+       "The root scroll container was not overscrolled");
 
     await transformEnd;
     await promiseApzFlushedRepaints();

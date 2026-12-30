@@ -26,7 +26,7 @@ async function test() {
 
   await promiseApzFlushedRepaints();
 
-  let scrollPos = window.scrollY;
+  const scrollPos = window.scrollY;
   ok(scrollPos > scrollDistance - 50, "window scrolled down");
 
   info("window.scrollY " + window.scrollY);
@@ -44,15 +44,9 @@ async function test() {
   resolution = await getResolution();
   ok(resolution > prev_resolution, "After double-tap the resolution increased to " + resolution);
 
-  // These values were determined experimentally, have not investigated the
-  // reason for the difference between platforms or the large tolerance needed.
-  let tolerance = 2;
-  if (getPlatform() == "mac") {
-    tolerance = 24;
-  }
-
+  const tolerance = 2;
   ok(window.scrollY > scrollDistance - tolerance, "window is still scrolled down");
-  ok(Math.abs(window.scrollY - scrollPos) < tolerance, "window didnt scroll: " + Math.abs(window.scrollY - scrollPos));
+  ok(Math.abs(window.scrollY - scrollPos) < tolerance, "Scroll offset change: " + Math.abs(window.scrollY - scrollPos));
   info("window.scrollY " + window.scrollY);
 
   // Check that second double tap does not scroll up
@@ -64,17 +58,8 @@ async function test() {
   resolution = await getResolution();
   ok(resolution < prev_resolution, "After double-tap the resolution decreased to " + resolution);
 
-  // These values were determined experimentally, have not investigated the
-  // reason for the difference between platforms or the large tolerance needed.
-  let amountToExpectScrollUp = 0;
-  if (getPlatform() == "android") {
-    amountToExpectScrollUp = 767;
-    tolerance = 4.6;
-  }
-  scrollPos -= amountToExpectScrollUp;
-
-  ok(window.scrollY > scrollDistance - tolerance - amountToExpectScrollUp, "window is still scrolled down");
-  ok(Math.abs(window.scrollY - scrollPos) < tolerance, "window didnt scroll: " + Math.abs(window.scrollY - scrollPos));
+  ok(window.scrollY > scrollDistance - tolerance, "window is still scrolled down");
+  ok(Math.abs(window.scrollY - scrollPos) < tolerance, "Scroll offset change: " + Math.abs(window.scrollY - scrollPos));
   info("window.scrollY " + window.scrollY);
 }
 

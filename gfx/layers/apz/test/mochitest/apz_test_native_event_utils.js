@@ -1406,30 +1406,17 @@ async function doubleTapOn(element, x, y) {
   await promiseApzFlushedRepaints();
 }
 
-const NativePanHandlerForLinux = {
-  beginPhase: SpecialPowers.DOMWindowUtils.PHASE_BEGIN,
-  updatePhase: SpecialPowers.DOMWindowUtils.PHASE_UPDATE,
-  endPhase: SpecialPowers.DOMWindowUtils.PHASE_END,
-  promiseNativePanEvent: promiseNativeTouchpadPanEventAndWaitForObserver,
-  delta: -50,
-};
-
-const NativePanHandlerForHeadless = {
-  beginPhase: SpecialPowers.DOMWindowUtils.PHASE_BEGIN,
-  updatePhase: SpecialPowers.DOMWindowUtils.PHASE_UPDATE,
-  endPhase: SpecialPowers.DOMWindowUtils.PHASE_END,
-  promiseNativePanEvent: promiseNativeTouchpadPanEventAndWaitForObserver,
-  delta: 50,
-};
-
-// Define the headless selection on `this`, not `window`, so browser-chrome
-// tests get a getter bound to their own test-scope.
+// Browser-chrome loads this script into its own test scope.
 if (!this.hasOwnProperty("NativePanHandler")) {
   Object.defineProperty(this, "NativePanHandler", {
-    get() {
-      return SpecialPowers.isHeadless
-        ? NativePanHandlerForHeadless
-        : NativePanHandlerForLinux;
+    value: {
+      beginPhase: SpecialPowers.DOMWindowUtils.PHASE_BEGIN,
+      updatePhase: SpecialPowers.DOMWindowUtils.PHASE_UPDATE,
+      endPhase: SpecialPowers.DOMWindowUtils.PHASE_END,
+      promiseNativePanEvent: promiseNativeTouchpadPanEventAndWaitForObserver,
+      get delta() {
+        return SpecialPowers.isHeadless ? 50 : -50;
+      },
     },
   });
 }
@@ -1520,13 +1507,8 @@ async function panLeftToRightEnd(aElement, aX, aY) {
   );
 }
 
-// Close the context menu on desktop platforms.
-// NOTE: This function doesn't work if the context menu isn't open.
+// The context menu must already be open.
 async function closeContextMenu() {
-  if (getPlatform() == "android") {
-    return;
-  }
-
   const contextmenuClosedPromise = SpecialPowers.spawnChrome([], async () => {
     const menu = this.browsingContext.topChromeWindow.document.getElementById(
       "contentAreaContextMenu"
@@ -1633,12 +1615,7 @@ function buildRelativeScrollSmoothnessVariants(aInputType, aScrollMethods) {
   return subtests;
 }
 
-// Right now this is only meaningful on Linux.
 async function getWindowProtocol() {
-  if (getPlatform() != "linux") {
-    return "";
-  }
-
   return await SpecialPowers.spawnChrome([], () => {
     try {
       return Cc["@mozilla.org/gfx/info;1"].getService(Ci.nsIGfxInfo)
@@ -1649,20 +1626,8 @@ async function getWindowProtocol() {
   });
 }
 
-// A utility function to synthesize a touch event in a way that a sequence of
-// such events triggeres a fast fling animation.
 async function synthesizeNativeTouchForFastFling(aTarget, aX, aY, aType) {
-  // We use `synthesizeNativeTouch` directly here since with
-  // `synthesizeNativeTouchSequences` we can't do fast fling because
-  // every time stamp difference of each touch event becomes smaller than
-  // `MIN_VELOCITY_SAMPLE_TIME` (50ms) on desktops.
   await synthesizeNativeTouch(aTarget, aX, aY, aType);
-  // On Android if subsequent touch event don't happen within 40ms, any fast
-  // fling animation is never triggered.
-  // [1] https://searchfox.org/firefox-main/rev/6301b01791f9c98637ae8d5b7a81dd004d48d468/gfx/layers/apz/src/AndroidVelocityTracker.cpp#44-46
-  // But Android touch event timestamps have millisecond resolution and the
-  // velocity tracker merges samples less than 1ms apart, so the events still
-  // need to be spaced out a bit to produce distinct samples.
-  const delayMs = getPlatform() == "android" ? 5 : 50;
-  await new Promise(resolve => setTimeout(resolve, delayMs));
+  // Keep events far enough apart for distinct velocity samples.
+  await new Promise(resolve => setTimeout(resolve, 50));
 }

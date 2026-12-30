@@ -58,17 +58,9 @@
       is(window.scrollY, 200, "The pan-end should result snapping to 200px");
     }
 
-    // This test is supposed to run on environments where
-    // PanGestureInput.mSimulateMomentum for pan gestures is true, which means
-    // as of now it's only on Linux.
-    if (getPlatform() == "linux") {
-      waitUntilApzStable()
+    waitUntilApzStable()
       .then(test)
       .then(subtestDone, subtestFailed);
-    } else {
-      ok(true, "Skipping test because this test isn't supposed to work on " + getPlatform());
-      subtestDone();
-    }
   </script>
 </body>
 </html>

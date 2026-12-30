@@ -32,12 +32,7 @@ async function test() {
   );
 }
 
-if (getPlatform() == "android") {
-  ok(true, "Skipping test because native wheel events are not supported on Android");
-  subtestDone();
-} else {
-  waitUntilApzStable()
+waitUntilApzStable()
   .then(test)
   .then(subtestDone, subtestFailed);
-}
 </script>

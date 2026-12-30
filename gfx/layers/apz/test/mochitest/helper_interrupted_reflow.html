@@ -624,8 +624,7 @@ async function test() {
   // being sent to the compositor.
   elm.parentNode.classList.add("contentBefore");
   utils.advanceTimeAndRefresh(0);
-  // On android, and maybe non-e10s platforms generally, we need to manually
-  // kick the paint to send the layer transaction to the compositor.
+  // Send the interrupted layout to the compositor before reading scrollTop.
   await promiseAllPaintsDone();
 
   // Read the main-thread scroll offset; although this is temporarily 0,0 that
@@ -643,17 +642,9 @@ async function test() {
   // the scroll position goes to maxScroll, then drops to 0 and then goes back
   // to maxScroll. This test is specifically testing that last bit - that it
   // properly gets restored from 0 to maxScroll.
-  // The one hitch is that on Android this page is loaded with some amount of
-  // zoom, and the async scroll is in ParentLayerPixel coordinates, so it will
-  // not match maxScroll exactly. Since we can't reliably compute what that
-  // ParentLayer scroll will be, we just make sure the async scroll is nonzero
-  // and use the first value we encounter to verify that it got restored properly.
-  // The other alternative is to spawn this test into a new window with 1.0 zoom
-  // but I'm tired of doing that for pretty much every test.
   var state = 0;
   var asyncScrollOffsets = getAsyncScrollOffsets(framesToSkip);
   dump("Got scroll offsets: " + JSON.stringify(asyncScrollOffsets) + "\n");
-  var maxScrollParentLayerPixels = maxScroll;
   while (asyncScrollOffsets.length) {
     let offset = asyncScrollOffsets.shift();
     switch (state) {
@@ -663,20 +654,15 @@ async function test() {
         if (offset.y == 0) {
           break;
         }
-        if (getPlatform() == "android") {
-          ok(offset.y > 0, "Async scroll y of scrollframe is " + offset.y);
-          maxScrollParentLayerPixels = offset.y;
-        } else {
-          is(offset.y, maxScrollParentLayerPixels, "Async scroll y of scrollframe is " + offset.y);
-        }
+        is(offset.y, maxScroll, "Async scroll y of scrollframe is " + offset.y);
         state = 1;
         break;
 
-      // state 1 starts out at maxScrollParentLayerPixels, should drop to 0
+      // state 1 starts out at maxScroll, should drop to 0
       // because of the interrupted reflow putting the scroll into a transient
       // zero state
       case 1:
-        if (offset.y == maxScrollParentLayerPixels) {
+        if (offset.y == maxScroll) {
           break;
         }
         is(offset.y, 0, "Async scroll position was temporarily 0");
@@ -684,18 +670,18 @@ async function test() {
         break;
 
       // state 2 starts out the transient 0 scroll offset, and we expect the
-      // scroll position to get restored back to maxScrollParentLayerPixels
+      // scroll position to get restored back to maxScroll
       case 2:
         if (offset.y == 0) {
           break;
         }
-        is(offset.y, maxScrollParentLayerPixels, "Async scroll y of scrollframe restored to " + offset.y);
+        is(offset.y, maxScroll, "Async scroll y of scrollframe restored to " + offset.y);
         state = 3;
         break;
 
-      // Terminal state. The scroll position should stay at maxScrollParentLayerPixels
+      // Terminal state. The scroll position should stay at maxScroll
       case 3:
-        is(offset.y, maxScrollParentLayerPixels, "Scroll position maintained");
+        is(offset.y, maxScroll, "Scroll position maintained");
         break;
     }
   }

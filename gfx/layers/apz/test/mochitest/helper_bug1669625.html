@@ -11,10 +11,6 @@
   <script type="application/javascript">
 
 async function test() {
-  if (getPlatform() == "android") {
-    return;
-  }
-
   while (window.scrollY == 0) {
     // the scrollframe is not yet marked as APZ-scrollable. Mark it so before
     // continuing.

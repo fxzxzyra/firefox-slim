@@ -1119,6 +1119,27 @@ function collectOverscrolledIds() {
     .map(data => SpecialPowers.wrap(data).key);
 }
 
+function scrollIdOf(aElement) {
+  return String(SpecialPowers.DOMWindowUtils.getViewId(aElement));
+}
+
+// Overscroll may last only a few frames. Sample from the foreground test
+// window because the background opener's timers are throttled.
+async function promiseOverscrolledScrollIds(aPredicate) {
+  const ids = new Set();
+  const deadline = performance.now() + 3000;
+  do {
+    for (const id of collectOverscrolledIds()) {
+      ids.add(String(id));
+    }
+    if (aPredicate(ids)) {
+      break;
+    }
+    await new Promise(resolve => setTimeout(resolve, 10));
+  } while (performance.now() < deadline);
+  return ids;
+}
+
 function isOverscrolled(aIds, aScrollId) {
   return aIds.some(id => String(id) === String(aScrollId));
 }

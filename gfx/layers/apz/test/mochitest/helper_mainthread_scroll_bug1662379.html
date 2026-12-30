@@ -100,11 +100,6 @@ function getAsyncScrollOffsetForUniqueRcdChild() {
 }
 
 async function test() {
-  if (getPlatform() == "android") {
-    ok(true, "Mousewheel is not supported on android, skipping test...");
-    return;
-  }
-
   // Simulate user mouse-wheel scrolling the lhs pane down to the bottom.
   let lhs = document.getElementById("lhs");
   let scrollendPromise = promiseScrollend(lhs);
