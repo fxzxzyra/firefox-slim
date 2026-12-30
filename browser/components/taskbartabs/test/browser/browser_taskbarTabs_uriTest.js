@@ -34,6 +34,29 @@ add_task(async function testUriNewTab() {
   await BrowserTestUtils.closeWindow(win);
 });
 
+add_task(async function test_taskbarTabWindowOpensNewTabsInParent() {
+  const win = await openTaskbarTabWindow();
+  try {
+    const context = win.browserDOMWindow.openURI(
+      Services.io.newURI(URL),
+      null,
+      Ci.nsIBrowserDOMWindow.OPEN_NEWTAB,
+      Ci.nsIBrowserDOMWindow.OPEN_NEW,
+      Services.scriptSecurityManager.getSystemPrincipal()
+    );
+    is(
+      context.topChromeWindow,
+      window,
+      "The taskbar tab opens a new tab in the regular browser window"
+    );
+    await BrowserTestUtils.removeTab(
+      gBrowser.getTabForBrowser(context.embedderElement)
+    );
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
+});
+
 add_task(async function testToolbarCustomizer() {
   let win = await openTaskbarTabWindow();
   win.gCustomizeMode.enter();

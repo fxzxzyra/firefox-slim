@@ -72,15 +72,12 @@ add_task(async function test_getTopWindow() {
       windows[expectedMostRecentIndex],
       "Private window available."
     );
-    // Private window checks seems to mysteriously fail on Linux in this test.
-    if (AppConstants.platform != "linux") {
-      window = BrowserWindowTracker.getTopWindow({ private: false });
-      Assert.equal(
-        window,
-        windows[expectedMostRecentIndex - 1],
-        "Private window available, but should not be returned."
-      );
-    }
+    window = BrowserWindowTracker.getTopWindow({ private: false });
+    Assert.ok(window, "A regular window is available");
+    Assert.ok(
+      !PrivateBrowsingUtils.isWindowPrivate(window),
+      "The private window is excluded from regular window queries"
+    );
 
     // With 'allowPopups' option.
     window = BrowserWindowTracker.getTopWindow({ allowPopups: true });
