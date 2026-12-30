@@ -35,10 +35,9 @@ class NativeLayerWayland;
 class SurfacePoolHandle;
 
 // NativeLayerRoot and NativeLayer allow building up a flat layer "tree" of
-// sibling layers. These layers provide a cross-platform abstraction for the
-// platform's native layers, such as CoreAnimation layers on macOS.
+// sibling layers backed by native surfaces.
 // Every layer has a rectangle that describes its position and size in the
-// window. The native layer root is usually be created by the window, and then
+// window. The native layer root is usually created by the window, and then
 // the compositing subsystem uses it to create and place the actual layers.
 class NativeLayerRoot {
  public:
@@ -106,9 +105,7 @@ class NativeLayerRootSnapshotter : public profiler_screenshots::Window {
       const mozilla::Range<uint8_t>& aReadbackBuffer) = 0;
 };
 
-// Represents a native layer. Native layers, such as CoreAnimation layers on
-// macOS, are used to put pixels on the screen and to refresh and manipulate
-// the visual contents of a window efficiently. For example, drawing to a layer
+// Native layers let the window manager reuse pixels across frames. Drawing
 // once and then displaying the layer for multiple frames while moving it to
 // different positions will be more efficient than drawing into a window (or a
 // non-moving layer) multiple times with different internal offsets.

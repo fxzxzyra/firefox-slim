@@ -10,7 +10,6 @@
 #include "mozilla/StaticPrefs_gfx.h"
 #include "mozilla/gfx/Logging.h"
 #include "mozilla/gfx/gfxVars.h"
-#include "mozilla/webrender/RenderCompositorLayerNative.h"
 #include "mozilla/webrender/RenderCompositorLayersSWGL.h"
 #include "mozilla/webrender/RenderCompositorOGL.h"
 #include "mozilla/webrender/RenderCompositorSWGL.h"
@@ -19,6 +18,7 @@
 #include "mozilla/webrender/RenderCompositorEGL.h"
 
 #ifdef MOZ_WAYLAND
+#  include "mozilla/webrender/RenderCompositorLayerNative.h"
 #  include "mozilla/webrender/RenderCompositorNative.h"
 #endif
 

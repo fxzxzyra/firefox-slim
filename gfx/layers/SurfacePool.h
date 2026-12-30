@@ -27,7 +27,7 @@ class SurfacePool {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(SurfacePool);
 
-#if defined(XP_DARWIN) || defined(MOZ_WAYLAND)
+#ifdef MOZ_WAYLAND
   static RefPtr<SurfacePool> Create(size_t aPoolSizeLimit);
 #endif
 
@@ -39,7 +39,6 @@ class SurfacePool {
   virtual ~SurfacePool() = default;
 };
 
-class SurfacePoolHandleCA;
 class SurfacePoolHandleWayland;
 
 // A handle to the process-wide surface pool. Users should create one handle per
@@ -51,7 +50,6 @@ class SurfacePoolHandleWayland;
 class SurfacePoolHandle {
  public:
   NS_INLINE_DECL_THREADSAFE_REFCOUNTING(SurfacePoolHandle);
-  virtual SurfacePoolHandleCA* AsSurfacePoolHandleCA() { return nullptr; }
   virtual SurfacePoolHandleWayland* AsSurfacePoolHandleWayland() {
     return nullptr;
   }

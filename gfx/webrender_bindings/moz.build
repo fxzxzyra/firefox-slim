@@ -9,7 +9,6 @@ EXPORTS.mozilla.webrender += [
     "RenderBufferTextureHost.h",
     "RenderCompositor.h",
     "RenderCompositorEGL.h",
-    "RenderCompositorLayerNative.h",
     "RenderCompositorLayersSWGL.h",
     "RenderCompositorOGL.h",
     "RenderCompositorOGLSWGL.h",
@@ -32,7 +31,6 @@ UNIFIED_SOURCES += [
     "RenderBufferTextureHost.cpp",
     "RenderCompositor.cpp",
     "RenderCompositorEGL.cpp",
-    "RenderCompositorLayerNative.cpp",
     "RenderCompositorLayersSWGL.cpp",
     "RenderCompositorOGL.cpp",
     "RenderCompositorOGLSWGL.cpp",
@@ -49,9 +47,6 @@ UNIFIED_SOURCES += [
     "WebRenderTypes.cpp",
 ]
 
-
-
-
 EXPORTS.mozilla.webrender += [
     "RenderDMABUFTextureHost.h",
 ]
@@ -61,8 +56,12 @@ SOURCES += [
 
 if CONFIG["MOZ_WAYLAND"]:
     EXPORTS.mozilla.webrender += [
+        "RenderCompositorLayerNative.h",
         "RenderCompositorNative.h",
         "RenderWaylandTextureHost.h",
+    ]
+    UNIFIED_SOURCES += [
+        "RenderCompositorLayerNative.cpp",
     ]
     SOURCES += [
         "RenderCompositorNative.cpp",

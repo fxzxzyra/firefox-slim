@@ -309,8 +309,9 @@ class RenderThread final {
   gl::GLContext* SingletonGL();
   gl::GLContext* SingletonGLForCompositorOGL();
   void ClearSingletonGL();
+#ifdef MOZ_WAYLAND
   RefPtr<layers::SurfacePool> SharedSurfacePool();
-  void ClearSharedSurfacePool();
+#endif
 
   RefPtr<layers::ShaderProgramOGLsHolder> GetProgramsForCompositorOGL();
 
@@ -488,7 +489,9 @@ class RenderThread final {
   RefPtr<gl::GLContext> mSingletonGL;
   bool mSingletonGLIsForHardwareWebRender;
 
+#ifdef MOZ_WAYLAND
   RefPtr<layers::SurfacePool> mSurfacePool;
+#endif
 
   std::map<wr::WindowId, UniquePtr<RendererOGL>> mRenderers;
 

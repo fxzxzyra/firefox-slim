@@ -258,7 +258,9 @@ void RenderThread::ShutDownTask() {
 
   ClearAllBlobImageResources();
   ClearSingletonGL();
-  ClearSharedSurfacePool();
+#ifdef MOZ_WAYLAND
+  mSurfacePool = nullptr;
+#endif
 }
 
 // static
@@ -1375,9 +1377,11 @@ void RenderThread::ClearSingletonGL() {
   MOZ_RELEASE_ASSERT(IsInRenderThread());
   LOG("RenderThread::ClearSingletonGL()");
 
+#ifdef MOZ_WAYLAND
   if (mSurfacePool) {
     mSurfacePool->DestroyGLResourcesForContext(mSingletonGL);
   }
+#endif
   if (mProgramsForCompositorOGL) {
     mProgramsForCompositorOGL->Clear();
     mProgramsForCompositorOGL = nullptr;
@@ -1399,18 +1403,16 @@ RenderThread::GetProgramsForCompositorOGL() {
   return mProgramsForCompositorOGL;
 }
 
+#ifdef MOZ_WAYLAND
 RefPtr<layers::SurfacePool> RenderThread::SharedSurfacePool() {
-#if defined(XP_DARWIN) || defined(MOZ_WAYLAND)
   if (!mSurfacePool) {
     size_t poolSizeLimit =
         StaticPrefs::gfx_webrender_compositor_surface_pool_size_AtStartup();
     mSurfacePool = layers::SurfacePool::Create(poolSizeLimit);
   }
-#endif
   return mSurfacePool;
 }
-
-void RenderThread::ClearSharedSurfacePool() { mSurfacePool = nullptr; }
+#endif
 
 static void GLAPIENTRY DebugMessageCallback(GLenum aSource, GLenum aType,
                                             GLuint aId, GLenum aSeverity,

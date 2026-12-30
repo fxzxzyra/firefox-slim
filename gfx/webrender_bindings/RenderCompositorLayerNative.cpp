@@ -14,15 +14,12 @@
 #include "mozilla/gfx/gfxVars.h"
 #include "mozilla/layers/CompositionRecorder.h"
 #include "mozilla/layers/NativeLayer.h"
+#include "mozilla/layers/NativeLayerWayland.h"
 #include "mozilla/layers/ProfilerScreenshots.h"
 #include "mozilla/layers/SurfacePool.h"
 #include "mozilla/webrender/RenderTextureHost.h"
 #include "mozilla/webrender/RenderThread.h"
 #include "mozilla/widget/CompositorWidget.h"
-
-#if defined(MOZ_WAYLAND)
-#  include "mozilla/layers/NativeLayerWayland.h"
-#endif
 
 namespace mozilla::wr {
 
@@ -36,18 +33,15 @@ RenderCompositorLayerNative::RenderCompositorLayerNative(
   LOG("RenderCompositorLayerNative::RenderCompositorLayerNative()");
 
   MOZ_ASSERT(mNativeLayerRoot);
-#if defined(MOZ_WAYLAND)
+
   if (auto* rootWayland = mNativeLayerRoot->AsNativeLayerRootWayland()) {
     rootWayland->SetGLContext(aGL);
   }
-#endif
 
-#if defined(XP_DARWIN) || defined(MOZ_WAYLAND)
   auto pool = RenderThread::Get()->SharedSurfacePool();
   if (pool) {
     mSurfacePoolHandle = pool->GetHandleForGL(aGL);
   }
-#endif
   MOZ_RELEASE_ASSERT(mSurfacePoolHandle);
 }
 
@@ -84,12 +78,7 @@ bool RenderCompositorLayerNative::Resume() { return true; }
 
 inline layers::WebRenderCompositor RenderCompositorLayerNative::CompositorType()
     const {
-#if defined(MOZ_WAYLAND)
   return layers::WebRenderCompositor::WAYLAND;
-#else
-  MOZ_ASSERT_UNREACHABLE("Unexpected to be called!");
-  return layers::WebRenderCompositor::Unknown;
-#endif
 }
 
 LayoutDeviceIntSize RenderCompositorLayerNative::GetBufferSize() {
