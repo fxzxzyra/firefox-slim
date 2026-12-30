@@ -25,24 +25,6 @@ const PREVIEW_IMAGE_RULES = [
 ];
 
 /**
- * Checks if the incoming meta tag has a greater score than the current best
- * score by checking the index of the meta tag in the list of rules provided.
- *
- * @param {Array} aRules
- *          The list of rules for a given type of meta tag
- * @param {string} aTag
- *          The name or property of the incoming meta tag
- * @param {string} aEntry
- *          The current best entry for the given meta tag
- *
- * @returns {boolean} true if the incoming meta tag is better than the current
- *                    best meta tag of that same kind, false otherwise
- */
-function shouldExtractMetadata(aRules, aTag, aEntry) {
-  return aRules.indexOf(aTag) > aEntry.currMaxScore;
-}
-
-/**
  * Ensure that the preview image URL is safe and valid before storing
  *
  * @param {URL} aURL
@@ -68,121 +50,74 @@ function checkLoadURIStr(aURL) {
   return true;
 }
 
-/*
- * This listens to DOMMetaAdded events and collects relevant metadata about the
- * meta tag received. Then, it sends the metadata gathered from the meta tags
- * and the url of the page as it's payload to be inserted into moz_places.
- */
+// Coalesce metadata by page URL before notifying the parent.
 export class ContentMetaChild extends JSWindowActorChild {
-  constructor() {
-    super();
-
-    // Store a mapping of the best description and preview
-    // image collected so far for a given URL.
-    this.metaTags = new Map();
-  }
+  #pending = new Map();
 
   didDestroy() {
-    for (let entry of this.metaTags.values()) {
-      if (entry.timeout) {
-        entry.timeout.cancel();
-      }
+    for (const entry of this.#pending.values()) {
+      entry.timer.cancel();
     }
+    this.#pending.clear();
   }
 
   handleEvent(event) {
-    switch (event.type) {
-      case "DOMContentLoaded": {
-        const metaTags = this.contentWindow.document.querySelectorAll("meta");
-        for (let metaTag of metaTags) {
-          this.onMetaTag(metaTag);
-        }
-        break;
+    if (event.type == "DOMContentLoaded") {
+      for (const tag of this.contentWindow.document.querySelectorAll("meta")) {
+        this.#onMetaTag(tag);
       }
-      case "DOMMetaAdded":
-        this.onMetaTag(event.originalTarget);
-        break;
-      default:
+    } else if (event.type == "DOMMetaAdded") {
+      this.#onMetaTag(event.originalTarget);
     }
   }
 
-  onMetaTag(metaTag) {
-    const window = metaTag.documentGlobal;
-
-    // If there's no meta tag, ignore this. Also verify that the window
-    // matches just to be safe.
-    if (!metaTag || !metaTag.ownerDocument || window != this.contentWindow) {
+  #onMetaTag(metaTag) {
+    if (metaTag?.ownerDocument !== this.contentWindow.document) {
       return;
     }
 
-    const url = metaTag.ownerDocument.documentURI;
-
-    let name = metaTag.name;
-    let prop = metaTag.getAttributeNS(null, "property");
-    if (!name && !prop) {
-      return;
-    }
-
-    let tag = name || prop;
-
-    const entry = this.metaTags.get(url) || {
-      description: { value: null, currMaxScore: -1 },
-      image: { value: null, currMaxScore: -1 },
-      timeout: null,
-    };
-
-    if (!entry.timeout) {
-      // This is either the first time we get here or our callback did already
-      // run at least once.
-      entry.timeout = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
-    }
-
-    // Malformed meta tag - do not store it
     const content = metaTag.getAttributeNS(null, "content");
     if (!content) {
       return;
     }
 
-    if (shouldExtractMetadata(DESCRIPTION_RULES, tag, entry.description)) {
-      // Extract the description
-      entry.description.value = content;
-      entry.description.currMaxScore = DESCRIPTION_RULES.indexOf(tag);
-    } else if (shouldExtractMetadata(PREVIEW_IMAGE_RULES, tag, entry.image)) {
-      // Extract the preview image
-      let value = URL.parse(content, url);
-      if (!value) {
+    const tag = metaTag.name || metaTag.getAttributeNS(null, "property");
+    const url = this.contentWindow.document.documentURI;
+    const entry = this.#pending.get(url) ?? {
+      description: null,
+      descriptionRank: -1,
+      previewImageURL: null,
+      imageRank: -1,
+    };
+    const descriptionRank = DESCRIPTION_RULES.indexOf(tag);
+    const imageRank = PREVIEW_IMAGE_RULES.indexOf(tag);
+    if (descriptionRank > entry.descriptionRank) {
+      entry.description = content;
+      entry.descriptionRank = descriptionRank;
+    } else if (imageRank > entry.imageRank) {
+      const image = URL.parse(content, url);
+      if (!image || !checkLoadURIStr(image)) {
         return;
       }
-      if (checkLoadURIStr(value)) {
-        entry.image.value = value.href;
-        entry.image.currMaxScore = PREVIEW_IMAGE_RULES.indexOf(tag);
-      }
+      entry.previewImageURL = image.href;
+      entry.imageRank = imageRank;
     } else {
-      // We don't care about other meta tags
       return;
     }
 
-    if (!this.metaTags.has(url)) {
-      this.metaTags.set(url, entry);
+    if (!entry.timer) {
+      entry.timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+      this.#pending.set(url, entry);
     }
-
-    // We want to debounce incoming meta tags until we're certain we have the
-    // best one for description and preview image, and only store that one
-    entry.timeout.initWithCallback(
+    entry.timer.initWithCallback(
       () => {
-        entry.timeout = null;
-        this.metaTags.delete(url);
-        // We try to cancel the timers when we get destroyed, but if
-        // there's a race, catch it:
-        if (!this.manager || this.manager.isClosed) {
-          return;
+        this.#pending.delete(url);
+        if (this.manager && !this.manager.isClosed) {
+          this.sendAsyncMessage("Meta:SetPageInfo", {
+            description: entry.description,
+            previewImageURL: entry.previewImageURL,
+          });
         }
-
-        // Save description and preview image to moz_places
-        this.sendAsyncMessage("Meta:SetPageInfo", {
-          description: entry.description.value,
-          previewImageURL: entry.image.value,
-        });
       },
       TIMEOUT_DELAY,
       Ci.nsITimer.TYPE_ONE_SHOT
