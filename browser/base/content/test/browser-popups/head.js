@@ -274,7 +274,7 @@ class ResizeMoveTest {
     // Allows to skip checking the restored position after testing.
     this.ignoreRestoredPosition = false;
 
-    if (AppConstants.platform == "linux" && !SpecialPowers.isHeadless) {
+    if (!SpecialPowers.isHeadless) {
       // We can occasionally start the test while nsWindow reports a wrong
       // client offset (gdk origin and root_origin are out of sync). This
       // results in false expectations for the final mozInnerScreenX/Y values.
@@ -477,16 +477,7 @@ class ResizeMoveTest {
   }
 }
 
-function chaosRequestLongerTimeout(aDoRequest) {
-  if (aDoRequest && parseInt(Services.env.get("MOZ_CHAOSMODE"), 16)) {
-    requestLongerTimeout(2);
-  }
-}
-
 function createGenericResizeTests(aFirstValue, aSecondValue, aInstant, aMsg) {
-  // Runtime almost doubles in chaos mode on Mac.
-  chaosRequestLongerTimeout(AppConstants.platform == "macosx");
-
   let { crossBoundsMapping, crossAxisMapping } = ResizeMoveTest.PropInfo;
 
   for (let prop of ["innerWidth", "outerHeight"]) {
@@ -533,9 +524,6 @@ function createGenericResizeTests(aFirstValue, aSecondValue, aInstant, aMsg) {
 }
 
 function createGenericMoveTests(aInstant, aMsg) {
-  // Runtime almost doubles in chaos mode on Mac.
-  chaosRequestLongerTimeout(AppConstants.platform == "macosx");
-
   let { crossAxisMapping } = ResizeMoveTest.PropInfo;
 
   for (let prop of ["screenX", "screenY"]) {

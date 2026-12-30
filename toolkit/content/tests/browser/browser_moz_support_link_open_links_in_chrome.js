@@ -3,83 +3,39 @@
 
 "use strict";
 
-/* 
-  Ensures that the moz-support-link opens links correctly when
-  this widget is used in the chrome.
-*/
-
-async function createMozSupportLink() {
+async function checkSupportLink(activate) {
   await import("chrome://global/content/elements/moz-support-link.mjs");
-  let supportLink = document.createElement("a", { is: "moz-support-link" });
-  supportLink.setAttribute("support-page", "dnt");
-  let navigatorToolbox = document.getElementById("navigator-toolbox");
-  navigatorToolbox.appendChild(supportLink);
+  let link = document.createElement("a", { is: "moz-support-link" });
+  link.supportPage = "test";
+  document.getElementById("navigator-toolbox").appendChild(link);
+  try {
+    await document.l10n.translateElements([link]);
+    let url = Services.urlFormatter.formatURLPref("app.support.baseURL") + "test";
+    let openedTab = BrowserTestUtils.waitForNewTab(gBrowser, url);
+    activate(link, {});
+    let tab = await openedTab;
+    is(tab, gBrowser.selectedTab, "The support link opens in a foreground tab");
+    await BrowserTestUtils.removeTab(tab);
 
-  // If we do not wait for the element to be translated,
-  // then there will be no visible text.
-  await document.l10n.translateElements([supportLink]);
-  return supportLink;
+    let openedWindow = BrowserTestUtils.waitForNewWindow({ url });
+    activate(link, { shiftKey: true });
+    let win = await openedWindow;
+    is(win.gBrowser.currentURI.spec, url, "Shift opens the link in a new window");
+    await BrowserTestUtils.closeWindow(win);
+  } finally {
+    link.remove();
+  }
 }
 
 add_task(async function test_open_link_in_chrome_with_keyboard() {
-  let supportTab;
-  // Open link with Enter key
-  let supportLink = await createMozSupportLink();
-  supportLink.focus();
-  const supportTabPromise = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    Services.urlFormatter.formatURLPref("app.support.baseURL") + "dnt"
-  );
-  await EventUtils.synthesizeKey("KEY_Enter");
-  supportTab = await supportTabPromise;
-  Assert.ok(supportTab, "Support tab in new tab opened with Enter key");
-
-  await BrowserTestUtils.removeTab(supportTab);
-
-  let supportWindow;
-
-  // Open link with Shift + Enter key combination
-  supportLink.focus();
-  const supportWindowPromise = BrowserTestUtils.waitForNewWindow(
-    Services.urlFormatter.formatURLPref("app.support.baseURL") + "dnt"
-  );
-  await EventUtils.synthesizeKey("KEY_Enter", { shiftKey: true });
-  supportWindow = await supportWindowPromise;
-  Assert.ok(
-    supportWindow,
-    "Support tab in new window opened with Shift+Enter key"
-  );
-  supportLink.remove();
-  await BrowserTestUtils.closeWindow(supportWindow);
+  await checkSupportLink((link, modifiers) => {
+    link.focus();
+    EventUtils.synthesizeKey("KEY_Enter", modifiers);
+  });
 });
 
 add_task(async function test_open_link_in_chrome_with_mouse() {
-  let supportTab;
-  // Open link with mouse click
-
-  let supportLink = await createMozSupportLink();
-  const supportTabPromise = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    Services.urlFormatter.formatURLPref("app.support.baseURL") + "dnt"
-  );
-  // This synthesize call works if you add a debugger statement before the call.
-  EventUtils.synthesizeMouseAtCenter(supportLink, {});
-
-  supportTab = await supportTabPromise;
-  Assert.ok(supportTab, "Support tab in new tab opened");
-
-  await BrowserTestUtils.removeTab(supportTab);
-
-  let supportWindow;
-
-  // Open link with Shift + mouse click combination
-  const supportWindowPromise = BrowserTestUtils.waitForNewWindow(
-    Services.urlFormatter.formatURLPref("app.support.baseURL") + "dnt"
-  );
-  EventUtils.synthesizeMouseAtCenter(supportLink, { shiftKey: true });
-  supportWindow = await supportWindowPromise;
-  Assert.ok(supportWindow, "Support tab in new window opened");
-  await BrowserTestUtils.closeWindow(supportWindow);
-  supportLink = document.querySelector("a[support-page]");
-  supportLink.remove();
+  await checkSupportLink((link, modifiers) => {
+    EventUtils.synthesizeMouseAtCenter(link, modifiers);
+  });
 });

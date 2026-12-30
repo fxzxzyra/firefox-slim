@@ -16,50 +16,25 @@ add_task(async function () {
         }
       );
 
-      // Test that click will open tab in foreground.
-      let awaitNewTab = BrowserTestUtils.waitForNewTab(gBrowser, newTabURL);
-      await BrowserTestUtils.synthesizeMouseAtCenter(
-        "#textlink-test",
-        {},
-        browser
-      );
-      let newTab = await awaitNewTab;
-      is(
-        newTab.linkedBrowser,
-        gBrowser.selectedBrowser,
-        "selected tab should be example page"
-      );
-      BrowserTestUtils.removeTab(gBrowser.selectedTab);
+      async function checkClick(modifiers, background) {
+        let opened = BrowserTestUtils.waitForNewTab(gBrowser, newTabURL);
+        await BrowserTestUtils.synthesizeMouseAtCenter(
+          "#textlink-test",
+          modifiers,
+          browser
+        );
+        let tab = await opened;
+        is(
+          gBrowser.selectedBrowser,
+          background ? browser : tab.linkedBrowser,
+          `The link opens in the ${background ? "background" : "foreground"}`
+        );
+        await BrowserTestUtils.removeTab(tab);
+      }
 
-      // Test that ctrl+shift+click/meta+shift+click will open tab in background.
-      awaitNewTab = BrowserTestUtils.waitForNewTab(gBrowser, newTabURL);
-      await BrowserTestUtils.synthesizeMouseAtCenter(
-        "#textlink-test",
-        { ctrlKey: true, metaKey: true, shiftKey: true },
-        browser
-      );
-      await awaitNewTab;
-      is(
-        gBrowser.selectedBrowser,
-        browser,
-        "selected tab should be original tab"
-      );
-      BrowserTestUtils.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1]);
-
-      // Middle-clicking should open tab in foreground.
-      awaitNewTab = BrowserTestUtils.waitForNewTab(gBrowser, newTabURL);
-      await BrowserTestUtils.synthesizeMouseAtCenter(
-        "#textlink-test",
-        { button: 1 },
-        browser
-      );
-      newTab = await awaitNewTab;
-      is(
-        newTab.linkedBrowser,
-        gBrowser.selectedBrowser,
-        "selected tab should be example page"
-      );
-      BrowserTestUtils.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1]);
+      await checkClick({}, false);
+      await checkClick({ ctrlKey: true, shiftKey: true }, true);
+      await checkClick({ button: 1 }, false);
     }
   );
 });

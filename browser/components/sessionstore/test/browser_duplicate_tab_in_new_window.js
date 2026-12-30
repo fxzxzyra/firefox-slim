@@ -10,13 +10,11 @@ add_task(async function () {
       BrowserTestUtils.startLoadingURIString(aBrowser, "https://example.org");
       await BrowserTestUtils.browserLoaded(aBrowser);
 
-      let windowOpened = BrowserTestUtils.waitForNewWindow(
-        "https://example.org"
-      );
-      let newWindow = gBrowser.replaceTabWithWindow(
-        gBrowser.getTabForBrowser(aBrowser)
-      );
-      await windowOpened;
+      // Moving a loaded tab does not require a new page load.
+      let windowOpened = BrowserTestUtils.waitForNewWindow();
+      gBrowser.replaceTabWithWindow(gBrowser.getTabForBrowser(aBrowser));
+      let newWindow = await windowOpened;
+      is(newWindow.gBrowser.currentURI.spec, "https://example.org/");
       let newTab = SessionStore.duplicateTab(
         newWindow,
         newWindow.gBrowser.selectedTab
@@ -32,7 +30,7 @@ add_task(async function () {
         }
       );
 
-      BrowserTestUtils.closeWindow(newWindow);
+      await BrowserTestUtils.closeWindow(newWindow);
     }
   );
 });

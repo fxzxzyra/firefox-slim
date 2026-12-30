@@ -348,8 +348,8 @@
         Ci.nsISupportsPRBool
       );
       linkHandled.data = false;
-      let { shiftKey, ctrlKey, metaKey, altKey, button } = aEvent;
-      let data = { shiftKey, ctrlKey, metaKey, altKey, button, href };
+      let { shiftKey, ctrlKey, altKey, button } = aEvent;
+      let data = { shiftKey, ctrlKey, altKey, button, href };
       Services.obs.notifyObservers(
         linkHandled,
         "handle-xul-text-link",
