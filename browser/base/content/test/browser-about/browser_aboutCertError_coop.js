@@ -3,7 +3,7 @@
 
 "use strict";
 
-const AUTH_ROUTE =
+const FRAME_ROUTE =
   "https://example.com/browser/browser/base/content/test/browser-about/sandbox_corp_iframe.sjs";
 
 /**
@@ -29,97 +29,56 @@ function waitForNewTabAndErrorPage() {
 }
 
 add_task(async function test_coopError() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-  let iframeTab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    `${AUTH_ROUTE}?error=coop`
-  );
-  let popupTabLoaded = waitForNewTabAndErrorPage();
-
-  await SpecialPowers.spawn(iframeTab.linkedBrowser, [], async () => {
-    let button = content.document
-      .querySelector("iframe")
-      .contentDocument.querySelector("#openPopupButton");
-    if (!button) {
-      ok(false, "Popup button not found!");
-    }
-    button.click();
-  });
-
-  let popUpTab = await popupTabLoaded;
-  let popUpBrowser = popUpTab.linkedBrowser;
-
-  await SpecialPowers.spawn(popUpBrowser, [], function () {
-    const doc = content.document;
-    const titleEl = doc.querySelector(".title-text");
-    const actualDataL10nID = titleEl.getAttribute("data-l10n-id");
-    is(
-      actualDataL10nID,
-      "general-body-title",
-      "Correct error link title (CORP) is set"
-    );
-
-    const anchor = doc.querySelector("a");
-    const actualAnchorl10nID = anchor.getAttribute("data-l10n-id");
-    is(
-      actualAnchorl10nID,
-      "certerror-coop-learn-more",
-      "Correct error link is set"
-    );
-  });
-
-  BrowserTestUtils.removeTab(iframeTab);
-  BrowserTestUtils.removeTab(popUpTab);
-});
-
-add_task(async function test_coopError_feltPrivacyToTrue() {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-  let iframeTab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    `${AUTH_ROUTE}?error=coop`
-  );
-  let popupTabLoaded = waitForNewTabAndErrorPage();
-
-  await SpecialPowers.spawn(iframeTab.linkedBrowser, [], async () => {
-    let button = content.document
-      .querySelector("iframe")
-      .contentDocument.querySelector("#openPopupButton");
-    if (!button) {
-      Assert.ok(false, "Popup button not found!");
-    }
-    EventUtils.synthesizeMouseAtCenter(button, {}, content);
-  });
-
-  let popUpTab = await popupTabLoaded;
-  let popUpBrowser = popUpTab.linkedBrowser;
-
-  await SpecialPowers.spawn(popUpBrowser, [], async function () {
-    const doc = content.document;
-
-    const netErrorCard = doc.querySelector("net-error-card").wrappedJSObject;
-    await netErrorCard.getUpdateComplete();
-
-    Assert.strictEqual(
-      netErrorCard.errorTitle.dataset.l10nId,
-      "fp-certerror-body-title",
-      "Correct error link title (CORP) is set"
-    );
-
-    await ContentTaskUtils.waitForCondition(() => {
-      return (
-        netErrorCard.learnMoreLink &&
-        netErrorCard.learnMoreLink.textContent != "" &&
-        netErrorCard.learnMoreLink.tagName.toLowerCase() === "a"
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["security.certerrors.felt-privacy-v1", useCard]],
+    });
+    let tab;
+    let frameTab;
+    try {
+      frameTab = await BrowserTestUtils.openNewForegroundTab(
+        gBrowser,
+        `${FRAME_ROUTE}?error=coop`
       );
-    }, "learn more link is visible and is a link");
-
-    Assert.strictEqual(
-      netErrorCard.learnMoreLink.dataset.l10nId,
-      "certerror-coop-learn-more",
-      "Learn more element is a link and has COOP text"
-    );
-  });
-  BrowserTestUtils.removeTab(iframeTab);
-  BrowserTestUtils.removeTab(popUpTab);
-  await SpecialPowers.popPrefEnv();
+      const popup = waitForNewTabAndErrorPage();
+      await SpecialPowers.spawn(frameTab.linkedBrowser, [], () => {
+        const button = content.document
+          .querySelector("iframe")
+          .contentDocument.querySelector("#openPopupButton");
+        EventUtils.synthesizeMouseAtCenter(button, {}, content);
+      });
+      tab = await popup;
+      await SpecialPowers.spawn(
+        tab.linkedBrowser,
+        [useCard],
+        async cardEnabled => {
+          const doc = content.document;
+          Assert.equal(
+            new URL(doc.documentURI).searchParams.get("e"),
+            "blockedByCOOP"
+          );
+          let link;
+          if (cardEnabled) {
+            const card = doc.querySelector("net-error-card").wrappedJSObject;
+            await card.getUpdateComplete();
+            link = card.learnMoreLink;
+          } else {
+            link = doc.querySelector("#errorLongDesc a");
+          }
+          Assert.equal(
+            link.href,
+            "https://developer.mozilla.org/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy"
+          );
+        }
+      );
+    } finally {
+      if (tab) {
+        BrowserTestUtils.removeTab(tab);
+      }
+      if (frameTab) {
+        BrowserTestUtils.removeTab(frameTab);
+      }
+      await SpecialPowers.popPrefEnv();
+    }
+  }
 });

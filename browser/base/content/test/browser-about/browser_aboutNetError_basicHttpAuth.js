@@ -5,74 +5,66 @@
 
 const AUTH_ROUTE =
   // eslint-disable-next-line sdl/no-insecure-url
-  "http://example.com/browser/browser/base/content/test/browser-about/basic_auth_route.sjs";
-
-// From appstrings.properties
-const EXPECTED_SHORT_DESC =
-  "Someone pretending to be the site could try to steal things like your username, password, or email.";
+  "http://mochi.test:8888/browser/browser/base/content/test/browser-about/basic_auth_route.sjs";
 
 add_task(async function test_basicHttpAuth() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      // https first is disabled to enforce the scheme as http
-      ["dom.security.https_first", false],
-      ["network.http.basic_http_auth.enabled", false],
-      // blank page with error is priortized
-      ["browser.http.blank_page_with_error_response.enabled", true],
-      ["security.certerrors.felt-privacy-v1", false],
-    ],
-  });
-
-  let browser;
-  let pageLoaded;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, AUTH_ROUTE);
-      browser = gBrowser.selectedBrowser;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-
-  info("Loading and waiting for the net error");
-  await pageLoaded;
-
-  await SpecialPowers.spawn(
-    browser,
-    [EXPECTED_SHORT_DESC],
-    function (expectedShortDesc) {
-      const doc = content.document;
-      ok(
-        doc.documentURI.startsWith("about:neterror"),
-        "Should be showing error page"
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["dom.security.https_first", false],
+        ["network.http.basic_http_auth.enabled", false],
+        ["browser.http.blank_page_with_error_response.enabled", true],
+        ["security.certerrors.felt-privacy-v1", useCard],
+      ],
+    });
+    let tab;
+    try {
+      tab = await openErrorPage(AUTH_ROUTE);
+      await SpecialPowers.spawn(
+        tab.linkedBrowser,
+        [useCard, new URL(AUTH_ROUTE).host],
+        async (cardEnabled, host) => {
+          const doc = content.document;
+          Assert.equal(
+            new URL(doc.documentURI).searchParams.get("e"),
+            "basicHttpAuthDisabled"
+          );
+          let link;
+          if (cardEnabled) {
+            const card = doc.querySelector("net-error-card").wrappedJSObject;
+            await card.getUpdateComplete();
+            Assert.equal(
+              card.hostname,
+              host,
+              "Hostname includes the port once"
+            );
+            Assert.ok(
+              !card.tryAgainButton,
+              "Disabled authentication cannot be retried"
+            );
+            card.advancedButton.click();
+            await card.getUpdateComplete();
+            Assert.ok(ContentTaskUtils.isVisible(card.advancedContainer));
+            Assert.ok(
+              !card.exceptionButton,
+              "Disabled authentication cannot be bypassed"
+            );
+            link = card.learnMoreLink;
+          } else {
+            Assert.ok(doc.getElementById("netErrorButtonContainer").hidden);
+            link = doc.querySelector("#errorLongDesc a");
+          }
+          Assert.equal(
+            link.href,
+            "https://developer.mozilla.org/docs/Web/Security/HTTPS-Only_Mode"
+          );
+        }
       );
-
-      const titleEl = doc.querySelector(".title-text");
-      const actualDataL10nID = titleEl.getAttribute("data-l10n-id");
-      is(
-        actualDataL10nID,
-        "general-body-title",
-        "Correct error page title is set"
-      );
-
-      // We use startsWith to account for the error code portion
-      const shortDesc = doc.getElementById("errorShortDesc");
-      ok(
-        shortDesc.textContent.startsWith(expectedShortDesc),
-        "Correct error page title is set"
-      );
-
-      const anchor = doc.querySelector("a");
-      const actualAnchorl10nID = anchor.getAttribute("data-l10n-id");
-      is(
-        actualAnchorl10nID,
-        "neterror-learn-more-link",
-        "Correct error link is set"
-      );
+    } finally {
+      if (tab) {
+        BrowserTestUtils.removeTab(tab);
+      }
+      await SpecialPowers.popPrefEnv();
     }
-  );
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  await SpecialPowers.popPrefEnv();
+  }
 });

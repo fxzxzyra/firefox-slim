@@ -666,6 +666,34 @@ export class NetErrorCard extends MozLitElement {
     </p>`;
   }
 
+  learnMoreLinkTemplate(l10nId, page, className) {
+    if (!l10nId || !page) {
+      return null;
+    }
+
+    const link =
+      page.startsWith("http://") || page.startsWith("https://")
+        ? html`<a
+            href=${page}
+            data-l10n-id=${l10nId}
+            data-telemetry-id="learn_more_link"
+            id="error-learn-more-link"
+            @click=${this.handleTelemetryClick}
+            rel="noopener noreferrer"
+            target="_blank"
+          ></a>`
+        : html`<a
+            is="moz-support-link"
+            support-page=${page}
+            data-l10n-id=${l10nId}
+            data-telemetry-id="learn_more_link"
+            id="error-learn-more-link"
+            @click=${this.handleTelemetryClick}
+            rel="noopener noreferrer"
+          ></a>`;
+    return html`<p class=${ifDefined(className)}>${link}</p>`;
+  }
+
   advancedSectionTemplate(params) {
     let {
       whyDangerousL10nId,
@@ -674,7 +702,6 @@ export class NetErrorCard extends MozLitElement {
       whatCanYouDoL10nArgs,
       importantNote,
       learnMoreL10nId,
-      learnMoreL10nArgs,
       learnMoreSupportPage,
       viewCert,
       viewDateTime,
@@ -710,19 +737,7 @@ export class NetErrorCard extends MozLitElement {
             ></a>
           </p>`
         : null}
-      ${learnMoreL10nId
-        ? html`<p>
-            <a
-              is="moz-support-link"
-              support-page=${learnMoreSupportPage}
-              data-l10n-id=${learnMoreL10nId}
-              data-l10n-args=${JSON.stringify(learnMoreL10nArgs)}
-              data-telemetry-id="learn_more_link"
-              id="error-learn-more-link"
-              @click=${this.handleTelemetryClick}
-            ></a>
-          </p>`
-        : null}
+      ${this.learnMoreLinkTemplate(learnMoreL10nId, learnMoreSupportPage)}
       ${EXPERT_BAD_CERT ? null : this.certErrorCodeTemplate()}
       ${this.errorConfig?.errorCode && !gIsCertError
         ? html`<p
@@ -860,16 +875,11 @@ export class NetErrorCard extends MozLitElement {
         data-l10n-id="neterror-search-cta-error-code"
         data-l10n-args=${JSON.stringify({ error: "dnsNotFound" })}
       ></p>
-      <p class="search-cta-learn-more">
-        <a
-          is="moz-support-link"
-          id="error-learn-more-link"
-          support-page="server-not-found-connection-problem"
-          data-l10n-id="neterror-search-cta-learn-more"
-          data-telemetry-id="learn_more_link"
-          @click=${this.handleTelemetryClick}
-        ></a>
-      </p>`;
+      ${this.learnMoreLinkTemplate(
+        "neterror-search-cta-learn-more",
+        "server-not-found-connection-problem",
+        "search-cta-learn-more"
+      )}`;
   }
 
   // Name the exact query the Search button will run, so the user can see what
@@ -943,17 +953,6 @@ export class NetErrorCard extends MozLitElement {
 
     const { goBack = false, tryAgain = false } = buttons;
 
-    // Format the learn more link with base URL if it's a SUMO slug
-    let learnMoreHref = learnMoreSupportPage;
-    if (
-      learnMoreSupportPage &&
-      !learnMoreSupportPage.startsWith("http://") &&
-      !learnMoreSupportPage.startsWith("https://")
-    ) {
-      const baseURL = RPMGetFormatURLPref("app.support.baseURL");
-      learnMoreHref = baseURL + learnMoreSupportPage;
-    }
-
     let whatCanYouDoSection = null;
     if (whatCanYouDoItems?.length) {
       whatCanYouDoSection = html`<div>
@@ -999,19 +998,7 @@ export class NetErrorCard extends MozLitElement {
             ></p>
           </div>`
         : null}
-      ${learnMoreL10nId
-        ? html`<p>
-            <a
-              href=${learnMoreHref}
-              data-l10n-id=${learnMoreL10nId}
-              data-telemetry-id="learn_more_link"
-              id="error-learn-more-link"
-              @click=${this.handleTelemetryClick}
-              rel="noopener noreferrer"
-              target="_blank"
-            ></a>
-          </p>`
-        : null}
+      ${this.learnMoreLinkTemplate(learnMoreL10nId, learnMoreSupportPage)}
       ${errorCode
         ? html`<p
             data-l10n-id="fp-cert-error-code"

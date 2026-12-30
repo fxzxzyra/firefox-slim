@@ -3,109 +3,47 @@
 
 "use strict";
 
-const AUTH_ROUTE =
+const FRAME_ROUTE =
   "https://example.com/browser/browser/base/content/test/browser-about/sandbox_corp_iframe.sjs";
 
-add_task(async function test_coepError_legacy() {
-  let browser;
-  let pageLoaded;
-
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-
-  const uri = `${AUTH_ROUTE}?error=coep`;
-
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, uri);
-      browser = gBrowser.selectedBrowser;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-
-  await pageLoaded;
-
-  await SpecialPowers.spawn(browser, [], function () {
-    // The error is displayed in the iframe for COEP
-    const doc = content.document.querySelector("iframe").contentDocument;
-
-    ok(
-      doc.documentURI.startsWith("about:neterror"),
-      "Should be showing error page"
-    );
-
-    const titleEl = doc.querySelector(".title-text");
-    const actualDataL10nID = titleEl.getAttribute("data-l10n-id");
-    is(
-      actualDataL10nID,
-      "general-body-title",
-      "Correct error link title (CORP) is set"
-    );
-
-    const anchor = doc.querySelector("a");
-    const actualAnchorl10nID = anchor.getAttribute("data-l10n-id");
-    is(
-      actualAnchorl10nID,
-      "certerror-coep-learn-more",
-      "Correct error link is set"
-    );
-  });
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-});
-
 add_task(async function test_coepError() {
-  let browser;
-  let pageLoaded;
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["security.certerrors.felt-privacy-v1", useCard]],
+    });
+    let tab;
 
-  const uri = `${AUTH_ROUTE}?error=coep`;
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, uri);
-      browser = gBrowser.selectedBrowser;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-
-  await pageLoaded;
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    // The error is displayed in the iframe for COEP
-    const doc = content.document.querySelector("iframe").contentDocument;
-
-    Assert.ok(
-      doc.documentURI.startsWith("about:neterror"),
-      "Should be showing error page"
-    );
-
-    const netErrorCard = doc.querySelector("net-error-card").wrappedJSObject;
-    await netErrorCard.getUpdateComplete();
-
-    Assert.strictEqual(
-      netErrorCard.errorTitle.dataset.l10nId,
-      "fp-certerror-body-title",
-      "Correct error link title (CORP) is set"
-    );
-
-    await ContentTaskUtils.waitForCondition(() => {
-      return (
-        netErrorCard.learnMoreLink &&
-        netErrorCard.learnMoreLink.textContent != "" &&
-        netErrorCard.learnMoreLink.tagName.toLowerCase() === "a"
+    try {
+      tab = await openErrorPage(`${FRAME_ROUTE}?error=coep`);
+      await SpecialPowers.spawn(
+        tab.linkedBrowser,
+        [useCard],
+        async cardEnabled => {
+          const doc = content.document.querySelector("iframe").contentDocument;
+          Assert.equal(
+            new URL(doc.documentURI).searchParams.get("e"),
+            "blockedByCOEP"
+          );
+          let link;
+          if (cardEnabled) {
+            const card = doc.querySelector("net-error-card").wrappedJSObject;
+            await card.getUpdateComplete();
+            link = card.learnMoreLink;
+          } else {
+            link = doc.querySelector("#errorLongDesc a");
+          }
+          Assert.equal(
+            link.href,
+            "https://developer.mozilla.org/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy"
+          );
+        }
       );
-    }, "learn more link is visible and is a link");
+    } finally {
+      if (tab) {
+        BrowserTestUtils.removeTab(tab);
+      }
 
-    Assert.strictEqual(
-      netErrorCard.learnMoreLink.dataset.l10nId,
-      "certerror-coep-learn-more",
-      "Learn more element is a link and has COEP text"
-    );
-  });
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  await SpecialPowers.popPrefEnv();
+      await SpecialPowers.popPrefEnv();
+    }
+  }
 });
