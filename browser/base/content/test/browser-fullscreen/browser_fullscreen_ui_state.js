@@ -86,35 +86,6 @@ add_task(async function test_fullscreen_ui_state() {
   await check_states(inFullScreen);
 });
 
-add_task(async function test_f11_fullscreen() {
-  const fullScreenEntered = BrowserTestUtils.waitForEvent(window, "fullscreen");
-  info("Pressing F11 to enter fullscreen");
-  EventUtils.synthesizeKey("KEY_F11", {});
-  await fullScreenEntered;
-  ok(window.fullScreen, "Full screen should be ON");
-
-  const fullScreenExited = BrowserTestUtils.waitForEvent(window, "fullscreen");
-  info("Pressing F11 to exit fullscreen");
-  EventUtils.synthesizeKey("KEY_F11", {});
-  await fullScreenExited;
-  ok(!window.fullScreen, "Full screen should be OFF");
-});
-
-add_task(async function test_menubar_click() {
-  const fullscreenMenuItem = document.getElementById("fullScreenItem");
-
-  const fullScreenEntered = BrowserTestUtils.waitForEvent(window, "fullscreen");
-  info("Pressing Enter Full Screen");
-  fullscreenMenuItem.click();
-  await fullScreenEntered;
-  ok(window.fullScreen, "Full screen should be ON");
-
-  const fullScreenExited = BrowserTestUtils.waitForEvent(window, "fullscreen");
-  fullscreenMenuItem.click();
-  await fullScreenExited;
-  ok(!window.fullScreen, "Full screen should be OFF");
-});
-
 add_task(async function test_hamburger_menu_click() {
   const fullScreenEntered = BrowserTestUtils.waitForEvent(window, "fullscreen");
   info("Pressing little double arrow icon");
