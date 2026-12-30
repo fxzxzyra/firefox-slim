@@ -15,19 +15,11 @@
 #include "nsJSUtils.h"
 #include "nsNSSComponent.h"
 #include "nsNetUtil.h"
-#include "nsPrintfCString.h"
 #include "nsPromiseFlatString.h"
 #include "nsThreadUtils.h"
 #include "nspr.h"
 #include "pk11pub.h"
 #include "sechash.h"
-
-#ifdef XP_MACOSX
-#  include <CoreFoundation/CoreFoundation.h>
-#  include <Security/Security.h>
-
-#  include "KeychainSecret.h"  // for ScopedCFType
-#endif
 
 using namespace mozilla;
 using namespace mozilla::psm;
@@ -267,56 +259,6 @@ nsClientAuthRememberService::RememberDecision(
                         nsClientAuthRemember::SentinelValue, aDuration);
 }
 
-#ifdef XP_MACOSX
-// On macOS, users can add "identity preference" items in the keychain. These
-// can be added via the Keychain Access tool. These specify mappings from
-// URLs/wildcards like "*.mozilla.org" to specific client certificates. This
-// function retrieves the preferred client certificate for a hostname by
-// querying a system API that checks for these identity preferences.
-nsresult CheckForPreferredCertificate(const nsACString& aHostName,
-                                      nsACString& aCertDBKey) {
-  aCertDBKey.Truncate();
-  // SecIdentityCopyPreferred seems to expect a proper URI which it can use
-  // for prefix and wildcard matches.
-  // We don't have the full URL but we can turn the hostname into a URI with
-  // an authority section, so that it matches against macOS identity preferences
-  // like `*.foo.com`. If we know that this connection is always going to be
-  // https, then we should put that in the URI as well, so that it matches
-  // identity preferences like `https://foo.com/` as well. If we can plumb
-  // the path or the full URL into this function we could also match identity
-  // preferences like `https://foo.com/bar/` but for now we cannot.
-  nsPrintfCString fakeUrl("//%s/", PromiseFlatCString(aHostName).get());
-  ScopedCFType<CFStringRef> host(::CFStringCreateWithCString(
-      kCFAllocatorDefault, fakeUrl.get(), kCFStringEncodingUTF8));
-  if (!host) {
-    return NS_ERROR_UNEXPECTED;
-  }
-  ScopedCFType<SecIdentityRef> identity(
-      ::SecIdentityCopyPreferred(host.get(), nullptr, nullptr));
-  if (!identity) {
-    // No preferred identity for this hostname, leave aCertDBKey empty and
-    // return
-    return NS_OK;
-  }
-  SecCertificateRef certRefRaw = nullptr;
-  OSStatus copyResult =
-      ::SecIdentityCopyCertificate(identity.get(), &certRefRaw);
-  ScopedCFType<SecCertificateRef> certRef(certRefRaw);
-  if (copyResult != errSecSuccess || certRef.get() == nullptr) {
-    return NS_ERROR_UNEXPECTED;
-  }
-  ScopedCFType<CFDataRef> der(::SecCertificateCopyData(certRef.get()));
-  if (!der) {
-    return NS_ERROR_UNEXPECTED;
-  }
-
-  nsTArray<uint8_t> derArray(::CFDataGetBytePtr(der.get()),
-                             ::CFDataGetLength(der.get()));
-  nsCOMPtr<nsIX509Cert> cert(new nsNSSCertificate(std::move(derArray)));
-  return cert->GetDbKey(aCertDBKey);
-}
-#endif
-
 void nsClientAuthRememberService::Migrate() {
   auto migrated = mMigrated.Lock();
   if (*migrated) {
@@ -407,17 +349,6 @@ nsClientAuthRememberService::HasRememberedDecision(
       return NS_OK;
     }
   }
-
-#ifdef XP_MACOSX
-  rv = CheckForPreferredCertificate(aHostName, aCertDBKey);
-  if (NS_FAILED(rv)) {
-    return rv;
-  }
-  if (!aCertDBKey.IsEmpty()) {
-    *aRetVal = true;
-    return NS_OK;
-  }
-#endif
 
   return NS_OK;
 }

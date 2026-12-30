@@ -5,18 +5,15 @@
 #include "TLSServer.h"
 
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 #include <fstream>
+#include <limits>
 #include <string>
 #include <thread>
-#include <vector>
-#ifdef XP_WIN
-#  include <windows.h>
-#else
-#  include <unistd.h>
-#endif
-
 #include <utility>
+#include <vector>
 
 #include "base64.h"
 #include "certdb.h"
@@ -510,26 +507,12 @@ SECStatus ConfigSecureServerWithNamedCert(
   return SECSuccess;
 }
 
-#ifdef XP_WIN
-using PidType = DWORD;
-constexpr bool IsValidPid(long long pid) {
-  // Excluding `(DWORD)-1` because it is not a valid process ID.
-  // See https://devblogs.microsoft.com/oldnewthing/20040223-00/?p=40503
-  return pid > 0 && pid < std::numeric_limits<PidType>::max();
-}
-#else
-using PidType = pid_t;
-constexpr bool IsValidPid(long long pid) {
-  return pid > 0 && pid <= std::numeric_limits<PidType>::max();
-}
-#endif
-
-PidType ConvertPid(const char* pidStr) {
+static pid_t ConvertPid(const char* pidStr) {
   long long pid = strtoll(pidStr, nullptr, 10);
-  if (!IsValidPid(pid)) {
+  if (pid <= 0 || pid > std::numeric_limits<pid_t>::max()) {
     return 0;
   }
-  return static_cast<PidType>(pid);
+  return static_cast<pid_t>(pid);
 }
 
 int StartServer(int argc, char* argv[], SSLSNISocketConfig sniSocketConfig,
@@ -540,7 +523,7 @@ int StartServer(int argc, char* argv[], SSLSNISocketConfig sniSocketConfig,
     return 1;
   }
   const char* nssCertDBDir = argv[1];
-  PidType ppid = ConvertPid(argv[2]);
+  pid_t ppid = ConvertPid(argv[2]);
 
   const char* debugLevel = PR_GetEnv("MOZ_TLS_SERVER_DEBUG_LEVEL");
   if (debugLevel) {
@@ -602,12 +585,7 @@ int StartServer(int argc, char* argv[], SSLSNISocketConfig sniSocketConfig,
     return 1;
   }
 
-  // Backlog of 1 is enough for tests that strictly open one conn at a
-  // time, but the HE 0-RTT race tests drive several overlapping TCP
-  // connects via a reverse proxy — with backlog=1 macOS silently
-  // drops the extras and the proxy retransmits the SYN, arriving
-  // after the server has already moved its TLS state forward on the
-  // accepted conn. A modest backlog is enough to absorb the race.
+  // Allow overlapping connections from Happy Eyeballs 0-RTT race tests.
   if (PR_Listen(serverSocket.get(), 32) != PR_SUCCESS) {
     PrintPRError("PR_Listen failed");
     return 1;
@@ -691,21 +669,9 @@ int StartServer(int argc, char* argv[], SSLSNISocketConfig sniSocketConfig,
       }
       return;
     }
-#ifdef XP_WIN
-    HANDLE parent = OpenProcess(SYNCHRONIZE, false, ppid);
-    if (!parent) {
-      if (gDebugLevel >= DEBUG_ERRORS) {
-        fprintf(stderr, "OpenProcess failed\n");
-      }
-      return;
-    }
-    WaitForSingleObject(parent, INFINITE);
-    CloseHandle(parent);
-#else
     while (getppid() == ppid) {
       sleep(1);
     }
-#endif
     if (gDebugLevel >= DEBUG_ERRORS) {
       fprintf(stderr, "Parent process crashed\n");
     }
