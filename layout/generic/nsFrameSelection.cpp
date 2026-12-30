@@ -136,22 +136,6 @@ MOZ_CAN_RUN_SCRIPT_BOUNDARY static nsresult CreateAndAddRange(
 static nsresult SelectCellElement(nsIContent* aCellElement,
                                   Selection& aNormalSelection);
 
-// On macOS, we need to update the selection cache when we repaint a selection.
-// This runs nsHTMLCopyEncoder to serialize the selection ranges, which is
-// really complicated especially when shadow DOM selection. Therefore, that may
-// cause some assertion failures. Unfortunately, our macOS machines in the CI
-// are always busy and we need one or two days to check the result on trysever.
-// Therefore, we should run nsHTMLCopyEncoder part in all desktop platforms if
-// it's a debug build. Thus, we can check the result on Linux machines in
-// tryserver.
-#if defined(XP_MACOSX) || (defined(DEBUG) && !defined(ANDROID))
-#  define RUN_MAYBE_UPDATE_SELECTION_CACHE_REPAINT_SELECTION
-#endif
-
-#ifdef RUN_MAYBE_UPDATE_SELECTION_CACHE_REPAINT_SELECTION
-static nsresult MaybeUpdateSelectionCacheOnRepaintSelection(Selection* aSel);
-#endif  // RUN_MAYBE_UPDATE_SELECTION_CACHE_REPAINT_SELECTION
-
 #ifdef PRINT_RANGE
 static void printRange(dom::Range* aDomRange);
 #  define DEBUG_OUT_RANGE(x) printRange(x)
@@ -1825,6 +1809,23 @@ nsresult nsFrameSelection::ScrollSelectionIntoView(SelectionType aSelectionType,
                              AxisScrollParams(), scrollFlags, mode);
 }
 
+#ifdef DEBUG
+// Exercise the selection serializer on repaint to catch assertions in
+// complex ranges such as selections across shadow boundaries.
+static void SerializeSelectionForDebug(Selection& aSelection) {
+  PresShell* shell = aSelection.GetPresShell();
+  if (!shell) {
+    return;
+  }
+  nsCOMPtr<Document> doc = shell->GetDocument();
+  if (doc && !aSelection.IsCollapsed()) {
+    nsCopySupport::EncodeDocumentWithContextAndPutToClipboard(
+        &aSelection, doc, nsIClipboard::kSelectionCache, false,
+        nsCopySupport::UpdateClipboard::No);
+  }
+}
+#endif
+
 nsresult nsFrameSelection::RepaintSelection(SelectionType aSelectionType) {
   RefPtr<Selection> sel = GetExistingSelection(aSelectionType);
   if (!sel) {
@@ -1834,23 +1835,12 @@ nsresult nsFrameSelection::RepaintSelection(SelectionType aSelectionType) {
     return NS_ERROR_UNEXPECTED;
   }
 
-// On macOS, update the selection cache to the new active selection
-// aka the current selection.
-// NOTE: On Linux and Windows, we don't need to run this because this just runs
-// nsHTMLCopyEncorder without updating the selection cache.  However, we run
-// this in the debug builds on Linux and Windows. See the comment of this macro
-// definition for the detail.
-#ifdef RUN_MAYBE_UPDATE_SELECTION_CACHE_REPAINT_SELECTION
-  // Check that we're in the an active window and, if this is Web content,
-  // in the frontmost tab.
-  // XXX This is called when the selection blurs, see
-  // PresShell::FrameSelectionWillLoseFocus(). Cannot we skip doing this in that
-  // case?
+#ifdef DEBUG
   Document* doc = mPresShell->GetDocument();
   if (doc && IsInActiveTab(doc) && aSelectionType == SelectionType::eNormal) {
-    MaybeUpdateSelectionCacheOnRepaintSelection(sel);
+    SerializeSelectionForDebug(*sel);
   }
-#endif  // #ifdef RUN_MAYBE_UPDATE_SELECTION_CACHE_REPAINT_SELECTION
+#endif
   return sel->Repaint(mPresShell->GetPresContext());
 }
 
@@ -3277,46 +3267,6 @@ void nsFrameSelection::DisconnectFromPresShell() {
   }
 }
 
-#ifdef RUN_MAYBE_UPDATE_SELECTION_CACHE_REPAINT_SELECTION
-/**
- * See Bug 1288453.
- *
- * Update the selection cache on repaint to handle when a pre-existing
- * selection becomes active aka the current selection.
- *
- * 1. Change the current selection by click n dragging another selection.
- *   - Make a selection on content page. Make a selection in a text editor.
- *   - You can click n drag the content selection to make it active again.
- * 2. Change the current selection when switching to a tab with a selection.
- *   - Make selection in tab.
- *   - Switching tabs will make its respective selection active.
- *
- * Therefore, we only update the selection cache on a repaint
- * if the current selection being repainted is not an empty selection.
- *
- * If the current selection is empty. The current selection cache
- * would be cleared by AutoCopyListener::OnSelectionChange().
- */
-static nsresult MaybeUpdateSelectionCacheOnRepaintSelection(Selection* aSel) {
-  PresShell* presShell = aSel->GetPresShell();
-  if (!presShell) {
-    return NS_OK;
-  }
-  nsCOMPtr<Document> aDoc = presShell->GetDocument();
-
-  if (aDoc && aSel && !aSel->IsCollapsed()) {
-    return nsCopySupport::EncodeDocumentWithContextAndPutToClipboard(
-        aSel, aDoc, nsIClipboard::kSelectionCache, false,
-        // Do not update the clipboard on the other platforms, just run the
-        // serializer to detect assertion failures.
-        nsCopySupport::UpdateClipboard::No
-    );
-  }
-
-  return NS_OK;
-}
-#endif  // RUN_MAYBE_UPDATE_SELECTION_CACHE_REPAINT_SELECTION
-
 // mozilla::AutoCopyListener
 
 /*
@@ -3345,11 +3295,6 @@ static nsresult MaybeUpdateSelectionCacheOnRepaintSelection(Selection* aSel) {
  *   selections?
  * - maybe we should just never clear the X clipboard?  That would make this
  *   problem just go away, which is very tempting.
- *
- * On macOS,
- * nsIClipboard::kSelectionCache is the flag for current selection cache.
- * Set the current selection cache on the parent process in
- * widget cocoa nsClipboard whenever selection changes.
  */
 
 // static
