@@ -5,12 +5,11 @@
 #ifndef nsResProtocolHandler_h_
 #define nsResProtocolHandler_h_
 
+#include "mozilla/StaticPtr.h"
 #include "mozilla/net/SubstitutingProtocolHandler.h"
 #include "nsIResProtocolHandler.h"
-#include "nsInterfaceHashtable.h"
 #include "nsWeakReference.h"
 
-struct SubstitutionMapping;
 class nsResProtocolHandler final
     : public nsIResProtocolHandler,
       public mozilla::net::SubstitutingProtocolHandler,
@@ -57,6 +56,7 @@ class nsResProtocolHandler final
 
  private:
   [[nodiscard]] nsresult Init();
+  const nsCString* GetBuiltinRoot(const nsACString& aRoot) const;
   static mozilla::StaticRefPtr<nsResProtocolHandler> sSingleton;
 
   nsCString mAppURI;

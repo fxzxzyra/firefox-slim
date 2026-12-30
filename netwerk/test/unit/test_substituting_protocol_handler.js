@@ -1,10 +1,22 @@
 "use strict";
 
-add_task(async function test_case_insensitive_substitutions() {
-  let resProto = Services.io
-    .getProtocolHandler("resource")
-    .QueryInterface(Ci.nsIResProtocolHandler);
+const resProto = Services.io
+  .getProtocolHandler("resource")
+  .QueryInterface(Ci.nsIResProtocolHandler);
 
+add_task(function test_builtin_substitutions() {
+  for (const host of ["", "app", "App", "gre", "GRE"]) {
+    const root = host.toLowerCase() || "app";
+    const base = resProto.getSubstitution(root);
+    const uri = Services.io.newURI(`resource://${host}/test.js?q=1#ref`);
+    Assert.ok(resProto.hasSubstitution(host));
+    Assert.ok(resProto.getSubstitution(host).equals(base));
+    Assert.equal(resProto.resolveURI(uri), base.resolve("test.js?q=1#ref"));
+    Assert.ok(!resProto.allowContentToAccess(uri));
+  }
+});
+
+add_task(async function test_case_insensitive_substitutions() {
   let uri = Services.io.newFileURI(do_get_file("data"));
 
   resProto.setSubstitution("FooBar", uri);

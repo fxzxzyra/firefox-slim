@@ -4,20 +4,11 @@
 
 #include "nsResProtocolHandler.h"
 
+#include "MainThreadUtils.h"
 #include "mozilla/ClearOnShutdown.h"
 #include "mozilla/Omnijar.h"
-#include "mozilla/chrome/RegistryMessageUtils.h"
-#include "mozilla/dom/ContentParent.h"
-#include "nsEscape.h"
-#include "nsNetCID.h"
+#include "nsIURI.h"
 #include "nsNetUtil.h"
-#include "nsURLHelper.h"
-
-using mozilla::LogLevel;
-using mozilla::dom::ContentParent;
-
-#define kAPP "app"
-#define kGRE "gre"
 
 mozilla::StaticRefPtr<nsResProtocolHandler> nsResProtocolHandler::sSingleton;
 
@@ -50,21 +41,8 @@ nsresult nsResProtocolHandler::Init() {
     mAppURI = mGREURI;
   }
 
-
-  // XXXbsmedberg Neil wants a resource://pchrome/ for the profile chrome dir...
-  // but once I finish multiple chrome registration I'm not sure that it is
-  // needed
-
-  // XXX dveditz: resource://pchrome/ defeats profile directory salting
-  // if web content can load it. Tread carefully.
-
-  return rv;
+  return NS_OK;
 }
-
-
-//----------------------------------------------------------------------------
-// nsResProtocolHandler::nsISupports
-//----------------------------------------------------------------------------
 
 NS_IMPL_QUERY_INTERFACE(nsResProtocolHandler, nsIResProtocolHandler,
                         nsISubstitutingProtocolHandler, nsIProtocolHandler,
@@ -99,43 +77,46 @@ nsresult nsResProtocolHandler::GetSubstitutionInternal(const nsACString& aRoot,
   return NS_NewURI(aResult, uri);
 }
 
+const nsCString* nsResProtocolHandler::GetBuiltinRoot(
+    const nsACString& aRoot) const {
+  if (aRoot.IsEmpty() || aRoot.LowerCaseEqualsLiteral("app")) {
+    return &mAppURI;
+  }
+  if (aRoot.LowerCaseEqualsLiteral("gre")) {
+    return &mGREURI;
+  }
+  return nullptr;
+}
+
 bool nsResProtocolHandler::ResolveSpecialCases(const nsACString& aHost,
                                                const nsACString& aPath,
                                                const nsACString& aPathname,
                                                nsACString& aResult) {
-  if (aHost.EqualsLiteral("") || aHost.EqualsLiteral(kAPP)) {
-    aResult.Assign(mAppURI);
-  } else if (aHost.Equals(kGRE)) {
-    aResult.Assign(mGREURI);
-  } else {
+  const nsCString* root = GetBuiltinRoot(aHost);
+  if (!root) {
     return false;
   }
+  aResult.Assign(*root);
   aResult.Append(aPath);
   return true;
 }
 
 nsresult nsResProtocolHandler::SetSubstitution(const nsACString& aRoot,
                                                nsIURI* aBaseURI) {
-  MOZ_ASSERT(!aRoot.EqualsLiteral(""));
-  MOZ_ASSERT(!aRoot.EqualsLiteral(kAPP));
-  MOZ_ASSERT(!aRoot.EqualsLiteral(kGRE));
-  return SubstitutingProtocolHandler::SetSubstitution(aRoot, aBaseURI);
+  return SetSubstitutionWithFlags(aRoot, aBaseURI, 0);
 }
 
 nsresult nsResProtocolHandler::SetSubstitutionWithFlags(const nsACString& aRoot,
                                                         nsIURI* aBaseURI,
                                                         uint32_t aFlags) {
-  MOZ_ASSERT(!aRoot.EqualsLiteral(""));
-  MOZ_ASSERT(!aRoot.EqualsLiteral(kAPP));
-  MOZ_ASSERT(!aRoot.EqualsLiteral(kGRE));
+  MOZ_ASSERT(!GetBuiltinRoot(aRoot));
   return SubstitutingProtocolHandler::SetSubstitutionWithFlags(aRoot, aBaseURI,
                                                                aFlags);
 }
 
 nsresult nsResProtocolHandler::HasSubstitution(const nsACString& aRoot,
                                                bool* aResult) {
-  if (aRoot.EqualsLiteral(kAPP) || aRoot.EqualsLiteral(kGRE)
-  ) {
+  if (GetBuiltinRoot(aRoot)) {
     *aResult = true;
     return NS_OK;
   }

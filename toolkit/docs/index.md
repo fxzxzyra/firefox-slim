@@ -1,6 +1,6 @@
 # Toolkit
 
-This is the nascent documentation of the Toolkit code that is shared across Firefox, Firefox for Android and other applications.
+Toolkit provides shared browser services, user interface components and developer tools.
 
 ```{toctree}
 :maxdepth: 1
