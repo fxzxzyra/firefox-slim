@@ -55,12 +55,6 @@ prefs = [
 ["test_about_networking.html"]
 
 ["test_arrowpanel.xhtml"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2023967
-  "os == 'win' && os_version == '10.2009' && arch == 'x86_64'", # Bug 1727507
-  "os == 'win' && os_version == '11.26200' && arch == 'x86'", # Bug 1797751
-  "os == 'win' && os_version == '11.26200' && arch == 'x86_64'", # Bug 1797751
-]
 
 ["test_autocomplete2.xhtml"]
 
@@ -200,14 +194,9 @@ skip-if = [
 
 ["test_menuchecks.xhtml"]
 
-["test_menuitem_blink.xhtml"]
-
 ["test_menuitem_commands.xhtml"]
 
 ["test_menulist.xhtml"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2034604
-]
 
 ["test_menulist_in_popup.xhtml"]
 
@@ -237,9 +226,6 @@ support-files = ["window_navigate_persist.html"]
 ["test_notificationbox.xhtml"]
 
 ["test_panel.xhtml"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2023967
-]
 
 ["test_panel_anchoradjust.xhtml"]
 
@@ -281,9 +267,6 @@ support-files = "window_panel_focus.xhtml"
 ["test_popuphidden.xhtml"]
 
 ["test_popupincontent.xhtml"]
-skip-if = [
-  "os == 'win' && standalone", # Bug 2026600
-]
 
 ["test_popupremoving.xhtml"]
 
@@ -322,14 +305,8 @@ support-files = ["window_preferences_onsyncfrompreference.xhtml"]
 ["test_tabindex.xhtml"]
 
 ["test_tooltip.xhtml"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2030058
-]
 
 ["test_tooltip_noautohide.xhtml"]
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Bug 2030058
-]
 
 ["test_tree.xhtml"]
 
