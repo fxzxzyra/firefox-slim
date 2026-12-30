@@ -5,9 +5,9 @@
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 from unittest import mock
 
+from mozperftest.metadata import Metadata
 from mozperftest.test.xpcshell import XPCShell
 
 
@@ -47,9 +47,8 @@ class TestXPCShellPaths(unittest.TestCase):
             command.bindir = str(bindir)
             command.get_binary_path.return_value = str(binary)
             layer = XPCShell(env, command)
-            metadata = SimpleNamespace(
-                script={"filename": str(test)}, add_result=mock.Mock()
-            )
+            metadata = Metadata(command, env, "xpcshell", {"filename": str(test)})
+            metadata.update_options("browser_env", {"MOZ_LOG": "test:1"})
 
             def run_tests(options):
                 layer.log_raw({
@@ -77,7 +76,10 @@ class TestXPCShellPaths(unittest.TestCase):
             self.assertEqual(options.get("xrePath"), arguments.get("xre-path"))
             self.assertFalse((binary.parent / "libxul.so").exists())
             self.assertEqual((runtime / "libxul.so").read_text(), "runtime fixture")
-            metadata.add_result.assert_called_once()
+            self.assertEqual(options["extraEnv"], ["MOZ_LOG=test:1"])
+            results = metadata.get_results()
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0]["results"], [{"name": "time", "values": [1]}])
 
     def test_default_binary(self):
         self.check_paths(False, False)
