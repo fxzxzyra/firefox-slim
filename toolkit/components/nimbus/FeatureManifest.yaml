@@ -2941,13 +2941,13 @@ xpcom:
   hasExposure: false
   variables:
     low_commit_space_threshold_mb:
-      description: if defined(XP_WIN) || defined(XP_LINUX) - notify TabUnloader or send the memory pressure if the memory resource notification is signaled AND the available commit space is lower than this value.
+      description: Trigger memory pressure handling when available memory falls below this many MiB.
       type: int
       setPref:
         branch: user
         pref: "browser.low_commit_space_threshold_mb"
     low_commit_space_threshold_percent:
-      description: ifdef XP_LINUX - on Linux we also check available memory in comparison to total memory, and use this percent value (out of 100) to determine if we are in a low memory scenario.
+      description: Trigger memory pressure handling when the percentage of available memory is at or below this threshold.
       type: int
       setPref:
         branch: user
@@ -3042,12 +3042,6 @@ ipc:
   owner: tthorne@mozilla.com
   hasExposure: false
   variables:
-    backend_mach:
-      description: if defined(XP_DARWIN) - Whether or not to use the mach-based IPC backend on macOS/iOS. Only read once at startup by IOThreadParent's constructor.
-      type: boolean
-      setPref:
-        branch: user
-        pref: "dom.ipc.backend.mach"
     process_count:
       description: The max number of content processes used for non-isolated origins.
       type: int
@@ -3084,12 +3078,6 @@ ipc:
       setPref:
         branch: user
         pref: "dom.ipc.processPriorityManager.backgroundPerceivableGracePeriodMS"
-    priority_manager_background_uses_ecoqos:
-      description: Windows only. Determines whether Firefox should use EcoQoS mode for power efficiency.
-      type: boolean
-      setPref:
-        branch: user
-        pref: "dom.ipc.processPriorityManager.backgroundUsesEcoQoS"
 
 graphics:
   description: Prefs that control media and/or graphics processing.

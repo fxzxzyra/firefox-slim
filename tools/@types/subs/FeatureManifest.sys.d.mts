@@ -2531,29 +2531,6 @@ export const FeatureManifest: {
             };
         };
     };
-    backgroundThreads: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            use_low_power: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            lower_mainthread_priority_in_background: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-        };
-    };
     phc: {
         description: string;
         owner: string;
@@ -3502,14 +3479,6 @@ export const FeatureManifest: {
         owner: string;
         hasExposure: boolean;
         variables: {
-            backend_mach: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
             process_count: {
                 description: string;
                 type: string;
@@ -3551,14 +3520,6 @@ export const FeatureManifest: {
                 };
             };
             priority_manager_background_perceivable_grace_period_ms: {
-                description: string;
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-            };
-            priority_manager_background_uses_ecoqos: {
                 description: string;
                 type: string;
                 setPref: {
