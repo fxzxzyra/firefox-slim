@@ -284,17 +284,6 @@ skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland'", # Bug 1857059
 ]
 
-["test_smoothness.html"]
-# hardware vsync only on win/mac
-# Frame Uniformity recording is not implemented for webrender
-run-if = [
-  "os == 'mac'",
-  "os == 'win'",
-]
-skip-if = [
-  "true", # Don't run in CI yet, see bug 1657477
-]
-
 ["test_touch_listeners_impacting_wheel.html"]
 skip-if = [
   "os == 'android'", # mouse events not supported on mobile, synthesized wheel smooth-scrolling not supported on OS X

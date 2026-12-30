@@ -12,7 +12,6 @@ include protocol PCompositorBridge;
 include protocol PTexture;
 
 using mozilla::layers::APZTestData from "mozilla/layers/APZTestData.h";
-using mozilla::layers::FrameUniformityData from "mozilla/layers/FrameUniformityData.h";
 using mozilla::layers::ScrollableLayerGuid from "mozilla/layers/ScrollableLayerGuid.h";
 using struct mozilla::layers::TextureFactoryIdentifier from "mozilla/layers/CompositorTypes.h";
 using struct mozilla::layers::TextureInfo from "mozilla/layers/CompositorTypes.h";
@@ -117,9 +116,6 @@ parent:
   // Get a copy of the compositor-side APZ test data instance for this
   // layers id.
   sync GetAPZTestData() returns (APZTestData data);
-
-  // Child requests frame uniformity measurements
-  sync GetFrameUniformity() returns (FrameUniformityData data);
 
   // Focibly end the current wheel transaction in APZ.
   async EndWheelTransaction() returns (bool unused);

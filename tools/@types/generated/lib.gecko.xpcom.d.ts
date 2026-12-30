@@ -4675,8 +4675,6 @@ interface nsIDOMWindowUtils extends nsISupports, Enums<typeof nsIDOMWindowUtils_
   setCustomTitlebar(aCustomTitlebar: boolean): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_setResizeMargin) --> */
   setResizeMargin(aResizeMargin: i32): void;
-  /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_getFrameUniformityTestData) --> */
-  getFrameUniformityTestData(): any;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_enterChaosMode) --> */
   enterChaosMode(): void;
   /** <!-- binding_to(idl, method, XPIDL_nsIDOMWindowUtils_leaveChaosMode) --> */

@@ -20,7 +20,6 @@ class LayerManager;
 class WebRenderLayerManager;
 class KnowsCompositor;
 class CompositorBridgeChild;
-class FrameUniformityData;
 class PersistentBufferProvider;
 }  // namespace layers
 class FallbackRenderer;
@@ -184,8 +183,6 @@ class WindowRenderer : public FrameRecorder {
    * Return the name of the layer manager's backend.
    */
   virtual void GetBackendName(nsAString& aName) = 0;
-
-  virtual void GetFrameUniformity(layers::FrameUniformityData* aOutData) {}
 
   virtual bool AddPendingScrollUpdateForNextTransaction(
       layers::ScrollableLayerGuid::ViewID aScrollId,

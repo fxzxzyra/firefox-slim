@@ -45,7 +45,6 @@
 #include "mozilla/layers/CompositorTypes.h"
 #include "mozilla/layers/CompositorVsyncScheduler.h"
 #include "mozilla/layers/ContentCompositorBridgeParent.h"
-#include "mozilla/layers/FrameUniformityData.h"
 #include "mozilla/layers/GeckoContentController.h"
 #include "mozilla/layers/ImageBridgeParent.h"
 #include "mozilla/layers/LayerTreeLog.h"
@@ -759,10 +758,6 @@ void CompositorBridgeParent::GetAPZTestData(const LayersId& aLayersId,
     MOZ_RELEASE_ASSERT(aLayersId.IsValid());
     mApzUpdater->GetAPZTestData(aLayersId, aOutData);
   }
-}
-
-void CompositorBridgeParent::GetFrameUniformity(const LayersId& aLayersId,
-                                                FrameUniformityData* aOutData) {
 }
 
 void CompositorBridgeParent::SetConfirmedTargetAPZC(

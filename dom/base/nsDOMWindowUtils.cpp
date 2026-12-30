@@ -94,7 +94,6 @@
 #include "mozilla/dom/Text.h"
 #include "mozilla/dom/quota/PersistenceType.h"
 #include "mozilla/dom/quota/PrincipalUtils.h"
-#include "mozilla/layers/FrameUniformityData.h"
 #include "nsIFormControl.h"
 #include "nsPrintfCString.h"
 #include "nsViewportInfo.h"
@@ -3918,25 +3917,6 @@ nsDOMWindowUtils::SetResizeMargin(int32_t aResizeMargin) {
     }
   }
 
-  return NS_OK;
-}
-
-NS_IMETHODIMP
-nsDOMWindowUtils::GetFrameUniformityTestData(
-    JSContext* aContext, JS::MutableHandle<JS::Value> aOutFrameUniformity) {
-  nsIWidget* widget = GetWidget();
-  if (!widget) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  WindowRenderer* renderer = widget->GetWindowRenderer();
-  if (!renderer) {
-    return NS_ERROR_NOT_AVAILABLE;
-  }
-
-  FrameUniformityData outData;
-  renderer->GetFrameUniformity(&outData);
-  outData.ToJS(aOutFrameUniformity, aContext);
   return NS_OK;
 }
 

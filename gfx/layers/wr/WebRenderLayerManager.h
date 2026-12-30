@@ -171,8 +171,6 @@ class WebRenderLayerManager final : public WindowRenderer {
 
   void TakeCompositionPayloads(nsTArray<CompositionPayload>& aPayloads);
 
-  void GetFrameUniformity(FrameUniformityData* aOutData) override;
-
   void RegisterPayloads(nsTArray<CompositionPayload>&& aPayloads) {
     mPayload.AppendElements(std::move(aPayloads));
     MOZ_ASSERT(mPayload.Length() < 10000);

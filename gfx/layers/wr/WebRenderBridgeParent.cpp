@@ -2626,16 +2626,6 @@ mozilla::ipc::IPCResult WebRenderBridgeParent::RecvGetAPZTestData(
   return IPC_OK();
 }
 
-mozilla::ipc::IPCResult WebRenderBridgeParent::RecvGetFrameUniformity(
-    FrameUniformityData* aOutData) {
-  if (!EnsureInitialized()) {
-    return IPC_FAIL_NO_REASON(this);
-  }
-
-  mCompositorBridge->GetFrameUniformity(GetLayersId(), aOutData);
-  return IPC_OK();
-}
-
 mozilla::ipc::IPCResult WebRenderBridgeParent::RecvEndWheelTransaction(
     EndWheelTransactionResolver&& aResolve) {
   if (!EnsureInitialized()) {

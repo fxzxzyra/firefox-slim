@@ -1758,14 +1758,6 @@ interface nsIDOMWindowUtils : nsISupports {
    */
   void setResizeMargin(in int32_t aResizeMargin);
 
-  /**
-   * Returns a JSObject which contains a list of frame uniformities
-   * when the pref gfx.vsync.collect-scroll-data is enabled.
-   * Every result contains a layer address and a frame uniformity for that layer.
-   * A negative frame uniformity value indicates an invalid frame uniformity and an error has occured.
-   */
-  [implicit_jscontext] jsval getFrameUniformityTestData();
-
   /*
    * Increase the chaos mode activation level. An equivalent number of
    * calls to leaveChaosMode must be made in order to restore the original

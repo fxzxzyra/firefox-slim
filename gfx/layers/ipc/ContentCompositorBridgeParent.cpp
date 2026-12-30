@@ -355,18 +355,6 @@ void ContentCompositorBridgeParent::GetAPZTestData(const LayersId& aLayersId,
   state->mParent->GetAPZTestData(aLayersId, aOutData);
 }
 
-void ContentCompositorBridgeParent::GetFrameUniformity(
-    const LayersId& aLayersId, FrameUniformityData* aOutData) {
-  MOZ_RELEASE_ASSERT(aLayersId.IsValid());
-  const CompositorBridgeParent::LayerTreeState* state =
-      CompositorBridgeParent::GetLayerTreeState(aLayersId);
-  if (!state || !state->mParent) {
-    return;
-  }
-
-  state->mParent->GetFrameUniformity(aLayersId, aOutData);
-}
-
 void ContentCompositorBridgeParent::SetConfirmedTargetAPZC(
     const LayersId& aLayersId, const uint64_t& aInputBlockId,
     nsTArray<ScrollableLayerGuid>&& aTargets) {

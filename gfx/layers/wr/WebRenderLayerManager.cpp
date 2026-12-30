@@ -751,10 +751,6 @@ void WebRenderLayerManager::WrReleasedImages(
   mStateManager.WrReleasedImages(aPairs);
 }
 
-void WebRenderLayerManager::GetFrameUniformity(FrameUniformityData* aOutData) {
-  WrBridge()->SendGetFrameUniformity(aOutData);
-}
-
 /*static*/
 void WebRenderLayerManager::LayerUserDataDestroy(void* data) {
   delete static_cast<LayerUserData*>(data);

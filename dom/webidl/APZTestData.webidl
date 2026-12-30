@@ -78,14 +78,3 @@ dictionary APZTestData {
   sequence<APZSampledResult> sampledResults;
   sequence<AdditionalDataEntry> additionalData;
 };
-
-// A frame uniformity measurement for every scrollable layer
-dictionary FrameUniformity {
-  unsigned long layerAddress;
-  float frameUniformity;
-};
-
-[GenerateConversionToJS]
-dictionary FrameUniformityResults {
-  sequence<FrameUniformity> layerUniformities;
-};
