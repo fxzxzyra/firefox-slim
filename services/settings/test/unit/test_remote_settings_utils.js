@@ -193,7 +193,7 @@ add_task(async function test_base_attachment_url_is_robust_to_bad_saved_data() {
   }
 });
 
-add_task(async function test_base_attachment_url_does_not_retry_by_default() {
+add_task(async function test_base_attachment_url_recovers_after_failure() {
   Services.prefs.clearUserPref("services.settings.base_attachments_url");
   Services.prefs.setStringPref(
     "services.settings.server",
@@ -201,35 +201,23 @@ add_task(async function test_base_attachment_url_does_not_retry_by_default() {
   );
   let requests = 0;
   server.registerPathHandler("/v1/", (request, response) => {
-    requests++;
-    response.setStatusLine(null, 503, "Service Unavailable");
-  });
-  await Assert.rejects(
-    Utils.baseAttachmentsURL({ retryWaitMsec: 10 }),
-    error => error.name == "Error"
-  );
-  Assert.equal(requests, 1);
-});
-
-add_task(async function test_base_attachment_url_can_retry() {
-  Services.prefs.clearUserPref("services.settings.base_attachments_url");
-  Services.prefs.setStringPref(
-    "services.settings.server",
-    SERVER_BASE_URL + "/v1"
-  );
-  let requests = 0;
-  server.registerPathHandler("/v1/", (request, response) => {
-    requests++;
-    if (requests < 4) {
+    if (++requests == 1) {
       response.setStatusLine(null, 503, "Service Unavailable");
       return;
     }
-
     writeServerInfo(response, "https://cdn.example.org/");
   });
-  Assert.equal(
-    await Utils.baseAttachmentsURL({ retries: 3, retryWaitMsec: 10 }),
-    "https://cdn.example.org/"
-  );
-  Assert.equal(requests, 4);
+
+  const first = Utils.baseAttachmentsURL();
+  const second = Utils.baseAttachmentsURL();
+  await Promise.all([
+    Assert.rejects(first, error => error.name == "Error"),
+    Assert.rejects(second, error => error.name == "Error"),
+  ]);
+  Assert.equal(requests, 1, "Concurrent callers share one failed request");
+
+  Assert.equal(await Utils.baseAttachmentsURL(), "https://cdn.example.org/");
+  Assert.equal(requests, 2, "A new lookup succeeds after the failure");
+  Assert.equal(await Utils.baseAttachmentsURL(), "https://cdn.example.org/");
+  Assert.equal(requests, 2, "The successful lookup is cached");
 });
