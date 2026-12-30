@@ -34,8 +34,6 @@ async function readJarDirectory(jarPath, installToDirPath) {
     // Only keep the binaries and metadata files.
     if (
       !fileName.endsWith(".info") &&
-      !fileName.endsWith(".dll") &&
-      !fileName.endsWith(".dylib") &&
       !fileName.endsWith(".sig") &&
       !fileName.endsWith(".so") &&
       !fileName.endsWith(".txt") &&

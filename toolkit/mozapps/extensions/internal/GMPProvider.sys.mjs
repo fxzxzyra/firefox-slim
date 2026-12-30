@@ -420,7 +420,7 @@ GMPWrapper.prototype = {
         let installManager = new lazy.GMPInstallManager();
         let res = await installManager.checkForAddons();
         let update = res.addons.find(addon => addon.id === this._plugin.id);
-        if (update && update.isValid && !update.isInstalled) {
+        if (update?.canInstall) {
           this._log.trace(
             "findUpdates() - found update for " +
               this._plugin.id +

@@ -70,7 +70,6 @@ export var GMPUtils = {
 
     return params;
   },
-
 };
 
 /**
@@ -104,8 +103,6 @@ export var GMPPrefs = {
   KEY_UPDATE_LAST_EMPTY_CHECK: "media.gmp-manager.lastEmptyCheck",
   KEY_SECONDS_BETWEEN_CHECKS: "media.gmp-manager.secondsBetweenChecks",
   KEY_UPDATE_ENABLED: "media.gmp-manager.updateEnabled",
-  KEY_APP_DISTRIBUTION: "distribution.id",
-  KEY_APP_DISTRIBUTION_VERSION: "distribution.version",
   KEY_BUILDID: "media.gmp-manager.buildID",
   KEY_PROVIDER_ENABLED: "media.gmp-provider.enabled",
   KEY_LOG_BASE: "media.gmp.log.",
@@ -121,12 +118,6 @@ export var GMPPrefs = {
    * @return The obtained preference value, or the defaultValue if none exists.
    */
   getString(aKey, aDefaultValue, aPlugin) {
-    if (
-      aKey === this.KEY_APP_DISTRIBUTION ||
-      aKey === this.KEY_APP_DISTRIBUTION_VERSION
-    ) {
-      return Services.prefs.getDefaultBranch(null).getCharPref(aKey, "default");
-    }
     return Services.prefs.getStringPref(
       this.getPrefKey(aKey, aPlugin),
       aDefaultValue

@@ -25,7 +25,7 @@ const { HttpServer } = ChromeUtils.importESModule(
 const { UpdateUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/UpdateUtils.sys.mjs"
 );
-const { GMPPrefs, OPEN_H264_ID } = ChromeUtils.importESModule(
+const { GMPPrefs, OPEN_H264_ID, WIDEVINE_L3_ID } = ChromeUtils.importESModule(
   "resource://gre/modules/GMPUtils.sys.mjs"
 );
 const { ProductAddonCheckerTestUtils } = ChromeUtils.importESModule(
@@ -48,7 +48,7 @@ registerCleanupFunction(() => {
   Services.prefs.clearUserPref("media.gmp-manager.updateEnabled");
   Services.prefs.clearUserPref("media.gmp-widevinecdm.allow-chromium-update");
   Services.prefs.clearUserPref("media.gmp-widevinecdm.force-chromium-update");
-    Services.prefs.clearUserPref(
+  Services.prefs.clearUserPref(
     "toolkit.telemetry.testing.overrideProductsCheck"
   );
 });
@@ -655,34 +655,32 @@ add_task(async function test_checkForAddons_contentSignatureFailure() {
   let installManager = new GMPInstallManager();
   let res = await installManager.checkForAddons();
 
-  // Smoke test the results are as expected.
-  // Check addons will succeed above, but it will have fallen back to local
-  // config. So the results will not be those from the HTTP server.
-  // Some platforms don't have fallback config for all GMPs, but we should
-  // always get at least 1.
-  Assert.greaterOrEqual(res.addons.length, 1);
-  if (res.addons.length == 1) {
-    Assert.equal(res.addons[0].id, "gmp-widevinecdm");
-    Assert.equal(res.addons[0].usedFallback, true);
-    Assert.ok(res.addons[0].URL.startsWith("https://edgedl.me.gvt1.com"));
-    Assert.equal(res.addons[0].mirrorURLs.length, 1);
-    Assert.ok(
-      res.addons[0].mirrorURLs[0].startsWith("https://www.google.com")
-    );
-  } else {
-    Assert.equal(res.addons[0].id, "gmp-gmpopenh264");
-    Assert.equal(res.addons[0].usedFallback, true);
-    Assert.ok(
-      res.addons[0].URL.startsWith("https://ciscobinary.openh264.org")
-    );
-    Assert.deepEqual(res.addons[0].mirrorURLs, []);
-    Assert.equal(res.addons[1].id, "gmp-widevinecdm");
-    Assert.equal(res.addons[1].usedFallback, true);
-    Assert.ok(res.addons[1].URL.startsWith("https://edgedl.me.gvt1.com"));
-    Assert.equal(res.addons[1].mirrorURLs.length, 1);
-    Assert.ok(
-      res.addons[1].mirrorURLs[0].startsWith("https://www.google.com")
-    );
+  // The bundled packages differ by Linux ABI.
+  let expected = [];
+  switch (UpdateUtils.ABI) {
+    case "x86_64-gcc3":
+    case "x86_64-gcc3-asan":
+      expected = [OPEN_H264_ID, WIDEVINE_L3_ID];
+      break;
+    case "x86-gcc3":
+    case "aarch64-gcc3":
+      expected = [OPEN_H264_ID];
+      break;
+  }
+  Assert.deepEqual(
+    res.addons.map(addon => addon.id),
+    expected
+  );
+  for (let addon of res.addons) {
+    Assert.ok(addon.usedFallback);
+    if (addon.id == OPEN_H264_ID) {
+      Assert.ok(addon.URL.startsWith("https://ciscobinary.openh264.org"));
+      Assert.deepEqual(addon.mirrorURLs, []);
+    } else {
+      Assert.ok(addon.URL.startsWith("https://edgedl.me.gvt1.com"));
+      Assert.equal(addon.mirrorURLs.length, 1);
+      Assert.ok(addon.mirrorURLs[0].startsWith("https://www.google.com"));
+    }
   }
 
   // Glean values should reflect the content sig algo failed.
@@ -1348,6 +1346,30 @@ add_task(
     );
   }
 );
+
+add_task(function test_fallback_installation() {
+  let addon = new GMPAddon({
+    id: "gmp-test",
+    URL: "https://example.com/plugin.zip",
+    version: "1",
+    hashFunction: "sha256",
+    hashValue: "abc",
+    usedFallback: true,
+  });
+  Assert.ok(addon.canInstall, "Allow a first install from bundled metadata");
+  try {
+    GMPPrefs.setString(GMPPrefs.KEY_PLUGIN_VERSION, "2", addon.id);
+    Assert.ok(!addon.canInstall, "Do not replace an installed plugin");
+    addon.forcedChromiumUpdate = true;
+    Assert.ok(addon.canInstall, "Allow a version from the forced service");
+    addon.forcedChromiumUpdate = false;
+    addon.usedFallback = false;
+    addon.version = "3";
+    Assert.ok(addon.canInstall, "Allow an online update");
+  } finally {
+    GMPPrefs.reset(GMPPrefs.KEY_PLUGIN_VERSION, addon.id);
+  }
+});
 
 /**
  * Tests simpleCheckAndInstall when autoupdate is disabled for a GMP

@@ -10,6 +10,7 @@ import {
   GMPPrefs,
   GMPUtils,
   GMP_PLUGIN_IDS,
+  OPEN_H264_ID,
   WIDEVINE_L3_ID,
 } from "resource://gre/modules/GMPUtils.sys.mjs";
 
@@ -31,16 +32,13 @@ function getScopedLogger(prefix) {
 
 const LOCAL_GMP_SOURCES = [
   {
-    id: "gmp-gmpopenh264",
+    id: OPEN_H264_ID,
     src: "chrome://global/content/gmp-sources/openh264.json",
-    installByDefault: true,
   },
   {
-    id: "gmp-widevinecdm",
+    id: WIDEVINE_L3_ID,
     src: "chrome://global/content/gmp-sources/widevinecdm.json",
-    installByDefault: true,
   },
-
 ];
 
 function getLocalSources() {
@@ -318,10 +316,7 @@ GMPInstallManager.prototype = {
     try {
       if (!success) {
         log.info("Falling back to local config");
-        let fallbackSources = localSources.filter(function (gmpSource) {
-          return gmpSource.installByDefault;
-        });
-        res = await downloadLocalConfig(fallbackSources);
+        res = await downloadLocalConfig(localSources);
       }
     } catch (err) {
       this._deferred.reject(err);
@@ -590,30 +585,7 @@ GMPInstallManager.prototype = {
       let addonsToInstall = addons.filter(function (gmpAddon) {
         log.info("Found addon: " + gmpAddon.toString());
 
-        if (!gmpAddon.isValid) {
-          log.info("Addon |" + gmpAddon.id + "| is invalid.");
-          return false;
-        }
-
-        if (GMPUtils.isPluginHidden(gmpAddon)) {
-          log.info("Addon |" + gmpAddon.id + "| has been hidden.");
-          return false;
-        }
-
-        if (gmpAddon.isInstalled) {
-          log.info("Addon |" + gmpAddon.id + "| already installed.");
-          return false;
-        }
-
-        // Do not install from fallback if already installed as it
-        // may be a downgrade
-        if (gmpAddon.usedFallback && gmpAddon.isUpdate) {
-          log.info(
-            "Addon |" +
-              gmpAddon.id +
-              "| not installing updates based " +
-              "on fallback."
-          );
+        if (!gmpAddon.canInstall || GMPUtils.isPluginHidden(gmpAddon)) {
           return false;
         }
 
@@ -750,11 +722,24 @@ GMPAddon.prototype = {
       (this.forcedChromiumUpdate || (this.hashFunction && !!this.hashValue))
     );
   },
+  get installedVersion() {
+    return GMPPrefs.getString(GMPPrefs.KEY_PLUGIN_VERSION, "", this.id);
+  },
+  get canInstall() {
+    if (!this.isValid) {
+      return false;
+    }
+    // Bundled metadata may be older than the installed plugin. A forced
+    // Chromium update gets its version directly from the update service.
+    if (this.usedFallback && !this.forcedChromiumUpdate) {
+      return !this.installedVersion;
+    }
+    return !this.isInstalled;
+  },
   get isInstalled() {
     return (
       this.version &&
-      GMPPrefs.getString(GMPPrefs.KEY_PLUGIN_VERSION, "", this.id) ===
-        this.version &&
+      this.installedVersion === this.version &&
       (this.forcedChromiumUpdate ||
         (!!this.hashValue &&
           GMPPrefs.getString(GMPPrefs.KEY_PLUGIN_HASHVALUE, "", this.id) ===
@@ -763,19 +748,6 @@ GMPAddon.prototype = {
   },
   get isEME() {
     return this.id == WIDEVINE_L3_ID;
-  },
-  get isOpenH264() {
-    return this.id == "gmp-gmpopenh264";
-  },
-  /**
-   * @return true if the addon has been previously installed and this is
-   * a new version, if this is a fresh install return false
-   */
-  get isUpdate() {
-    return (
-      this.version &&
-      GMPPrefs.getBool(GMPPrefs.KEY_PLUGIN_VERSION, false, this.id)
-    );
   },
 };
 

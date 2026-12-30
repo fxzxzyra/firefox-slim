@@ -17,10 +17,8 @@ var gMockAddons = [];
 for (let pluginId of GMP_PLUGIN_IDS) {
   let mockAddon = Object.freeze({
     id: pluginId,
-    isValid: true,
-    isInstalled: false,
+    canInstall: true,
     isEME: pluginId == WIDEVINE_L3_ID,
-    usedFallback: true,
   });
   gMockAddons.push(mockAddon);
 }

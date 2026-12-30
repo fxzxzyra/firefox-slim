@@ -30,23 +30,19 @@ var gMockEmeAddons = new Map();
 
 const mockH264Addon = Object.freeze({
   id: OPEN_H264_ID,
-  isValid: true,
-  isInstalled: false,
+  canInstall: true,
   nameId: "plugins-openh264-name",
   descriptionId: "plugins-openh264-description",
   libName: "gmpopenh264",
-  usedFallback: true,
 });
 gMockAddons.set(mockH264Addon.id, mockH264Addon);
 
 const mockWidevineAddon = Object.freeze({
   id: WIDEVINE_L3_ID,
-  isValid: true,
-  isInstalled: false,
+  canInstall: true,
   nameId: "plugins-widevine-name",
   descriptionId: "plugins-widevine-description",
   libName: "widevinecdm",
-  usedFallback: true,
 });
 gMockAddons.set(mockWidevineAddon.id, mockWidevineAddon);
 gMockEmeAddons.set(mockWidevineAddon.id, mockWidevineAddon);
