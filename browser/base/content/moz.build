@@ -5,9 +5,6 @@
 with Files("**"):
     BUG_COMPONENT = ("Firefox", "General")
 
-with Files("docs/**"):
-    BUG_COMPONENT = ("Core", "Security")
-
 with Files("pageinfo/**"):
     BUG_COMPONENT = ("Firefox", "Page Info Window")
 
@@ -136,11 +133,6 @@ with Files("browser-profiles.js"):
 
 with Files("browser-safebrowsing.js"):
     BUG_COMPONENT = ("Toolkit", "Safe Browsing")
-
-with Files("contentSearch*"):
-    BUG_COMPONENT = ("Firefox", "Search")
-
-
 
 with Files("sanitize*"):
     BUG_COMPONENT = ("Toolkit", "Data Sanitization")

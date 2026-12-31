@@ -8,9 +8,6 @@ with Files("**"):
 with Files("test/browser/*Telemetry*"):
     BUG_COMPONENT = ("Toolkit", "Telemetry")
 
-with Files("test/browser/*ContentSearch*"):
-    BUG_COMPONENT = ("Firefox", "Search")
-
 with Files("test/browser/*PermissionUI*"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")
 

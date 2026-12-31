@@ -77,9 +77,6 @@ with Files("SpeechDispatcher*.sys.mjs"):
 with Files("SwitchDocumentDirectionChild.sys.mjs"):
     BUG_COMPONENT = ("Core", "Internationalization")
 
-with Files("TLSCertificateBindingChild.sys.mjs"):
-    BUG_COMPONENT = ("Firefox", "Security")
-
 with Files("WebRTC*.sys.mjs"):
     BUG_COMPONENT = ("Firefox", "Site Permissions")
 
