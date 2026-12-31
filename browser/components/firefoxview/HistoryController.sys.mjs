@@ -4,13 +4,22 @@
 
 const lazy = {};
 
-import { getLogger } from "chrome://browser/content/firefoxview/helpers.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  Log: "resource://gre/modules/Log.sys.mjs",
   PlacesQuery: "resource://gre/modules/PlacesQuery.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   ProfileAge: "resource://gre/modules/ProfileAge.sys.mjs",
+});
+
+ChromeUtils.defineLazyGetter(lazy, "logger", () => {
+  const logger = lazy.Log.repository.getLogger("FirefoxView.HistoryController");
+  logger.manageLevelFromPref("browser.tabs.firefox-view.logLevel");
+  logger.addAppender(
+    new lazy.Log.ConsoleAppender(new lazy.Log.BasicFormatter())
+  );
+  return logger;
 });
 
 const HAS_IMPORTED_HISTORY_PREF = "browser.migrate.interactions.history";
@@ -338,7 +347,7 @@ export class HistoryController {
     try {
       items = await this.placesQuery.searchHistory(searchQuery, -1);
     } catch (e) {
-      getLogger("HistoryController").warn(
+      lazy.logger.warn(
         "There is a new search query in progress, so cancelling this one.",
         e
       );

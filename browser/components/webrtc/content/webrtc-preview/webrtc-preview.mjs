@@ -5,17 +5,19 @@
 import { html, classMap } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
 
-const { XPCOMUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/XPCOMUtils.sys.mjs"
-);
-
 const lazy = {};
-XPCOMUtils.defineLazyPreferenceGetter(
-  lazy,
-  "testGumDelayMs",
-  "privacy.webrtc.preview.testGumDelayMs",
-  0
-);
+if (typeof ChromeUtils !== "undefined") {
+  const { XPCOMUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/XPCOMUtils.sys.mjs"
+  );
+
+  XPCOMUtils.defineLazyPreferenceGetter(
+    lazy,
+    "testGumDelayMs",
+    "privacy.webrtc.preview.testGumDelayMs",
+    0
+  );
+}
 
 window.MozXULElement?.insertFTLIfNeeded("browser/webrtc-preview.ftl");
 

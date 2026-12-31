@@ -8,7 +8,7 @@ import {
   styleMap,
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
-import { escapeHtmlEntities, navigateToLink } from "./helpers.mjs";
+import { escapeHtmlEntities } from "./helpers.mjs";
 import { ViewPage } from "./viewpage.mjs";
 import { HISTORY_COLUMNS, ManagementColumns } from "./management-columns.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -23,6 +23,7 @@ import "chrome://browser/content/firefoxview/tree-list.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   HistoryController: "resource:///modules/HistoryController.sys.mjs",
   TreeView: "moz-src:///browser/components/firefoxview/TreeView.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
@@ -157,7 +158,15 @@ class HistoryInView extends ViewPage {
       return;
     }
     this.treeView.resetSelection();
-    navigateToLink(e);
+    const win = e.target.documentGlobal.browsingContext.topChromeWindow;
+    if (win.openTrustedLinkIn) {
+      const where = originalEvent.ctrlKey
+        ? "tab"
+        : lazy.BrowserUtils.whereToOpenLink(originalEvent, false, true);
+      win.openTrustedLinkIn(row.url, where == "current" ? "tab" : where, {
+        inBackground: originalEvent.ctrlKey,
+      });
+    }
     // Record telemetry
     Glean.firefoxviewNext.historyVisits.record();
 

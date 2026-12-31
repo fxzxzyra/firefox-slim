@@ -20,7 +20,6 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
 
@@ -211,14 +210,8 @@ class RecentlyClosedTabsInView extends ViewPage {
     const closedId = parseInt(e.originalTarget.closedId, 10);
     const sourceClosedId = parseInt(e.originalTarget.sourceClosedId, 10);
 
-    const originalEvent = e.detail.originalEvent;
-    const isModifierClick =
-      lazy.AppConstants.platform == "macosx"
-        ? originalEvent.metaKey
-        : originalEvent.ctrlKey;
-
     const win = getWindow();
-    const activeTabBeforeRestore = isModifierClick
+    const activeTabBeforeRestore = e.detail.originalEvent.ctrlKey
       ? win.gBrowser?.selectedTab
       : null;
 
