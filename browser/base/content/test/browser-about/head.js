@@ -106,23 +106,53 @@ function pinSearchCTADecisionDeadline() {
  * a parent-initiated load.
  *
  * @param {string} failedURL The address the page reports as having failed.
- * @param {ChromeWindow} [win] Window to open the tab in, defaulting to the
- *   current one.
- * @returns {Promise<object>} An object with the new tab and its browser.
+ * @param {Function} task Runs with the browser showing the error.
+ * @param {ChromeWindow} [win] Window to open the tab in.
  */
-async function loadDnsNotFoundPage(failedURL, win = window) {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    win.gBrowser,
-    "about:blank"
+function withDnsErrorPage(failedURL, task, win = window) {
+  return BrowserTestUtils.withNewTab(
+    { gBrowser: win.gBrowser, url: "about:blank" },
+    async browser => {
+      const url = `about:neterror?e=dnsNotFound&u=${encodeURIComponent(failedURL)}`;
+      const pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
+      await SpecialPowers.spawn(browser, [url], errorUrl => {
+        content.location = errorUrl;
+      });
+      await pageLoaded;
+      return task(browser);
+    }
   );
-  const browser = tab.linkedBrowser;
-  const url = `about:neterror?e=dnsNotFound&u=${encodeURIComponent(failedURL)}`;
-  const pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-  SpecialPowers.spawn(browser, [url], errorUrl => {
-    content.location = errorUrl;
-  });
-  await pageLoaded;
-  return { browser, tab };
+}
+
+async function withErrorPageLinkTab(browser, clickQuery, task) {
+  const { tabContainer } = browser.documentGlobal.gBrowser;
+  let tab, loaded;
+  function onOpen(event) {
+    tab = event.target;
+    if (clickQuery === "searchCTAButton") {
+      loaded = BrowserTestUtils.browserLoaded(tab.linkedBrowser, {
+        wantLoad: url => url !== "about:blank",
+      });
+    }
+  }
+
+  tabContainer.addEventListener("TabOpen", onOpen, { once: true });
+  try {
+    await waitForSettledNetErrorCard(browser, { clickQuery });
+    await TestUtils.waitForCondition(
+      () => tab && tab.linkedBrowser.currentURI.spec !== "about:blank",
+      `Waiting for ${clickQuery} to open a new tab and navigate`
+    );
+    if (loaded) {
+      await loaded;
+    }
+    return await task(tab);
+  } finally {
+    tabContainer.removeEventListener("TabOpen", onOpen);
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
+  }
 }
 
 /**
@@ -213,39 +243,45 @@ async function injectErrorPageFrame(tab, src, sandboxed) {
  * about:neterror, so we make an empty frame and navigate it with privileges.
  *
  * @param {string} failedURL The address the frame reports as having failed.
- * @returns {Promise<object>} The tab, its browser, and the frame's
- *   BrowsingContext. Assert against the frame rather than reaching through
- *   contentDocument, since the frame may live in its own process.
+ * @param {Function} task Runs with the frame's BrowsingContext and the host browser.
  */
-async function loadDnsNotFoundFrame(failedURL) {
+function withDnsErrorFrame(failedURL, task) {
   const dummyPage =
     getRootDirectory(gTestPath).replace(
       "chrome://mochitests/content",
       "https://example.com"
     ) + "dummy_page.html";
-  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, dummyPage);
-  const browser = tab.linkedBrowser;
+  return BrowserTestUtils.withNewTab(
+    { gBrowser, url: dummyPage },
+    async browser => {
+      await SpecialPowers.spawn(browser, [], async () => {
+        content.document.body.appendChild(
+          content.document.createElement("iframe")
+        );
+      });
+      await TestUtils.waitForCondition(
+        () => browser.browsingContext.children.length === 1,
+        "The frame's BrowsingContext exists"
+      );
 
-  await SpecialPowers.spawn(browser, [], async () => {
-    content.document.body.appendChild(content.document.createElement("iframe"));
-  });
-  await TestUtils.waitForCondition(
-    () => browser.browsingContext.children.length === 1,
-    "The frame's BrowsingContext exists"
+      const url = `about:neterror?e=dnsNotFound&u=${encodeURIComponent(failedURL)}`;
+      await SpecialPowers.spawn(
+        browser.browsingContext.children[0],
+        [url],
+        u => {
+          content.location = u;
+        }
+      );
+      // Re-read the BrowsingContext afterwards: navigating to the error page can
+      // swap the frame into a different process, replacing the one spawned into.
+      await TestUtils.waitForCondition(
+        () => browser.browsingContext.children[0]?.currentURI?.spec === url,
+        "The frame is showing the synthetic error page"
+      );
+
+      return task(browser.browsingContext.children[0], browser);
+    }
   );
-
-  const url = `about:neterror?e=dnsNotFound&u=${encodeURIComponent(failedURL)}`;
-  await SpecialPowers.spawn(browser.browsingContext.children[0], [url], u => {
-    content.location = u;
-  });
-  // Re-read the BrowsingContext afterwards: navigating to the error page can
-  // swap the frame into a different process, replacing the one spawned into.
-  await TestUtils.waitForCondition(
-    () => browser.browsingContext.children[0]?.currentURI?.spec === url,
-    "The frame is showing the synthetic error page"
-  );
-
-  return { tab, browser, frame: browser.browsingContext.children[0] };
 }
 
 async function openErrorPage(src, useFrame, sandboxed) {

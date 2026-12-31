@@ -61,14 +61,9 @@ async function withDnsNotFoundPage(enabled, taskFn) {
       [FRESHNESS_PREF, ALWAYS_FRESH],
     ],
   });
-  let tab;
   try {
-    ({ tab } = await loadNetErrorPage("dnsNotFound", FAILED_HOST));
-    await taskFn(tab.linkedBrowser);
+    await withDnsErrorPage(`https://${FAILED_HOST}/`, taskFn);
   } finally {
-    if (tab) {
-      BrowserTestUtils.removeTab(tab);
-    }
     await SpecialPowers.popPrefEnv();
   }
 }
@@ -247,24 +242,18 @@ add_task(async function test_introNamesFailedSubdomain() {
 
 add_task(async function test_searchClickOpensNewTab() {
   await withDnsNotFoundPage(true, async browser => {
-    const newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
-
-    await waitForSettledNetErrorCard(browser, {
-      clickQuery: "searchCTAButton",
+    await withErrorPageLinkTab(browser, "searchCTAButton", searchTab => {
+      is(
+        searchTab.linkedBrowser.currentURI.spec,
+        SEARCH_URL,
+        "Search opens a new tab with the default-engine query for the domain"
+      );
+      is(gBrowser.selectedTab, searchTab, "The search tab is brought forward");
+      ok(
+        browser.currentURI.spec.startsWith("about:neterror"),
+        "The failed error page stays open behind it"
+      );
     });
-
-    const searchTab = await newTabPromise;
-    is(
-      searchTab.linkedBrowser.currentURI.spec,
-      SEARCH_URL,
-      "Search opens a new tab with the default-engine query for the domain"
-    );
-    is(gBrowser.selectedTab, searchTab, "The search tab is brought forward");
-    ok(
-      browser.currentURI.spec.startsWith("about:neterror"),
-      "The failed error page stays open behind it"
-    );
-    BrowserTestUtils.removeTab(searchTab);
   });
 });
 
@@ -342,14 +331,16 @@ add_task(async function test_reloadRecordsTryAgainTelemetry() {
 add_task(async function test_learnMoreRecordsClickTelemetry() {
   Services.fog.testResetFOG();
   await withDnsNotFoundPage(true, async browser => {
-    const newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser);
-    await waitForSettledNetErrorCard(browser, { clickQuery: "learnMoreLink" });
-    const learnMoreTab = await newTabPromise;
-    await Services.fog.testFlushAllChildren();
+    await withErrorPageLinkTab(browser, "learnMoreLink", async () => {
+      await Services.fog.testFlushAllChildren();
 
-    const events = Glean.securityUiNeterror.clickLearnMoreLink.testGetValue();
-    is(events?.length, 1, "Learn more records one click_learn_more_link event");
-    BrowserTestUtils.removeTab(learnMoreTab);
+      const events = Glean.securityUiNeterror.clickLearnMoreLink.testGetValue();
+      is(
+        events?.length,
+        1,
+        "Learn more records one click_learn_more_link event"
+      );
+    });
   });
 });
 

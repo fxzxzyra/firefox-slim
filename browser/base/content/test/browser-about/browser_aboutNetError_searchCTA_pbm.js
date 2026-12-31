@@ -52,50 +52,44 @@ add_setup(async function () {
 });
 
 async function checkSearchWindow(win, isPrivate) {
-  const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL, win);
-  let searchTab;
-  try {
-    await waitForSettledNetErrorCard(browser);
-    await SpecialPowers.spawn(browser, [], () => {
-      const card =
-        content.document.querySelector("net-error-card").wrappedJSObject;
-      for (const button of [card.reloadButton, card.searchCTAButton]) {
-        ok(
-          ContentTaskUtils.isVisible(button) && !button.disabled,
-          "The recovery action is available"
-        );
-      }
-    });
+  await withDnsErrorPage(
+    FAILED_URL,
+    async browser => {
+      await waitForSettledNetErrorCard(browser);
+      await SpecialPowers.spawn(browser, [], () => {
+        const card =
+          content.document.querySelector("net-error-card").wrappedJSObject;
+        for (const button of [card.reloadButton, card.searchCTAButton]) {
+          ok(
+            ContentTaskUtils.isVisible(button) && !button.disabled,
+            "The recovery action is available"
+          );
+        }
+      });
 
-    const opened = BrowserTestUtils.waitForNewTab(win.gBrowser, null, true);
-    await waitForSettledNetErrorCard(browser, {
-      clickQuery: "searchCTAButton",
-    });
-    searchTab = await opened;
-    is(
-      win.gBrowser.selectedTab,
-      searchTab,
-      "Search opens in the foreground of the originating window"
-    );
-    is(
-      PrivateBrowsingUtils.isBrowserPrivate(searchTab.linkedBrowser),
-      isPrivate,
-      "The search tab preserves the browsing mode"
-    );
-    const params = new URL(searchTab.linkedBrowser.currentURI.spec)
-      .searchParams;
-    is(
-      params.get("variant"),
-      isPrivate ? "private" : "normal",
-      "Search uses the correct default engine"
-    );
-    is(params.get("q"), EXPECTED_QUERY, "The derived query is searched");
-  } finally {
-    if (searchTab) {
-      BrowserTestUtils.removeTab(searchTab);
-    }
-    BrowserTestUtils.removeTab(tab);
-  }
+      await withErrorPageLinkTab(browser, "searchCTAButton", searchTab => {
+        is(
+          win.gBrowser.selectedTab,
+          searchTab,
+          "Search opens in the foreground of the originating window"
+        );
+        is(
+          PrivateBrowsingUtils.isBrowserPrivate(searchTab.linkedBrowser),
+          isPrivate,
+          "The search tab preserves the browsing mode"
+        );
+        const params = new URL(searchTab.linkedBrowser.currentURI.spec)
+          .searchParams;
+        is(
+          params.get("variant"),
+          isPrivate ? "private" : "normal",
+          "Search uses the correct default engine"
+        );
+        is(params.get("q"), EXPECTED_QUERY, "The derived query is searched");
+      });
+    },
+    win
+  );
 }
 
 add_task(async function test_privateSearch() {

@@ -31,7 +31,10 @@ add_setup(async function () {
     { setAsDefault: true }
   );
   await SpecialPowers.pushPrefEnv({ set: [[CTA_PREF, true]] });
-  registerCleanupFunction(() => Services.io.setConnectivityForTesting(true));
+  const { connectivity } = Services.io;
+  registerCleanupFunction(() =>
+    Services.io.setConnectivityForTesting(connectivity)
+  );
 });
 
 /**
@@ -83,17 +86,17 @@ add_task(async function test_freshReadingShowsCtaWithoutRecheck() {
     .stub(NetErrorParent.prototype, "getCaptivePortalService")
     .returns(cps);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL);
-    await waitForCtaResolved(browser);
+    await withDnsErrorPage(FAILED_URL, async browser => {
+      await waitForCtaResolved(browser);
 
-    is(shown(), 1, "CTA shown on a fresh reading");
-    is(
-      reason("connectivity_unconfirmed"),
-      null,
-      "nothing recorded on the fresh path"
-    );
-    ok(!recheckSpy.called, "no re-check when the reading is already fresh");
-    BrowserTestUtils.removeTab(tab);
+      is(shown(), 1, "CTA shown on a fresh reading");
+      is(
+        reason("connectivity_unconfirmed"),
+        null,
+        "nothing recorded on the fresh path"
+      );
+      ok(!recheckSpy.called, "no re-check when the reading is already fresh");
+    });
   } finally {
     sandbox.restore();
   }
@@ -118,21 +121,25 @@ add_task(async function test_staleReadingRechecksOfflineSuppressesCta() {
     .stub(NetErrorParent.prototype, "getCaptivePortalService")
     .returns(cps);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL);
-    await waitForCtaResolved(browser);
+    await withDnsErrorPage(FAILED_URL, async browser => {
+      await waitForCtaResolved(browser);
 
-    is(
-      reason("connectivity_unconfirmed"),
-      1,
-      "connectivity-unconfirmed recorded"
-    );
-    is(shown(), null, "CTA not shown when the re-check resolves offline");
-    await SpecialPowers.spawn(browser, [], () => {
-      const card =
-        content.document.querySelector("net-error-card").wrappedJSObject;
-      is(card.searchCTAButton, null, "no Search button after offline re-check");
+      is(
+        reason("connectivity_unconfirmed"),
+        1,
+        "connectivity-unconfirmed recorded"
+      );
+      is(shown(), null, "CTA not shown when the re-check resolves offline");
+      await SpecialPowers.spawn(browser, [], () => {
+        const card =
+          content.document.querySelector("net-error-card").wrappedJSObject;
+        is(
+          card.searchCTAButton,
+          null,
+          "no Search button after offline re-check"
+        );
+      });
     });
-    BrowserTestUtils.removeTab(tab);
   } finally {
     Services.io.setConnectivityForTesting(true);
     sandbox.restore();
@@ -154,16 +161,16 @@ add_task(async function test_recheckTimeoutSuppressesCta() {
     .stub(NetErrorParent.prototype, "getCaptivePortalService")
     .returns(cps);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL);
-    await waitForCtaResolved(browser);
+    await withDnsErrorPage(FAILED_URL, async browser => {
+      await waitForCtaResolved(browser);
 
-    is(
-      reason("connectivity_unconfirmed"),
-      1,
-      "connectivity-unconfirmed recorded on timeout"
-    );
-    is(shown(), null, "CTA not shown when the re-check times out");
-    BrowserTestUtils.removeTab(tab);
+      is(
+        reason("connectivity_unconfirmed"),
+        1,
+        "connectivity-unconfirmed recorded on timeout"
+      );
+      is(shown(), null, "CTA not shown when the re-check times out");
+    });
   } finally {
     sandbox.restore();
     await SpecialPowers.popPrefEnv();
@@ -182,61 +189,70 @@ add_task(async function test_clickTimeConnectivityDropAbortsSearch() {
     .stub(NetErrorParent.prototype, "getCaptivePortalService")
     .returns(fakeCPS({ state: CPS.NOT_CAPTIVE, lastChecked: 0 }));
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL);
-    await SpecialPowers.spawn(browser, [], async () => {
-      const doc = content.document;
-      const card = await ContentTaskUtils.waitForCondition(
-        () => doc.querySelector("net-error-card")?.wrappedJSObject
+    await withDnsErrorPage(FAILED_URL, async browser => {
+      await SpecialPowers.spawn(browser, [], async () => {
+        const doc = content.document;
+        const card = await ContentTaskUtils.waitForCondition(
+          () => doc.querySelector("net-error-card")?.wrappedJSObject
+        );
+        await ContentTaskUtils.waitForCondition(() => card.searchCTAButton);
+      });
+
+      // Drop connectivity and wait for the content process to observe it.
+      Services.io.setConnectivityForTesting(false);
+      await SpecialPowers.spawn(browser, [], async () => {
+        await ContentTaskUtils.waitForCondition(
+          () => !Services.io.connectivity
+        );
+      });
+
+      let openedTab = false;
+      const onTabOpen = () => {
+        openedTab = true;
+      };
+      gBrowser.tabContainer.addEventListener("TabOpen", onTabOpen);
+      try {
+        await SpecialPowers.spawn(browser, [], async () => {
+          const card =
+            content.document.querySelector("net-error-card").wrappedJSObject;
+          card.searchCTAButton.click();
+          await ContentTaskUtils.waitForCondition(
+            () => card.searchCTAOfflineMessage,
+            "the offline message replaces the Search button"
+          );
+          is(
+            card.searchCTAButton,
+            null,
+            "Search button is gone after the abort"
+          );
+        });
+        await Services.fog.testFlushAllChildren();
+      } finally {
+        gBrowser.tabContainer.removeEventListener("TabOpen", onTabOpen);
+      }
+
+      ok(!openedTab, "no search tab opened when connectivity dropped");
+      is(
+        Glean.securityUiNeterror.searchCtaClicked.testGetValue(),
+        1,
+        "the click is still counted"
       );
-      await ContentTaskUtils.waitForCondition(() => card.searchCTAButton);
-    });
-
-    // Drop connectivity and wait for the content process to observe it.
-    Services.io.setConnectivityForTesting(false);
-    await SpecialPowers.spawn(browser, [], async () => {
-      await ContentTaskUtils.waitForCondition(() => !Services.io.connectivity);
-    });
-
-    let openedTab = false;
-    const onTabOpen = () => {
-      openedTab = true;
-    };
-    gBrowser.tabContainer.addEventListener("TabOpen", onTabOpen);
-    await SpecialPowers.spawn(browser, [], async () => {
-      const card =
-        content.document.querySelector("net-error-card").wrappedJSObject;
-      card.searchCTAButton.click();
-      await ContentTaskUtils.waitForCondition(
-        () => card.searchCTAOfflineMessage,
-        "the offline message replaces the Search button"
+      is(
+        Glean.securityUiNeterror.searchCtaClickAborted.connectivity_lost.testGetValue(),
+        1,
+        "the aborted click is recorded as a click-time outcome"
       );
-      is(card.searchCTAButton, null, "Search button is gone after the abort");
+      is(
+        reason("connectivity_lost"),
+        null,
+        "an aborted click adds no page-load reason"
+      );
+      is(
+        reason("connectivity_unconfirmed"),
+        null,
+        "and is not confused with load-time suppression"
+      );
     });
-    gBrowser.tabContainer.removeEventListener("TabOpen", onTabOpen);
-    await Services.fog.testFlushAllChildren();
-
-    ok(!openedTab, "no search tab opened when connectivity dropped");
-    is(
-      Glean.securityUiNeterror.searchCtaClicked.testGetValue(),
-      1,
-      "the click is still counted"
-    );
-    is(
-      Glean.securityUiNeterror.searchCtaClickAborted.connectivity_lost.testGetValue(),
-      1,
-      "the aborted click is recorded as a click-time outcome"
-    );
-    is(
-      reason("connectivity_lost"),
-      null,
-      "an aborted click adds no page-load reason"
-    );
-    is(
-      reason("connectivity_unconfirmed"),
-      null,
-      "and is not confused with load-time suppression"
-    );
-    BrowserTestUtils.removeTab(tab);
   } finally {
     Services.io.setConnectivityForTesting(true);
     sandbox.restore();

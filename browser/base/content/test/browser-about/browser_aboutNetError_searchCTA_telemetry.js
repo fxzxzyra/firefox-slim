@@ -108,27 +108,28 @@ add_task(async function test_keywordOutcome() {
   Services.fog.testResetFOG();
   const engineStub = stubEngineSupported(true);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(
-      "https://www.wildernessgear-cta.com/best-hiking-boots/reviews"
-    );
-    await waitForCtaResolved(browser);
+    await withDnsErrorPage(
+      "https://www.wildernessgear-cta.com/best-hiking-boots/reviews",
+      async browser => {
+        await waitForCtaResolved(browser);
 
-    is(action(SEARCH_CTA_ACTIONS.KEYWORDS), 1, "action=keywords recorded");
-    is(reason("keywords_found"), 1, "reason=keywords_found recorded");
-    is(shown(), 1, "shown recorded for a displayed CTA");
-    is(action(SEARCH_CTA_ACTIONS.NONE), null, "action=none not recorded");
-    // No dynamic labels means no url/keywords/host could leak as a label.
-    is(
-      Glean.securityUiNeterror.searchCtaAction.__other__.testGetValue(),
-      null,
-      "No unexpected action label"
+        is(action(SEARCH_CTA_ACTIONS.KEYWORDS), 1, "action=keywords recorded");
+        is(reason("keywords_found"), 1, "reason=keywords_found recorded");
+        is(shown(), 1, "shown recorded for a displayed CTA");
+        is(action(SEARCH_CTA_ACTIONS.NONE), null, "action=none not recorded");
+        // No dynamic labels means no url/keywords/host could leak as a label.
+        is(
+          Glean.securityUiNeterror.searchCtaAction.__other__.testGetValue(),
+          null,
+          "No unexpected action label"
+        );
+        is(
+          Glean.securityUiNeterror.searchCtaReason.__other__.testGetValue(),
+          null,
+          "No unexpected reason label"
+        );
+      }
     );
-    is(
-      Glean.securityUiNeterror.searchCtaReason.__other__.testGetValue(),
-      null,
-      "No unexpected reason label"
-    );
-    BrowserTestUtils.removeTab(tab);
   } finally {
     engineStub.restore();
   }
@@ -138,15 +139,16 @@ add_task(async function test_hostOutcome() {
   Services.fog.testResetFOG();
   const engineStub = stubEngineSupported(true);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(
-      "https://foo.wildernessgear-cta.com/"
-    );
-    await waitForCtaResolved(browser);
+    await withDnsErrorPage(
+      "https://foo.wildernessgear-cta.com/",
+      async browser => {
+        await waitForCtaResolved(browser);
 
-    is(action(SEARCH_CTA_ACTIONS.HOST), 1, "action=host recorded");
-    is(reason("no_path"), 1, "reason=no_path recorded");
-    is(shown(), 1, "shown recorded for a displayed CTA");
-    BrowserTestUtils.removeTab(tab);
+        is(action(SEARCH_CTA_ACTIONS.HOST), 1, "action=host recorded");
+        is(reason("no_path"), 1, "reason=no_path recorded");
+        is(shown(), 1, "shown recorded for a displayed CTA");
+      }
+    );
   } finally {
     engineStub.restore();
   }
@@ -154,19 +156,17 @@ add_task(async function test_hostOutcome() {
 
 add_task(async function test_blockedHostOutcome() {
   Services.fog.testResetFOG();
-  const { tab, browser } = await loadDnsNotFoundPage(
-    "https://db.internal/status"
-  );
-  await waitForCtaResolved(browser);
+  await withDnsErrorPage("https://db.internal/status", async browser => {
+    await waitForCtaResolved(browser);
 
-  is(
-    action(SEARCH_CTA_ACTIONS.NONE),
-    1,
-    "action=none recorded for a blocked host"
-  );
-  is(reason("host_unusable"), 1, "reason=host_unusable recorded");
-  is(shown(), null, "shown not recorded when no CTA is displayed");
-  BrowserTestUtils.removeTab(tab);
+    is(
+      action(SEARCH_CTA_ACTIONS.NONE),
+      1,
+      "action=none recorded for a blocked host"
+    );
+    is(reason("host_unusable"), 1, "reason=host_unusable recorded");
+    is(shown(), null, "shown not recorded when no CTA is displayed");
+  });
 });
 
 // A private-use intranet suffix reaches the same reason label as .internal
@@ -174,19 +174,20 @@ add_task(async function test_blockedHostOutcome() {
 // engine is usable.
 add_task(async function test_intranetHostOutcome() {
   Services.fog.testResetFOG();
-  const { tab, browser } = await loadDnsNotFoundPage(
-    "https://wiki.acme.corp/it-helpdesk"
-  );
-  await waitForCtaResolved(browser);
+  await withDnsErrorPage(
+    "https://wiki.acme.corp/it-helpdesk",
+    async browser => {
+      await waitForCtaResolved(browser);
 
-  is(
-    action(SEARCH_CTA_ACTIONS.NONE),
-    1,
-    "action=none recorded for a private-use intranet TLD"
+      is(
+        action(SEARCH_CTA_ACTIONS.NONE),
+        1,
+        "action=none recorded for a private-use intranet TLD"
+      );
+      is(reason("host_unusable"), 1, "reason=host_unusable recorded");
+      is(shown(), null, "shown not recorded when no CTA is displayed");
+    }
   );
-  is(reason("host_unusable"), 1, "reason=host_unusable recorded");
-  is(shown(), null, "shown not recorded when no CTA is displayed");
-  BrowserTestUtils.removeTab(tab);
 });
 
 add_task(async function test_noEngineOutcome() {
@@ -194,19 +195,24 @@ add_task(async function test_noEngineOutcome() {
   const sandbox = sinon.createSandbox();
   sandbox.stub(SearchService, "getDefault").resolves(null);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(
-      "https://www.wildernessgear-cta.com/best-hiking-boots"
-    );
-    await waitForCtaResolved(browser);
+    await withDnsErrorPage(
+      "https://www.wildernessgear-cta.com/best-hiking-boots",
+      async browser => {
+        await waitForCtaResolved(browser);
 
-    is(
-      action(SEARCH_CTA_ACTIONS.NONE),
-      1,
-      "action=none recorded with no engine"
+        is(
+          action(SEARCH_CTA_ACTIONS.NONE),
+          1,
+          "action=none recorded with no engine"
+        );
+        is(
+          reason("search_unavailable"),
+          1,
+          "reason=search_unavailable recorded"
+        );
+        is(shown(), null, "shown not recorded with no engine");
+      }
     );
-    is(reason("search_unavailable"), 1, "reason=search_unavailable recorded");
-    is(shown(), null, "shown not recorded with no engine");
-    BrowserTestUtils.removeTab(tab);
   } finally {
     sandbox.restore();
   }
@@ -217,19 +223,24 @@ add_task(async function test_engineNotGeneralOutcome() {
   // A default exists but is special-purpose (e.g. Wikipedia): no CTA is shown.
   const engineStub = stubEngineSupported(false);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(
-      "https://www.wildernessgear-cta.com/best-hiking-boots"
-    );
-    await waitForCtaResolved(browser);
+    await withDnsErrorPage(
+      "https://www.wildernessgear-cta.com/best-hiking-boots",
+      async browser => {
+        await waitForCtaResolved(browser);
 
-    is(
-      action(SEARCH_CTA_ACTIONS.NONE),
-      1,
-      "action=none recorded for a non-general engine"
+        is(
+          action(SEARCH_CTA_ACTIONS.NONE),
+          1,
+          "action=none recorded for a non-general engine"
+        );
+        is(
+          reason("engine_not_general"),
+          1,
+          "reason=engine_not_general recorded"
+        );
+        is(shown(), null, "shown not recorded for a non-general engine");
+      }
     );
-    is(reason("engine_not_general"), 1, "reason=engine_not_general recorded");
-    is(shown(), null, "shown not recorded for a non-general engine");
-    BrowserTestUtils.removeTab(tab);
   } finally {
     engineStub.restore();
   }
@@ -259,31 +270,41 @@ add_task(async function test_decisionTimedOutOutcome() {
     set: [["browser.netError.searchCTA.decisionTimeoutMs", 50]],
   });
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(
-      "https://foo.wildernessgear-cta.com/"
+    await withDnsErrorPage(
+      "https://foo.wildernessgear-cta.com/",
+      async browser => {
+        await waitForCtaResolved(browser);
+
+        is(action(SEARCH_CTA_ACTIONS.NONE), 1, "action=none recorded");
+        is(
+          reason("decision_timed_out"),
+          1,
+          "reason=decision_timed_out recorded"
+        );
+        is(shown(), null, "nothing shown for an abandoned decision");
+        await SpecialPowers.spawn(browser, [], async () => {
+          const card =
+            content.document.querySelector("net-error-card").wrappedJSObject;
+          ok(card.reloadButton, "The page renders in its Reload-only form");
+          is(card.searchCTAButton, null, "No Search button past the deadline");
+        });
+
+        releaseDecision();
+        await decide.returnValues[0];
+        await Services.fog.testFlushAllChildren();
+
+        is(reason("decision_timed_out"), 1, "still one reason for the load");
+        is(
+          reason("no_path"),
+          null,
+          "the late decision recorded no second reason"
+        );
+        is(action(SEARCH_CTA_ACTIONS.HOST), null, "and no second action");
+        is(shown(), null, "and showed nothing");
+      }
     );
-    await waitForCtaResolved(browser);
-
-    is(action(SEARCH_CTA_ACTIONS.NONE), 1, "action=none recorded");
-    is(reason("decision_timed_out"), 1, "reason=decision_timed_out recorded");
-    is(shown(), null, "nothing shown for an abandoned decision");
-    await SpecialPowers.spawn(browser, [], async () => {
-      const card =
-        content.document.querySelector("net-error-card").wrappedJSObject;
-      ok(card.reloadButton, "The page renders in its Reload-only form");
-      is(card.searchCTAButton, null, "No Search button past the deadline");
-    });
-
-    releaseDecision();
-    await decide.returnValues[0];
-    await Services.fog.testFlushAllChildren();
-
-    is(reason("decision_timed_out"), 1, "still one reason for the load");
-    is(reason("no_path"), null, "the late decision recorded no second reason");
-    is(action(SEARCH_CTA_ACTIONS.HOST), null, "and no second action");
-    is(shown(), null, "and showed nothing");
-    BrowserTestUtils.removeTab(tab);
   } finally {
+    releaseDecision();
     sandbox.restore();
     await SpecialPowers.popPrefEnv();
   }
@@ -294,28 +315,25 @@ add_task(async function test_clickedCount() {
   Services.fog.testResetFOG();
   const engineStub = stubEngineSupported(true);
   try {
-    const { tab, browser } = await loadDnsNotFoundPage(
-      "https://foo.wildernessgear-cta.com/"
-    );
-    const newTabPromise = BrowserTestUtils.waitForNewTab(
-      gBrowser,
-      // Should be no client field.
-      "https://example.com/?q=wildernessgear-cta.com",
-      true
-    );
-    await waitForSettledNetErrorCard(browser, {
-      clickQuery: "searchCTAButton",
-    });
-    const searchTab = await newTabPromise;
-    await Services.fog.testFlushAllChildren();
+    await withDnsErrorPage(
+      "https://foo.wildernessgear-cta.com/",
+      async browser => {
+        await withErrorPageLinkTab(browser, "searchCTAButton", async tab => {
+          is(
+            tab.linkedBrowser.currentURI.spec,
+            "https://example.com/?q=wildernessgear-cta.com",
+            "The search submission omits the client field"
+          );
+          await Services.fog.testFlushAllChildren();
 
-    is(
-      Glean.securityUiNeterror.searchCtaClicked.testGetValue(),
-      1,
-      "clicked recorded on CTA click"
+          is(
+            Glean.securityUiNeterror.searchCtaClicked.testGetValue(),
+            1,
+            "clicked recorded on CTA click"
+          );
+        });
+      }
     );
-    BrowserTestUtils.removeTab(searchTab);
-    BrowserTestUtils.removeTab(tab);
 
     await SearchUITestUtils.assertSAPTelemetry({
       engineId: "google",

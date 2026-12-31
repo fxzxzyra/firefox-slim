@@ -87,8 +87,7 @@ async function navigateAwayAndFlush(browser, target = browser) {
 
 add_task(async function test_frameGetsTheStandardPage() {
   await drainAndReset();
-  const { tab, frame } = await loadDnsNotFoundFrame(FAILED_URL);
-  try {
+  await withDnsErrorFrame(FAILED_URL, async frame => {
     await waitForCtaResolved(frame);
     await SpecialPowers.spawn(frame, [], () => {
       const card =
@@ -106,49 +105,50 @@ add_task(async function test_frameGetsTheStandardPage() {
         "The frame can still retry the failed navigation"
       );
     });
-  } finally {
-    BrowserTestUtils.removeTab(tab);
-  }
+  });
 });
 
 add_task(async function test_frameRecordsNotTopLevel() {
   await drainAndReset();
-  const { tab, frame } = await loadDnsNotFoundFrame(FAILED_URL);
-  await waitForCtaResolved(frame);
+  await withDnsErrorFrame(FAILED_URL, async frame => {
+    await waitForCtaResolved(frame);
 
-  is(reason("not_top_level"), 1, "The frame is recorded as not_top_level");
-  // The action count is what proves the frame actually reached the parent, so
-  // the null assertions below describe a decision that happened rather than
-  // telemetry that never ran at all.
-  is(
-    action(SEARCH_CTA_ACTIONS.NONE),
-    1,
-    "The frame counts as an action=none decision"
-  );
-  is(
-    reason("keywords_found"),
-    null,
-    "The gate short-circuits before keyword extraction"
-  );
-  is(reason("no_path"), null, "No URL-shape reason for a frame");
-  is(reason("no_meaningful_keywords"), null, "No URL-shape reason for a frame");
-  is(
-    Glean.securityUiNeterror.searchCtaShown.testGetValue(),
-    null,
-    "Nothing is counted as shown for a frame"
-  );
-  is(
-    Glean.securityUiNeterror.searchCtaReason.__other__.testGetValue(),
-    null,
-    "No unexpected reason label"
-  );
-  is(
-    Glean.securityUiNeterror.searchCtaAction.__other__.testGetValue(),
-    null,
-    "No unexpected action label"
-  );
-
-  BrowserTestUtils.removeTab(tab);
+    is(reason("not_top_level"), 1, "The frame is recorded as not_top_level");
+    // The action count is what proves the frame actually reached the parent, so
+    // the null assertions below describe a decision that happened rather than
+    // telemetry that never ran at all.
+    is(
+      action(SEARCH_CTA_ACTIONS.NONE),
+      1,
+      "The frame counts as an action=none decision"
+    );
+    is(
+      reason("keywords_found"),
+      null,
+      "The gate short-circuits before keyword extraction"
+    );
+    is(reason("no_path"), null, "No URL-shape reason for a frame");
+    is(
+      reason("no_meaningful_keywords"),
+      null,
+      "No URL-shape reason for a frame"
+    );
+    is(
+      Glean.securityUiNeterror.searchCtaShown.testGetValue(),
+      null,
+      "Nothing is counted as shown for a frame"
+    );
+    is(
+      Glean.securityUiNeterror.searchCtaReason.__other__.testGetValue(),
+      null,
+      "No unexpected reason label"
+    );
+    is(
+      Glean.securityUiNeterror.searchCtaAction.__other__.testGetValue(),
+      null,
+      "No unexpected action label"
+    );
+  });
 });
 
 // A frame is out of scope for the exit outcome too, since nobody chose to
@@ -156,33 +156,33 @@ add_task(async function test_frameRecordsNotTopLevel() {
 // If pagehide never fired, "no event" would pass for the wrong reason.
 add_task(async function test_frameRecordsNoExitOutcome() {
   await drainAndReset();
-  const embedded = await loadDnsNotFoundFrame(FAILED_URL);
-  await waitForCtaResolved(embedded.frame);
-  await navigateAwayAndFlush(embedded.browser, embedded.frame);
+  await withDnsErrorFrame(FAILED_URL, async (frame, browser) => {
+    await waitForCtaResolved(frame);
+    await navigateAwayAndFlush(browser, frame);
 
-  is(
-    exitEvents().length,
-    0,
-    "Leaving an embedded error page records no exit outcome"
-  );
-  BrowserTestUtils.removeTab(embedded.tab);
+    is(
+      exitEvents().length,
+      0,
+      "Leaving an embedded error page records no exit outcome"
+    );
+  });
 
   await drainAndReset();
-  const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL);
-  await waitForCtaResolved(browser);
-  await SpecialPowers.spawn(browser, [], () => {
-    const card =
-      content.document.querySelector("net-error-card").wrappedJSObject;
-    ok(card.searchCTAButton, "The same URL offers search at top level");
-  });
-  await navigateAwayAndFlush(browser);
+  await withDnsErrorPage(FAILED_URL, async browser => {
+    await waitForCtaResolved(browser);
+    await SpecialPowers.spawn(browser, [], () => {
+      const card =
+        content.document.querySelector("net-error-card").wrappedJSObject;
+      ok(card.searchCTAButton, "The same URL offers search at top level");
+    });
+    await navigateAwayAndFlush(browser);
 
-  const events = exitEvents();
-  is(events.length, 1, "The same teardown at top level does record an exit");
-  is(
-    events[0].extra.reason,
-    "navigated-or-closed",
-    "Recorded as navigated-or-closed"
-  );
-  BrowserTestUtils.removeTab(tab);
+    const events = exitEvents();
+    is(events.length, 1, "The same teardown at top level does record an exit");
+    is(
+      events[0].extra.reason,
+      "navigated-or-closed",
+      "Recorded as navigated-or-closed"
+    );
+  });
 });
