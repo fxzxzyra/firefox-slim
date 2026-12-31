@@ -3,12 +3,8 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 export class Dedupe {
-  constructor(createKey) {
-    this.createKey = createKey || this.defaultCreateKey;
-  }
-
-  defaultCreateKey(item) {
-    return item;
+  constructor(createKey = item => item) {
+    this.createKey = createKey;
   }
 
   /**
@@ -18,19 +14,17 @@ export class Dedupe {
    * @returns {Array} A matching array of each provided group deduped.
    */
   group(...groups) {
-    const globalKeys = new Set();
-    const result = [];
-    for (const values of groups) {
-      const valueMap = new Map();
-      for (const value of values) {
-        const key = this.createKey(value);
-        if (!globalKeys.has(key) && !valueMap.has(key)) {
-          valueMap.set(key, value);
+    const seen = new Set();
+    return groups.map(group => {
+      const result = [];
+      for (const item of group) {
+        const key = this.createKey(item);
+        if (!seen.has(key)) {
+          seen.add(key);
+          result.push(item);
         }
       }
-      result.push(valueMap);
-      valueMap.forEach((value, key) => globalKeys.add(key));
-    }
-    return result.map(m => Array.from(m.values()));
+      return result;
+    });
   }
 }

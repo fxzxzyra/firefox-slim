@@ -86,17 +86,15 @@ class _TopSites {
     );
     this.dedupe = new Dedupe(this._dedupeKey);
     this.frecentCache = new lazy.LinksCache(
-      lazy.NewTabUtils.placesProvider,
-      "getTopFrecentSites",
-      [],
-      (oldOptions, newOptions) =>
-        // Refresh if no old options or requesting more items
-        !(oldOptions.numItems >= newOptions.numItems)
+      options => lazy.NewTabUtils.placesProvider.getTopFrecentSites(options),
+      {
+        shouldRefresh: (oldOptions, newOptions) =>
+          !(oldOptions.numItems >= newOptions.numItems),
+      }
     );
     this.pinnedCache = new lazy.LinksCache(
-      lazy.NewTabUtils.pinnedLinks,
-      "links",
-      [...PINNED_FAVICON_PROPS_TO_MIGRATE]
+      () => lazy.NewTabUtils.pinnedLinks.links,
+      { properties: PINNED_FAVICON_PROPS_TO_MIGRATE }
     );
     this._faviconProvider = new FaviconProvider();
     this.handlePlacesEvents = this.handlePlacesEvents.bind(this);
@@ -440,8 +438,6 @@ class _TopSites {
     let frecent = [];
     let cache;
     try {
-      // Request can throw if executing the linkGetter inside LinksCache returns
-      // a null object.
       cache = await this.frecentCache.request({
         // We need to overquery due to the top 5 alexa search + default search possibly being removed
         numItems: numItems + SEARCH_FILTERS.length + 1,

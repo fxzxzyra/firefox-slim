@@ -10,38 +10,12 @@
 // https://github.com/mozilla/activity-stream/pull/3695#discussion_r144678214
 const EXPIRATION_TIME = 4.5 * 60 * 1000; // 4.5 minutes
 
-/**
- * Cache link results from a provided object property and refresh after some
- * amount of time has passed. Allows for migrating data from previously cached
- * links to the new links with the same url.
- */
 export class LinksCache {
-  /**
-   * Create a links cache for a given object property.
-   *
-   * @param {object} linkObject Object containing the link property
-   * @param {string} linkProperty Name of property on object to access
-   * @param {Array} properties Optional properties list to migrate to new links.
-   * @param {function} shouldRefresh Optional callback receiving the old and new
-   *                                 options to refresh even when not expired.
-   */
-  constructor(
-    linkObject,
-    linkProperty,
-    properties = [],
-    shouldRefresh = () => {}
-  ) {
-    this.clear();
-
-    // Allow getting links from both methods and array properties
-    this.linkGetter = options => {
-      const ret = linkObject[linkProperty];
-      return typeof ret === "function" ? ret.call(linkObject, options) : ret;
-    };
-
-    // Always migrate the shared cache data in addition to any custom properties
-    this.migrateProperties = ["__sharedCache", ...properties];
+  constructor(getLinks, { properties = [], shouldRefresh = () => false } = {}) {
+    this.getLinks = getLinks;
+    this.properties = properties;
     this.shouldRefresh = shouldRefresh;
+    this.clear();
   }
 
   /**
@@ -79,55 +53,53 @@ export class LinksCache {
       this.lastOptions = options;
       this.lastUpdate = now;
 
-      // Save a promise before awaits, so other requests wait for correct data
-      // eslint-disable-next-line no-async-promise-executor
-      this.cache = new Promise(async (resolve, reject) => {
-        try {
-          // Allow fast lookup of old links by url that might need to migrate
-          const toMigrate = new Map();
-          for (const oldLink of await this.cache) {
-            if (oldLink) {
-              toMigrate.set(oldLink.url, oldLink);
-            }
-          }
-
-          // Update the cache with migrated links without modifying source objects
-          resolve(
-            (await this.linkGetter(options)).map(link => {
-              // Keep original array hole positions
-              if (!link) {
-                return link;
-              }
-
-              // Migrate data to the new link copy if we have an old link
-              const newLink = Object.assign({}, link);
-              const oldLink = toMigrate.get(newLink.url);
-              if (oldLink) {
-                for (const property of this.migrateProperties) {
-                  const oldValue = oldLink[property];
-                  if (oldValue !== undefined) {
-                    newLink[property] = oldValue;
-                  }
-                }
-              } else {
-                // Share data among link copies and new links from future requests
-                newLink.__sharedCache = {};
-              }
-              // Provide a helper to update the cached link
-              newLink.__sharedCache.updateLink = (property, value) => {
-                newLink[property] = value;
-              };
-
-              return newLink;
-            })
-          );
-        } catch (error) {
-          reject(error);
-        }
-      });
+      this.cache = this.#refresh(this.cache, options);
     }
 
-    // Provide a shallow copy of the cached link objects for callers to modify
-    return (await this.cache).map(link => link && Object.assign({}, link));
+    const current = this.cache;
+    try {
+      const links = await current;
+      return links.map(link => link && { ...link });
+    } catch (error) {
+      if (current === this.cache) {
+        this.clear();
+      }
+      throw error;
+    }
+  }
+
+  async #refresh(previous, options) {
+    // An earlier request may still be in flight when the cache expires.
+    const oldLinks = await previous.catch(() => []);
+    const links = await this.getLinks(options);
+    if (!this.properties.length) {
+      return links.map(link => link && { ...link });
+    }
+
+    const byURL = new Map();
+    for (const link of oldLinks) {
+      if (link) {
+        byURL.set(link.url, link);
+      }
+    }
+
+    return links.map(link => {
+      if (!link) {
+        return link;
+      }
+      const copy = { ...link };
+      const old = byURL.get(link.url);
+      for (const property of this.properties) {
+        if (old?.[property] !== undefined) {
+          copy[property] = old[property];
+        }
+      }
+      // Updates from outstanding icon requests follow the URL across refreshes.
+      copy.__sharedCache = old?.__sharedCache ?? {};
+      copy.__sharedCache.updateLink = (property, value) => {
+        copy[property] = value;
+      };
+      return copy;
+    });
   }
 }

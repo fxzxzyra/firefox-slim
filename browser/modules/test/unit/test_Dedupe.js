@@ -40,11 +40,15 @@ add_task(async function test_dedupe_group() {
   // Should remove duplicates from groups of objects
   instance = new Dedupe(item => item.id);
   beforeItems = [
-    [{ id: 1 }, { id: 1 }, { id: 2 }],
+    [{ id: 1, title: "first" }, { id: 1, title: "second" }, { id: 2 }],
     [{ id: 1 }, { id: 3 }, { id: 2 }],
     [{ id: 1 }, { id: 2 }, { id: 5 }],
   ];
-  afterItems = [[{ id: 1 }, { id: 2 }], [{ id: 3 }], [{ id: 5 }]];
+  afterItems = [
+    [{ id: 1, title: "first" }, { id: 2 }],
+    [{ id: 3 }],
+    [{ id: 5 }],
+  ];
   Assert.deepEqual(
     instance.group(...beforeItems),
     afterItems,
