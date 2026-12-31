@@ -1121,7 +1121,6 @@
      */
     startFind(mode) {
       let prefsvc = Services.prefs;
-      let userWantsPrefill = true;
       this.open(mode);
 
       if (this._flashFindBar) {
@@ -1135,13 +1134,10 @@
       this._startFindDeferred = Promise.withResolvers();
       let startFindPromise = this._startFindDeferred.promise;
 
-      if (this.prefillWithSelection) {
-        userWantsPrefill = prefsvc.getBoolPref(
-          "accessibility.typeaheadfind.prefillwithselection"
-        );
-      }
-
-      if (this.prefillWithSelection && userWantsPrefill) {
+      if (
+        this.prefillWithSelection &&
+        prefsvc.getBoolPref("accessibility.typeaheadfind.prefillwithselection")
+      ) {
         this.browser.finder.getInitialSelection();
 
         // NB: We have to focus this._findField here so tests that send
@@ -1153,15 +1149,9 @@
         // there's a chance keypresses could come inbetween, leading to
         // jumbled up queries.
         this._findField.select();
-
-        return startFindPromise;
+      } else {
+        this.onCurrentSelection("", true);
       }
-
-      // If userWantsPrefill is false but prefillWithSelection is true,
-      // then we might need to check the selection clipboard. Call
-      // onCurrentSelection to do so.
-      // Note: this.onCurrentSelection clears this._startFindDeferred.
-      this.onCurrentSelection("", true);
       return startFindPromise;
     }
 

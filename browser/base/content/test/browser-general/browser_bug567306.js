@@ -2,10 +2,6 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
-var HasFindClipboard = Services.clipboard.isClipboardTypeSupported(
-  Services.clipboard.kFindClipboard
-);
-
 add_task(async function () {
   let newwindow = await BrowserTestUtils.openNewBrowserWindow();
 
@@ -51,15 +47,11 @@ add_task(async function () {
 
   await findBar.onFindCommand();
 
-  // When the OS supports the Find Clipboard (OSX), the find field value is
-  // persisted across Fx sessions, thus not useful to test.
-  if (!HasFindClipboard) {
-    is(
-      findBar._findField.value,
-      "Select Me",
-      "Findbar is initialized with selection"
-    );
-  }
+  is(
+    findBar._findField.value,
+    "Select Me",
+    "Findbar is initialized with selection"
+  );
   findBar.close();
   await promiseWindowClosed(newwindow);
 });

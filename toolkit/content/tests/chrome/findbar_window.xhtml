@@ -140,11 +140,9 @@
         ok(!gFindBar.hidden, "testFindbarSelection: failed to open findbar: " + aTestName);
         ok(document.commandDispatcher.focusedElement == gFindBar._findField,
            "testFindbarSelection: find field is not focused: " + aTestName);
-        if (!gHasFindClipboard) {
-          ok(gFindBar._findField.value == aExpSelection,
-             "Incorrect selection in testFindbarSelection: "  + aTestName +
-             ". Selection: " + gFindBar._findField.value);
-        }
+        ok(gFindBar._findField.value == aExpSelection,
+           "Incorrect selection in testFindbarSelection: "  + aTestName +
+           ". Selection: " + gFindBar._findField.value);
 
         // Clear the value, close the findbar.
         gFindBar._findField.value = "";

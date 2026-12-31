@@ -11,10 +11,6 @@ var texts = [
   "To err is human; to forgive is not company policy.",
 ];
 
-var HasFindClipboard = Services.clipboard.isClipboardTypeSupported(
-  Services.clipboard.kFindClipboard
-);
-
 function addTabWithText(aText) {
   let newTab = BrowserTestUtils.addTab(
     gBrowser,
@@ -76,10 +72,7 @@ function continueTests1() {
   // Confirm the first tab is still correct, ensure re-hiding works as expected
   gBrowser.selectedTab = tabs[0];
   ok(!gFindBar.hidden, "First tab shows find bar!");
-  // When the Find Clipboard is supported, this test not relevant.
-  if (!HasFindClipboard) {
-    is(gFindBar._findField.value, texts[0], "First tab persists find value!");
-  }
+  is(gFindBar._findField.value, texts[0], "First tab persists find value!");
   ok(
     gFindBar.getElement("highlight").checked,
     "Highlight button state persists!"
@@ -120,7 +113,7 @@ function continueTests3() {
   gBrowser.getFindBar();
 }
 
-function continueTests4() {
+async function continueTests4() {
   setFindString(texts[2]);
 
   // Now we jump to the second, then first, and then fourth
@@ -132,17 +125,15 @@ function continueTests4() {
   );
   gBrowser.selectedTab = tabs[0];
   gBrowser.selectedTab = tabs[3];
+  let findBar = await gBrowser.getFindBar();
   ok(gFindBar.hidden, "Fourth tab doesn't show find bar!");
-  is(gFindBar, gBrowser.getFindBar(), "Find bar is right one!");
+  is(gFindBar, findBar, "Find bar is right one!");
   gFindBar.open();
-  // Disabled the following assertion due to intermittent failure on OSX 10.6 Debug.
-  if (!HasFindClipboard) {
-    is(
-      gFindBar._findField.value,
-      texts[1],
-      "Fourth tab has second tab's find value!"
-    );
-  }
+  is(
+    gFindBar._findField.value,
+    texts[1],
+    "Fourth tab has second tab's find value!"
+  );
 
   newWindow = gBrowser.replaceTabWithWindow(tabs.pop());
   whenDelayedStartupFinished(newWindow, checkNewWindow);
@@ -151,18 +142,15 @@ function continueTests4() {
 // Test that findbar gets restored when a tab is moved to a new window.
 function checkNewWindow() {
   ok(!newWindow.gFindBar.hidden, "New window shows find bar!");
-  // Disabled the following assertion due to intermittent failure on OSX 10.6 Debug.
-  if (!HasFindClipboard) {
-    is(
-      newWindow.gFindBar._findField.value,
-      texts[1],
-      "New window find bar has correct find value!"
-    );
-    ok(
-      !newWindow.gFindBar.getElement("find-next").disabled,
-      "New window findbar has enabled buttons!"
-    );
-  }
+  is(
+    newWindow.gFindBar._findField.value,
+    texts[1],
+    "New window find bar has correct find value!"
+  );
+  ok(
+    !newWindow.gFindBar.getElement("find-next").disabled,
+    "New window findbar has enabled buttons!"
+  );
   newWindow.close();
   finish();
 }
