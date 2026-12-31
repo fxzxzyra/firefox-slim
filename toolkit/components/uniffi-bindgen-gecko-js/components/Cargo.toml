@@ -23,9 +23,4 @@ search = "0.1"
 webext-storage = "0.1"
 tracing-support = "0.1"
 
-rc_crypto = { path = "../../../../services/application-services/components/support/rc_crypto", optional = true }
-
 mozilla-central-workspace-hack = { version = "0.1", features = ["gkrust-uniffi-components"], optional = true }
-
-[features]
-mozbuild = ["dep:rc_crypto"]

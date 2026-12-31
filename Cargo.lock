@@ -2574,7 +2574,6 @@ version = "0.1.0"
 dependencies = [
  "filter_adult",
  "mozilla-central-workspace-hack",
- "rc_crypto",
  "search",
  "tracing-support",
  "uniffi",
@@ -7361,7 +7360,6 @@ dependencies = [
  "anyhow",
  "askama",
  "camino",
- "cargo_metadata",
  "clap",
  "heck",
  "indexmap",
