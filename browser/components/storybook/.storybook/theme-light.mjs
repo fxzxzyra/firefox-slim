@@ -34,6 +34,6 @@ export default create({
   // Toolbar default and active colors
   barBg: "#f0f0f4", // --table-row-background-color-alternate
   barTextColor: "#15141a", // --button-text-color
-  barHoverColor: "##006d79", // --color-accent-primary-hover: oklch(48% 0.2 205)
+  barHoverColor: "#006d79", // --color-accent-primary-hover: oklch(48% 0.2 205)
   barSelectedColor: "#005761", // --color-accent-primary-active: oklch(41% 0.17 205)
 });

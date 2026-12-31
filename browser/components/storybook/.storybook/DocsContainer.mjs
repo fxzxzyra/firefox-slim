@@ -81,10 +81,9 @@ export default function DocsContainer(props) {
   useEffect(() => {
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onChange = e => setOsDark(e.matches);
-    mql.addEventListener?.("change", onChange) || mql.addListener?.(onChange);
+    mql.addEventListener("change", onChange);
     return () => {
-      mql.removeEventListener?.("change", onChange) ||
-        mql.removeListener?.(onChange);
+      mql.removeEventListener("change", onChange);
     };
   }, []);
 

@@ -44,7 +44,7 @@ const onOsChange = () => {
     apply();
   }
 };
-mql.addEventListener?.("change", onOsChange) || mql.addListener?.(onOsChange);
+mql.addEventListener("change", onOsChange);
 
 // update when toolbar changes (cover all events some builds emit)
 const channel = addons.getChannel();
