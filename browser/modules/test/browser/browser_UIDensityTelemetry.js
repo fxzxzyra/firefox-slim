@@ -65,11 +65,6 @@ function secondWindowStandingIn(resolvedMode) {
 
 function assertWindowInfo(extra, message) {
   Assert.equal(
-    extra.touch_capable,
-    "unknown",
-    `Touch capability is reported: ${message}`
-  );
-  Assert.equal(
     Number(extra.window_width),
     window.outerWidth,
     `Window width is reported: ${message}`
@@ -283,8 +278,7 @@ add_task(async function test_effective_density_is_tracked_per_window() {
 });
 
 // The reported ratio must follow the UI scale, not the physical density of the
-// display, which nsIDOMWindowUtils.displayDPI would have reported on macOS and
-// Linux.
+// display, which nsIDOMWindowUtils.displayDPI would have reported.
 add_task(async function test_device_pixel_ratio_tracks_ui_scale() {
   Services.prefs.clearUserPref(PREF_UI_DENSITY);
   await SpecialPowers.pushPrefEnv({

@@ -988,7 +988,7 @@ interface GleanImpl {
   }
 
   uiDensity: {
-    mode: GleanEventWithExtras<{ auto_adjustments_prior?: string|number, current?: string, device_pixel_ratio?: string, effective?: string, on_startup?: string|boolean, previous?: string, touch_capable?: string, window_height?: string|number, window_width?: string|number }>;
+    mode: GleanEventWithExtras<{ auto_adjustments_prior?: string|number, current?: string, device_pixel_ratio?: string, effective?: string, on_startup?: string|boolean, previous?: string, window_height?: string|number, window_width?: string|number }>;
   }
 
   webNotificationPermission: {

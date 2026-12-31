@@ -14,32 +14,6 @@ const PREF_UI_DENSITY = "browser.uidensity";
 const PREF_NOVA_ENABLED = "browser.nova.enabled";
 
 /**
- * The "Window density" setting as it is presented in about:preferences and on
- * the Customize page.
- *
- * @param {Window} win
- *   The window to read the gUIDensity mode constants from.
- * @returns {string}
- */
-function currentSetting(win) {
-  if (
-    Services.prefs.getBoolPref(PREF_NOVA_ENABLED, false) &&
-    !Services.prefs.prefHasUserValue(PREF_UI_DENSITY)
-  ) {
-    return "automatic";
-  }
-  let { gUIDensity } = win;
-  switch (Services.prefs.getIntPref(PREF_UI_DENSITY, gUIDensity.MODE_NORMAL)) {
-    case gUIDensity.MODE_COMPACT:
-      return "compact";
-    case gUIDensity.MODE_TOUCH:
-      return "touch";
-    default:
-      return "standard";
-  }
-}
-
-/**
  * The density the window has resolved to, which differs from the setting
  * whenever the setting resolves automatically.
  *
@@ -166,8 +140,12 @@ export const UIDensityTelemetry = {
    *   Whether this is the once-per-session startup event.
    */
   _record(win, onStartup) {
-    let current = currentSetting(win);
-    let effective = effectiveDensity(win);
+    const effective = effectiveDensity(win);
+    const current =
+      Services.prefs.getBoolPref(PREF_NOVA_ENABLED, false) &&
+      !Services.prefs.prefHasUserValue(PREF_UI_DENSITY)
+        ? "automatic"
+        : effective;
 
     if (
       !onStartup &&
@@ -185,11 +163,9 @@ export const UIDensityTelemetry = {
       current,
       effective,
       auto_adjustments_prior: this._autoAdjustments,
-      touch_capable: "unknown",
       window_width: win.outerWidth,
       window_height: win.outerHeight,
-      // The UI scale, not nsIDOMWindowUtils.displayDPI: that reports the scale
-      // factor on Windows but the display's physical DPI on macOS and Linux.
+      // displayDPI measures physical density, not the UI scale.
       device_pixel_ratio: String(win.devicePixelRatio),
       on_startup: onStartup,
     };

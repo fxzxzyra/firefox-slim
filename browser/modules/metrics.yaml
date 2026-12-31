@@ -1284,8 +1284,7 @@ browser.sanitizer:
   openwindows:
     type: timing_distribution
     description: >
-      Sanitize: Time it takes to sanitize the open windows list (ms). On
-      Android, this is the time it takes to close all open tabs (ms).
+      Sanitize: Time it takes to sanitize the open windows list (ms).
 
       This metric was generated to correspond to the Legacy Telemetry
       exponential histogram FX_SANITIZE_OPENWINDOWS.
@@ -1708,11 +1707,6 @@ ui_density:
           change. Counts adjustments strictly before this event, so the first
           automatic adjustment of a session reports 0.
         type: quantity
-      touch_capable:
-        description: >
-          Whether the device can be used as a touch device. Reported as
-          "unknown" because GTK exposes no usable tablet capability signal.
-        type: string
       window_height:
         description: >
           The outer height of the browser window, in CSS pixels.
