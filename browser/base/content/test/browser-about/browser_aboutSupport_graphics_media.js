@@ -7,35 +7,16 @@ add_task(async function test_graphics_media_sections_not_blank() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:support" },
     async function (browser) {
-      let graphicsHasRows = await SpecialPowers.spawn(
-        browser,
-        [],
-        async function () {
-          let table = content.document.getElementById(
-            "graphics-diagnostics-tbody"
-          );
+      await SpecialPowers.spawn(browser, [], async () => {
+        for (const id of ["graphics-diagnostics-tbody", "media-info-tbody"]) {
+          const table = content.document.getElementById(id);
           await ContentTaskUtils.waitForCondition(
-            () => table && !!table.children.length,
-            "Graphics diagnostics table has rows"
+            () => table.rows.length,
+            "Waiting for " + id
           );
-          return !!table.children.length;
+          Assert.greater(table.rows.length, 0, id + " has diagnostic rows");
         }
-      );
-      ok(graphicsHasRows, "Graphics section is not blank");
-
-      let mediaHasRows = await SpecialPowers.spawn(
-        browser,
-        [],
-        async function () {
-          let table = content.document.getElementById("media-info-tbody");
-          await ContentTaskUtils.waitForCondition(
-            () => table && !!table.children.length,
-            "Media info table has rows"
-          );
-          return !!table.children.length;
-        }
-      );
-      ok(mediaHasRows, "Media section is not blank");
+      });
     }
   );
 });
@@ -73,7 +54,13 @@ add_task(async function test_codec_support_matrix() {
             ["AV1", "supported", "unsupported", "unsupported", "supported"],
             ["HEVC", "unsupported", "supported", "unsupported", "supported"],
             ["VP8", "unsupported", "unsupported", "supported", "unsupported"],
-            ["Opus", "unsupported", "unsupported", "unsupported", "unsupported"],
+            [
+              "Opus",
+              "unsupported",
+              "unsupported",
+              "unsupported",
+              "unsupported",
+            ],
           ],
           "Each codec reports software and hardware decoding and encoding independently"
         );

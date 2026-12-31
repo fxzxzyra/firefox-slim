@@ -2,66 +2,43 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
-add_task(async function testFalse() {
-  await setSecurityCertErrorsFeltPrivacyToFalse();
-
-  const URL = "data:text/html,<iframe width='700' height='700'></iframe>";
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: URL },
-    async function (browser) {
-      let context = await SpecialPowers.spawn(browser, [], function () {
-        let iframe = content.document.querySelector("iframe");
-        iframe.src = "https://expired.example.com/";
-        return BrowsingContext.getFromWindow(iframe.contentWindow);
-      });
-      await TestUtils.waitForCondition(() => {
-        let frame = context.currentWindowGlobal;
-        return frame && frame.documentURI.spec.startsWith("about:certerror");
-      });
-      await SpecialPowers.spawn(context, [], async function () {
-        await ContentTaskUtils.waitForCondition(
-          () => content.document.readyState == "interactive"
-        );
-        let aP = content.document.getElementById("badCertAdvancedPanel");
-        Assert.ok(aP, "Advanced content should exist");
+add_task(async function test_frame_advanced_panel() {
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["security.certerrors.felt-privacy-v1", useCard]],
+    });
+    let tab;
+    try {
+      tab = await openErrorPage("https://expired.example.com/", true);
+      const frame = tab.linkedBrowser.browsingContext.children[0];
+      await SpecialPowers.spawn(frame, [useCard], async cardLayout => {
+        const doc = content.document;
         Assert.ok(
-          ContentTaskUtils.isHidden(aP),
-          "Advanced content should not be visible by default"
+          doc.documentURI.startsWith("about:certerror"),
+          "The frame loaded a certificate error"
         );
+        if (cardLayout) {
+          const card = doc.querySelector("net-error-card").wrappedJSObject;
+          await card.updateComplete;
+          Assert.ok(card.advancedButton, "Advanced details are available");
+          Assert.ok(
+            !card.advancedContainer,
+            "Advanced details are collapsed by default"
+          );
+        } else {
+          const panel = doc.getElementById("badCertAdvancedPanel");
+          Assert.ok(panel, "Advanced details are available");
+          Assert.ok(
+            ContentTaskUtils.isHidden(panel),
+            "Advanced details are collapsed by default"
+          );
+        }
       });
+    } finally {
+      if (tab) {
+        BrowserTestUtils.removeTab(tab);
+      }
+      await SpecialPowers.popPrefEnv();
     }
-  );
-});
-
-add_task(async function testTrue() {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-  const URL = "data:text/html,<iframe width='700' height='700'></iframe>";
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: URL },
-    async function (browser) {
-      let context = await SpecialPowers.spawn(browser, [], function () {
-        const iframe = content.document.querySelector("iframe");
-        iframe.src = "https://expired.example.com/";
-        return BrowsingContext.getFromWindow(iframe.contentWindow);
-      });
-      await TestUtils.waitForCondition(() => {
-        let frame = context.currentWindowGlobal;
-        return frame && frame.documentURI.spec.startsWith("about:certerror");
-      });
-      await SpecialPowers.spawn(context, [], async function () {
-        await ContentTaskUtils.waitForCondition(
-          () => content.document.readyState == "interactive"
-        );
-        const netErrorCardElement = await ContentTaskUtils.waitForCondition(
-          () => content.document.querySelector("net-error-card")
-        );
-        const netErrorCard = netErrorCardElement.wrappedJSObject;
-        Assert.ok(netErrorCard.advancedButton, "Advanced content should exist");
-        Assert.ok(
-          !netErrorCard.advancedContainer,
-          "Advanced content should not be visible by default"
-        );
-      });
-    }
-  );
+  }
 });
