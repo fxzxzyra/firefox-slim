@@ -7,7 +7,7 @@ import {
   html,
   css,
 } from "chrome://global/content/vendor/lit.all.mjs";
-import componentsData from "./components.json";
+import components from "./components.json";
 
 /* DS styles */
 import dsTokensTable from "toolkit/themes/shared/design-system/storybook/tokens-table.css";
@@ -34,10 +34,6 @@ export default {
  * @see {@link https://bugzilla.mozilla.org/show_bug.cgi?id=1795301} Main tracking bug
  */
 class ComponentStatusList extends LitElement {
-  static properties = {
-    _components: { state: true },
-  };
-
   static styles = css`
     tr td:first-of-type {
       color-scheme: unset;
@@ -78,14 +74,6 @@ class ComponentStatusList extends LitElement {
     }
   `;
 
-  constructor() {
-    super();
-
-    this._components = Array.isArray(componentsData?.items)
-      ? componentsData.items
-      : [];
-  }
-
   render() {
     return html`
       <link rel="stylesheet" href=${dsTokensTable} />
@@ -110,7 +98,7 @@ class ComponentStatusList extends LitElement {
   /********  Helpers *********/
   // Get story Id href
   _storyHrefFromId(storyId) {
-    return storyId ? `./?path=/story/${storyId}` : "#";
+    return `./?path=/story/${storyId}`;
   }
 
   _renderLinkGroup(it) {
@@ -150,7 +138,7 @@ class ComponentStatusList extends LitElement {
           </tr>
         </thead>
         <tbody>
-          ${this._components.map(
+          ${components.map(
             it => html`
               <tr>
                 <td>
@@ -162,7 +150,7 @@ class ComponentStatusList extends LitElement {
                     ${it.component}
                   </a>
                 </td>
-                <td>${it.status ?? "unknown"}</td>
+                <td>${it.status}</td>
                 <td>${this._renderLinkGroup(it)}</td>
               </tr>
             `
