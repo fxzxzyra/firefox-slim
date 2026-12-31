@@ -1078,7 +1078,7 @@ export class NetErrorCard extends MozLitElement {
 
   handleTryAgain(e) {
     this.handleTelemetryClick(e);
-    retryThis(e);
+    retryThis(e.currentTarget);
   }
 
   toggleAdvancedShowing(e) {

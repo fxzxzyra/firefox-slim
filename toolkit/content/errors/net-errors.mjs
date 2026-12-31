@@ -16,65 +16,93 @@ const COOP_MDN_DOCS =
 const COEP_MDN_DOCS =
   "https://developer.mozilla.org/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy";
 
-const DESCRIPTION_PARTS_MAP = {
-  dnsNotFoundDescription(context) {
-    if (context.noConnectivity) {
-      return [
-        {
-          tag: "span",
-          dataL10nId: "neterror-dns-not-found-offline-hint-header",
-        },
-        {
-          tag: "li",
-          dataL10nId: "neterror-dns-not-found-offline-hint-different-device",
-        },
-        { tag: "li", dataL10nId: "neterror-dns-not-found-offline-hint-modem" },
-        {
-          tag: "li",
-          dataL10nId: "neterror-dns-not-found-offline-hint-reconnect",
-        },
-      ];
-    }
+function dnsNotFoundDescription(context) {
+  if (context.noConnectivity) {
     return [
-      { tag: "span", dataL10nId: "neterror-dns-not-found-hint-header" },
-      { tag: "li", dataL10nId: "neterror-dns-not-found-hint-try-again" },
-      { tag: "li", dataL10nId: "neterror-dns-not-found-hint-check-network" },
-      { tag: "li", dataL10nId: "neterror-dns-not-found-hint-firewall" },
+      {
+        tag: "span",
+        dataL10nId: "neterror-dns-not-found-offline-hint-header",
+      },
+      {
+        tag: "li",
+        dataL10nId: "neterror-dns-not-found-offline-hint-different-device",
+      },
+      { tag: "li", dataL10nId: "neterror-dns-not-found-offline-hint-modem" },
+      {
+        tag: "li",
+        dataL10nId: "neterror-dns-not-found-offline-hint-reconnect",
+      },
     ];
-  },
-  connectionFailureDescription(context) {
-    if (context.loopback) {
-      const dataL10nArgs = { port: context.loopback.port };
-      const parts = [
-        {
-          tag: "li",
-          dataL10nId: "neterror-loopback-refused-not-running",
-          dataL10nArgs,
-        },
-        {
-          tag: "li",
-          dataL10nId: "neterror-loopback-refused-wrong-port",
-          dataL10nArgs,
-        },
-      ];
-      // Names such as localhost resolve to both 127.0.0.1 and ::1 and both
-      // are tried before the error is reported, so address hints only
-      // apply to IP literals.
-      if (context.loopback.isIPLiteral) {
-        parts.push({
-          tag: "li",
-          dataL10nId: "neterror-loopback-refused-address",
-        });
-      }
-      return parts;
-    }
-    return [
-      { tag: "li", dataL10nId: "neterror-load-error-try-again" },
-      { tag: "li", dataL10nId: "neterror-load-error-connection" },
-      { tag: "li", dataL10nId: "neterror-load-error-firewall" },
-    ];
-  },
-};
+  }
+  return [
+    { tag: "span", dataL10nId: "neterror-dns-not-found-hint-header" },
+    { tag: "li", dataL10nId: "neterror-dns-not-found-hint-try-again" },
+    { tag: "li", dataL10nId: "neterror-dns-not-found-hint-check-network" },
+    { tag: "li", dataL10nId: "neterror-dns-not-found-hint-firewall" },
+  ];
+}
+
+const CONNECTION_HINTS = [
+  "neterror-load-error-try-again",
+  "neterror-load-error-connection",
+  "neterror-load-error-firewall",
+];
+
+function connectionFailureHints({ loopback }) {
+  if (!loopback) {
+    return CONNECTION_HINTS;
+  }
+  const args = { port: loopback.port };
+  const items = [
+    { id: "neterror-loopback-refused-not-running", args },
+    { id: "neterror-loopback-refused-wrong-port", args },
+  ];
+  // Names such as localhost resolve to both 127.0.0.1 and ::1 and both
+  // are tried before the error is reported, so address hints only
+  // apply to IP literals.
+  if (loopback.isIPLiteral) {
+    items.push("neterror-loopback-refused-address");
+  }
+  return items;
+}
+
+function connectionError(
+  id,
+  titleL10nId,
+  introId = "fp-neterror-offline-intro"
+) {
+  const refused = id === "connectionFailure";
+  return {
+    id,
+    errorCode: id,
+    category: "net",
+    bodyTitleL10nId: titleL10nId,
+    introContent: {
+      dataL10nId: introId,
+      dataL10nArgs: { hostname: null },
+    },
+    descriptionParts(context) {
+      const hints = refused
+        ? connectionFailureHints(context)
+        : CONNECTION_HINTS;
+      return hints.map(item =>
+        typeof item === "string"
+          ? { tag: "li", dataL10nId: item }
+          : { tag: "li", dataL10nId: item.id, dataL10nArgs: item.args }
+      );
+    },
+    buttons: {
+      showTryAgain: true,
+      showGoBack: false,
+    },
+    customNetError: {
+      titleL10nId,
+      whatCanYouDoItems: refused ? connectionFailureHints : CONNECTION_HINTS,
+    },
+    hasNoUserFix: false,
+    image: NET_ERROR_ILLUSTRATIONS.noConnection,
+  };
+}
 
 export const NET_ERRORS = [
   {
@@ -232,123 +260,14 @@ export const NET_ERRORS = [
     hasNoUserFix: false,
   },
   // Legacy URL parameter error codes (used in aboutNetError.mjs)
-  {
-    id: "connectionFailure",
-    errorCode: "connectionFailure",
-    category: "net",
-    bodyTitleL10nId: "connectionFailure-title",
-    introContent: {
-      dataL10nId: "fp-neterror-offline-intro",
-      dataL10nArgs: { hostname: null },
-    },
-    descriptionParts: DESCRIPTION_PARTS_MAP.connectionFailureDescription,
-    buttons: {
-      showTryAgain: true,
-      showGoBack: false,
-    },
-    customNetError: {
-      titleL10nId: "connectionFailure-title",
-      whatCanYouDoItems(context) {
-        if (context.loopback) {
-          const args = { port: context.loopback.port };
-          const items = [
-            { id: "neterror-loopback-refused-not-running", args },
-            { id: "neterror-loopback-refused-wrong-port", args },
-          ];
-
-          // Names such as localhost resolve to both 127.0.0.1 and ::1 and both
-          // are tried before the error is reported, so address hints only
-          // apply to IP literals.
-          if (context.loopback.isIPLiteral) {
-            items.push("neterror-loopback-refused-address");
-          }
-          return items;
-        }
-        return [
-          "neterror-load-error-try-again",
-          "neterror-load-error-connection",
-          "neterror-load-error-firewall",
-        ];
-      },
-    },
-    hasNoUserFix: false,
-    image: NET_ERROR_ILLUSTRATIONS.noConnection,
-  },
-  {
-    id: "netInterrupt",
-    errorCode: "netInterrupt",
-    category: "net",
-    bodyTitleL10nId: "netInterrupt-title",
-    introContent: {
-      dataL10nId: "fp-neterror-offline-intro",
-      dataL10nArgs: { hostname: null },
-    },
-    descriptionParts: DESCRIPTION_PARTS_MAP.connectionFailureDescription,
-    buttons: {
-      showTryAgain: true,
-      showGoBack: false,
-    },
-    customNetError: {
-      titleL10nId: "netInterrupt-title",
-      whatCanYouDoItems: [
-        "neterror-load-error-try-again",
-        "neterror-load-error-connection",
-        "neterror-load-error-firewall",
-      ],
-    },
-    hasNoUserFix: false,
-    image: NET_ERROR_ILLUSTRATIONS.noConnection,
-  },
-  {
-    id: "netReset",
-    errorCode: "netReset",
-    category: "net",
-    bodyTitleL10nId: "netReset-title",
-    introContent: {
-      dataL10nId: "fp-neterror-offline-intro",
-      dataL10nArgs: { hostname: null },
-    },
-    descriptionParts: DESCRIPTION_PARTS_MAP.connectionFailureDescription,
-    buttons: {
-      showTryAgain: true,
-      showGoBack: false,
-    },
-    customNetError: {
-      titleL10nId: "netReset-title",
-      whatCanYouDoItems: [
-        "neterror-load-error-try-again",
-        "neterror-load-error-connection",
-        "neterror-load-error-firewall",
-      ],
-    },
-    hasNoUserFix: false,
-    image: NET_ERROR_ILLUSTRATIONS.noConnection,
-  },
-  {
-    id: "netTimeout",
-    errorCode: "netTimeout",
-    category: "net",
-    bodyTitleL10nId: "netTimeout-title",
-    introContent: {
-      dataL10nId: "fp-neterror-net-timeout-intro",
-      dataL10nArgs: { hostname: null },
-    },
-    descriptionParts: DESCRIPTION_PARTS_MAP.connectionFailureDescription,
-    buttons: {
-      showTryAgain: true,
-      showGoBack: false,
-    },
-    customNetError: {
-      titleL10nId: "netTimeout-title",
-      whatCanYouDoItems: [
-        "neterror-load-error-try-again",
-        "neterror-load-error-connection",
-        "neterror-load-error-firewall",
-      ],
-    },
-    hasNoUserFix: false,
-    image: NET_ERROR_ILLUSTRATIONS.noConnection,
-  },
+  connectionError("connectionFailure", "connectionFailure-title"),
+  connectionError("netInterrupt", "netInterrupt-title"),
+  connectionError("netReset", "netReset-title"),
+  connectionError(
+    "netTimeout",
+    "netTimeout-title",
+    "fp-neterror-net-timeout-intro"
+  ),
   {
     id: "dnsNotFound",
     errorCode: "dnsNotFound",
@@ -358,7 +277,7 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro-2",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: DESCRIPTION_PARTS_MAP.dnsNotFoundDescription,
+    descriptionParts: dnsNotFoundDescription,
     buttons: {
       showTryAgain: true,
       showGoBack: false,

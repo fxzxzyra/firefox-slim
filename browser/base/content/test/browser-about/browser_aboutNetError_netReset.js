@@ -76,120 +76,42 @@ function startTLSDropServer(cert) {
   return server;
 }
 
-async function loadDroppedConnectionErrorPage(url) {
-  let browser, tab;
-  let pageLoaded;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, url);
-      browser = gBrowser.selectedBrowser;
-      tab = gBrowser.selectedTab;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-  await pageLoaded;
-  return { browser, tab };
+async function checkDroppedConnection(url) {
+  const tab = await openErrorPage(url);
+  try {
+    await checkNetErrorPage(tab.linkedBrowser, "netReset");
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+  }
 }
 
 add_task(async function test_netReset_from_dropped_connection_http() {
   const port = startDropServer();
-  const { browser, tab } = await loadDroppedConnectionErrorPage(
-    `http://127.0.0.1:${port}/`
-  );
-
-  await SpecialPowers.spawn(browser, [], () => {
-    Assert.ok(
-      content.document.documentURI.includes("e=netReset"),
-      "A dropped http connection shows the netReset error page"
-    );
-  });
-  BrowserTestUtils.removeTab(tab);
+  await checkDroppedConnection(`http://127.0.0.1:${port}/`);
 });
 
 add_task(async function test_netReset_from_dropped_connection_https() {
-  await SpecialPowers.pushPrefEnv({
-    // This test fails on some platforms if we leave IPv6 enabled.
-    set: [["network.dns.disableIPv6", true]],
-  });
-
   const certOverrideService = Cc[
     "@mozilla.org/security/certoverride;1"
   ].getService(Ci.nsICertOverrideService);
   const cert = await getTestServerCertificate();
   const server = startTLSDropServer(cert);
-  certOverrideService.rememberValidityOverride(
-    "localhost",
-    server.port,
-    {},
-    cert,
-    true
-  );
-  registerCleanupFunction(() => {
-    certOverrideService.clearValidityOverride("localhost", server.port, {});
+  const port = server.port;
+  await SpecialPowers.pushPrefEnv({
+    // This test fails on some platforms if we leave IPv6 enabled.
+    set: [["network.dns.disableIPv6", true]],
   });
-
-  const { browser, tab } = await loadDroppedConnectionErrorPage(
-    `https://localhost:${server.port}/`
-  );
-
-  await SpecialPowers.spawn(browser, [], () => {
-    Assert.ok(
-      content.document.documentURI.includes("e=netReset"),
-      "A dropped https connection shows the netReset error page"
+  try {
+    certOverrideService.rememberValidityOverride(
+      "localhost",
+      port,
+      {},
+      cert,
+      true
     );
-  });
-  BrowserTestUtils.removeTab(tab);
-});
-
-add_task(async function test_netReset_error_page_elements() {
-  const { browser, tab } = await loadNetErrorPage("netReset", "127.0.0.1");
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    await ContentTaskUtils.waitForCondition(
-      () => content?.document?.querySelector("net-error-card"),
-      "Wait for net-error-card to render"
-    );
-    const doc = content.document;
-    const netErrorCard = doc.querySelector("net-error-card").wrappedJSObject;
-    await netErrorCard.getUpdateComplete();
-
-    Assert.equal(
-      netErrorCard.errorTitle.dataset.l10nId,
-      "netReset-title",
-      "Using the netReset title"
-    );
-    Assert.equal(
-      netErrorCard.errorIntro.dataset.l10nId,
-      "fp-neterror-offline-intro",
-      "Using the netReset intro"
-    );
-    const list = netErrorCard.renderRoot.querySelector(".what-can-you-do-list");
-    Assert.ok(list, "NetErrorCard has what-can-you-do list");
-    Assert.ok(
-      list.querySelector('[data-l10n-id="neterror-load-error-try-again"]'),
-      "List includes try-again item"
-    );
-    Assert.ok(
-      list.querySelector('[data-l10n-id="neterror-load-error-connection"]'),
-      "List includes connection item"
-    );
-    Assert.ok(
-      list.querySelector('[data-l10n-id="neterror-load-error-firewall"]'),
-      "List includes firewall item"
-    );
-    Assert.ok(
-      ContentTaskUtils.isVisible(netErrorCard.tryAgainButton),
-      "The 'Try Again' button is shown"
-    );
-    Assert.ok(
-      !netErrorCard.renderRoot.querySelector(
-        '[data-l10n-id="fp-cert-error-code"]'
-      ),
-      "No error code is shown for netReset"
-    );
-  });
-
-  BrowserTestUtils.removeTab(tab);
+    await checkDroppedConnection(`https://localhost:${port}/`);
+  } finally {
+    certOverrideService.clearValidityOverride("localhost", port, {});
+    await SpecialPowers.popPrefEnv();
+  }
 });

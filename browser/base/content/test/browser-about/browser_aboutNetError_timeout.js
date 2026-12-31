@@ -31,24 +31,8 @@ function startHangingServer() {
   return server.port;
 }
 
-async function loadTimeoutErrorPage(url) {
-  let browser, tab;
-  let pageLoaded;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, url);
-      browser = gBrowser.selectedBrowser;
-      tab = gBrowser.selectedTab;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-  await pageLoaded;
-  return { browser, tab };
-}
-
-add_task(async function test_netTimeout_error_page_elements() {
+add_task(async function test_netTimeout() {
+  const port = startHangingServer();
   await SpecialPowers.pushPrefEnv({
     set: [
       ["network.http.response.timeout", 1],
@@ -56,92 +40,22 @@ add_task(async function test_netTimeout_error_page_elements() {
       ["network.http.tcp_keepalive.long_lived_connections", false],
     ],
   });
-
-  const port = startHangingServer();
-  const url = `http://127.0.0.1:${port}/`;
-  const { browser, tab } = await loadTimeoutErrorPage(url);
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    await ContentTaskUtils.waitForCondition(
-      () => content?.document?.querySelector("net-error-card"),
-      "Wait for net-error-card to render"
-    );
-    const doc = content.document;
-    const netErrorCard = doc.querySelector("net-error-card").wrappedJSObject;
-    await netErrorCard.getUpdateComplete();
-
-    Assert.equal(
-      netErrorCard.errorTitle.dataset.l10nId,
-      "netTimeout-title",
-      "Using the netTimeout title"
-    );
-    Assert.equal(
-      netErrorCard.errorIntro.dataset.l10nId,
-      "fp-neterror-net-timeout-intro",
-      "Using the netTimeout intro"
-    );
-    const list = netErrorCard.renderRoot.querySelector(".what-can-you-do-list");
-    Assert.ok(list, "The what-can-you-do list is present");
-    Assert.ok(
-      list.querySelector('[data-l10n-id="neterror-load-error-try-again"]'),
-      "List includes try-again item"
-    );
-    Assert.ok(
-      list.querySelector('[data-l10n-id="neterror-load-error-connection"]'),
-      "List includes connection item"
-    );
-    Assert.ok(
-      list.querySelector('[data-l10n-id="neterror-load-error-firewall"]'),
-      "List includes firewall item"
-    );
-    Assert.ok(
-      ContentTaskUtils.isVisible(netErrorCard.tryAgainButton),
-      "The 'Try Again' button is shown"
-    );
-    Assert.ok(
-      !netErrorCard.renderRoot.querySelector(
-        '[data-l10n-id="fp-cert-error-code"]'
-      ),
-      "No error code is shown for netTimeout"
-    );
-  });
-
-  BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
-});
-
-add_task(async function test_netTimeout_hostname_in_intro() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["network.http.response.timeout", 1],
-      ["network.http.tcp_keepalive.short_lived_connections", false],
-      ["network.http.tcp_keepalive.long_lived_connections", false],
-    ],
-  });
-
-  const port = startHangingServer();
-  const url = `http://127.0.0.1:${port}/`;
-  const { browser, tab } = await loadTimeoutErrorPage(url);
-
-  await SpecialPowers.spawn(browser, [port], async function (serverPort) {
-    await ContentTaskUtils.waitForCondition(
-      () => content?.document?.querySelector("net-error-card"),
-      "Wait for net-error-card to render"
-    );
-    const doc = content.document;
-    const netErrorCard = doc.querySelector("net-error-card").wrappedJSObject;
-    await netErrorCard.getUpdateComplete();
-
-    const l10nArgs = JSON.parse(
-      netErrorCard.errorIntro.getAttribute("data-l10n-args")
-    );
-    Assert.equal(
-      l10nArgs.hostname,
-      `127.0.0.1:${serverPort}`,
-      "Hostname including port is passed to the intro l10n args"
-    );
-  });
-
-  BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
+  let tab;
+  try {
+    tab = await openErrorPage(`http://127.0.0.1:${port}/`);
+    await checkNetErrorPage(tab.linkedBrowser, "netTimeout");
+    await SpecialPowers.spawn(tab.linkedBrowser, [port], async serverPort => {
+      const card =
+        content.document.querySelector("net-error-card").wrappedJSObject;
+      await ContentTaskUtils.waitForCondition(
+        () => card.errorIntro.textContent.includes(`127.0.0.1:${serverPort}`),
+        "The timeout identifies the host and port"
+      );
+    });
+  } finally {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
+    await SpecialPowers.popPrefEnv();
+  }
 });
