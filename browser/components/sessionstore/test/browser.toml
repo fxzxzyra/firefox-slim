@@ -176,9 +176,6 @@ skip-if = [
 
 ["browser_label_and_icon.js"]
 https_first_disabled = true
-skip-if = [
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'", # Disabled due to bleedover with other tests when run in regular suites; passes in "failures" jobs
-]
 
 ["browser_movePendingTabToNewWindow.js"]
 https_first_disabled = true
@@ -288,9 +285,6 @@ tags = "os_integration"
 ["browser_sessionStoreContainer.js"]
 
 ["browser_should_restore_tab.js"]
-skip-if = [
-  "os == 'win' && os_version == '11.26200' && arch == 'x86' && debug && verify-standalone",
-]
 
 ["browser_sizemodeBeforeMinimized.js"]
 skip-if = [

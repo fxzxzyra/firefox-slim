@@ -30,9 +30,6 @@ support-files = ["test_spammy_page.html"]
 ["browser_download_starts_in_tmp.js"]
 
 ["browser_download_succeeds_with_inaccessible_tmp.js"]
-run-if = [
-  "os != 'win'", # Due to chmod the test only makes sense on Unix-like.
-]
 
 ["browser_downloads_autohide.js"]
 

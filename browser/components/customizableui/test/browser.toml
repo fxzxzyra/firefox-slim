@@ -100,9 +100,6 @@ skip-if = ["devedition"]
 ["browser_927717_customize_drag_empty_toolbar.js"]
 
 ["browser_934113_menubar_removable.js"]
-run-if = [
-  "os != 'mac'", # Because this test is about the menubar, it can't be run on mac
-]
 
 ["browser_934951_zoom_in_toolbar.js"]
 
@@ -211,13 +208,11 @@ tags = "overflowable-toolbar"
 ["browser_993322_widget_notoolbar.js"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && swgl && verify-standalone",
-  "os == 'win' && os_version == '11.26200' && arch == 'x86' && opt && verify-standalone",
 ]
 
 ["browser_995164_registerArea_during_customize_mode.js"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && opt", # Bug 1779584
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64' && opt", # Bug 1779584
 ]
 
 ["browser_996364_registerArea_different_properties.js"]
@@ -313,9 +308,6 @@ tags = "overflowable-toolbar"
 
 ["browser_panelUINotifications_fullscreen.js"]
 tags = "fullscreen"
-run-if = [
-  "os != 'mac'",
-]
 
 ["browser_panelUINotifications_fullscreen_noAutoHideToolbar.js"]
 tags = "fullscreen"

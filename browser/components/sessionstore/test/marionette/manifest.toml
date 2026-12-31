@@ -44,11 +44,6 @@ skip-if = [
 ["test_restore_sidebar_automatic.py"]
 
 ["test_restore_windows_after_close_last_tabs.py"]
-skip-if = [
-  "os == 'mac' && os_version == '10.15' && arch == 'x86_64'",
-  "os == 'mac' && os_version == '14.70' && arch == 'x86_64'",
-  "os == 'mac' && os_version == '15.30' && arch == 'aarch64'",
-]
 
 ["test_restore_windows_after_restart_and_quit.py"]
 

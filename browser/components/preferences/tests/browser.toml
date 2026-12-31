@@ -38,7 +38,6 @@ tags = "os_integration"
 ["browser_extension_controlled.js"]
 skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && ccov", # Linux: bug 1613530
-  "os == 'win' && ccov",                                                                    # Windows: bug 1437051
 ]
 
 ["browser_legacy_pane_mappings.js"]
