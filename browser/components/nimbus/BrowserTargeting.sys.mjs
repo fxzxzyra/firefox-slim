@@ -303,9 +303,6 @@ const TargetingGetters = {
   },
 
   get canCreateSelectableProfiles() {
-    if (!AppConstants.MOZ_SELECTABLE_PROFILES) {
-      return false;
-    }
     return lazy.SelectableProfileService?.isEnabled ?? false;
   },
   get hasSelectableProfiles() {

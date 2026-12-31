@@ -116,7 +116,6 @@ static const RedirEntry kRedirMap[] = {
     {"welcomeback", "chrome://browser/content/aboutWelcomeBack.xhtml",
      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::HIDE_FROM_ABOUTABOUT |
          nsIAboutModule::IS_SECURE_CHROME_UI},
-#ifdef MOZ_SELECTABLE_PROFILES
     {"deleteprofile", "chrome://browser/content/profiles/delete-profile.html",
      nsIAboutModule::URI_SAFE_FOR_UNTRUSTED_CONTENT |
          nsIAboutModule::IS_SECURE_CHROME_UI |
@@ -138,7 +137,6 @@ static const RedirEntry kRedirMap[] = {
     {"profilemanager", "chrome://browser/content/profiles/profiles.html",
      nsIAboutModule::ALLOW_SCRIPT | nsIAboutModule::IS_SECURE_CHROME_UI |
          nsIAboutModule::HIDE_FROM_ABOUTABOUT},
-#endif
 };
 
 static nsAutoCString GetAboutModuleName(nsIURI* aURI) {

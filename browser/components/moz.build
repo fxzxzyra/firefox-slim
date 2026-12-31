@@ -40,6 +40,7 @@ DIRS += [
     "places",
     "preferences",
     "privatebrowsing",
+    "profiles",
     "prompts",
     "protections",
     "protocolhandler",
@@ -63,9 +64,6 @@ DIRS += [
 ]
 
 DIRS += ["build"]
-
-if CONFIG["MOZ_SELECTABLE_PROFILES"]:
-    DIRS += ["profiles"]
 
 XPIDL_SOURCES += [
     "nsIBrowserHandler.idl",

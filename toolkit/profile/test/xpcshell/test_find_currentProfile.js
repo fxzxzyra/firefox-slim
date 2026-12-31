@@ -4,41 +4,36 @@
 /*
  * Tests that the current profile is correctly found from the store ID.
  */
-add_task(
-  {
-    skip_if: () => !AppConstants.MOZ_SELECTABLE_PROFILES,
-  },
-  async () => {
-    let hash = xreDirProvider.getInstallHash();
-    let defaultProfile = makeRandomProfileDir("default");
-    let otherProfile = makeRandomProfileDir("other");
-    let profilesIni = {
-      profiles: [
-        {
-          name: "default",
-          path: defaultProfile.leafName,
-          storeID: "bishbashbosh",
-          default: true,
-        },
-      ],
-      installs: {
-        [hash]: {
-          default: defaultProfile.leafName,
-        },
+add_task(async () => {
+  let hash = xreDirProvider.getInstallHash();
+  let defaultProfile = makeRandomProfileDir("default");
+  let otherProfile = makeRandomProfileDir("other");
+  let profilesIni = {
+    profiles: [
+      {
+        name: "default",
+        path: defaultProfile.leafName,
+        storeID: "bishbashbosh",
+        default: true,
       },
-    };
-    writeProfilesIni(profilesIni);
+    ],
+    installs: {
+      [hash]: {
+        default: defaultProfile.leafName,
+      },
+    },
+  };
+  writeProfilesIni(profilesIni);
 
-    Services.prefs.setCharPref("toolkit.profiles.storeID", "bishbashbosh");
+  Services.prefs.setCharPref("toolkit.profiles.storeID", "bishbashbosh");
 
-    let service = getProfileService();
-    let { profile } = selectStartupProfile(["-profile", otherProfile.path]);
+  let service = getProfileService();
+  let { profile } = selectStartupProfile(["-profile", otherProfile.path]);
 
-    Assert.ok(!profile);
-    Assert.ok(service.currentProfile);
-    Assert.equal(service.currentProfile.storeID, "bishbashbosh");
-    Assert.equal(service.currentProfile.rootDir.path, defaultProfile.path);
+  Assert.ok(!profile);
+  Assert.ok(service.currentProfile);
+  Assert.equal(service.currentProfile.storeID, "bishbashbosh");
+  Assert.equal(service.currentProfile.rootDir.path, defaultProfile.path);
 
-    checkProfileService();
-  }
-);
+  checkProfileService();
+});

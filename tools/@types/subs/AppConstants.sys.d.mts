@@ -117,5 +117,4 @@ export const AppConstants: Readonly<{
 
   MOZ_SYSTEM_POLICIES: boolean;
 
-  MOZ_SELECTABLE_PROFILES: boolean;
 }>;

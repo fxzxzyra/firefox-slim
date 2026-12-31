@@ -4,38 +4,33 @@
 /*
  * Tests that the StoreID in prefs isn't set in profiles.ini.
  */
-add_task(
-  {
-    skip_if: () => !AppConstants.MOZ_SELECTABLE_PROFILES,
-  },
-  async () => {
-    let hash = xreDirProvider.getInstallHash();
-    let defaultProfile = makeRandomProfileDir("default");
-    let profilesIni = {
-      profiles: [
-        {
-          name: "default",
-          path: defaultProfile.leafName,
-          default: true,
-        },
-      ],
-      installs: {
-        [hash]: {
-          default: defaultProfile.leafName,
-        },
+add_task(async () => {
+  let hash = xreDirProvider.getInstallHash();
+  let defaultProfile = makeRandomProfileDir("default");
+  let profilesIni = {
+    profiles: [
+      {
+        name: "default",
+        path: defaultProfile.leafName,
+        default: true,
       },
-    };
-    writeProfilesIni(profilesIni);
+    ],
+    installs: {
+      [hash]: {
+        default: defaultProfile.leafName,
+      },
+    },
+  };
+  writeProfilesIni(profilesIni);
 
-    Services.prefs.setCharPref("toolkit.profiles.storeID", "bishbashbosh");
+  Services.prefs.setCharPref("toolkit.profiles.storeID", "bishbashbosh");
 
-    let service = getProfileService();
-    let { profile } = selectStartupProfile();
+  let service = getProfileService();
+  let { profile } = selectStartupProfile();
 
-    Assert.equal(profile.rootDir.path, defaultProfile.path);
-    Assert.equal(service.currentProfile, profile);
-    Assert.ok(!profile.storeID);
+  Assert.equal(profile.rootDir.path, defaultProfile.path);
+  Assert.equal(service.currentProfile, profile);
+  Assert.ok(!profile.storeID);
 
-    checkProfileService();
-  }
-);
+  checkProfileService();
+});

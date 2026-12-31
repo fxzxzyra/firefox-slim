@@ -101,83 +101,81 @@ add_task(async () => {
   Assert.equal(profileData.installs[hash].default, defaultProfile.leafName);
   Assert.equal(installData.installs[hash].default, defaultProfile.leafName);
 
-  if (AppConstants.MOZ_SELECTABLE_PROFILES) {
-    // Set a store ID on the profile. Flushing will succeed because the profile path hasn't changed.
-    service.currentProfile.storeID = "7126354jdf";
+  // Set a store ID on the profile. Flushing will succeed because the profile path hasn't changed.
+  service.currentProfile.storeID = "7126354jdf";
 
-    await service.asyncFlushCurrentProfile();
+  await service.asyncFlushCurrentProfile();
 
-    profileData = readProfilesIni();
-    Assert.equal(profileData.profiles.length, 3, "Should have three profiles.");
+  profileData = readProfilesIni();
+  Assert.equal(profileData.profiles.length, 3, "Should have three profiles.");
 
-    found = profileData.profiles.find(p => p.name == "changedname");
-    Assert.ok(found, "Should have found the current profile.");
-    Assert.equal(found.path, defaultProfile.leafName);
-    Assert.equal(found.storeID, "7126354jdf");
+  found = profileData.profiles.find(p => p.name == "changedname");
+  Assert.ok(found, "Should have found the current profile.");
+  Assert.equal(found.path, defaultProfile.leafName);
+  Assert.equal(found.storeID, "7126354jdf");
 
-    found = profileData.profiles.find(p => p.name == "other1");
-    Assert.ok(found, "Should have found the other1 profile.");
-    Assert.equal(found.path, other1.leafName);
-    Assert.equal(found.storeID, null);
+  found = profileData.profiles.find(p => p.name == "other1");
+  Assert.ok(found, "Should have found the other1 profile.");
+  Assert.equal(found.path, other1.leafName);
+  Assert.equal(found.storeID, null);
 
-    found = profileData.profiles.find(p => p.name == "other2");
-    Assert.ok(found, "Should have found the other2 profile.");
-    Assert.equal(found.path, other2.leafName);
-    Assert.equal(found.storeID, null);
+  found = profileData.profiles.find(p => p.name == "other2");
+  Assert.ok(found, "Should have found the other2 profile.");
+  Assert.equal(found.path, other2.leafName);
+  Assert.equal(found.storeID, null);
 
-    installData = readInstallsIni();
-    Assert.equal(profileData.installs[hash].default, defaultProfile.leafName);
-    Assert.equal(installData.installs[hash].default, defaultProfile.leafName);
+  installData = readInstallsIni();
+  Assert.equal(profileData.installs[hash].default, defaultProfile.leafName);
+  Assert.equal(installData.installs[hash].default, defaultProfile.leafName);
 
-    // Change the profile path. Flushing will succeed because the store ID now matches.
-    service.currentProfile.rootDir = newProfileDir;
+  // Change the profile path. Flushing will succeed because the store ID now matches.
+  service.currentProfile.rootDir = newProfileDir;
 
-    await service.asyncFlushCurrentProfile();
+  await service.asyncFlushCurrentProfile();
 
-    profileData = readProfilesIni();
-    Assert.equal(profileData.profiles.length, 3, "Should have three profiles.");
+  profileData = readProfilesIni();
+  Assert.equal(profileData.profiles.length, 3, "Should have three profiles.");
 
-    found = profileData.profiles.find(p => p.name == "changedname");
-    Assert.ok(found, "Should have found the current profile.");
-    Assert.equal(found.path, newProfileDir.leafName);
-    Assert.equal(found.storeID, "7126354jdf");
+  found = profileData.profiles.find(p => p.name == "changedname");
+  Assert.ok(found, "Should have found the current profile.");
+  Assert.equal(found.path, newProfileDir.leafName);
+  Assert.equal(found.storeID, "7126354jdf");
 
-    found = profileData.profiles.find(p => p.name == "other1");
-    Assert.ok(found, "Should have found the other1 profile.");
-    Assert.equal(found.path, other1.leafName);
-    Assert.equal(found.storeID, null);
+  found = profileData.profiles.find(p => p.name == "other1");
+  Assert.ok(found, "Should have found the other1 profile.");
+  Assert.equal(found.path, other1.leafName);
+  Assert.equal(found.storeID, null);
 
-    found = profileData.profiles.find(p => p.name == "other2");
-    Assert.ok(found, "Should have found the other2 profile.");
-    Assert.equal(found.path, other2.leafName);
-    Assert.equal(found.storeID, null);
+  found = profileData.profiles.find(p => p.name == "other2");
+  Assert.ok(found, "Should have found the other2 profile.");
+  Assert.equal(found.path, other2.leafName);
+  Assert.equal(found.storeID, null);
 
-    installData = readInstallsIni();
-    Assert.equal(profileData.installs[hash].default, newProfileDir.leafName);
-    Assert.equal(installData.installs[hash].default, newProfileDir.leafName);
+  installData = readInstallsIni();
+  Assert.equal(profileData.installs[hash].default, newProfileDir.leafName);
+  Assert.equal(installData.installs[hash].default, newProfileDir.leafName);
 
-    // Modify the on-disk data
-    writeProfilesIni({
-      profiles: [
-        {
-          name: "some other name",
-          path: "some other directory",
-          storeID: "7126354jdf",
-        },
-      ],
-      installs: {
-        [hash]: { default: "some other directory" },
+  // Modify the on-disk data
+  writeProfilesIni({
+    profiles: [
+      {
+        name: "some other name",
+        path: "some other directory",
+        storeID: "7126354jdf",
       },
-    });
+    ],
+    installs: {
+      [hash]: { default: "some other directory" },
+    },
+  });
 
-    await service.asyncFlushCurrentProfile();
+  await service.asyncFlushCurrentProfile();
 
-    profileData = readProfilesIni();
-    Assert.equal(profileData.profiles.length, 1, "Should have one profile.");
+  profileData = readProfilesIni();
+  Assert.equal(profileData.profiles.length, 1, "Should have one profile.");
 
-    found = profileData.profiles[0];
-    Assert.ok(found, "Should have found the current profile.");
-    Assert.equal(found.path, newProfileDir.leafName);
-    Assert.equal(found.storeID, "7126354jdf");
-  }
+  found = profileData.profiles[0];
+  Assert.ok(found, "Should have found the current profile.");
+  Assert.equal(found.path, newProfileDir.leafName);
+  Assert.equal(found.storeID, "7126354jdf");
 });

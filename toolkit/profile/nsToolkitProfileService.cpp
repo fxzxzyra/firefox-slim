@@ -363,7 +363,6 @@ nsToolkitProfile::GetStoreID(nsACString& aResult) {
 
 NS_IMETHODIMP
 nsToolkitProfile::SetStoreID(const nsACString& aStoreID) {
-#ifdef MOZ_SELECTABLE_PROFILES
   NS_ASSERTION(nsToolkitProfileService::gService, "Where did my service go?");
 
   if (mStoreID.Equals(aStoreID)) {
@@ -397,9 +396,6 @@ nsToolkitProfile::SetStoreID(const nsACString& aStoreID) {
   mStoreID = aStoreID;
 
   return NS_OK;
-#else
-  return NS_ERROR_FAILURE;
-#endif
 }
 
 NS_IMETHODIMP
@@ -447,17 +443,12 @@ nsToolkitProfile::SetName(const nsACString& aName) {
 
 NS_IMETHODIMP
 nsToolkitProfile::GetShowProfileSelector(bool* aShowProfileSelector) {
-#ifdef MOZ_SELECTABLE_PROFILES
   *aShowProfileSelector = mShowProfileSelector;
-#else
-  *aShowProfileSelector = false;
-#endif
   return NS_OK;
 }
 
 NS_IMETHODIMP
 nsToolkitProfile::SetShowProfileSelector(bool aShowProfileSelector) {
-#ifdef MOZ_SELECTABLE_PROFILES
   NS_ASSERTION(nsToolkitProfileService::gService, "Where did my service go?");
 
   // We need a StoreID to show the profile selector; bail out if it's missing.
@@ -475,9 +466,6 @@ nsToolkitProfile::SetShowProfileSelector(bool aShowProfileSelector) {
 
   mShowProfileSelector = aShowProfileSelector;
   return NS_OK;
-#else
-  return NS_ERROR_FAILURE;
-#endif
 }
 
 nsresult nsToolkitProfile::RemoveInternal(bool aRemoveFiles,

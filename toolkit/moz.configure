@@ -862,11 +862,6 @@ project_flag(
 
 # Profile Management
 # ==============================================================
-# Selectable profiles are enabled by default.
-
-set_define("MOZ_SELECTABLE_PROFILES", True)
-set_config("MOZ_SELECTABLE_PROFILES", True)
-
 project_flag(
     "MOZ_DEDICATED_PROFILES",
     help="Enable dedicated profiles per install",
