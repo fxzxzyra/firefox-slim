@@ -10,18 +10,16 @@ function rewriteChromeUri(uri) {
   if (uri in aliasMap) {
     return rewriteChromeUri(aliasMap[uri]);
   }
-  for (let [prefix, [bundlePath]] of Object.entries(prefixMap)) {
-    if (uri.startsWith(prefix)) {
-      if (!bundlePath.endsWith("/")) {
-        bundlePath += "/";
-      }
-      let relativePath = uri.slice(prefix.length);
-      let objdirPath = bundlePath + relativePath;
-      for (let [_objdirPath, [filePath]] of Object.entries(sourceMap)) {
-        if (_objdirPath == objdirPath) {
-          // We're just hoping this is the actual path =\
-          return filePath;
-        }
+  for (const [prefix, directories] of Object.entries(prefixMap)) {
+    if (!uri.startsWith(prefix)) {
+      continue;
+    }
+    const relativePath = uri.slice(prefix.length);
+    for (const directory of directories) {
+      const base = directory.endsWith("/") ? directory : directory + "/";
+      const entry = sourceMap[base + relativePath];
+      if (entry) {
+        return entry[0];
       }
     }
   }
@@ -34,7 +32,7 @@ function rewriteMozSrcUri(uri) {
   }
   const relativePath = uri.replace(/^moz-src:\/\/\//, "");
   const resolvedPath = path.resolve(projectRoot, relativePath);
-  if (!resolvedPath.startsWith(projectRoot)) {
+  if (!resolvedPath.startsWith(projectRoot + path.sep)) {
     return "";
   }
   return resolvedPath;

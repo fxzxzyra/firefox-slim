@@ -163,33 +163,26 @@ const CSS_MODULE_SCRIPT_IMPORT_REGEX =
  * resourceQuery instead, which our custom webpack rule in main.js recognizes
  * and runs through css-loader's `exportType: "css-style-sheet"` so the
  * default export is still a CSSStyleSheet, matching real CSS module script
- * behavior. Returns the rewritten source and the set of URIs it handled, so
- * the caller doesn't also try to rewrite them as `<link>`-style references.
+ * behavior.
  *
  * @this {WebpackLoader} https://webpack.js.org/api/loaders/
  * @param {string} source - The source file to update.
- * @returns {{ source: string, handledUris: Set<string> }}
+ * @returns {string} The source with CSS module imports rewritten.
  */
 function rewriteCssModuleScriptImports(source) {
-  const handledUris = new Set();
-  const rewrittenSource = source.replace(
-    CSS_MODULE_SCRIPT_IMPORT_REGEX,
-    (statement, cssUri) => {
-      const { localPath, dependencyPath } = resolveCssUri(
-        cssUri,
-        this.resourcePath
-      );
-      if (!localPath) {
-        return statement;
-      }
-      handledUris.add(cssUri);
-      this.addMissingDependency(dependencyPath);
-      return statement
-        .replace(cssUri, `${localPath}?css-module`)
-        .replace(/\s+with\s*{\s*type:\s*["']css["']\s*,?\s*}/, "");
+  return source.replace(CSS_MODULE_SCRIPT_IMPORT_REGEX, (statement, cssUri) => {
+    const { localPath, dependencyPath } = resolveCssUri(
+      cssUri,
+      this.resourcePath
+    );
+    if (!localPath) {
+      return statement;
     }
-  );
-  return { source: rewrittenSource, handledUris };
+    this.addDependency(dependencyPath);
+    return statement
+      .replace(cssUri, `${localPath}?css-module`)
+      .replace(/\s+with\s*{\s*type:\s*["']css["']\s*,?\s*}/, "");
+  });
 }
 
 /**
@@ -200,32 +193,18 @@ function rewriteCssModuleScriptImports(source) {
  * @param {string} source - The source file to update.
  * @returns {string} The updated source.
  */
-async function rewriteCssUris(source) {
-  const { source: sourceAfterModuleScripts, handledUris } =
-    rewriteCssModuleScriptImports.call(this, source);
-
-  const cssUriToLocalPath = new Map();
-  // We're going to rewrite the remaining chrome:// and moz-src:/// URIs
-  // (i.e. ones used via the older `<link>`-based approach), find all
-  // referenced URIs.
-  let cssDependencies = getReferencedCssUris(sourceAfterModuleScripts).filter(
-    cssUri => !handledUris.has(cssUri)
-  );
-  for (let cssUri of cssDependencies) {
+module.exports = function mozUriLoader(source) {
+  let rewrittenSource = rewriteCssModuleScriptImports.call(this, source);
+  for (const cssUri of getReferencedCssUris(rewrittenSource)) {
     const { localPath, dependencyPath } = resolveCssUri(
       cssUri,
       this.resourcePath
     );
-    if (localPath) {
-      // Store the mapping to a local path for this URI.
-      cssUriToLocalPath.set(cssUri, localPath);
-      // Tell webpack the file being handled depends on the referenced file.
-      this.addMissingDependency(dependencyPath);
+    if (!localPath) {
+      continue;
     }
-  }
-  // Rewrite the source file with mapped chrome:// and moz-src:/// URIs.
-  let rewrittenSource = sourceAfterModuleScripts;
-  for (let [cssUri, localPath] of cssUriToLocalPath.entries()) {
+    this.addDependency(dependencyPath);
+
     // Generate an import friendly variable name for the default export from
     // the CSS file e.g. __chrome_styles_loader__moztoggleStyles.
     let cssImport = `__chrome_styles_loader__${path
@@ -252,21 +231,4 @@ async function rewriteCssUris(source) {
       `import ${cssImport} from "${localPath}";\n` + rewrittenSource;
   }
   return rewrittenSource;
-}
-
-/**
- * The WebpackLoader export. Runs async since apparently that's preferred.
- *
- * @param {string} source - The source to rewrite.
- * @param {Map} sourceMap - Source map data, unused.
- * @param {object} meta - Metadata, unused.
- */
-module.exports = async function mozUriLoader(source) {
-  // Get a callback to tell webpack when we're done.
-  const callback = this.async();
-  // Rewrite the source async since that appears to be preferred (and will be
-  // necessary once we support rewriting CSS/SVG/etc).
-  const newSource = await rewriteCssUris.call(this, source);
-  // Give webpack the rewritten content.
-  callback(null, newSource);
 };
