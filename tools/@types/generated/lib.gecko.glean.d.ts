@@ -5522,7 +5522,6 @@ interface GleanImpl {
     learnMore: GleanEventNoExtras;
     opened: GleanEventWithExtras<{ source?: string }>;
     previewed: GleanEventNoExtras;
-    reasonDropdown: GleanEventWithExtras<{ setting?: string }>;
     send: GleanEventWithExtras<{ sent_with_blocked_trackers?: string|boolean }>;
     sendMoreInfo: GleanEventNoExtras;
   }

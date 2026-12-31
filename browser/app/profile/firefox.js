@@ -1012,14 +1012,6 @@ pref("termsofuse.currentVersion", 4);
 // presented with the TOU modal
 pref("termsofuse.minimumVersion", 4);
 
-// Should we bypass auto-triggering actions that show an OS-level consent
-// prompt, currently only true for local/non-official builds
-#ifdef MOZILLA_OFFICIAL
-  pref("browser.bypassAutoTriggerActions", false);
-#else
-  pref("browser.bypassAutoTriggerActions", true);
-#endif
-
 // Global Nova redesign enabled pref
 pref("browser.nova.enabled", true);
 
@@ -1167,9 +1159,6 @@ pref("browser.contentblocking.database.enabled", true);
 
 // Enable Strip on Share by default on desktop
 pref("privacy.query_stripping.strip_on_share.enabled", true);
-
-pref("browser.contentblocking.cryptomining.preferences.ui.enabled", true);
-pref("browser.contentblocking.fingerprinting.preferences.ui.enabled", true);
 
 // Protections panel redesign experiment; enabled via Nimbus.
 pref("browser.protectionsPanelRedesign.enabled", false);
@@ -1967,9 +1956,6 @@ pref("browser.swipe.navigation-icon-min-radius", 12);
 pref("browser.swipe.navigation-icon-max-radius", 20);
 
 pref("ui.new-webcompat-reporter.enabled", true);
-
-# 0 = disabled, 1 = reason optional, 2 = reason required.
-pref("ui.new-webcompat-reporter.reason-dropdown", 2);
 
 // Reset Private Browsing Session feature a.k.a "Fire Button"
 pref("browser.privatebrowsing.resetPBM.enabled", true);

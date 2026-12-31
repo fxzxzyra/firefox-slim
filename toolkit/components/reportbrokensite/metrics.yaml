@@ -793,28 +793,6 @@ webcompatreporting:
       - android-probes@mozilla.com
       - webcompat-reporting-tool-telemetry@mozilla.com
     expires: never
-  reason_dropdown:
-    type: event
-    description: >
-      Record whether the user has a dropdown enabled + whether the dropdown menu is optional or mandatory.
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1852340#c16
-    data_sensitivity:
-      - interaction
-    notification_emails:
-      - twisniewski@mozilla.com
-      - webcompat-reporting-tool-telemetry@mozilla.com
-    expires: never
-    extra_keys:
-      setting:
-        description: >
-          One of
-          * `disabled`
-          * `optional`
-          * `required`
-        type: string
   send:
     type: event
     description: >
