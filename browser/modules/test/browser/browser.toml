@@ -49,9 +49,6 @@ https_first_disabled = true
 
 ["browser_Telemetry_numberOfSiteOrigins.js"]
 prefs = ["telemetry.number_of_site_origin.min_interval=0"]
-support-files = ["contain_iframe.html"]
-
-["browser_Telemetry_numberOfSiteOriginsPerDocument.js"]
 support-files = [
   "contain_iframe.html",
   "blank_iframe.html",

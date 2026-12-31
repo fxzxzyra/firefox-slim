@@ -4,12 +4,13 @@
 
 "use strict";
 
+const TEST_ROOT = getRootDirectory(gTestPath).replace(
+  "chrome://mochitests/content",
+  "https://example.org"
+);
+
 add_task(async function test_site_origins_with_iframe() {
-  const root = getRootDirectory(gTestPath).replace(
-    "chrome://mochitests/content",
-    "http://mochi.test:8888"
-  );
-  const url = root + "contain_iframe.html";
+  const url = TEST_ROOT + "contain_iframe.html";
 
   // Let the first load establish the sampling interval.
   await BrowserTestUtils.withNewTab(
@@ -26,4 +27,32 @@ add_task(async function test_site_origins_with_iframe() {
       Assert.equal(metric.testGetValue().sum, 2, "Count the page and its iframe");
     }
   );
+});
+
+add_task(async function test_current_frame_origins() {
+  const count = () => BrowserUsageTelemetry.computeSiteOriginCount([window]);
+  const initial = count();
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: TEST_ROOT + "blank_iframe.html", waitForStateStop: true },
+    async browser => {
+      Assert.equal(count(), initial + 1, "The empty frame adds no new site");
+
+      async function navigate(url) {
+        await SpecialPowers.spawn(browser, [url], async src => {
+          const frame = content.document.querySelector("iframe");
+          const loaded = ContentTaskUtils.waitForEvent(frame, "load");
+          frame.src = src;
+          await loaded;
+        });
+      }
+
+      await navigate("https://example.com/");
+      Assert.equal(count(), initial + 2, "The frame adds a second site");
+      await navigate("https://example.net/");
+      Assert.equal(count(), initial + 2, "Navigation replaces the previous site");
+      await navigate("https://example.org/");
+      Assert.equal(count(), initial + 1, "The parent site is counted once");
+    }
+  );
+  Assert.equal(count(), initial, "Closing the tab removes its sites");
 });
