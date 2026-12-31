@@ -189,8 +189,6 @@ export class PageInfoChild extends JSWindowActorChild {
         !elem.hasAttribute("alt")
       );
     } else if (content.SVGImageElement.isInstance(elem)) {
-      // Note: makeURLAbsolute will throw if either the baseURI is not a valid URI
-      //       or the URI formed from the baseURI and the URL is not a valid URI.
       if (elem.href.baseVal) {
         let href = URL.parse(elem.href.baseVal, elem.baseURI)?.href;
         if (href) {

@@ -19,8 +19,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "chrome://browser/content/usercontext/ContainerCreationPanel.mjs",
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
-  ExtensionSettingsStore:
-    "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 
@@ -514,10 +512,6 @@ function openFeedbackPage() {
   openTrustedLinkIn(url, "tab");
 }
 
-/**
- * Appends UTM parameters to then opens the SUMO URL for device migration.
- */
-
 function buildHelpMenu() {
   document.getElementById("feedbackPage").disabled =
     !Services.policies.isAllowed("feedbackCommands");
@@ -554,11 +548,6 @@ function isElementVisible(aElement) {
   // height, width or both will be 0.
   var rect = aElement.getBoundingClientRect();
   return rect.height > 0 && rect.width > 0;
-}
-
-function makeURLAbsolute(aBase, aUrl) {
-  // Note:  makeURI() will throw if aUri is not a valid URI
-  return makeURI(aUrl, null, makeURI(aBase)).spec;
 }
 
 function getHelpLinkURL(aHelpTopic) {
