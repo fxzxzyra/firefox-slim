@@ -11,23 +11,24 @@
 const UNREACHABLE_URL = "https://example.invalid.test/";
 
 add_task(async function warning_hidden_when_sslkeylogfile_unset() {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:blank"
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "about:blank" },
+    async browser => {
+      const pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
+      BrowserTestUtils.startLoadingURIString(browser, UNREACHABLE_URL);
+      await pageLoaded;
+      await SpecialPowers.spawn(browser, [], () => {
+        const doc = content.document;
+        ok(
+          doc.documentURI.startsWith("about:neterror"),
+          "The network error page loaded"
+        );
+        const warning = doc.getElementById("sslKeyLoggingWarning");
+        ok(
+          !warning || !ContentTaskUtils.isVisible(warning),
+          "No key logging warning without SSLKEYLOGFILE"
+        );
+      });
+    }
   );
-  const browser = tab.linkedBrowser;
-
-  try {
-    const pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    BrowserTestUtils.startLoadingURIString(browser, UNREACHABLE_URL);
-    await pageLoaded;
-
-    const visible = await SpecialPowers.spawn(browser, [], async () => {
-      const warning = content.document.getElementById("sslKeyLoggingWarning");
-      return !!warning && ContentTaskUtils.isVisible(warning);
-    });
-    ok(!visible, "SSLKEYLOGFILE warning is not visible when env var is unset");
-  } finally {
-    BrowserTestUtils.removeTab(tab);
-  }
 });

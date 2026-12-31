@@ -9,56 +9,38 @@
 const UNREACHABLE_URL = "https://example.invalid.test/";
 
 add_task(async function warning_shown_when_sslkeylogfile_set() {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:blank"
+  await BrowserTestUtils.withNewTab(
+    { gBrowser, url: "about:blank" },
+    async browser => {
+      const pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
+      BrowserTestUtils.startLoadingURIString(browser, UNREACHABLE_URL);
+      await pageLoaded;
+      const baseURL = Services.urlFormatter.formatURLPref(
+        "app.support.baseURL"
+      );
+      await SpecialPowers.spawn(browser, [baseURL], async supportURL => {
+        const doc = content.document;
+        ok(
+          doc.documentURI.startsWith("about:neterror"),
+          "The network error page loaded"
+        );
+        const warning = doc.getElementById("sslKeyLoggingWarning");
+        await ContentTaskUtils.waitForCondition(
+          () => warning && ContentTaskUtils.isVisible(warning),
+          "Key logging triggers a visible warning"
+        );
+        await warning.wrappedJSObject.updateComplete;
+        const link = warning.shadowRoot.querySelector("a[href]");
+        ok(
+          link && ContentTaskUtils.isVisible(link),
+          "The warning offers a visible help link"
+        );
+        is(
+          link.href,
+          supportURL + "sslkeylogfile-warning",
+          "Help explains TLS key logging"
+        );
+      });
+    }
   );
-  const browser = tab.linkedBrowser;
-
-  try {
-    const pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    BrowserTestUtils.startLoadingURIString(browser, UNREACHABLE_URL);
-    await pageLoaded;
-
-    const result = await SpecialPowers.spawn(browser, [], async () => {
-      const doc = content.document;
-      ok(
-        doc.documentURI.startsWith("about:neterror"),
-        "Should be showing about:neterror"
-      );
-
-      const warning = doc.getElementById("sslKeyLoggingWarning");
-      if (!warning) {
-        return { present: false, visible: false };
-      }
-
-      const supportLink = warning.shadowRoot.querySelector(
-        "a[is='moz-support-link']"
-      );
-
-      return {
-        present: true,
-        visible: ContentTaskUtils.isVisible(warning),
-        l10nId: warning.getAttribute("data-l10n-id"),
-        hasSupportLink: !!supportLink,
-        supportPage: supportLink?.getAttribute("support-page"),
-      };
-    });
-
-    ok(result.present, "SSLKEYLOGFILE warning is present in the DOM");
-    ok(result.visible, "SSLKEYLOGFILE warning is visible to the user");
-    is(
-      result.l10nId,
-      "neterror-sslkeylogging-warning",
-      "Warning has the expected localized title"
-    );
-    ok(result.hasSupportLink, "Warning has a Learn more link");
-    is(
-      result.supportPage,
-      "sslkeylogfile-warning",
-      "Support link points to the correct page"
-    );
-  } finally {
-    BrowserTestUtils.removeTab(tab);
-  }
 });

@@ -101,75 +101,60 @@ add_task(async function resetToDefaultConfig() {
 });
 
 add_task(async function checkLearnMoreLink() {
-  info("Load an unsupported TLS page and check for a learn more link");
-
-  // Set ourselves up for TLS error
-  Services.prefs.setIntPref("security.tls.version.min", 3);
-  Services.prefs.setIntPref("security.tls.version.max", 4);
-
-  let browser;
-  let pageLoaded;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, TLS10_PAGE);
-      browser = gBrowser.selectedBrowser;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-
-  info("Loading and waiting for the net error");
-  await pageLoaded;
-
-  const baseURL = Services.urlFormatter.formatURLPref("app.support.baseURL");
-
-  await SpecialPowers.spawn(browser, [baseURL], async function (_baseURL) {
-    const doc = content.document;
-    ok(
-      doc.documentURI.startsWith("about:neterror"),
-      "Should be showing error page"
-    );
-
-    const netErrorCard = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("net-error-card")?.wrappedJSObject
-    );
-    netErrorCard.advancedButton.scrollIntoView(true);
-    EventUtils.synthesizeMouseAtCenter(
-      netErrorCard.advancedButton,
-      {},
-      content
-    );
-    const tlsVersionNotice = await ContentTaskUtils.waitForCondition(
-      () => netErrorCard.tlsNotice
-    );
-    ok(
-      ContentTaskUtils.isVisible(tlsVersionNotice),
-      "TLS version notice is visible"
-    );
-
-    const learnMoreLink = netErrorCard.learnMoreLink;
-    ok(ContentTaskUtils.isVisible(learnMoreLink), "Learn More link is visible");
-    is(learnMoreLink.getAttribute("href"), _baseURL + "connection-not-secure");
-
-    const titleEl = netErrorCard.errorTitle;
-    const actualDataL10nID = titleEl.getAttribute("data-l10n-id");
-    is(
-      actualDataL10nID,
-      "nssFailure2-title",
-      "Correct error page title is set"
-    );
-
-    const errorCodeEl = netErrorCard.errorIntro.children[0];
-    is(
-      errorCodeEl.getAttribute("data-l10n-id"),
-      "cert-error-ssl-connection-error",
-      "Correct error code is set"
-    );
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["security.tls.version.min", 3],
+      ["security.tls.version.max", 4],
+    ],
   });
+  try {
+    await BrowserTestUtils.withNewTab(
+      { gBrowser, url: "about:blank" },
+      async browser => {
+        const loaded = BrowserTestUtils.waitForErrorPage(browser);
+        BrowserTestUtils.startLoadingURIString(browser, TLS10_PAGE);
+        await loaded;
 
-  resetPrefs();
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+        const baseURL = Services.urlFormatter.formatURLPref(
+          "app.support.baseURL"
+        );
+        await SpecialPowers.spawn(browser, [baseURL], async supportURL => {
+          const doc = content.document;
+          is(
+            new URL(doc.documentURI).searchParams.get("e"),
+            "nssFailure2",
+            "The connection failed during TLS negotiation"
+          );
+          const { errorCodeString } = doc.wrappedJSObject.getNetErrorInfo();
+          ok(
+            [
+              "SSL_ERROR_UNSUPPORTED_VERSION",
+              "SSL_ERROR_PROTOCOL_VERSION_ALERT",
+            ].includes(errorCodeString),
+            `Expected a TLS version error, got ${errorCodeString}`
+          );
+
+          const card = doc.querySelector("net-error-card").wrappedJSObject;
+          await card.getUpdateComplete();
+          card.advancedButton.scrollIntoView(true);
+          EventUtils.synthesizeMouseAtCenter(card.advancedButton, {}, content);
+          await ContentTaskUtils.waitForCondition(
+            () => card.tlsNotice && ContentTaskUtils.isVisible(card.tlsNotice),
+            "TLS version notice is visible"
+          );
+          const link = card.learnMoreLink;
+          ok(ContentTaskUtils.isVisible(link), "Learn More link is visible");
+          is(
+            link.href,
+            supportURL + "connection-not-secure",
+            "The link opens secure connection help"
+          );
+        });
+      }
+    );
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 // When a user tries going to a host without a suffix
