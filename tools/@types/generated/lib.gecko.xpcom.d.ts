@@ -1880,20 +1880,16 @@ interface nsIHangDetails extends nsISupports {
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIBrowserHandler) --> */
 interface nsIBrowserHandler extends nsISupports {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIBrowserHandler_startPage) --> */
-  startPage: string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIBrowserHandler_defaultArgs) --> */
-  defaultArgs: string;
+  readonly defaultArgs: string;
   /** <!-- binding_to(idl, method, XPIDL_nsIBrowserHandler_getFirstWindowArgs) --> */
   getFirstWindowArgs(): string;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIBrowserHandler_kiosk) --> */
-  kiosk: boolean;
+  readonly kiosk: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIBrowserHandler_majorUpgrade) --> */
   majorUpgrade: boolean;
   /** <!-- binding_to(idl, attribute, XPIDL_nsIBrowserHandler_firstRunProfile) --> */
   firstRunProfile: boolean;
-  /** <!-- binding_to(idl, method, XPIDL_nsIBrowserHandler_getFeatures) --> */
-  getFeatures(aCmdLine: nsICommandLine): string;
 }
 
 // https://searchfox.org/firefox-main/source/caps/nsIAddonPolicyService.idl
