@@ -163,7 +163,6 @@
 #endif
 
 #include "GMPProcessChild.h"
-#include "SafeMode.h"
 
 #include "mozilla/BackgroundTasks.h"
 #include "nsIPowerManagerService.h"
@@ -3339,12 +3338,17 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
 
   gRestartArgv[gRestartArgc] = nullptr;
 
-  Maybe<bool> safeModeRequested = IsSafeModeRequested(gArgc, gArgv);
-  if (!safeModeRequested) {
+  ar = CheckArg("safe-mode");
+  if (ar == ARG_BAD) {
     return 1;
   }
+  bool safeModeRequested = ar == ARG_FOUND;
+  if (EnvHasValue("MOZ_SAFE_MODE_RESTART")) {
+    safeModeRequested = true;
+    SaveToEnv("MOZ_SAFE_MODE_RESTART=");
+  }
   if (BackgroundTasks::IsBackgroundTaskMode()) {
-    safeModeRequested = Some(false);
+    safeModeRequested = false;
 
     // Remove the --backgroundtask arg now that it has been saved in
     // gRestartArgv.
@@ -3353,7 +3357,7 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
                    CheckArgFlag::RemoveArg);
   }
 
-  gSafeMode = safeModeRequested.value();
+  gSafeMode = safeModeRequested;
 
   CrashReporter::RegisterAnnotationBool(CrashReporter::Annotation::SafeMode,
                                         &gSafeMode);

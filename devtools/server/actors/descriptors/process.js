@@ -232,9 +232,6 @@ class ProcessDescriptorActor extends Actor {
     // Maximize the chance of fetching new source content by clearing the cache
     Services.obs.notifyObservers(null, "startupcache-invalidate");
 
-    // Avoid safemode popup from appearing on restart
-    Services.env.set("MOZ_DISABLE_SAFE_MODE_KEY", "1");
-
     Services.startup.quit(
       Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart
     );

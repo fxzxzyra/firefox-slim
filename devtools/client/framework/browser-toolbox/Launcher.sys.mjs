@@ -336,9 +336,6 @@ export class BrowserToolboxLauncher extends EventEmitter {
       MOZ_BROWSER_TOOLBOX_PROFILER_STARTUP: "0",
 
       MOZ_BROWSER_TOOLBOX_FORCE_MULTIPROCESS: forceMultiprocess ? "1" : "0",
-      // Disable safe mode for the new process in case this was opened via the
-      // keyboard shortcut.
-      MOZ_DISABLE_SAFE_MODE_KEY: "1",
       MOZ_BROWSER_TOOLBOX_PORT: String(this.#port),
       MOZ_HEADLESS: null,
       // Never enable Marionette for the new process.
