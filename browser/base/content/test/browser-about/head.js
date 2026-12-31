@@ -336,3 +336,36 @@ async function loadNetErrorPage(errorType, hostAndPort) {
   await pageLoaded;
   return { browser, tab };
 }
+
+async function checkNetErrorPage(
+  browser,
+  error,
+  { useCard = true, canRetry = true } = {}
+) {
+  await SpecialPowers.spawn(
+    browser,
+    [error, useCard, canRetry],
+    async (expected, cardLayout, expectRetry) => {
+      const doc = content.document;
+      const uri = new URL(doc.documentURI);
+      Assert.equal(uri.protocol, "about:");
+      Assert.equal(uri.pathname, "neterror");
+      Assert.equal(
+        uri.searchParams.get("e"),
+        expected,
+        "The failed request selects the expected error"
+      );
+      const card = doc.querySelector("net-error-card")?.wrappedJSObject;
+      Assert.equal(!!card, cardLayout, "The selected layout is active");
+      await card?.getUpdateComplete();
+      const retry = card
+        ? card.tryAgainButton
+        : doc.getElementById("neterrorTryAgainButton");
+      Assert.equal(
+        !!retry && ContentTaskUtils.isVisible(retry) && !retry.disabled,
+        expectRetry,
+        "Retry availability for " + expected
+      );
+    }
+  );
+}

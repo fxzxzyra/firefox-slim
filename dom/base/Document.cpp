@@ -1786,17 +1786,15 @@ void Document::GetNetErrorInfo(NetErrorInfo& aInfo, ErrorResult& aRv) {
   // responseStatusText empty
   if (httpChannel) {
     uint32_t responseStatus;
-    nsAutoCString responseStatusText;
-    rv = httpChannel->GetResponseStatus(&responseStatus);
-    if (NS_SUCCEEDED(rv)) {
+    if (NS_SUCCEEDED(httpChannel->GetResponseStatus(&responseStatus))) {
       aInfo.mResponseStatus = responseStatus;
+      nsAutoCString responseStatusText;
+      rv = httpChannel->GetResponseStatusText(responseStatusText);
+      if (NS_FAILED(rv) || responseStatusText.IsEmpty()) {
+        net_GetDefaultStatusTextForCode(responseStatus, responseStatusText);
+      }
+      aInfo.mResponseStatusText.AssignASCII(responseStatusText);
     }
-
-    rv = httpChannel->GetResponseStatusText(responseStatusText);
-    if (NS_FAILED(rv) || responseStatusText.IsEmpty()) {
-      net_GetDefaultStatusTextForCode(responseStatus, responseStatusText);
-    }
-    aInfo.mResponseStatusText.AssignASCII(responseStatusText);
   }
 
   nsCOMPtr<nsITransportSecurityInfo> tsi;
