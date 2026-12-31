@@ -31,18 +31,14 @@ export const FluentPanel = ({ active }) => {
   };
 
   const onInput = e => {
-    let nextStrings = [];
-    for (let [key, value] of strings) {
-      if (key == e.target.name) {
-        let stringValue = e.target.value;
-        if (stringValue.startsWith(".")) {
-          stringValue = "\n" + stringValue;
-        }
-        nextStrings.push([key, stringValue]);
-      } else {
-        nextStrings.push([key, value]);
-      }
+    let { name: identifier, value: input } = e.target;
+    if (input.startsWith(".")) {
+      input = "\n" + input;
     }
+    let nextStrings = strings.map(entry =>
+      entry[0] === identifier ? [identifier, input] : entry
+    );
+    setStrings(nextStrings);
     let stringified = nextStrings
       .map(([key, value]) => `${key} = ${value}`)
       .join("\n");
@@ -50,7 +46,6 @@ export const FluentPanel = ({ active }) => {
     updateGlobals({
       fluentStrings: { ...fluentStrings, [fileName]: nextStrings },
     });
-    return { fileName, strings };
   };
 
   const addonTemplate = () => {
@@ -82,7 +77,7 @@ export const FluentPanel = ({ active }) => {
             </thead>
             <tbody className="addon-panel-table-body">
               {strings.map(([identifier, value]) => (
-                <tr key={identifier}>
+                <tr key={`${fileName}:${identifier}`}>
                   <td>
                     <span>{identifier}</span>
                   </td>

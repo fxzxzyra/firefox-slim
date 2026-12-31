@@ -53,9 +53,11 @@ moz-button-destructive = Destructive
 moz-button-muted = Muted
 moz-button-menuitem = Menu Item
 moz-button-titled =
-  .title = View logins
+  .title = More options
+moz-button-settings =
+  .aria-label = Settings
 moz-button-aria-labelled =
-  .aria-label = View logins
+  .aria-label = More options
 `,
   },
 };
@@ -201,6 +203,7 @@ Badged.args = {
   ...Icon.args,
   type: "icon ghost",
   iconSrc: "chrome://global/skin/icons/settings.svg",
+  l10nId: "moz-button-settings",
   attention: true,
 };
 export const MenuButton = Template.bind({});

@@ -46,8 +46,8 @@ page-nav =
   .heading = Settings
 search-placeholder =
   .placeholder = Search settings
-account-sync = Account and sync
-  .title = Account and sync
+nav-notice-general = General
+  .title = General
 home-startup = Home and startup
   .title = Home and startup
 search = Search
@@ -69,7 +69,7 @@ const pageNavTemplate = theme => {
       ></moz-input-search>
       ${EnterpriseNotice({ slot: "subheading", ...EnterpriseNotice.args })}
       ${ProfileNotice({ slot: "subheading", theme, ...ProfileNotice.args })}
-      <moz-page-nav-button view="view-one" data-l10n-id="account-sync">
+      <moz-page-nav-button view="view-one" data-l10n-id="nav-notice-general">
       </moz-page-nav-button>
       <moz-page-nav-button view="view-two" data-l10n-id="home-startup">
       </moz-page-nav-button>

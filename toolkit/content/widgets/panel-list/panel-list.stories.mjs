@@ -27,7 +27,7 @@ panel-list-item-three = Item Three
 panel-list-disabled = Disabled
 panel-list-checked = Checked
 panel-list-badged = Badged, look at me
-panel-list-passwords = Passwords
+panel-list-search = Search
 panel-list-settings = Settings
 submenu-item-one = Submenu Item One
 submenu-item-two = Submenu Item Two
@@ -45,8 +45,8 @@ const Template = ({
   accesskeys,
 }) => html`
   <style>
-    panel-item[icon="passwords"]::part(button) {
-      background-image: url("chrome://browser/skin/login.svg");
+    panel-item[icon="search"]::part(button) {
+      background-image: url("chrome://global/skin/icons/search-glass.svg");
     }
     panel-item[icon="settings"]::part(button) {
       background-image: url("chrome://global/skin/icons/settings.svg");
@@ -155,7 +155,7 @@ Icons.args = {
   isOpen: false,
   wideAnchor: false,
   items: [
-    { l10nId: "panel-list-passwords", icon: "passwords" },
+    { l10nId: "panel-list-search", icon: "search" },
     { l10nId: "panel-list-settings", icon: "settings" },
   ],
 };
