@@ -106,16 +106,13 @@ function recordProfileStartup() {
  *        When omitted, the browser window will be opened with the default
  *        arguments, which will usually load the homepage.
  *        This can be a JS array of urls provided as strings, each url will be
- *        loaded in a tab. postData will be ignored in this case.
+ *        loaded in a tab.
  *        This can be a single url to load in the new window, provided as a string.
- *        postData will be used in this case if provided.
- * @param postData (optional)
- *        An nsIInputStream object to use as POST data when loading the provided
- *        url, or null.
- * @param forcePrivate (optional)
- *        Boolean. If set to true, the new window will be a private browsing one.
- * @param forceAllowDataURI (optional)
- *        Boolean. Whether to force allow a data URI as a top-level document.
+ * @param {object} [options]
+ * @param {boolean} [options.forcePrivate]
+ *        Open a private window.
+ * @param {boolean} [options.forceAllowDataURI]
+ *        Allow a data URI as a top-level document.
  *
  * @returns {ChromeWindow}
  *          Returns the top level window opened.
@@ -124,9 +121,7 @@ function openBrowserWindow(
   cmdLine,
   triggeringPrincipal,
   urlOrUrlList,
-  postData = null,
-  forcePrivate = false,
-  forceAllowDataURI = false
+  { forcePrivate = false, forceAllowDataURI = false } = {}
 ) {
   const isStartup =
     cmdLine && cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH;
@@ -178,7 +173,7 @@ function openBrowserWindow(
       urlOrUrlList,
       extraOptions,
       null, // refererInfo
-      postData,
+      null, // postData
       undefined, // allowThirdPartyFixup; this would be `false` but that
       // needs a conversion. Hopefully bug 1485961 will fix.
       undefined, // user context id
@@ -226,10 +221,6 @@ function openBrowserWindow(
     features: gBrowserContentHandler.getFeatures(cmdLine),
     private: forcePrivate,
   });
-}
-
-function openPreferences(cmdLine) {
-  openBrowserWindow(cmdLine, lazy.gSystemPrincipal, "about:preferences");
 }
 
 async function doSearch(searchText, cmdLine) {
@@ -337,7 +328,9 @@ nsBrowserContentHandler.prototype = {
           continue;
         }
         if (cmdLine.state == Ci.nsICommandLine.STATE_INITIAL_LAUNCH) {
-          openBrowserWindow(cmdLine, principal, uri.spec, null, false, true);
+          openBrowserWindow(cmdLine, principal, uri.spec, {
+            forceAllowDataURI: true,
+          });
         } else {
           handURIToExistingBrowser(
             uri,
@@ -356,53 +349,44 @@ nsBrowserContentHandler.prototype = {
 
     var chromeParam = cmdLine.handleFlagWithParam("chrome", false);
     if (chromeParam) {
-      // Handle old preference dialog URLs.
-      if (
-        chromeParam == "chrome://browser/content/pref/pref.xul" ||
-        chromeParam == "chrome://browser/content/preferences/preferences.xul"
-      ) {
-        openPreferences(cmdLine);
-        cmdLine.preventDefault = true;
-      } else {
-        try {
-          let { uri: resolvedURI } = resolveURIInternal(cmdLine, chromeParam);
-          let isLocal = uri => {
-            let localSchemes = new Set(["chrome", "file", "resource"]);
-            if (uri instanceof Ci.nsINestedURI) {
-              uri = uri.QueryInterface(Ci.nsINestedURI).innerMostURI;
-            }
-            return localSchemes.has(uri.scheme);
-          };
-          if (isLocal(resolvedURI)) {
-            // If the URI is local, we are sure it won't wrongly inherit chrome privs
-            let features = "chrome,dialog=no,all" + this.getFeatures(cmdLine);
-            // Provide 1 null argument, as openWindow has a different behavior
-            // when the arg count is 0.
-            let argArray = Cc["@mozilla.org/array;1"].createInstance(
-              Ci.nsIMutableArray
-            );
-            argArray.appendElement(null);
-            Services.ww.openWindow(
-              null,
-              resolvedURI.spec,
-              "_blank",
-              features,
-              argArray
-            );
-            cmdLine.preventDefault = true;
-          } else {
-            dump("*** Preventing load of web URI as chrome\n");
-            dump(
-              "    If you're trying to load a webpage, do not pass --chrome.\n"
-            );
+      try {
+        let { uri: resolvedURI } = resolveURIInternal(cmdLine, chromeParam);
+        let isLocal = uri => {
+          let localSchemes = new Set(["chrome", "file", "resource"]);
+          if (uri instanceof Ci.nsINestedURI) {
+            uri = uri.QueryInterface(Ci.nsINestedURI).innerMostURI;
           }
-        } catch (e) {
-          console.error(e);
+          return localSchemes.has(uri.scheme);
+        };
+        if (isLocal(resolvedURI)) {
+          // If the URI is local, we are sure it won't wrongly inherit chrome privs
+          let features = "chrome,dialog=no,all" + this.getFeatures(cmdLine);
+          // Provide 1 null argument, as openWindow has a different behavior
+          // when the arg count is 0.
+          let argArray = Cc["@mozilla.org/array;1"].createInstance(
+            Ci.nsIMutableArray
+          );
+          argArray.appendElement(null);
+          Services.ww.openWindow(
+            null,
+            resolvedURI.spec,
+            "_blank",
+            features,
+            argArray
+          );
+          cmdLine.preventDefault = true;
+        } else {
+          dump("*** Preventing load of web URI as chrome\n");
+          dump(
+            "    If you're trying to load a webpage, do not pass --chrome.\n"
+          );
         }
+      } catch (e) {
+        console.error(e);
       }
     }
     if (cmdLine.handleFlag("preferences", false)) {
-      openPreferences(cmdLine);
+      openBrowserWindow(cmdLine, lazy.gSystemPrincipal, "about:preferences");
       cmdLine.preventDefault = true;
     }
     if (cmdLine.handleFlag("silent", false)) {
@@ -447,8 +431,7 @@ nsBrowserContentHandler.prototype = {
           cmdLine,
           lazy.gSystemPrincipal,
           "about:privatebrowsing",
-          null,
-          lazy.PrivateBrowsingUtils.enabled
+          { forcePrivate: lazy.PrivateBrowsingUtils.enabled }
         );
         cmdLine.preventDefault = true;
       }
@@ -731,14 +714,10 @@ function handURIToExistingBrowser(
   }
 
   // if we couldn't load it in an existing window, open a new one
-  openBrowserWindow(
-    cmdLine,
-    triggeringPrincipal,
-    uri.spec,
-    null,
+  openBrowserWindow(cmdLine, triggeringPrincipal, uri.spec, {
     forcePrivate,
-    forceAllowDataURI
-  );
+    forceAllowDataURI,
+  });
 }
 
 export function nsDefaultCommandLineHandler() {}

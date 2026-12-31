@@ -37,6 +37,7 @@ async function checkBackgroundExternalURLs() {
     }
   } finally {
     focusSpy.restore();
+    await SpecialPowers.popPrefEnv();
   }
 }
 
@@ -146,6 +147,7 @@ add_task(async function test_multiple_background_external_urls() {
     ok(cmdLine.preventDefault, "The background URLs are handled");
   } finally {
     focusSpy.restore();
+    await SpecialPowers.popPrefEnv();
     for (let tab of tabs) {
       BrowserTestUtils.removeTab(tab);
     }
