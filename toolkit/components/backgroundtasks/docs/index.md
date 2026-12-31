@@ -1,15 +1,13 @@
 # Background Task Mode
 
-Gecko supports running privileged JavaScript in a special headless "background task" mode.  Background task mode is intended to be used for periodic maintenance tasks.  The first consumer will be checking for updates, even when Firefox is not running.
-
-Support for background task mode is gated on the build flag `MOZ_BACKGROUNDTASKS`.
+Gecko runs privileged JavaScript in a headless process for maintenance tasks such as removing directories after shutdown.
 
 ## Adding a new background task
 
-Background tasks are invoked with `--backgroundtask TASKNAME`.  Tasks must be packaged at build time; the background task runtime looks for regular JSM modules in the following locations (in order):
+Run a packaged task with `--backgroundtask TASKNAME`. Gecko looks for its ES module in the following order.
 
 1. (App-specific) `resource:///modules/backgroundtasks/BackgroundTask_TASKNAME.sys.mjs`
-2. (Toolkit/general) `resource://gre/modules//backgroundtasks/BackgroundTask_TASKNAME.sys.mjs`
+2. (Toolkit/general) `resource://gre/modules/backgroundtasks/BackgroundTask_TASKNAME.sys.mjs`
 
 To add a new background task, add to your `moz.build` file a stanza like:
 
@@ -61,7 +59,7 @@ Background task mode supports using the JavaScript debugger and the Firefox Devt
 
 ## Invoking background tasks
 
-Use `BackgroundTasksRunner::RunInDetachedProcess` is a helper to open a new background process within Gecko. It automatically manages the configuration 1) to let the new process outlive the launching process and 2) to escape the arguments properly. The function is safe to be called in a non-main process.
+Use `BackgroundTasksRunner::RunInDetachedProcess` to start a task that can outlive the calling process. The helper passes the task name and arguments to the new process.
 
 ## Existing background tasks
 
@@ -87,27 +85,11 @@ For Firefox in particular, this means that [`BrowserContentHandler.sys.mjs`](htt
 
 See the {doc}`documentation for defining static components </build/buildsystem/defining-xpcom-components>` for how to change this default behaviour, and [Bug 1675848](https://bugzilla.mozilla.org/show_bug.cgi?id=1675848) for details of the implementation.
 
-### Most background tasks do not process updates
+### Console output
 
-To prevent unexpected interactions between background tasks and the Firefox runtime lifecycle, such as those uncovered by [Bug 1736373](https://bugzilla.mozilla.org/show_bug.cgi?id=1736373), most background tasks do not process application updates.  The startup process decides whether to process updates in [`::ShouldProcessUpdates`](https://searchfox.org/firefox-main/source/toolkit/xre/nsAppRunner.cpp) and the predicate that determines whether a particular background task *does* process updates is [`BackgroundTasks::IsUpdatingTaskName`](https://searchfox.org/firefox-main/source/toolkit/components/backgroundtasks/BackgroundTasks.h).
-
-Background tasks that are launched at shutdown (and that are not updating) do not prevent Firefox from updating.  However, this can result in Firefox updating out from underneath a running background task: see [this summary of the issue](https://bugzilla.mozilla.org/show_bug.cgi?id=1480452#c8).  Generally, background tasks should be minimal and short-lived and are unlikely to launch additional child subprocesses after startup, so they should not witness this issue, but it is still possible.  See the diagram below visualizing process lifetimes.
-
-```{mermaid}
-:config: {"gantt": {"axisFormat": " "}}
-    gantt
-        title Background tasks launched at Firefox shutdown
-        dateFormat  YYYY-MM-DD
-        section Firefox
-        firefox (version N)                      :2014-01-03, 3d
-        updater                                  :2014-01-06, 1d
-        firefox (version N+1)                    :2014-01-07, 3d
-        firefox --backgroundtask ... (version N) :2014-01-05, 3d
-```
-
-### Most background tasks produce console output
-
-Background tasks are usually scheduled in situations where their output is not user-visible: by the Windows Task Scheduler, at shutdown, etc.  Therefore, it's usually safe to always produce console output.  But some tasks, especially shutdown tasks executed during developer builds, can "pollute" the console even after the Firefox main process has exited.  To avoid this, background tasks can opt-in to producing no output; the predicate that determines whether a particular background task *does* produce output is [`BackgroundTasks::IsNoOutputTaskName`](https://searchfox.org/firefox-main/source/toolkit/components/backgroundtasks/BackgroundTasks.h).  This predicate can be overridden by providing the `--attach-console` command line flag or by setting the `MOZ_BACKGROUNDTASKS_IGNORE_NO_OUTPUT` environment variable to a non-empty value.
+Tasks launched at shutdown can write to the terminal after Firefox exits.
+`BackgroundTasks::IsNoOutputTaskName` identifies tasks that suppress this output by default.
+To see their output, pass `--attach-console` or set `MOZ_BACKGROUNDTASKS_IGNORE_NO_OUTPUT` to a non-empty value.
 
 The `pingsender` background task opts to produce no output: see [Bug 1736623](https://bugzilla.mozilla.org/show_bug.cgi?id=1736623).
 
@@ -127,11 +109,9 @@ Sets the minimum runtime that even an empty background task will wait before sta
 
 #### Overriding the global preference values
 
-Additionally you can control these values on a per-task granularity by having:
+Export either setting from the task module to override its default. For example, these settings allow the task to run for up to 30 seconds and delay shutdown until at least one second has elapsed.
 
+```javascript
+export const backgroundTaskTimeoutSec = 30;
+export const backgroundTaskMinRuntimeMS = 1000;
 ```
-export const backgroundTaskTimeoutSec = <some seconds>;
-export const backgroundTaskMinRuntimeMS = <some millisecs>;
-```
-
-at [the top of your task definition like here](https://searchfox.org/mozilla-central/rev/f60cf6bfa8bd096efd9bb3a445364f5a0f32897a/toolkit/mozapps/update/BackgroundTask_backgroundupdate.sys.mjs#47-50).

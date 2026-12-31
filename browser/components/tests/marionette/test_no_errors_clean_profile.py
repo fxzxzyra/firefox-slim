@@ -86,13 +86,9 @@ class TestNoErrorsNewProfile(MarionetteTestCase):
             """
         )
 
-        if self.marionette.session_capabilities["platformName"] == "mac":
-            self.mod_key = Keys.META
-        else:
-            self.mod_key = Keys.CONTROL
         # Focus the URL bar by keyboard
         url_bar = self.marionette.execute_script("return gURLBar.inputField")
-        url_bar.send_keys(self.mod_key, "l")
+        url_bar.send_keys(Keys.CONTROL, "l")
         # and open a tab by mouse:
         new_tab_button = self.marionette.find_element(By.ID, "new-tab-button")
         new_tab_button.click()
