@@ -1,7 +1,6 @@
 add_task(async function test_privileged_remote_true() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["browser.tabs.remote.separatePrivilegedContentProcess", true],
       ["browser.tabs.remote.separatePrivilegedMozillaWebContentProcess", true],
       ["browser.tabs.remote.separatedMozillaDomains", "example.org"],
     ],
@@ -28,7 +27,6 @@ add_task(async function test_privileged_remote_true() {
 add_task(async function test_privileged_remote_false() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["browser.tabs.remote.separatePrivilegedContentProcess", true],
       ["browser.tabs.remote.separatePrivilegedMozillaWebContentProcess", false],
     ],
   });

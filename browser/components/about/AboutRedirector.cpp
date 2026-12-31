@@ -10,12 +10,8 @@
 #include "nsIChannel.h"
 #include "nsIURI.h"
 #include "nsIProtocolHandler.h"
-#include "nsPrintfCString.h"
-#include "nsServiceManagerUtils.h"
 #include "mozilla/Components.h"
-#include "mozilla/StaticPrefs_browser.h"
-#include "mozilla/dom/ContentChild.h"
-#include "mozilla/browser/NimbusFeatures.h"
+#include "mozilla/Preferences.h"
 
 #define PROFILES_ENABLED_PREF "browser.profiles.enabled"
 
@@ -169,13 +165,10 @@ AboutRedirector::NewChannel(nsIURI* aURI, nsILoadInfo* aLoadInfo,
 
   nsAutoCString path = GetAboutModuleName(aURI);
 
-
-
   if (path.EqualsASCII("studies") &&
       !mozilla::Preferences::GetBool("nimbus.enabled", true)) {
     return NS_ERROR_NOT_AVAILABLE;
   }
-
 
   if ((path.EqualsASCII("editprofile") || path.EqualsASCII("deleteprofile") ||
        path.EqualsASCII("newprofile")) &&
@@ -193,20 +186,11 @@ AboutRedirector::NewChannel(nsIURI* aURI, nsILoadInfo* aLoadInfo,
     }
   }
 
-  for (auto& redir : kRedirMap) {
-    if (!strcmp(path.get(), redir.id)) {
-      nsAutoCString url;
-
-
-
-      // fall back to the specified url in the map
-      if (url.IsEmpty()) {
-        url.AssignASCII(redir.url);
-      }
-
+  for (const auto& redir : kRedirMap) {
+    if (path.Equals(redir.id)) {
       nsCOMPtr<nsIChannel> tempChannel;
       nsCOMPtr<nsIURI> tempURI;
-      nsresult rv = NS_NewURI(getter_AddRefs(tempURI), url);
+      nsresult rv = NS_NewURI(getter_AddRefs(tempURI), redir.url);
       NS_ENSURE_SUCCESS(rv, rv);
 
       // If tempURI links to an external URI (i.e. something other than
@@ -241,7 +225,7 @@ AboutRedirector::GetURIFlags(nsIURI* aURI, uint32_t* result) {
 
   nsAutoCString name = GetAboutModuleName(aURI);
 
-  for (auto& redir : kRedirMap) {
+  for (const auto& redir : kRedirMap) {
     if (name.Equals(redir.id)) {
       *result = redir.flags;
       return NS_OK;

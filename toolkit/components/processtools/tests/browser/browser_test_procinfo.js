@@ -6,8 +6,6 @@ const DUMMY_URL =
     "http://example.com"
   ) + "/dummy.html";
 
-const isFissionEnabled = SpecialPowers.useRemoteSubframes;
-
 const SAMPLE_SIZE = 10;
 const NS_PER_MS = 1000000;
 
@@ -49,13 +47,15 @@ function checkProcessCpuTime(proc) {
 }
 
 add_task(async function test_proc_info() {
-  // Open a few `about:home` tabs, they'll end up in `privilegedabout`.
-  let tabsAboutHome = [];
+  const url = "about:privatebrowsing";
+  const tabs = [];
+  registerCleanupFunction(() => {
+    for (const tab of tabs) {
+      BrowserTestUtils.removeTab(tab);
+    }
+  });
   for (let i = 0; i < 5; ++i) {
-    let tab = BrowserTestUtils.addTab(gBrowser, "about:home");
-    tabsAboutHome.push(tab);
-    gBrowser.selectedTab = tab;
-    await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+    tabs.push(await BrowserTestUtils.openNewForegroundTab(gBrowser, url));
   }
 
   await BrowserTestUtils.withNewTab(
@@ -114,52 +114,24 @@ add_task(async function test_proc_info() {
           checkProcessCpuTime(childProc);
         }
 
-        // We only check other properties on the `privilegedabout` subprocess, which
-        // as of this writing is always active and available.
-        var hasPrivilegedAbout = false;
-        var numberOfAboutTabs = 0;
-        for (let childProc of parentProc.children) {
-          if (childProc.type != "privilegedabout") {
+        const windows = new Map();
+        for (const child of parentProc.children) {
+          if (child.type != "privilegedabout") {
             continue;
           }
-          hasPrivilegedAbout = true;
-          Assert.greater(childProc.memory, 0, "Memory was set");
-
-          for (var win of childProc.windows) {
-            if (win.documentURI.spec != "about:home") {
-              // We're only interested in about:home for this test.
-              continue;
-            }
-            numberOfAboutTabs++;
-            Assert.greater(
-              win.outerWindowId,
-              0,
-              `ContentParentID should be > 0 ${win.outerWindowId}`
-            );
-            if (win.documentTitle) {
-              // Unfortunately, we sometimes reach this point before the document is fully loaded, so
-              // `win.documentTitle` may still be empty.
-              Assert.equal(win.documentTitle, "New Tab");
-            }
+          for (const win of child.windows) {
+            windows.set(win.outerWindowId, { win, child });
           }
-          Assert.greaterOrEqual(
-            numberOfAboutTabs,
-            tabsAboutHome.length,
-            "We have found at least as many about:home tabs as we opened"
-          );
-
-          // Once we have verified the privileged about process, bailout.
-          break;
         }
 
-        Assert.ok(
-          hasPrivilegedAbout,
-          "We have found the privileged about process"
-        );
-      }
-
-      for (let tab of tabsAboutHome) {
-        BrowserTestUtils.removeTab(tab);
+        for (const tab of tabs) {
+          const id = tab.linkedBrowser.outerWindowID;
+          Assert.greater(id, 0, "The loaded browser has an outer window");
+          const entry = windows.get(id);
+          Assert.ok(entry, "The privileged process reports the opened window");
+          Assert.greater(entry.child.memory, 0, "Memory was set");
+          Assert.equal(entry.win.documentURI.spec, url);
+        }
       }
     }
   );

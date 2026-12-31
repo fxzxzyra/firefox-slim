@@ -9,19 +9,7 @@
 
 "use strict";
 
-const PRIVILEGEDABOUT_PROCESS_PREF =
-  "browser.tabs.remote.separatePrivilegedContentProcess";
-const PRIVILEGEDABOUT_PROCESS_ENABLED = Services.prefs.getBoolPref(
-  PRIVILEGEDABOUT_PROCESS_PREF
-);
-
 const REMOTE_BROWSER_SHOWN = "remote-browser-shown";
-
-// When the privileged content process is enabled, we expect about:home
-// to load in it. Otherwise, it's in a normal web content process.
-const EXPECTED_ABOUTHOME_REMOTE_TYPE = PRIVILEGEDABOUT_PROCESS_ENABLED
-  ? E10SUtils.PRIVILEGEDABOUT_REMOTE_TYPE
-  : E10SUtils.DEFAULT_REMOTE_TYPE;
 
 /**
  * Test helper function that takes an nsICommandLine, and passes it
@@ -136,7 +124,7 @@ add_task(async function test_default_args_and_homescreen() {
   await assertOneRemoteBrowserShown(
     cmdLine,
     "about:home",
-    EXPECTED_ABOUTHOME_REMOTE_TYPE
+    E10SUtils.DEFAULT_REMOTE_TYPE
   );
 });
 
@@ -150,7 +138,7 @@ add_task(async function test_abouthome_arg() {
   await assertOneRemoteBrowserShown(
     cmdLine,
     URI,
-    EXPECTED_ABOUTHOME_REMOTE_TYPE
+    E10SUtils.DEFAULT_REMOTE_TYPE
   );
 });
 
