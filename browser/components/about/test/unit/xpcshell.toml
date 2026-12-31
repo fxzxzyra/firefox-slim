@@ -1,6 +1,5 @@
 [DEFAULT]
-head =  ''
-# make the firefox services (eg newtab-service) available to xpcshell
+head = ""
 firefox-appdir = "browser"
 
 ["test_getURIFlags.js"]
