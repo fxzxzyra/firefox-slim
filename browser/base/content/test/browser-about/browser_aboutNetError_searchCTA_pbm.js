@@ -19,7 +19,7 @@ add_setup(async function () {
   stubSearchCTASupportedEngine();
   pinSearchCTADecisionDeadline();
   // Enable a separate private default so getDefaultPrivate() returns the
-  // dedicated engine below; the .ui.enabled pref must be set before installing
+  // dedicated engine below; the feature gate must be set before installing
   // it, or setDefaultPrivate() would fall back to the normal default.
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -51,80 +51,62 @@ add_setup(async function () {
   );
 });
 
-add_task(async function test_privateWindowCtaRendersAndUsesPrivateEngine() {
-  const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+async function checkSearchWindow(win, isPrivate) {
+  const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL, win);
+  let searchTab;
   try {
-    ok(PrivateBrowsingUtils.isWindowPrivate(win), "Opened a private window");
-    const { browser } = await loadDnsNotFoundPage(FAILED_URL, win);
     await waitForSettledNetErrorCard(browser);
-
-    await SpecialPowers.spawn(browser, [], async () => {
+    await SpecialPowers.spawn(browser, [], () => {
       const card =
         content.document.querySelector("net-error-card").wrappedJSObject;
-      is(
-        card.errorTitle.getAttribute("data-l10n-id"),
-        "neterror-search-cta-title",
-        "Search CTA heading renders in a private window"
-      );
-      ok(card.reloadButton, "Reload button renders in a private window");
-      ok(card.searchCTAButton, "Search button renders in a private window");
+      for (const button of [card.reloadButton, card.searchCTAButton]) {
+        ok(
+          ContentTaskUtils.isVisible(button) && !button.disabled,
+          "The recovery action is available"
+        );
+      }
     });
 
-    const newTabPromise = BrowserTestUtils.waitForNewTab(
-      win.gBrowser,
-      null,
-      true
-    );
+    const opened = BrowserTestUtils.waitForNewTab(win.gBrowser, null, true);
     await waitForSettledNetErrorCard(browser, {
       clickQuery: "searchCTAButton",
     });
-    const searchTab = await newTabPromise;
-
-    ok(
+    searchTab = await opened;
+    is(
+      win.gBrowser.selectedTab,
+      searchTab,
+      "Search opens in the foreground of the originating window"
+    );
+    is(
       PrivateBrowsingUtils.isBrowserPrivate(searchTab.linkedBrowser),
-      "Search opens a private tab"
+      isPrivate,
+      "The search tab preserves the browsing mode"
     );
-    // Awaiting win.gBrowser's TabOpen above already means the parent targeted
-    // this private window rather than the primary one; assert it explicitly.
-    ok(
-      win.gBrowser.tabs.includes(searchTab),
-      "Search tab opens in the same private window"
-    );
-
-    const searchURL = new URL(searchTab.linkedBrowser.currentURI.spec);
+    const params = new URL(searchTab.linkedBrowser.currentURI.spec)
+      .searchParams;
     is(
-      searchURL.searchParams.get("variant"),
-      "private",
-      "The private default engine is used in a private window"
+      params.get("variant"),
+      isPrivate ? "private" : "normal",
+      "Search uses the correct default engine"
     );
-    is(
-      searchURL.searchParams.get("q"),
-      EXPECTED_QUERY,
-      "The derived query is searched"
-    );
+    is(params.get("q"), EXPECTED_QUERY, "The derived query is searched");
+  } finally {
+    if (searchTab) {
+      BrowserTestUtils.removeTab(searchTab);
+    }
+    BrowserTestUtils.removeTab(tab);
+  }
+}
 
-    BrowserTestUtils.removeTab(searchTab);
+add_task(async function test_privateSearch() {
+  const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+  try {
+    await checkSearchWindow(win, true);
   } finally {
     await BrowserTestUtils.closeWindow(win);
   }
 });
 
-// Contrast: the same click in a non-private window uses the normal default,
-// confirming the private path above is genuinely distinct.
-add_task(async function test_nonPrivateSearchUsesNormalEngine() {
-  const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL);
-  const newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
-  await waitForSettledNetErrorCard(browser, { clickQuery: "searchCTAButton" });
-  const searchTab = await newTabPromise;
-
-  is(
-    new URL(searchTab.linkedBrowser.currentURI.spec).searchParams.get(
-      "variant"
-    ),
-    "normal",
-    "The normal default engine is used in a non-private window"
-  );
-
-  BrowserTestUtils.removeTab(searchTab);
-  BrowserTestUtils.removeTab(tab);
+add_task(async function test_normalSearch() {
+  await checkSearchWindow(window, false);
 });

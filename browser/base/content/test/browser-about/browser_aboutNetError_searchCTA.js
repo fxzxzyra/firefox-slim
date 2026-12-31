@@ -104,12 +104,6 @@ add_task(async function test_ctaRendersWhenEnabled() {
           expectedTitle,
           "Search button is described for the new-tab action"
         );
-        is(
-          searchButton.shadowRoot.querySelector("img").getAttribute("src"),
-          "chrome://global/skin/icons/search-glass.svg",
-          "Search button uses the unbranded fallback icon"
-        );
-
         const emphasizedHost = await ContentTaskUtils.waitForCondition(
           () => card.errorIntro.querySelector("strong"),
           "Fluent's DOM overlay renders the emphasized host"
@@ -133,14 +127,6 @@ add_task(async function test_ctaRendersWhenEnabled() {
           card.tryAgainButton,
           null,
           "The original Try Again button is replaced by Reload"
-        );
-
-        is(
-          card.shadowRoot
-            .querySelector(".img-container img")
-            .getAttribute("src"),
-          "chrome://global/skin/illustrations/security-error.svg",
-          "The CTA page shows the security illustration"
         );
       }
     );

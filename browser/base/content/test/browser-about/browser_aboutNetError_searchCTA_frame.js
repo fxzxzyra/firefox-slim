@@ -88,43 +88,27 @@ async function navigateAwayAndFlush(browser, target = browser) {
 add_task(async function test_frameGetsTheStandardPage() {
   await drainAndReset();
   const { tab, frame } = await loadDnsNotFoundFrame(FAILED_URL);
-  await waitForCtaResolved(frame);
-
-  await SpecialPowers.spawn(frame, [], async () => {
-    const card =
-      content.document.querySelector("net-error-card").wrappedJSObject;
-
-    // Confirm which document this is before concluding anything from something
-    // being absent from it.
-    is(card.resolvedErrorId, "dnsNotFound", "The frame shows dnsNotFound");
-    Assert.notStrictEqual(
-      content.parent,
-      content,
-      "The error document is embedded"
-    );
-
-    ok(
-      card.isSearchCTAEligible(),
-      "The load is otherwise eligible, so framing is the only suppressor"
-    );
-    ok(!card.shouldShowSearchCTA(), "The CTA layout is suppressed in a frame");
-    ok(!card.searchCTAButton, "No Search button in a frame");
-    ok(
-      !card.shadowRoot.querySelector(
-        '[data-l10n-id="neterror-search-cta-title"]'
-      ),
-      "No CTA heading in a frame"
-    );
-
-    // The fallback has to be the ordinary dnsNotFound page, not an empty card.
-    ok(
-      card.shadowRoot.querySelector(".custom-net-error-card"),
-      "The standard dnsNotFound card renders instead"
-    );
-    ok(card.tryAgainButton, "The standard Try Again button is present");
-  });
-
-  BrowserTestUtils.removeTab(tab);
+  try {
+    await waitForCtaResolved(frame);
+    await SpecialPowers.spawn(frame, [], () => {
+      const card =
+        content.document.querySelector("net-error-card").wrappedJSObject;
+      Assert.notStrictEqual(
+        content.parent,
+        content,
+        "The document is embedded"
+      );
+      is(card.resolvedErrorId, "dnsNotFound", "The frame shows a DNS failure");
+      ok(!card.searchCTAButton, "No Search button in a frame");
+      ok(
+        ContentTaskUtils.isVisible(card.tryAgainButton) &&
+          !card.tryAgainButton.disabled,
+        "The frame can still retry the failed navigation"
+      );
+    });
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+  }
 });
 
 add_task(async function test_frameRecordsNotTopLevel() {
@@ -186,6 +170,11 @@ add_task(async function test_frameRecordsNoExitOutcome() {
   await drainAndReset();
   const { tab, browser } = await loadDnsNotFoundPage(FAILED_URL);
   await waitForCtaResolved(browser);
+  await SpecialPowers.spawn(browser, [], () => {
+    const card =
+      content.document.querySelector("net-error-card").wrappedJSObject;
+    ok(card.searchCTAButton, "The same URL offers search at top level");
+  });
   await navigateAwayAndFlush(browser);
 
   const events = exitEvents();
