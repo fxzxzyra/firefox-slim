@@ -33,7 +33,7 @@ The following is not an exhaustive list of elements that require XUL:
 - Browser Window
   - https://searchfox.org/firefox-main/source/xpfe/appshell/nsIXULBrowserWindow.idl
 - Popups
-  - https://searchfox.org/firefox-main/source/dom/webidl/XULPopupElement.webidl
+  - `dom/chrome-webidl/XULPopupElement.webidl`
   - https://searchfox.org/firefox-main/source/layout/xul/nsMenuPopupFrame.cpp
   - https://searchfox.org/firefox-main/source/toolkit/content/widgets/autocomplete-popup.js
   - https://searchfox.org/firefox-main/source/toolkit/content/widgets/menupopup.js

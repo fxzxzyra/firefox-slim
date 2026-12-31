@@ -4,7 +4,7 @@ In addition to the [new reusable UI widgets](https://firefox-source-docs.mozilla
 These older elements are broken down into two groups: Mozilla Custom Elements and User Agent (UA) Widgets.
 Additionally, we also have domain-specific widgets that are similar to the reusable widgets but are created to serve a specific need and may or may not adhere to the Design Systems specifications.
 
-## Older custom elements in `toolkit/widgets`
+## Older custom elements in `toolkit/content/widgets`
 
 There are existing UI widgets in `toolkit/content/widgets/` that belong to one of two groups: Mozilla Custom Elements or User Agent (UA) Widgets.
 These [existing custom elements](https://searchfox.org/mozilla-central/rev/cde3d4a8d228491e8b7f1bd94c63bbe039850696/toolkit/content/customElements.js#792-809,847-866) are loaded into all privileged main process documents automatically.
@@ -32,7 +32,7 @@ Please refer to the existing [UA widgets documentation](https://firefox-source-d
 The existing Mozilla Custom Elements are either [automatically imported](https://searchfox.org/mozilla-central/rev/d23849dd6d83edbe681d3b4828700256ea34a654/toolkit/content/customElements.js#853-878) into all chrome privileged documents, or are [lazy loaded](https://searchfox.org/mozilla-central/rev/d23849dd6d83edbe681d3b4828700256ea34a654/toolkit/content/customElements.js#789-809) and get automatically imported when first used.
 In either case, these existing elements do not need to be imported individually via `<script>` tag.
 As long as you are working in a chrome privileged document, you will have access to the existing Mozilla Custom Elements.
-You can dynamically create one of the existing custom elements by using `document.createDocument("customElement)` or `document.createXULElement("customElement")` in the relevant JS file, or by using the custom element tag in the relevant XHTML document.
+You can dynamically create one of the existing custom elements by using `document.createElement("custom-element")` or `document.createXULElement("customElement")` in the relevant JS file, or by using the custom element tag in the relevant XHTML document.
 For example, `document.createXULElement("checkbox")` creates an instance of [widgets/checkbox.js](https://searchfox.org/firefox-main/source/toolkit/content/widgets/checkbox.js) while using `<checkbox>` declares an instance in the XUL document.
 You can see the checkbox widget in use in about:preferences.
 
@@ -53,18 +53,14 @@ Since these elements cannot be used in regular web content, there is no differen
 Not all reusable components should be used throughout the entirety of Firefox.
 While we do have global UI patterns and components such as a button and modals, there are also specific features within the browser that include their own unique reusable patterns.
 These patterns and components are known as "domain-specific widgets".
-For example, the [login-timeline widget](https://searchfox.org/firefox-main/source/browser/components/aboutlogins/content/components/login-timeline.mjs) is a domain-specific widget.
+For example, Firefox View uses `fxview-tab-list` to display groups of tabs.
+Its implementation lives in `browser/components/firefoxview/fxview-tab-list.mjs`.
 
 ### Adding new domain-specific widgets
 
-While we do have the `./mach addwidget` command, as noted in the [adding new design system components document](./README.reusable-widgets.stories.md#adding-new-design-system-components), this command does not currently support the domain-specific widget case.
-[See Bug 1828181 for more details on supporting this case](https://bugzilla.mozilla.org/show_bug.cgi?id=1828181).
-Instead, you will need to use `./mach addstory your-widget "your-project-or-team-name"` to create a new story in `browser/components/storybook/stories`.
-You can also use `./mach addstory your-widget "your-project-or-team-name" --path <your-widget-path>/<widget-source>` so that your widget's source is imported correctly.
-
-If you specified a path and have Storybook running, a blank story entry for your widget will appear under the Domain-Specific UI Widgets/your-project section.
-Otherwise, if you have not added a path, Storybook will throw an error saying that it "Can't resolve 'None'" in the newly added story.
-This is expected and serves as a reminder that you need to update the newly created story with the widget source import.
+Use [the Storybook instructions](./README.storybook.stories.md#adding-new-stories)
+to create a story with `./mach addstory`. The command creates the story only.
+Register the widget itself with the feature that owns it.
 
 Since Storybook is unaware of how the actual code is added or built, we won't go into detail about adding your new widget to the codebase.
 It's recommended to have a `.html` test for your new widget since this lets you unit test the component directly rather than using integration tests with the domain.

@@ -2,13 +2,13 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import json
 import os
 import re
 
 from mach.decorators import Command, CommandArgument
 from mach.util import UserError
 
-FIXME_COMMENT = "// FIXME: replace with path to your reusable widget\n"
 LICENSE_HEADER = """/* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -58,7 +58,7 @@ declare global {{
 
 STORY_HEADER = """{license}
 {html_lit_import}
-{fixme_comment}import "{element_path}";
+{element_import}
 
 export default {{
   title: "{story_prefix}/{story_name}",
@@ -233,7 +233,6 @@ def addwidget(command_context, names):
         )
 
         story_path = f"{component_dir}/{name}.stories.mjs"
-        element_path = f"./{name}.mjs"
         with open(story_path, "w", newline="\n") as f:
             story_name = " ".join(
                 name for name in re.findall(r"[A-Z][a-z]+", class_name) if name != "Moz"
@@ -244,8 +243,7 @@ def addwidget(command_context, names):
                     element_name=name,
                     story_name=story_name,
                     story_prefix=story_prefix,
-                    fixme_comment="",
-                    element_path=element_path,
+                    element_import=f'import "./{name}.mjs";',
                     html_lit_import=html_lit_import,
                 )
             )
@@ -267,11 +265,11 @@ def addwidget(command_context, names):
 @CommandArgument(
     "project_name",
     type=str,
-    help='Name of the project or team for the new component to keep stories organized. Eg. "Credential Management"',
+    help='Name of the project or team for the new component to keep stories organized. Eg. "Firefox View"',
 )
 @CommandArgument(
     "--path",
-    help="Path to the widget source, eg. /browser/components/my-module.mjs or chrome://browser/content/my-module.mjs",
+    help="Path to the widget source, eg. browser/components/my-module.mjs or chrome://browser/content/my-module.mjs",
 )
 def addstory(command_context, name, project_name, path):
     html_lit_import = 'import { html } from "lit.all.mjs";'
@@ -287,9 +285,11 @@ def addstory(command_context, name, project_name, path):
                 license=LICENSE_HEADER,
                 element_name=name,
                 story_name=story_name,
-                element_path=path,
-                fixme_comment="" if path else FIXME_COMMENT,
-                project_name=project_name,
+                element_import=(
+                    f"import {json.dumps(path)};"
+                    if path
+                    else "// FIXME: Import the widget module here."
+                ),
                 story_prefix=story_prefix,
                 html_lit_import=html_lit_import,
             )

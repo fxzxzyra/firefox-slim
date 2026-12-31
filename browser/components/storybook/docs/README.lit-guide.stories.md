@@ -10,7 +10,9 @@ Mozilla developers began experimenting with using Lit to build a handful of new 
 
 Lit has comprehensive documentation on their website that should be consulted alongside this document when building new Lit-based custom elements: [https://lit.dev/docs/](https://lit.dev/docs/)
 
-While Lit was initially introduced to assist with the work of the Reusable Components team it can also be used for creating both reusable and domain-specific UI widgets throughout `mozilla-central`. Some examples of custom elements that have been created using Lit so far include [moz-toggle](https://searchfox.org/firefox-main/source/toolkit/content/widgets/moz-toggle/moz-toggle.mjs), [moz-button-group](https://searchfox.org/firefox-main/source/toolkit/content/widgets/moz-button-group/moz-button-group.mjs), and the Credential Management team's [login-timeline](https://searchfox.org/firefox-main/source/browser/components/aboutlogins/content/components/login-timeline.mjs) component.
+Both reusable and feature-specific widgets use Lit. For examples, see
+`toolkit/content/widgets/moz-toggle/moz-toggle.mjs` and the Firefox View tab
+list in `browser/components/firefoxview/fxview-tab-list.mjs`.
 
 ### When to use Lit
 

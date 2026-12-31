@@ -374,7 +374,7 @@ h3,
 ##### De-emphasized
 
 ```html story
-  <span class="text-deemphasized">Get your passwords on your other devices.</span>
+  <span class="text-deemphasized">Recently closed tabs appear here.</span>
 ```
 
 ```css story

@@ -81,12 +81,14 @@ module.exports = {
     // 'PRODUCTION' is used when building the static version of storybook.
 
     // Make whatever fine-grained changes you need
+    const lit = `${projectRoot}/third_party/lit/lit.all.mjs`;
     config.resolve.alias = {
       browser: `${projectRoot}/browser`,
       third_party: `${projectRoot}/third_party`,
       toolkit: `${projectRoot}/toolkit`,
       "toolkit-widgets": `${projectRoot}/toolkit/content/widgets/`,
-      "lit.all.mjs": `${projectRoot}/third_party/lit/lit.all.mjs`,
+      "lit.all.mjs": lit,
+      [`${projectRoot}/toolkit/content/widgets/vendor/lit.all.mjs$`]: lit,
       react: "browser/components/storybook/node_modules/react",
       "react/jsx-runtime":
         "browser/components/storybook/node_modules/react/jsx-runtime",
