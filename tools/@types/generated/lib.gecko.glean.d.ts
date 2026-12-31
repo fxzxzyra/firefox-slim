@@ -957,10 +957,6 @@ interface GleanImpl {
     interaction: GleanEventWithExtras<{ flow_id?: string, source?: string, widget_id?: string }>;
   }
 
-  contextualServices: {
-    contextId: GleanUuid;
-  }
-
   homepage: {
     preferenceIgnore: GleanEventWithExtras<{ value?: string, webExtensionId?: string }>;
   }
@@ -982,9 +978,9 @@ interface GleanImpl {
 
   themePicker: {
     appearance: GleanString;
-    change: GleanEventWithExtras<{ appearance?: string, layout?: string, native_theme?: string|boolean, property?: string, session?: string, source?: string, theme_id?: string }>;
+    change: GleanEventWithExtras<{ appearance?: string, layout?: string, native_theme?: string|boolean, property?: string, source?: string, theme_id?: string }>;
     nativeTheme: GleanBoolean;
-    shown: GleanEventWithExtras<{ layout?: string, session?: string, source?: string }>;
+    shown: GleanEventWithExtras<{ layout?: string, source?: string }>;
   }
 
   uiDensity: {
@@ -6388,7 +6384,6 @@ interface GleanPingsImpl {
   profiles: GleanPingNoReason;
   serpCategorization: GleanPingWithReason<"inactivity"|"startup"|"threshold_reached">;
   urlbarKeywordExposure: GleanPingNoReason;
-  contextIdDeletionRequest: GleanPingNoReason;
   prototypeNoCodeEvents: GleanPingNoReason;
   pageload: GleanPingWithReason<"startup"|"threshold">;
   pageloadBaseDomain: GleanPingWithReason<"pageload">;
