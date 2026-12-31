@@ -25,15 +25,11 @@ ChromeUtils.defineESModuleGetters(lazy, {
   DownloadsViewableInternally:
     "moz-src:///browser/components/downloads/DownloadsViewableInternally.sys.mjs",
   ExtensionsUI: "resource:///modules/ExtensionsUI.sys.mjs",
-
   Interactions: "moz-src:///browser/components/places/Interactions.sys.mjs",
-
   MigrationUtils:
     "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
-
   PlacesBrowserStartup:
     "moz-src:///browser/components/places/PlacesBrowserStartup.sys.mjs",
-
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   RemoteSettings: "resource://services-settings/remote-settings.sys.mjs",
   SafeBrowsing: "resource://gre/modules/SafeBrowsing.sys.mjs",
@@ -46,8 +42,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   SessionStartup:
     "moz-src:///browser/components/sessionstore/SessionStartup.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
-
-
   WebChannel: "resource://gre/modules/WebChannel.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -124,25 +118,6 @@ export function BrowserGlue() {
 }
 
 BrowserGlue.prototype = {
-  _saveSession: false,
-  _defaultCookieBehaviorAtStartup: null,
-
-  _setPrefToSaveSession: function BG__setPrefToSaveSession(aForce) {
-    if (!this._saveSession && !aForce) {
-      return;
-    }
-
-    if (!lazy.PrivateBrowsingUtils.permanentPrivateBrowsing) {
-      Services.prefs.setBoolPref(
-        "browser.sessionstore.resume_session_once",
-        true
-      );
-    }
-
-    // Flush the session recovery preference before shutdown.
-    Services.prefs.savePrefFile(null);
-  },
-
   // nsIObserver implementation
   observe: async function BG_observe(subject, topic, data) {
     switch (topic) {
@@ -178,11 +153,15 @@ BrowserGlue.prototype = {
         // window is about to be closed.
         this._onQuitRequest(subject, "lastwindow");
         break;
-      case "browser-lastwindow-close-granted":
-        this._setPrefToSaveSession();
-        break;
       case "session-save":
-        this._setPrefToSaveSession(true);
+        if (!lazy.PrivateBrowsingUtils.permanentPrivateBrowsing) {
+          Services.prefs.setBoolPref(
+            "browser.sessionstore.resume_session_once",
+            true
+          );
+        }
+        // Flush the session recovery preference before shutdown.
+        Services.prefs.savePrefFile(null);
         subject.QueryInterface(Ci.nsISupportsPRBool);
         subject.data = true;
         break;
@@ -291,9 +270,8 @@ BrowserGlue.prototype = {
       "restart-in-safe-mode",
       "xpi-signature-changed",
       "handlersvc-store-initialized",
+      "browser-lastwindow-close-requested",
     ].forEach(topic => os.addObserver(this, topic, true));
-    os.addObserver(this, "browser-lastwindow-close-requested", true);
-    os.addObserver(this, "browser-lastwindow-close-granted", true);
 
     lazy.DesktopActorRegistry.init();
   },
@@ -632,10 +610,6 @@ BrowserGlue.prototype = {
     });
 
     let tasks = [
-      // This pref must be set here because SessionStore will use its value
-      // on quit-application.
-      () => this._setPrefToSaveSession(),
-
       // Call trackStartupCrashEnd here in case the delayed call on startup hasn't
       // yet occurred (see trackStartupCrashEnd caller in browser.js).
       () => Services.startup.trackStartupCrashEnd(),
@@ -827,13 +801,6 @@ BrowserGlue.prototype = {
         },
       },
 
-      // Load the Login Manager data from disk off the main thread, some time
-      // after startup.  If the data is required before this runs, for example
-      // because a restored page contains a password field, it will be loaded on
-      // the main thread, and this initialization request will be ignored.
-
-      // Add breach alerts pref observer reasonably early so the pref flip works
-
       {
         name: "BrowserGlue._monitorScreenshotsPref",
         task: () => {
@@ -861,11 +828,6 @@ BrowserGlue.prototype = {
           handlerService.asyncInit();
         },
       },
-
-
-
-
-
 
       {
         name: "DAPTelemetrySender.startup",
