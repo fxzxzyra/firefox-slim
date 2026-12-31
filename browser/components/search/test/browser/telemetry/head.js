@@ -111,19 +111,6 @@ function getSERPUrl(page, organic = false) {
   return `${url}?s=test${organic ? "" : "&abc=ff"}`;
 }
 
-async function typeInSearchField(browser, text, fieldName) {
-  await SpecialPowers.spawn(
-    browser,
-    [[fieldName, text]],
-    async function ([contentFieldName, contentText]) {
-      // Put the focus on the search box.
-      let searchInput = content.document.getElementById(contentFieldName);
-      searchInput.focus();
-      searchInput.value = contentText;
-    }
-  );
-}
-
 async function searchInSearchbar(inputText, win = window) {
   await new Promise(r => waitForFocus(r, win));
   let sb = win.document.getElementById("searchbar");

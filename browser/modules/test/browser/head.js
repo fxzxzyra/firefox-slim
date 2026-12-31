@@ -4,30 +4,6 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 /**
- * An utility function to write some text in the search input box
- * in a content page.
- *
- * @param {object} browser
- *        The browser that contains the content.
- * @param {string} text
- *        The string to write in the search field.
- * @param {string} fieldName
- *        The name of the field to write to.
- */
-let typeInSearchField = async function (browser, text, fieldName) {
-  await SpecialPowers.spawn(
-    browser,
-    [fieldName, text],
-    async function (contentFieldName, contentText) {
-      // Put the focus on the search box.
-      let searchInput = content.document.getElementById(contentFieldName);
-      searchInput.focus();
-      searchInput.value = contentText;
-    }
-  );
-};
-
-/**
  * Given a <xul:browser> at some non-internal web page,
  * return something that resembles an nsIContentPermissionRequest,
  * using the browsers currently loaded document to get a principal.
