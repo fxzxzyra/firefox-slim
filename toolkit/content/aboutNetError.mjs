@@ -586,7 +586,6 @@ function initPageCaptivePortal() {
 function initPageCertError() {
   document.body.classList.add("certerror");
 
-  setFocus("#returnButton");
   setupAdvancedButton();
   disallowCertOverridesIfNeeded();
 
@@ -611,6 +610,11 @@ function initPageCertError() {
   );
 
   setCertErrorDetails();
+  setFocus(
+    document.getElementById("certErrorTryAgainButton").hidden
+      ? "#returnButton"
+      : "#certErrorTryAgainButton"
+  );
 }
 
 function recordClickTelemetry(e) {

@@ -10,102 +10,73 @@ const PREF_FELT_PRIV_V1 = "security.certerrors.felt-privacy-v1";
 
 const UNKNOWN_ISSUER = "https://untrusted.example.com";
 
-async function checkMitmPriming(useFelt) {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [PREF_MITM_PRIMING, true],
-      [PREF_MITM_PRIMING_ENDPOINT, UNKNOWN_ISSUER],
-      [PREF_FELT_PRIV_V1, useFelt],
-    ],
-  });
+add_task(async function test_mitmPriming() {
+  for (const useCard of [false, true]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        [PREF_MITM_PRIMING, true],
+        [PREF_MITM_PRIMING_ENDPOINT, UNKNOWN_ISSUER],
+        [PREF_FELT_PRIV_V1, useCard],
+      ],
+      clear: [[PREF_MITM_CANARY_ISSUER]],
+    });
 
-  let browser;
-  let certErrorLoaded;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, UNKNOWN_ISSUER);
-      browser = gBrowser.selectedBrowser;
-      // The page will reload by itself after the initial canary request, so we wait
-      // until the AboutNetErrorLoad event has happened twice.
-      certErrorLoaded = new Promise(resolve => {
-        let loaded = 0;
-        let removeEventListener = BrowserTestUtils.addContentEventListener(
-          browser,
-          "AboutNetErrorLoad",
-          () => {
-            if (++loaded == 2) {
-              removeEventListener();
-              resolve();
-            }
-          },
-          { capture: false, wantUntrusted: true }
+    const tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      "about:blank"
+    );
+    const browser = tab.linkedBrowser;
+    let loads = 0;
+    const removeListener = BrowserTestUtils.addContentEventListener(
+      browser,
+      "AboutNetErrorLoad",
+      () => ++loads,
+      { capture: false, wantUntrusted: true }
+    );
+    try {
+      BrowserTestUtils.startLoadingURIString(browser, UNKNOWN_ISSUER);
+      await TestUtils.waitForCondition(
+        () => loads >= 2,
+        "The canary request reloads the failed connection"
+      );
+      Assert.equal(
+        Services.prefs.getStringPref(PREF_MITM_CANARY_ISSUER),
+        "CN=Unknown CA"
+      );
+      await SpecialPowers.spawn(browser, [useCard], async cardLayout => {
+        const doc = content.document;
+        const failure = doc.wrappedJSObject.getFailedCertSecurityInfo();
+        Assert.equal(
+          failure.errorCodeString,
+          "MOZILLA_PKIX_ERROR_MITM_DETECTED"
         );
+        Assert.equal(failure.issuerCommonName, "Unknown CA");
+        if (cardLayout) {
+          const card = doc.querySelector("net-error-card").wrappedJSObject;
+          await card.getUpdateComplete();
+          card.advancedButton.click();
+          await card.getUpdateComplete();
+          await ContentTaskUtils.waitForCondition(
+            () => card.errorCode.textContent.includes(failure.errorCodeString),
+            "The advanced panel identifies the intercepted connection"
+          );
+        } else {
+          for (const id of ["errorShortDesc", "errorWhatToDoText"]) {
+            await ContentTaskUtils.waitForCondition(
+              () =>
+                doc
+                  .getElementById(id)
+                  .textContent.includes(failure.issuerCommonName),
+              "The warning identifies the intercepting issuer"
+            );
+          }
+        }
       });
-    },
-    false
-  );
-
-  await certErrorLoaded;
-
-  is(
-    Services.prefs.getStringPref(PREF_MITM_CANARY_ISSUER),
-    "CN=Unknown CA",
-    "Stored the correct issuer"
-  );
-
-  if (useFelt) {
-    await SpecialPowers.spawn(browser, [], async () => {
-      const doc = content.document;
-      const netErrorCard = await ContentTaskUtils.waitForCondition(
-        () => doc.querySelector("net-error-card")?.wrappedJSObject,
-        "net-error-card should be present for MitM error"
-      );
-      await netErrorCard.getUpdateComplete();
-
-      is(
-        netErrorCard.errorConfig.errorCode,
-        "MOZILLA_PKIX_ERROR_MITM_DETECTED",
-        "The card uses the MitM error configuration."
-      );
-    });
-  } else {
-    await SpecialPowers.spawn(browser, [], () => {
-      is(
-        content.document.body.getAttribute("code"),
-        "MOZILLA_PKIX_ERROR_MITM_DETECTED",
-        "MitM error page has loaded."
-      );
-    });
-
-    await SpecialPowers.spawn(browser, [], async () => {
-      const shortDesc = content.document.querySelector("#errorShortDesc");
-      const whatToDo = content.document.querySelector("#errorWhatToDoText");
-
-      await ContentTaskUtils.waitForCondition(
-        () => shortDesc.textContent != "" && whatToDo.textContent != "",
-        "DOM localization has been updated"
-      );
-
-      ok(
-        shortDesc.textContent.includes("Unknown CA"),
-        "Shows the name of the issuer."
-      );
-
-      ok(
-        whatToDo.textContent.includes("Unknown CA"),
-        "Shows the name of the issuer."
-      );
-    });
-  }
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  await SpecialPowers.clearUserPref(PREF_MITM_CANARY_ISSUER);
-  await SpecialPowers.flushPrefEnv();
-}
-
-add_task(async function runCheckMitmPriming() {
-  for (const useFelt of [true, false]) {
-    await checkMitmPriming(useFelt);
+    } finally {
+      removeListener();
+      BrowserTestUtils.removeTab(tab);
+      Services.prefs.clearUserPref(PREF_MITM_CANARY_ISSUER);
+      await SpecialPowers.popPrefEnv();
+    }
   }
 });

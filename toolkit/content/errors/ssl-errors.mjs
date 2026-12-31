@@ -24,7 +24,10 @@ export const SSL_ERRORS = [
     },
     advanced: {
       whyDangerous: {
-        dataL10nId: "fp-certerror-bad-domain-why-dangerous-body",
+        dataL10nId: ({ domainMismatchNames }) =>
+          domainMismatchNames
+            ? "fp-certerror-bad-domain-why-dangerous-body"
+            : "cert-error-domain-mismatch",
         dataL10nArgs: { hostname: null, validHosts: null },
       },
       whatCanYouDo: {
