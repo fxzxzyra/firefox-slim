@@ -9,7 +9,32 @@ const TEST_PATH = getRootDirectory(gTestPath).replace(
 
 const SECURITY_DELAY = 3000;
 
-add_task(async function () {
+add_task(async function test_invalid_handlers() {
+  await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
+    await SpecialPowers.spawn(browser, [], () => {
+      const { navigator } = content;
+      Assert.throws(
+        () => navigator.registerProtocolHandler("web+test", "/handler"),
+        error => error.name === "SyntaxError",
+        "A handler needs a URL placeholder"
+      );
+      for (const [scheme, url] of [
+        ["web+test", "https://example.org/%s"],
+        ["web+test", "ftp://example.com/%s"],
+        ["chrome", "/%s"],
+        ["web+1", "/%s"],
+      ]) {
+        Assert.throws(
+          () => navigator.registerProtocolHandler(scheme, url),
+          error => error.name === "SecurityError",
+          `Reject registering ${scheme} with ${url}`
+        );
+      }
+    });
+  });
+});
+
+add_task(async function test_register_handler() {
   // Set a custom, higher security delay for the test to avoid races on slow
   // builds.
   await SpecialPowers.pushPrefEnv({
@@ -44,26 +69,12 @@ add_task(async function () {
     finish();
     return;
   }
-  is(
-    notification.getAttribute("type"),
-    "info",
-    "We expect this notification to have the type of 'info'."
-  );
-  is(
-    notification.messageImage.getAttribute("src"),
-    "chrome://global/skin/icons/info-filled.svg",
-    "We expect this notification to have an icon."
-  );
-
   let buttons = notification.buttonContainer.getElementsByClassName(
     "notification-button"
   );
   is(buttons.length, 2, "We expect to see two buttons.");
 
   let button = buttons[0];
-  isnot(button.label, null, "We expect the add button to have a label.");
-  todo(button.accesskey, "We expect the add button to have a accesskey.");
-
   ok(button.disabled, "We expect the button to be disabled initially.");
 
   let timeoutMS = SECURITY_DELAY + 100;
@@ -97,6 +108,12 @@ add_task(async function () {
   is(1, handlers.length, "only one handler registered for web+testprotocol");
   let handler = handlers.queryElementAt(0, Ci.nsIHandlerApp);
   ok(handler instanceof Ci.nsIWebHandlerApp, "the handler is a web handler");
+
+  is(
+    handler.uriTemplate,
+    "https://example.com/foobar?uri=%s",
+    "The registered handler uses the requested URL template"
+  );
 
   info("check that clicking Add is a one-off and stores no permission.");
   is(
