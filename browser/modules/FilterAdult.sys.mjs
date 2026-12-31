@@ -14,35 +14,34 @@ XPCOMUtils.defineLazyPreferenceGetter(
   true
 );
 
-export class _FilterAdult {
-  #comp = null;
+ChromeUtils.defineLazyGetter(lazy, "component", () =>
+  FilterAdultComponent.init()
+);
 
-  constructor() {
-    this.#comp = FilterAdultComponent.init();
+function hasAdultDomain(url) {
+  try {
+    const uri = Services.io.newURI(url);
+    const domain = Services.eTLD.getBaseDomain(uri);
+    return lazy.component.contains(domain);
+  } catch (ex) {
+    return false;
   }
+}
 
+export const FilterAdult = {
   /**
    * Filter out any link objects that have a url with an adult base domain.
    *
-   * @param {string[]} links
+   * @param {object[]} links
    *   An array of links to test.
-   * @returns {string[]}
+   * @returns {object[]}
    *   A filtered array without adult links.
    */
   filter(links) {
-    if (!lazy.gFilterAdultEnabled) {
-      return links;
-    }
-
-    return links.filter(({ url }) => {
-      try {
-        const uri = Services.io.newURI(url);
-        return !this.#comp.contains(Services.eTLD.getBaseDomain(uri));
-      } catch (ex) {
-        return true;
-      }
-    });
-  }
+    return lazy.gFilterAdultEnabled
+      ? links.filter(({ url }) => !hasAdultDomain(url))
+      : links;
+  },
 
   /**
    * Determine if the supplied url is an adult url or not.
@@ -53,16 +52,6 @@ export class _FilterAdult {
    *   True if it is an adult url.
    */
   isAdultUrl(url) {
-    if (!lazy.gFilterAdultEnabled) {
-      return false;
-    }
-    try {
-      const uri = Services.io.newURI(url);
-      return this.#comp.contains(Services.eTLD.getBaseDomain(uri));
-    } catch (ex) {
-      return false;
-    }
-  }
-}
-
-export const FilterAdult = new _FilterAdult();
+    return lazy.gFilterAdultEnabled && hasAdultDomain(url);
+  },
+};
