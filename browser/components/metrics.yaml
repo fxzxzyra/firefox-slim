@@ -388,8 +388,6 @@ browser:
     description: |
       Whether the shell service identified this app as the default browser.
       Checked once near startup.
-      On Windows, this is operationalized as whether Firefox is the default
-      HTTP protocol handler and the default HTML file handler.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1950389
     data_reviews:

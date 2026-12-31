@@ -8,7 +8,6 @@ let lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PlacesDBUtils: "resource://gre/modules/PlacesDBUtils.sys.mjs",
-
   TelemetryReportingPolicy:
     "resource://gre/modules/TelemetryReportingPolicy.sys.mjs",
   UsageReporting: "resource://gre/modules/UsageReporting.sys.mjs",
@@ -36,44 +35,38 @@ export let StartupTelemetry = {
     );
   },
 
-  _runIdleTasks(tasks, profilerMarker) {
-    for (let task of tasks) {
-      ChromeUtils.idleDispatch(async () => {
-        if (!Services.startup.shuttingDown) {
-          let startTime = ChromeUtils.now();
-          try {
-            await task();
-          } catch (ex) {
-            console.error(ex);
-          } finally {
-            ChromeUtils.addProfilerMarker(
-              profilerMarker,
-              startTime,
-              task.toSource()
-            );
-          }
-        }
-      });
-    }
+  _runIdleTask(task, profilerMarker = "startupTelemetryIdleTask") {
+    ChromeUtils.idleDispatch(async () => {
+      if (Services.startup.shuttingDown) {
+        return;
+      }
+      let startTime = ChromeUtils.now();
+      try {
+        await task();
+      } catch (ex) {
+        console.error(ex);
+      } finally {
+        ChromeUtils.addProfilerMarker(
+          profilerMarker,
+          startTime,
+          task.toSource()
+        );
+      }
+    });
   },
 
   browserIdleStartup() {
-    let tasks = [
-      // FOG doesn't need to be initialized _too_ early because it has a pre-init buffer.
-      () => this.initFOG(),
-
-      () => this.contentBlocking(),
-      () => this.dataSanitization(),
-      () => this.pipEnabled(),
-      () => this.sslKeylogFile(),
-      () => this.httpsOnlyState(),
-      () => this.globalPrivacyControl(),
-    ];
+    // FOG doesn't need to be initialized _too_ early because it has a pre-init buffer.
+    this._runIdleTask(() => this.initFOG());
+    this._runIdleTask(() => this.contentBlocking());
+    this._runIdleTask(() => this.dataSanitization());
+    this._runIdleTask(() => this.pipEnabled());
+    this._runIdleTask(() => this.sslKeylogFile());
+    this._runIdleTask(() => this.httpsOnlyState());
+    this._runIdleTask(() => this.globalPrivacyControl());
     if (this._willUseExpensiveTelemetry) {
-      tasks.push(() => lazy.PlacesDBUtils.telemetry());
+      this._runIdleTask(() => lazy.PlacesDBUtils.telemetry());
     }
-
-    this._runIdleTasks(tasks, "startupTelemetryIdleTask");
   },
 
   /**
@@ -86,9 +79,10 @@ export let StartupTelemetry = {
    * details.
    */
   bestEffortIdleStartup() {
-    let tasks = [() => this.primaryPasswordEnabled()];
-
-    this._runIdleTasks(tasks, "startupTelemetryLateIdleTask");
+    this._runIdleTask(
+      () => this.primaryPasswordEnabled(),
+      "startupTelemetryLateIdleTask"
+    );
   },
 
   /**
