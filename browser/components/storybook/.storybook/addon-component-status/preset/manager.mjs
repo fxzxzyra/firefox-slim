@@ -11,7 +11,7 @@ import { StatusIndicator } from "../StatusIndicator.jsx";
 addons.register(ADDON_ID, () => {
   addons.add(TOOL_ID, {
     type: types.TOOL,
-    title: "Pseudo Localization",
+    title: "Component status",
     render: StatusIndicator,
   });
 });
