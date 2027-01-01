@@ -591,7 +591,7 @@
         this.richlistbox.ensureElementIsVisible(this.richlistbox.selectedItem);
         const label = rowItem?.secondaryAction?.label;
         if (label) {
-          window.A11yUtils?.announce({ raw: label });
+          window.A11yUtils?.announce(label);
         }
       }
     }
