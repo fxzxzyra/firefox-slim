@@ -114,6 +114,13 @@ function promiseWaitForFocus(aWindow) {
   });
 }
 
+function createTemporarySaveDirectory() {
+  const dir = Services.dirsvc.get("TmpD", Ci.nsIFile);
+  dir.append("testsavedir");
+  dir.createUnique(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+  return dir;
+}
+
 function pushPrefs(...aPrefs) {
   return SpecialPowers.pushPrefEnv({ set: aPrefs });
 }

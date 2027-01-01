@@ -14,35 +14,6 @@ Services.scriptloader.loadSubScript(
 );
 
 /**
- * Creates and returns an nsIFile for a new temporary save
- * directory.
- *
- * @return nsIFile
- */
-function createTemporarySaveDirectory() {
-  let saveDir = Services.dirsvc.get("TmpD", Ci.nsIFile);
-  saveDir.append("testsavedir");
-  if (!saveDir.exists()) {
-    saveDir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
-  }
-  return saveDir;
-}
-/**
- * MockTransfer exposes a "mockTransferCallback" global which
- * allows us to define a callback to be called once the mock file
- * selector has selected where to save the file.
- */
-function waitForTransferComplete() {
-  return new Promise(resolve => {
-    mockTransferCallback = () => {
-      ok(true, "Transfer completed");
-      mockTransferCallback = () => {};
-      resolve();
-    };
-  });
-}
-
-/**
  * Loads a page with a <video> element, right-clicks it and chooses
  * to save a frame screenshot to the disk. Completes once we've
  * verified that the frame has been saved to disk.
@@ -66,12 +37,14 @@ add_task(async function () {
 
   // Make sure that we clean these things up when we're done.
   registerCleanupFunction(function () {
+    mockTransferCallback = null;
     mockTransferRegisterer.unregister();
     MockFilePicker.cleanup();
     destDir.remove(true);
   });
 
   let tab = BrowserTestUtils.addTab(gBrowser);
+  registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
   gBrowser.selectedTab = tab;
   let browser = tab.linkedBrowser;
   info("Loading video tab");
@@ -95,12 +68,14 @@ add_task(async function () {
   info("Popup fired popupshown");
 
   let saveSnapshotCommand = document.getElementById("context-video-saveimage");
-  let promiseTransfer = waitForTransferComplete();
+  const transfer = new Promise(resolve => {
+    mockTransferCallback = resolve;
+  });
   info("Firing save snapshot command");
   saveSnapshotCommand.doCommand();
   context.hidePopup();
   info("Waiting for transfer completion");
-  await promiseTransfer;
+  Assert.ok(await transfer, "Video frame transfer succeeded");
+  Assert.greater(destFile.fileSize, 0, "The saved frame contains data");
   info("Transfer complete");
-  gBrowser.removeTab(tab);
 });

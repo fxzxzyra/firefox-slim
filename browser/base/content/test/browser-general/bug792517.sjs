@@ -4,10 +4,17 @@
 
 function handleRequest(aRequest, aResponse) {
   aResponse.setStatusLine(aRequest.httpVersion, 200);
-  if (aRequest.hasHeader("Cookie")) {
+  aResponse.setHeader("Cache-Control", "no-store");
+  if (
+    aRequest.hasHeader("Cookie") &&
+    aRequest.getHeader("Cookie").split(/;\s*/).includes("saveLinkPrivate=1")
+  ) {
     aResponse.write("cookie-present");
   } else {
-    aResponse.setHeader("Set-Cookie", "foopy=1");
+    aResponse.setHeader(
+      "Set-Cookie",
+      "saveLinkPrivate=1; Path=" + aRequest.path
+    );
     aResponse.write("cookie-not-present");
   }
 }
