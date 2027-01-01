@@ -10,8 +10,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   UnenrollmentCause: "resource://nimbus/lib/ExperimentManager.sys.mjs",
 });
 
-const SHIELD_LEARN_MORE_URL_PREF = "app.normandy.shieldLearnMoreUrl";
-
 /**
  * The module exported by this file.
  */
@@ -116,9 +114,6 @@ ChromeUtils.defineLazyGetter(
         const browserWindow =
           Services.wm.getMostRecentWindow("navigator:browser");
         browserWindow.openPreferences("privacy-reports");
-      }
-      getShieldLearnMoreHref() {
-        return Services.urlFormatter.formatURLPref(SHIELD_LEARN_MORE_URL_PREF);
       }
     })()
 );

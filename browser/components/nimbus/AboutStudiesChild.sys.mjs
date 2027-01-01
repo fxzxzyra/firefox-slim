@@ -11,10 +11,6 @@
 
 const lazy = {};
 
-ChromeUtils.defineESModuleGetters(lazy, {
-  AboutStudies: "moz-src:///browser/components/nimbus/AboutStudies.sys.mjs",
-});
-
 ChromeUtils.defineLazyGetter(lazy, "gBrandBundle", function () {
   return Services.strings.createBundle(
     "chrome://branding/locale/brand.properties"
@@ -77,7 +73,7 @@ export class AboutStudiesChild extends JSWindowActorChild {
       case "GetRemoteValue:ShieldLearnMoreHref":
         this.triggerPageCallback(
           "ReceiveRemoteValue:ShieldLearnMoreHref",
-          lazy.AboutStudies.aboutStudies.getShieldLearnMoreHref()
+          Services.urlFormatter.formatURLPref("app.support.baseURL") + "shield"
         );
         break;
       case "GetRemoteValue:ShieldTranslations": {

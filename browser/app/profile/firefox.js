@@ -1435,7 +1435,6 @@ pref("browser.mini-window.toolbar.hover-reveal-delay-ms", 50);
 
 // Experiment study preferences
 pref("app.normandy.run_interval_seconds", 21600); // 6 hours
-pref("app.normandy.shieldLearnMoreUrl", "https://support.mozilla.org/1/firefox/%VERSION%/%OS%/%LOCALE%/shield");
 #ifdef MOZ_DATA_REPORTING
   pref("app.shield.optoutstudies.enabled", true);
 #else

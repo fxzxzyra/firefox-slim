@@ -24,23 +24,24 @@ function withAboutStudies() {
 // Test that the learn more element is displayed correctly
 decorate_task(
   withPrefEnv({
-    set: [["app.normandy.shieldLearnMoreUrl", "http://test/%OS%/"]],
+    set: [["app.support.baseURL", "https://example.com/%OS%/"]],
   }),
   withAboutStudies(),
   async function testLearnMore({ browser }) {
-    SpecialPowers.spawn(browser, [], async () => {
+    const loaded = BrowserTestUtils.browserLoaded(browser);
+    await SpecialPowers.spawn(browser, [], async () => {
       const doc = content.document;
       await ContentTaskUtils.waitForCondition(() =>
         doc.getElementById("shield-studies-learn-more")
       );
       doc.getElementById("shield-studies-learn-more").click();
     });
-    await BrowserTestUtils.waitForLocationChange(gBrowser);
+    await loaded;
 
     const location = browser.currentURI.spec;
     is(
       location,
-      AboutStudies.aboutStudies.getShieldLearnMoreHref(),
+      Services.urlFormatter.formatURL("https://example.com/%OS%/shield"),
       "Clicking Learn More opens the correct page on SUMO."
     );
     ok(!location.includes("%OS%"), "The Learn More URL is formatted.");
