@@ -20,30 +20,23 @@ add_task(async function () {
         "contentAreaClick-javascriptRan"
       );
 
-      // ctrl/cmd-click the link in the subframe. This should cause it to be
-      // loaded in a new tab.
-      info("Clicking link");
-      let expectedRemoteType =
-        browser.browsingContext.children[0].currentRemoteType;
+      let frame = browser.browsingContext.children[0];
+      let expectedRemoteType = frame.currentRemoteType;
       await BrowserTestUtils.synthesizeMouseAtCenter(
         "a",
-        { ctrlKey: true, metaKey: true },
-        browser.browsingContext.children[0]
+        { ctrlKey: true },
+        frame
       );
 
-      info("Waiting for new tab");
       let newTab = await newTabPromise;
-
-      info("Waiting to be notified that the javascript ran");
-      await javascriptRanPromise;
+      let [, context] = await javascriptRanPromise;
+      is(context, "top", "The script ran in a top-level document");
       is(
         newTab.linkedBrowser.remoteType,
         expectedRemoteType,
-        "new tab was loaded in expected process"
+        "The new tab uses the source frame's process type"
       );
-
-      info("Removing the tab");
-      BrowserTestUtils.removeTab(newTab);
+      await BrowserTestUtils.removeTab(newTab);
     }
   );
 });

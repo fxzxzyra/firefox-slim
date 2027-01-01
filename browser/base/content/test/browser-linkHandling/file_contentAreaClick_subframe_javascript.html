@@ -1,2 +1,2 @@
 <!DOCTYPE html>
-<a href="javascript:SpecialPowers.notifyObserversInParentProcess(null, 'contentAreaClick-javascriptRan');">link</a>
+<a href="javascript:SpecialPowers.notifyObserversInParentProcess(null, 'contentAreaClick-javascriptRan', window === top ? 'top' : 'frame');">link</a>

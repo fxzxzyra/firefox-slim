@@ -21,68 +21,52 @@ add_setup(async function () {
   });
 });
 
-add_task(async function () {
+async function checkBlockedClicks(target, clicks) {
+  let tabs = gBrowser.tabs.length;
+  let windows = BrowserWindowTracker.windowCount;
+  for (let event of clicks) {
+    await BrowserTestUtils.synthesizeMouseAtCenter("#script", event, target);
+  }
+
+  // Wait for a subsequent click from the same frame to reach the parent.
+  let opened = BrowserTestUtils.waitForNewTab(
+    gBrowser,
+    "https://example.org/",
+    true
+  );
+  await BrowserTestUtils.synthesizeMouseAtCenter(
+    "#link",
+    { ctrlKey: true },
+    target
+  );
+  await BrowserTestUtils.removeTab(await opened);
+  is(gBrowser.tabs.length, tabs, "Script links opened no tabs");
+  is(
+    BrowserWindowTracker.windowCount,
+    windows,
+    "Script links opened no windows"
+  );
+}
+
+add_task(async function top_level_links() {
   await BrowserTestUtils.withNewTab(
-    `data:text/html,<a href="javascript:alert(1);">click me`,
-    async browser => {
-      await BrowserTestUtils.synthesizeMouseAtCenter(
-        "a",
-        { button: 0, ctrlKey: true, metaKey: true },
-        browser
-      );
-      is(
-        gBrowser.tabs.length,
-        2,
-        "Accel+click on javascript: link shouldn't open a new tab"
-      );
-
-      await BrowserTestUtils.synthesizeMouseAtCenter(
-        "a",
+    `data:text/html,<a id="script" href="javascript:alert(1)">script</a>
+      <a id="link" href="https://example.org/">link</a>`,
+    browser =>
+      checkBlockedClicks(browser, [
+        { ctrlKey: true },
         { button: 1 },
-        browser
-      );
-      is(
-        gBrowser.tabs.length,
-        2,
-        "Middle click on javascript: link shouldn't open a new tab"
-      );
-
-      await BrowserTestUtils.synthesizeMouseAtCenter(
-        "a",
-        { button: 0, shiftKey: true },
-        browser
-      );
-      // This is fragile and might miss the new window, but the test will fail
-      // anyway when finishing with an extra window left behind.
-      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      await new Promise(resolve => setTimeout(resolve, 200));
-      is(
-        BrowserWindowTracker.windowCount,
-        1,
-        "Shift+click on javascript: link shouldn't open a new window"
-      );
-    }
+        { shiftKey: true },
+      ])
   );
 });
 
 add_task(async function iframe_link() {
   await BrowserTestUtils.withNewTab(
     `data:text/html,<iframe src="${IFRAME_PATH}"></iframe>`,
-    async browser => {
-      // ctrl/cmd-click the link in the subframe.
-      await BrowserTestUtils.synthesizeMouseAtCenter(
-        "a",
-        { ctrlKey: true, metaKey: true },
-        browser.browsingContext.children[0]
-      );
-
-      // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-      await new Promise(resolve => setTimeout(resolve, 200));
-      is(
-        gBrowser.tabs.length,
-        2,
-        "Click on javascript: link in iframe shouldn't open a new tab"
-      );
-    }
+    browser =>
+      checkBlockedClicks(browser.browsingContext.children[0], [
+        { ctrlKey: true },
+      ])
   );
 });

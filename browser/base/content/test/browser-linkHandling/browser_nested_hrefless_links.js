@@ -3,14 +3,14 @@
 
 add_task(async function test_inner_no_href_handling() {
   await BrowserTestUtils.withNewTab(
-    "https://example.com/blank_404",
+    "https://example.com/",
     async function (browser) {
       await SpecialPowers.spawn(browser, [], async function () {
         let outer = content.document.createElement("a");
-        outer.href = "https://example.com/outer";
+        outer.href = "https://example.com/?outer";
 
         const inner = content.document.createElement("a");
-        inner.href = "https://example.com/inner";
+        inner.href = "https://example.com/?inner";
 
         const button = content.document.createElement("a"); // deliberately NO href
         button.setAttribute("role", "button");
@@ -33,10 +33,10 @@ add_task(async function test_inner_no_href_handling() {
       let newTab = await newTabPromise;
       is(
         newTab.linkedBrowser.currentURI.spec,
-        "https://example.com/inner",
+        "https://example.com/?inner",
         "Should have opened the inner link in a new tab"
       );
-      gBrowser.removeTab(newTab);
+      await BrowserTestUtils.removeTab(newTab);
     }
   );
 });
