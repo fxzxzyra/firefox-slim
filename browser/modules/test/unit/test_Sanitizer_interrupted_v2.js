@@ -63,6 +63,23 @@ add_task(async function () {
     !Sanitizer.shouldSanitizeOnShutdown,
     "Should not sanitize on shutdown"
   );
+
+  const manual = { id: 1, itemsToClear: ["cache"], options: { range: [1, 5] } };
+  Services.prefs.setStringPref(
+    Sanitizer.PREF_PENDING_SANITIZATIONS,
+    JSON.stringify([manual])
+  );
+  Services.prefs.setBoolPref(Sanitizer.PREF_SANITIZE_ON_SHUTDOWN, true);
+  Services.prefs.setBoolPref(Sanitizer.PREF_SANITIZE_ON_SHUTDOWN, false);
+  Assert.deepEqual(
+    JSON.parse(
+      Services.prefs.getStringPref(Sanitizer.PREF_PENDING_SANITIZATIONS)
+    ),
+    [manual],
+    "Toggling shutdown cleanup preserves an interrupted manual clear"
+  );
+  Services.prefs.clearUserPref(Sanitizer.PREF_PENDING_SANITIZATIONS);
+
   Services.prefs.setBoolPref(Sanitizer.PREF_SANITIZE_ON_SHUTDOWN, true);
   pendingSanitizations = JSON.parse(
     Services.prefs.getStringPref(Sanitizer.PREF_PENDING_SANITIZATIONS, "[]")

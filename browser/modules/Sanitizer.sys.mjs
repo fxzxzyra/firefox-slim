@@ -1339,12 +1339,14 @@ function addPendingSanitization(id, itemsToClear, options) {
 function removePendingSanitization(id) {
   let pendingSanitizations = safeGetPendingSanitizations();
   let i = pendingSanitizations.findIndex(s => s.id == id);
-  let [s] = pendingSanitizations.splice(i, 1);
+  if (i === -1) {
+    return;
+  }
+  pendingSanitizations.splice(i, 1);
   Services.prefs.setStringPref(
     Sanitizer.PREF_PENDING_SANITIZATIONS,
     JSON.stringify(pendingSanitizations)
   );
-  return s;
 }
 
 function getAndClearPendingSanitizations() {
