@@ -712,7 +712,6 @@ var gHistorySwipeAnimation = {
       return;
     }
 
-    this._icon = document.getElementById("swipe-nav-icon");
     this._initPrefValues();
     this._addPrefObserver();
     this.active = true;
@@ -725,7 +724,6 @@ var gHistorySwipeAnimation = {
     this._removePrefObserver();
     this.active = false;
     this.isLTR = false;
-    this._icon = null;
     this._removeBoxes();
   },
 
@@ -955,31 +953,22 @@ var gHistorySwipeAnimation = {
    */
   _addBoxes: function HSA__addBoxes() {
     let browserStack = gBrowser.getPanel().querySelector(".browserStack");
-    this._container = this._createElement(
-      "historySwipeAnimationContainer",
-      "stack"
-    );
-    browserStack.appendChild(this._container);
+    const template = document.getElementById("swipe-nav-icon-template");
+    const createArrow = id => {
+      const box = document.createXULElement("box");
+      box.id = id;
+      box.collapsed = true;
+      box.appendChild(document.importNode(template.content, true));
+      return box;
+    };
 
-    this._prevBox = this._createElement(
-      "historySwipeAnimationPreviousArrow",
-      "box"
-    );
-    this._prevBox.collapsed = true;
+    this._container = document.createXULElement("stack");
+    this._container.id = "historySwipeAnimationContainer";
+    this._prevBox = createArrow("historySwipeAnimationPreviousArrow");
+    this._nextBox = createArrow("historySwipeAnimationNextArrow");
     this._container.appendChild(this._prevBox);
-    let icon = this._icon.cloneNode(true);
-    icon.classList.add("swipe-nav-icon");
-    this._prevBox.appendChild(icon);
-
-    this._nextBox = this._createElement(
-      "historySwipeAnimationNextArrow",
-      "box"
-    );
-    this._nextBox.collapsed = true;
     this._container.appendChild(this._nextBox);
-    icon = this._icon.cloneNode(true);
-    icon.classList.add("swipe-nav-icon");
-    this._nextBox.appendChild(icon);
+    browserStack.appendChild(this._container);
   },
 
   /**
@@ -994,21 +983,6 @@ var gHistorySwipeAnimation = {
       this._container.remove();
     }
     this._container = null;
-  },
-
-  /**
-   * Creates an element with a given identifier and tag name.
-   *
-   * @param aID
-   *        An identifier to create the element with.
-   * @param aTagName
-   *        The name of the tag to create the element for.
-   * @return the newly created element.
-   */
-  _createElement: function HSA__createElement(aID, aTagName) {
-    let element = document.createXULElement(aTagName);
-    element.id = aID;
-    return element;
   },
 
   observe(subj, topic) {
