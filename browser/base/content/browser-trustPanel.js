@@ -663,12 +663,12 @@ class TrustPanel {
   }
 
   #computeTrackerCount(log) {
-    const logEntriesToCount = Object.values(log).filter(
-      entry =>
-        typeof privacyMetricsStatsCategories[identifyType(entry)] !==
-        "undefined"
-    );
-    return logEntriesToCount.length;
+    const { fingerprintingProtectionEnabled } =
+      gProtectionsHandler.blockers.Fingerprinting;
+    return Object.values(log).filter(entry => {
+      const type = identifyType(entry, fingerprintingProtectionEnabled);
+      return privacyMetricsStatsCategories[type] !== undefined;
+    }).length;
   }
 
   #updateToolbarTrackerCount(count) {

@@ -47,12 +47,12 @@ async function loadBadCertPage(url) {
   await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
 }
 
-async function openTrackerList() {
+async function openTrackerList(win = window) {
   let listShown = BrowserTestUtils.waitForEvent(
-    document.getElementById("trustpanel-blockerView"),
+    win.document.getElementById("trustpanel-blockerView"),
     "ViewShown"
   );
-  const button = document.getElementById("trustpanel-blocker-see-all");
+  const button = win.document.getElementById("trustpanel-blocker-see-all");
   await TestUtils.waitForCondition(
     () => BrowserTestUtils.isVisible(button),
     "Waiting for the tracker list button"
@@ -63,17 +63,17 @@ async function openTrackerList() {
 
 // Drills into the detail subview of a blocker, identified by its
 // l10nKeys.general, from either the blocked or the allowed section.
-async function openTrackerDetails(blocker) {
+async function openTrackerDetails(blocker, win = window) {
   let button = await TestUtils.waitForCondition(
     () =>
-      document.querySelector(
+      win.document.querySelector(
         `#trustpanel-blockerView .trustpanel-blocker-section:not([hidden]) [data-l10n-id="trustpanel-list-label-${blocker}"]`
       ),
     `Waiting for the ${blocker} button`
   );
 
   let detailsShown = BrowserTestUtils.waitForEvent(
-    document.getElementById("trustpanel-blockerDetailsView"),
+    win.document.getElementById("trustpanel-blockerDetailsView"),
     "ViewShown"
   );
   // Click without coordinates: inserting the buttons resizes the panel, which

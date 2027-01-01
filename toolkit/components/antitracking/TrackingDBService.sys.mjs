@@ -93,9 +93,10 @@ async function removeRecordsSince(db, date) {
 
 /**
  * @param {Array} events - Array of [state, blocked] pairs from the content blocking log for one origin.
+ * @param {boolean} [fppEnabled] - Whether fingerprinting protection applies in the window. Database writes use the normal browsing preference.
  * @returns {number|null}
  */
-export function identifyType(events) {
+export function identifyType(events, fppEnabled = lazy.fpp_enabled) {
   let result = null;
   let isTracker = false;
   for (let [state, blocked] of events) {
@@ -113,19 +114,11 @@ export function identifyType(events) {
       ) {
         result = Ci.nsITrackingDBService.FINGERPRINTERS_ID;
       } else if (
-        lazy.fpp_enabled &&
+        fppEnabled &&
         state &
           Ci.nsIWebProgressListener.STATE_BLOCKED_SUSPICIOUS_FINGERPRINTING
       ) {
-        // The suspicious fingerprinting event gets filed in standard windows
-        // regardless of whether the fingerprinting protection is enabled. To
-        // avoid recording the case where our protection doesn't apply, we
-        // only record blocking suspicious fingerprinting if the
-        // fingerprinting protection is enabled in the normal windows.
-        //
-        // TODO(Bug 1864909): We don't need to check if fingerprinting
-        // protection is enabled once the event only gets filed when
-        // fingerprinting protection is enabled for the context.
+        // Suspicious activity can be reported even without protection.
         result = Ci.nsITrackingDBService.SUSPICIOUS_FINGERPRINTERS_ID;
       } else if (
         // If STP is enabled and either a social tracker or cookie is blocked.

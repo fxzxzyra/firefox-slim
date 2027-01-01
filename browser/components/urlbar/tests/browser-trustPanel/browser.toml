@@ -32,6 +32,14 @@ support-files = [
   "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
 ]
 
+["browser_trust_panel_fingerprinters.js"]
+tags = "trackingprotection"
+support-files = [
+  "!/browser/base/content/test/browser-protectionsUI/benignPage.html",
+  "canvas-fingerprinter.html",
+  "font-fingerprinter.html",
+]
+
 ["browser_trust_panel_focus.js"]
 
 ["browser_trust_panel_https_only.js"]

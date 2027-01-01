@@ -461,28 +461,26 @@ let Fingerprinting =
       this.updateCategoryItem();
     }
 
-    get enabled() {
+    get fingerprintingProtectionEnabled() {
       return (
-        this.enabledFPB ||
         this.enabledFPPGlobally ||
         (this.isWindowPrivate && this.enabledFPPInPrivateWindows)
       );
     }
 
+    get enabled() {
+      return this.enabledFPB || this.fingerprintingProtectionEnabled;
+    }
+
     isBlocking(state) {
-      let blockFlag = this._flags.block;
-
-      // We only consider the suspicious fingerprinting flag if the
-      // fingerprinting protection is enabled in the context.
-      if (
-        this.enabledFPPGlobally ||
-        (this.isWindowPrivate && this.enabledFPPInPrivateWindows)
-      ) {
-        blockFlag |=
-          Ci.nsIWebProgressListener.STATE_BLOCKED_SUSPICIOUS_FINGERPRINTING;
-      }
-
-      return (state & blockFlag) != 0;
+      return (
+        super.isBlocking(state) ||
+        (this.fingerprintingProtectionEnabled &&
+          (state &
+            Ci.nsIWebProgressListener
+              .STATE_BLOCKED_SUSPICIOUS_FINGERPRINTING) !=
+            0)
+      );
     }
     // TODO (Bug 1864914): Consider showing suspicious fingerprinting as allowed
     // when the fingerprinting protection is disabled.
