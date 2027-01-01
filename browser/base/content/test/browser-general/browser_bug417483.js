@@ -1,50 +1,40 @@
-add_task(async function () {
-  let loadedPromise = BrowserTestUtils.browserLoaded(
-    gBrowser.selectedBrowser,
-    true
+add_task(async function testWhitespaceSelectionInFrame() {
+  const url =
+    "data:text/html,<iframe srcdoc='<pre>text<span> </span>text</pre>'></iframe>";
+  const { SearchService } = ChromeUtils.importESModule(
+    "moz-src:///toolkit/components/search/SearchService.sys.mjs"
   );
-  const htmlContent =
-    "data:text/html, <iframe src='data:text/html,text text'></iframe>";
-  BrowserTestUtils.startLoadingURIString(gBrowser, htmlContent);
-  await loadedPromise;
+  await SearchService.init();
+  await BrowserTestUtils.withNewTab(url, async browser => {
+    let frame = browser.browsingContext.children[0];
+    await SpecialPowers.spawn(frame, [], () => {
+      content.focus();
+      let selection = content.getSelection();
+      selection.selectAllChildren(content.document.querySelector("span"));
+      Assert.equal(selection.toString(), " ", "Only whitespace is selected");
+    });
 
-  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async function () {
-    let frame = content.frames[0];
-    let sel = frame.getSelection();
-    let range = frame.document.createRange();
-    let tn = frame.document.body.childNodes[0];
-    range.setStart(tn, 4);
-    range.setEnd(tn, 5);
-    sel.addRange(range);
-    frame.focus();
+    let menu = document.getElementById("contentAreaContextMenu");
+    let shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+    await BrowserTestUtils.synthesizeMouseAtCenter(
+      "span",
+      { type: "contextmenu", button: 2 },
+      frame
+    );
+    await shown;
+
+    ok(!document.getElementById("frame").hidden, "The frame menu is available");
+    ok(
+      document.getElementById("context-searchselect").hidden,
+      "Whitespace does not offer a search"
+    );
+    ok(
+      document.getElementById("frame-sep").hidden,
+      "No separator is needed before the frame menu"
+    );
+
+    let hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+    menu.hidePopup();
+    await hidden;
   });
-
-  let contentAreaContextMenu = document.getElementById(
-    "contentAreaContextMenu"
-  );
-
-  let popupShownPromise = BrowserTestUtils.waitForEvent(
-    contentAreaContextMenu,
-    "popupshown"
-  );
-  await BrowserTestUtils.synthesizeMouse(
-    "frame",
-    5,
-    5,
-    { type: "contextmenu", button: 2 },
-    gBrowser.selectedBrowser
-  );
-  await popupShownPromise;
-
-  ok(
-    document.getElementById("frame-sep").hidden,
-    "'frame-sep' should be hidden if the selection contains only spaces"
-  );
-
-  let popupHiddenPromise = BrowserTestUtils.waitForEvent(
-    contentAreaContextMenu,
-    "popuphidden"
-  );
-  contentAreaContextMenu.hidePopup();
-  await popupHiddenPromise;
 });
