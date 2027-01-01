@@ -56,14 +56,7 @@ export const ReducedProtectionNotification = {
           win.gBrowser?.addTabsProgressListener(this);
         }
       },
-      win => {
-        if (
-          lazy.PrivateBrowsingUtils.isWindowPrivate(win) &&
-          !lazy.PrivateBrowsingUtils.permanentPrivateBrowsing
-        ) {
-          win.gBrowser?.removeTabsProgressListener(this);
-        }
-      }
+      win => win.gBrowser?.removeTabsProgressListener(this)
     );
     this._initialized = true;
   },

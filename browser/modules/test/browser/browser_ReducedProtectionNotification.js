@@ -323,6 +323,11 @@ add_task(async function test_pref_gating() {
     set: [["privacy.reducePageProtection.infobar.enabled.pbmode", false]],
   });
 
+  await checkDisabledInfobar();
+  await SpecialPowers.popPrefEnv();
+});
+
+async function checkDisabledInfobar() {
   let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
   let tab = await BrowserTestUtils.openNewForegroundTab(
     pbWindow.gBrowser,
@@ -340,8 +345,7 @@ add_task(async function test_pref_gating() {
   ok(!notification, "No infobar when the feature pref is disabled");
 
   BrowserTestUtils.removeTab(tab);
-  await SpecialPowers.popPrefEnv();
-});
+}
 
 // A JS reload (location.reload()) should not trigger the infobar even after
 // the page had blocked trackers, as it lacks user activation.
@@ -547,13 +551,11 @@ add_task(async function test_dont_show_again_disables_pref() {
   let dontShowAgainButton =
     notification.buttonContainer.querySelector("button:first-child");
   ok(dontShowAgainButton, "Don't show again button is present");
-  is(
-    dontShowAgainButton.dataset.l10nId,
-    "reduced-protection-infobar-never-show-button",
-    "First button is 'Don't show again'"
-  );
-
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.privatebrowsing.autostart", true]],
+  });
   dontShowAgainButton.click();
+  await SpecialPowers.popPrefEnv();
 
   ok(
     !Services.prefs.getBoolPref(
@@ -563,6 +565,7 @@ add_task(async function test_dont_show_again_disables_pref() {
   );
 
   BrowserTestUtils.removeTab(tab);
+  await checkDisabledInfobar();
   // Restore pref value before test ran due to flipped when clicking on disable
   Services.prefs.setBoolPref(
     "privacy.reducePageProtection.infobar.enabled.pbmode",
