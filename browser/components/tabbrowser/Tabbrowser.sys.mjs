@@ -1030,12 +1030,12 @@ export class Tabbrowser {
     }
 
     for (const tab of unchangedRemoteness) {
-      lazy.ReducedProtectionNotification.markUserReload(tab.linkedBrowser);
       reloadBrowser(tab, this);
     }
 
     function reloadBrowser(tab, tabbrowser) {
       if (tab.linkedPanel) {
+        lazy.ReducedProtectionNotification.markUserReload(tab.linkedBrowser);
         const { browsingContext } = tab.linkedBrowser;
         const { sessionHistory } = browsingContext;
         if (sessionHistory) {

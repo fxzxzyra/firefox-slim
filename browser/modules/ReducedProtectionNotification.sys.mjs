@@ -13,14 +13,15 @@ const NOTIFICATION_VALUE = "reduced-protection-reload";
 
 const PREF = "privacy.reducePageProtection.infobar.enabled.pbmode";
 
+function webHost(uri) {
+  return uri?.schemeIs("https") || uri?.schemeIs("http") ? uri.host : null;
+}
+
 export const ReducedProtectionNotification = {
   _initialized: false,
   _prefObserved: false,
-  // Store per browsingContext whether we encountered blocked resources to only show the
-  // ReducedProtectionNotification when a reload really would unblock resources
-  _blockedTrackers: new WeakSet(),
-  // Track browsers where the user triggered a reload that should show the notification.
-  _pendingNotification: new WeakSet(),
+  // A reload can redirect. Only offer to reduce protection on the original host.
+  _pendingNotification: new WeakMap(),
   // Per tab we only want to show the infobar at maximum once per host to not annoy users.
   // Keep track of hosts, where this infobar already appeared per tab.
   _shownHosts: new WeakMap(),
@@ -67,64 +68,55 @@ export const ReducedProtectionNotification = {
     }
     lazy.EveryWindow.unregisterCallback("reduced-protection-notification");
     this._initialized = false;
-    this._blockedTrackers = new WeakSet();
-    this._pendingNotification = new WeakSet();
+    this._pendingNotification = new WeakMap();
     this._shownHosts = new WeakMap();
   },
 
   markUserReload(aBrowser) {
-    if (this._blockedTrackers.has(aBrowser)) {
-      const host = aBrowser.currentURI?.host;
-      if (host && !this._shownHosts.get(aBrowser)?.has(host)) {
-        this._pendingNotification.add(aBrowser);
-      }
-    }
-  },
-
-  onContentBlockingEvent(aBrowser, aWebProgress, aRequest, aEvent) {
-    if (!aWebProgress.isTopLevel) {
+    this._pendingNotification.delete(aBrowser);
+    if (
+      !this._initialized ||
+      lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
+      !lazy.PrivateBrowsingUtils.isBrowserPrivate(aBrowser) ||
+      !(
+        aBrowser.getContentBlockingEvents() &
+        Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT
+      )
+    ) {
       return;
     }
-    if (aEvent & Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT) {
-      this._blockedTrackers.add(aBrowser);
+
+    const host = webHost(aBrowser.currentURI);
+    if (host && !this._shownHosts.get(aBrowser)?.has(host)) {
+      this._pendingNotification.set(aBrowser, host);
     }
   },
 
   onLocationChange(aBrowser, aWebProgress, aRequest, aLocation, aFlags) {
-    if (!aWebProgress.isTopLevel) {
-      return;
-    }
-    // Don't do anything when staying on the same page (e.g. clicking an an anchor link)
-    if (aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT) {
+    if (
+      !aWebProgress.isTopLevel ||
+      aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT
+    ) {
       return;
     }
 
-    // We only want to show the notification if we blocked trackers and
-    // user initiated reload through browser UI
-    const blockedTrackers = this._blockedTrackers.delete(aBrowser);
-    const isPending = this._pendingNotification.delete(aBrowser);
+    const host = this._pendingNotification.get(aBrowser);
+    if (!host) {
+      return;
+    }
+    this._pendingNotification.delete(aBrowser);
     if (
       aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_RELOAD &&
-      isPending &&
-      blockedTrackers
+      !(aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_ERROR_PAGE) &&
+      host == webHost(aLocation)
     ) {
-      this.showNotification(aBrowser).catch(e => console.error(e));
+      this.showNotification(aBrowser, host).catch(e => console.error(e));
     }
   },
 
-  async showNotification(aBrowser) {
+  async showNotification(aBrowser, host) {
     const tabbrowser = aBrowser.getTabBrowser();
-    if (!tabbrowser) {
-      return;
-    }
-
-    const currentURI = aBrowser.currentURI;
-    if (!currentURI) {
-      return;
-    }
-
-    const host = currentURI.host;
-    if (this._shownHosts.get(aBrowser)?.has(host)) {
+    if (!tabbrowser || webHost(aBrowser.currentURI) != host) {
       return;
     }
 
@@ -151,9 +143,9 @@ export const ReducedProtectionNotification = {
           "l10n-id": "reduced-protection-infobar-reload-button",
           callback: () => {
             Glean.privacyReducedPageProtection.reloadClicked.add(1);
-            const scopedPrefs = aBrowser.browsingContext.scopedPrefs;
+            const bc = aBrowser.browsingContext;
+            const scopedPrefs = bc.scopedPrefs;
             if (scopedPrefs) {
-              const bc = aBrowser.browsingContext;
               for (const pref of [
                 Ci.nsIScopedPrefs.PRIVACY_TRACKINGPROTECTION_ENABLED,
                 Ci.nsIScopedPrefs

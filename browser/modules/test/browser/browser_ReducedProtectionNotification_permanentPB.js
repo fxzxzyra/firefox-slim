@@ -16,20 +16,6 @@ function getNotification(browser) {
   return notificationBox?.getNotificationWithValue(NOTIFICATION_VALUE);
 }
 
-function waitForContentBlockingEvent(aBrowser) {
-  return new Promise(resolve => {
-    let listener = {
-      onContentBlockingEvent(webProgress, request, event) {
-        if (event & Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT) {
-          aBrowser.removeProgressListener(listener);
-          resolve();
-        }
-      },
-    };
-    aBrowser.addProgressListener(listener);
-  });
-}
-
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
@@ -41,9 +27,7 @@ add_setup(async function () {
 
   await UrlClassifierTestUtils.addTestTrackers();
 
-  registerCleanupFunction(() => {
-    UrlClassifierTestUtils.cleanupTestTrackers();
-  });
+  registerCleanupFunction(() => UrlClassifierTestUtils.cleanupTestTrackers());
 });
 
 // The infobar must not appear in permanent private browsing mode, even after a
@@ -51,12 +35,16 @@ add_setup(async function () {
 add_task(async function test_no_infobar_in_permanent_private_browsing() {
   let pbWindow = await BrowserTestUtils.openNewBrowserWindow({ private: true });
 
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
   let tab = await BrowserTestUtils.openNewForegroundTab(
     pbWindow.gBrowser,
     TRACKING_PAGE
   );
-  await blockingPromise;
+  await TestUtils.waitForCondition(
+    () =>
+      tab.linkedBrowser.getContentBlockingEvents() &
+      Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT,
+    "The permanent private tab blocked a tracker"
+  );
 
   let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
   pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);

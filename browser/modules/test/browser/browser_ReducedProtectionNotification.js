@@ -25,18 +25,38 @@ function getNotification(browser) {
   return notificationBox?.getNotificationWithValue(NOTIFICATION_VALUE);
 }
 
-function waitForContentBlockingEvent(aBrowser) {
-  return new Promise(resolve => {
-    let listener = {
-      onContentBlockingEvent(webProgress, request, event) {
-        if (event & Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT) {
-          aBrowser.removeProgressListener(listener);
-          resolve();
-        }
-      },
-    };
-    aBrowser.addProgressListener(listener);
-  });
+async function waitForBlockedTracker(browser) {
+  await TestUtils.waitForCondition(
+    () =>
+      browser.getContentBlockingEvents() &
+      Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT,
+    "The current document blocked a tracker"
+  );
+}
+
+async function openTrackingTab(
+  tabbrowser = pbWindow.gBrowser,
+  url = TRACKING_PAGE
+) {
+  const tab = await BrowserTestUtils.openNewForegroundTab(tabbrowser, url);
+  await waitForBlockedTracker(tab.linkedBrowser);
+  return tab;
+}
+
+async function reloadTab(tab) {
+  const loaded = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  tab.linkedBrowser
+    .getTabBrowser()
+    .reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
+  await loaded;
+}
+
+async function reloadForNotification(tab) {
+  await reloadTab(tab);
+  return TestUtils.waitForCondition(
+    () => getNotification(tab.linkedBrowser),
+    "Waiting for the reduced protection notification"
+  );
 }
 
 add_setup(async function () {
@@ -54,18 +74,13 @@ add_setup(async function () {
 
   registerCleanupFunction(async () => {
     await BrowserTestUtils.closeWindow(pbWindow);
-    UrlClassifierTestUtils.cleanupTestTrackers();
+    await UrlClassifierTestUtils.cleanupTestTrackers();
   });
 });
 
 // The infobar must NOT appear on initial navigation (first load).
 add_task(async function test_no_infobar_on_first_load() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab();
 
   // Wait a tick for any async notification logic.
   await TestUtils.waitForTick();
@@ -78,25 +93,19 @@ add_task(async function test_no_infobar_on_first_load() {
 
 // The infobar appears after reloading a page that had blocked trackers.
 add_task(async function test_infobar_on_reload() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  Services.fog.testResetFOG();
+  const tab = await openTrackingTab();
 
-  info("Reloading to trigger the infobar");
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  let notification = await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for reduced protection notification to appear"
-  );
+  const notification = await reloadForNotification(tab);
   ok(
     notification,
     "Infobar appears after reload with previously blocked trackers"
+  );
+
+  Assert.equal(
+    Glean.privacyReducedPageProtection.bannerShown.testGetValue(),
+    1,
+    "banner_shown counter incremented once when the infobar appeared"
   );
 
   BrowserTestUtils.removeTab(tab);
@@ -104,12 +113,7 @@ add_task(async function test_infobar_on_reload() {
 
 // The infobar does NOT appear when navigating to a new page
 add_task(async function test_no_infobar_on_navigation() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab();
 
   info("Navigating to a different page (not reloading)");
   let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
@@ -121,28 +125,22 @@ add_task(async function test_no_infobar_on_navigation() {
   let notification = getNotification(tab.linkedBrowser);
   ok(!notification, "No infobar on address-bar navigation");
 
+  await reloadTab(tab);
+  ok(
+    !getNotification(tab.linkedBrowser),
+    "Reloading a benign page does not reuse the previous page's blocked trackers"
+  );
+
   BrowserTestUtils.removeTab(tab);
 });
 
 // Clicking the "Reload with reduced protection" button disables TP via
 // ScopedPrefs and reloads the page so trackers are no longer blocked.
 add_task(async function test_button_disables_tp_and_reloads() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  Services.fog.testResetFOG();
+  const tab = await openTrackingTab();
 
-  info("Reloading to trigger the infobar");
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  let notification = await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for reduced protection notification"
-  );
+  const notification = await reloadForNotification(tab);
   ok(notification, "Infobar appeared");
 
   const blockedTracking =
@@ -162,35 +160,25 @@ add_task(async function test_button_disables_tp_and_reloads() {
     "Tracking content loads after reducing protection for this tab"
   );
 
+  Assert.equal(
+    Glean.privacyReducedPageProtection.reloadClicked.testGetValue(),
+    1,
+    "reload_clicked counter incremented once when the reload button was clicked"
+  );
+
   BrowserTestUtils.removeTab(tab);
 });
 
 // After the infobar is shown for a host, it should not reappear for that host
 // on subsequent reloads (dismissed-hosts tracking).
 add_task(async function test_no_reappear_after_dismiss() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab();
 
-  info("Reloading to trigger the infobar for the first time");
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for the first notification"
-  );
+  await reloadForNotification(tab);
 
   info("Reloading again - infobar should not reappear for this host");
-  blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-  await blockingPromise;
+  await reloadTab(tab);
+  await waitForBlockedTracker(tab.linkedBrowser);
 
   // Give async showNotification time to run (or not).
   await TestUtils.waitForTick();
@@ -250,21 +238,9 @@ add_task(async function test_button_disables_all_tracker_prefs() {
     ],
   });
 
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab();
 
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  let notification = await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for reduced protection notification"
-  );
+  const notification = await reloadForNotification(tab);
   ok(notification, "Infobar appeared");
 
   let scopedPrefs = tab.linkedBrowser.browsingContext.scopedPrefs;
@@ -300,20 +276,14 @@ add_task(async function test_button_disables_all_tracker_prefs() {
   }
 
   BrowserTestUtils.removeTab(tab);
+  await SpecialPowers.popPrefEnv();
 });
 
 // The infobar should not appear in a normal (non-private) browsing
 add_task(async function test_no_infobar_in_normal_browsing() {
-  let blockingPromise = waitForContentBlockingEvent(gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab(gBrowser);
 
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
+  await reloadTab(tab);
 
   await TestUtils.waitForTick();
 
@@ -329,21 +299,23 @@ add_task(async function test_pref_gating() {
     set: [["privacy.reducePageProtection.infobar.enabled.pbmode", false]],
   });
 
-  await checkDisabledInfobar();
-  await SpecialPowers.popPrefEnv();
+  const tab = await openTrackingTab();
+  try {
+    await reloadTab(tab);
+    await waitForBlockedTracker(tab.linkedBrowser);
+    ok(!getNotification(tab.linkedBrowser), "No infobar while disabled");
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+
+  await reloadForNotification(tab);
+  BrowserTestUtils.removeTab(tab);
 });
 
 async function checkDisabledInfobar() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab();
 
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
+  await reloadTab(tab);
 
   await TestUtils.waitForTick();
 
@@ -356,12 +328,7 @@ async function checkDisabledInfobar() {
 // A JS reload (location.reload()) should not trigger the infobar even after
 // the page had blocked trackers, as it lacks user activation.
 add_task(async function test_no_infobar_on_js_reload() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab();
 
   info("Triggering JS navigation to the same URL");
   let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
@@ -380,24 +347,12 @@ add_task(async function test_no_infobar_on_js_reload() {
 
 // Clicking a link dismisses the infobar.
 add_task(async function test_link_navigation_dismisses_infobar() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  const tab = await openTrackingTab();
 
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for notification to appear"
-  );
+  await reloadForNotification(tab);
 
   info("Clicking the in-page link to navigate away");
-  loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  const loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
   await BrowserTestUtils.synthesizeMouseAtCenter(
     "#navigate-away",
     {},
@@ -418,12 +373,10 @@ add_task(async function test_link_navigation_dismisses_infobar() {
 // Meta refresh (LOAD_CMD_NORMAL) should not trigger the infobar even after the
 // page had blocked trackers.
 add_task(async function test_no_infobar_on_meta_refresh() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
+  const tab = await openTrackingTab(
     pbWindow.gBrowser,
     TRACKING_PAGE_WITH_META_REFRESH
   );
-  await blockingPromise;
 
   info("Waiting for meta refresh to reload the page");
   let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
@@ -437,121 +390,12 @@ add_task(async function test_no_infobar_on_meta_refresh() {
   BrowserTestUtils.removeTab(tab);
 });
 
-// Telemetry: banner_shown counter increments when the infobar appears.
-add_task(async function test_telemetry_banner_shown() {
-  Services.fog.testResetFOG();
-
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
-
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for notification to appear"
-  );
-
-  Assert.equal(
-    Glean.privacyReducedPageProtection.bannerShown.testGetValue(),
-    1,
-    "banner_shown counter incremented once when the infobar appeared"
-  );
-
-  BrowserTestUtils.removeTab(tab);
-});
-
-// Telemetry: reload_clicked counter increments when the reload button is clicked.
-add_task(async function test_telemetry_reload_clicked() {
-  Services.fog.testResetFOG();
-
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
-
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  let notification = await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for notification to appear"
-  );
-
-  let reloadPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  notification.buttonContainer.querySelector("button:last-child").click();
-  await reloadPromise;
-
-  Assert.equal(
-    Glean.privacyReducedPageProtection.reloadClicked.testGetValue(),
-    1,
-    "reload_clicked counter incremented once when the reload button was clicked"
-  );
-
-  BrowserTestUtils.removeTab(tab);
-});
-
-// Telemetry: disable_clicked counter increments when "Don't show again" is clicked.
-add_task(async function test_telemetry_disable_clicked() {
-  Services.fog.testResetFOG();
-
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
-
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  let notification = await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for notification to appear"
-  );
-
-  notification.buttonContainer.querySelector("button:first-child").click();
-
-  Assert.equal(
-    Glean.privacyReducedPageProtection.disableClicked.testGetValue(),
-    1,
-    "disable_clicked counter incremented once when 'Don't show again' was clicked"
-  );
-
-  BrowserTestUtils.removeTab(tab);
-  // Restore pref value before test ran due to flipped when clicking on disable
-  Services.prefs.setBoolPref(
-    "privacy.reducePageProtection.infobar.enabled.pbmode",
-    true
-  );
-});
-
 // Clicking "Don't show again" sets the feature pref to false.
 add_task(async function test_dont_show_again_disables_pref() {
-  let blockingPromise = waitForContentBlockingEvent(pbWindow.gBrowser);
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    pbWindow.gBrowser,
-    TRACKING_PAGE
-  );
-  await blockingPromise;
+  Services.fog.testResetFOG();
+  const tab = await openTrackingTab();
 
-  let loadedPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  pbWindow.gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_NONE);
-  await loadedPromise;
-
-  let notification = await TestUtils.waitForCondition(
-    () => getNotification(tab.linkedBrowser),
-    "Waiting for reduced protection notification"
-  );
+  const notification = await reloadForNotification(tab);
   ok(notification, "Infobar appeared");
 
   let dontShowAgainButton =
@@ -568,6 +412,12 @@ add_task(async function test_dont_show_again_disables_pref() {
       "privacy.reducePageProtection.infobar.enabled.pbmode"
     ),
     "Feature pref is disabled after clicking Don't show again"
+  );
+
+  Assert.equal(
+    Glean.privacyReducedPageProtection.disableClicked.testGetValue(),
+    1,
+    "disable_clicked counter incremented once when 'Don't show again' was clicked"
   );
 
   BrowserTestUtils.removeTab(tab);
