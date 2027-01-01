@@ -1160,9 +1160,6 @@ pref("browser.contentblocking.database.enabled", true);
 // Enable Strip on Share by default on desktop
 pref("privacy.query_stripping.strip_on_share.enabled", true);
 
-// Protections panel redesign experiment; enabled via Nimbus.
-pref("browser.protectionsPanelRedesign.enabled", false);
-
 // Possible values for browser.contentblocking.features.strict pref:
 //   Tracking Protection:
 //     "tp": tracking protection enabled
