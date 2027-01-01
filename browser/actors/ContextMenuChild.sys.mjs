@@ -9,7 +9,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
   InlineSpellCheckerContent:
     "resource://gre/modules/InlineSpellCheckerContent.sys.mjs",
-
   SelectionUtils: "resource://gre/modules/SelectionUtils.sys.mjs",
   SpellCheckHelper: "resource://gre/modules/InlineSpellChecker.sys.mjs",
 });
@@ -495,12 +494,6 @@ export class ContextMenuChild extends JSWindowActorChild {
         );
       }
     }
-    let {
-      mozDocumentURIIfNotForErrorPages: docLocation,
-      characterSet: charSet,
-      baseURI,
-    } = doc;
-    docLocation = docLocation && docLocation.spec;
 
     // Media related cache info parent needs for saving
     let contentType = null;
@@ -546,7 +539,6 @@ export class ContextMenuChild extends JSWindowActorChild {
     this.target = context.target;
 
     let spellInfo = null;
-    let editFlags = null;
 
     let referrerInfo = Cc["@mozilla.org/referrer-info;1"].createInstance(
       Ci.nsIReferrerInfo
@@ -569,7 +561,7 @@ export class ContextMenuChild extends JSWindowActorChild {
       this._cleanContext();
     }
 
-    editFlags = lazy.SpellCheckHelper.isEditable(
+    const editFlags = lazy.SpellCheckHelper.isEditable(
       aEvent.composedTarget,
       this.contentWindow
     );
@@ -592,12 +584,9 @@ export class ContextMenuChild extends JSWindowActorChild {
 
     let data = {
       context,
-      charSet,
-      baseURI,
+      charSet: doc.characterSet,
       referrerInfo,
-      editFlags,
       contentType,
-      docLocation,
       selectionInfo,
       contentDisposition,
     };

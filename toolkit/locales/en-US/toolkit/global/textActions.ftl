@@ -17,9 +17,6 @@ text-action-redo =
     .label = Redo
     .accesskey = R
 
-text-action-redo-shortcut =
-    .key = Y
-
 text-action-cut =
     .label = Cut
     .accesskey = t
@@ -89,18 +86,6 @@ text-action-spell-add-dictionaries =
 text-action-spell-dictionaries =
     .label = Languages
     .accesskey = L
-
-text-action-search-text-box-clear =
-    .title = Clear
-
-text-action-highlight-selection-2 =
-    .label = Highlight Selection
-    .accesskey = h
-
-# This adds a comment to selected text within the PDF viewer.
-text-action-comment-selection-2 =
-    .label = Add Comment to Selection
-    .accesskey = m
 
 # "Copy Link to Highlight" creates a permanent 'Text Fragment' link
 # to the current selection, and copies it into the user's clipboard.

@@ -295,7 +295,6 @@ document.addEventListener(
       if (!IS_WEBEXT_PANELS) {
         updateEditUIVisibility();
       }
-      // Reset Send Tab exposure tracking when context menu closes
     });
 
     // The command events bubble up to the popup element.

@@ -3,10 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 navbar-tooltip-instruction =
-    .value = { PLATFORM() ->
-        [macos] Pull down to show history
-       *[other] Right-click or pull down to show history
-    }
+    .value = Right-click or pull down to show history
 
 ## Back
 
@@ -15,11 +12,6 @@ navbar-tooltip-instruction =
 main-context-menu-back-3 =
     .tooltiptext = Go back one page ({ $shortcut })
     .aria-label = Back
-
-# This menuitem is only visible on macOS
-main-context-menu-back-mac =
-    .label = Back
-    .accesskey = B
 
 # Variables
 #   $shortcut (String) - A keyboard shortcut for the Go Back command.
@@ -37,11 +29,6 @@ main-context-menu-forward-3 =
     .tooltiptext = Go forward one page ({ $shortcut })
     .aria-label = Forward
 
-# This menuitem is only visible on macOS
-main-context-menu-forward-mac =
-    .label = Forward
-    .accesskey = F
-
 # Variables
 #   $shortcut (String) - A keyboard shortcut for the Go Forward command.
 navbar-tooltip-forward-3 =
@@ -55,11 +42,6 @@ toolbar-button-forward-3 =
 main-context-menu-reload-2 =
     .aria-label = Reload
 
-# This menuitem is only visible on macOS
-main-context-menu-reload-mac =
-    .label = Reload
-    .accesskey = R
-
 toolbar-button-reload-2 =
     .label = Reload
 
@@ -67,11 +49,6 @@ toolbar-button-reload-2 =
 
 main-context-menu-stop-2 =
     .aria-label = Stop
-
-# This menuitem is only visible on macOS
-main-context-menu-stop-mac =
-    .label = Stop
-    .accesskey = S
 
 toolbar-button-stop-2 =
     .label = Stop
@@ -158,10 +135,6 @@ main-context-menu-copy-link-simple =
 main-context-menu-copy-phone =
     .label = Copy Phone Number
     .accesskey = o
-
-main-context-menu-preview-link =
-    .label = Preview Link
-    .accesskey = J
 
 # "Copy Clean Link" means that Firefox will remove things from the link you
 # copied, like items that identify you for advertising purposes, and other items

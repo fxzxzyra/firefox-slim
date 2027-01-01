@@ -8,7 +8,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
-
   WebNavigationFrames: "resource://gre/modules/WebNavigationFrames.sys.mjs",
 });
 
@@ -148,14 +147,20 @@ export class ContextMenuParent extends JSWindowActorParent {
 
     let frameID = lazy.WebNavigationFrames.getFrameId(wgp.browsingContext);
 
+    const { context } = data;
+
+    // Fill in some values in the context from the WindowGlobalParent actor.
+    context.principal = wgp.documentPrincipal;
+    context.storagePrincipal = wgp.documentStoragePrincipal;
+    context.frameID = frameID;
+    context.frameOuterWindowID = wgp.outerWindowId;
+    context.frameBrowsingContextID = wgp.browsingContext.id;
+
     win.nsContextMenu.contentData = {
-      context: data.context,
+      context,
       browser,
       actor: this,
-      editFlags: data.editFlags,
       spellInfo: data.spellInfo,
-      principal: wgp.documentPrincipal,
-      storagePrincipal: wgp.documentStoragePrincipal,
       documentURIObject,
       docLocation: documentURIObject.spec,
       charSet: data.charSet,
@@ -165,25 +170,13 @@ export class ContextMenuParent extends JSWindowActorParent {
       contentType: data.contentType,
       contentDisposition: data.contentDisposition,
       frameID,
-      frameOuterWindowID: frameID,
-      frameBrowsingContext: wgp.browsingContext,
       selectionInfo: data.selectionInfo,
-
-      loginFillInfo: data.loginFillInfo,
       userContextId: wgp.browsingContext.originAttributes.userContextId,
       webExtContextData: data.webExtContextData,
       cookieJarSettings: wgp.cookieJarSettings,
     };
 
     let popup = win.document.getElementById("contentAreaContextMenu");
-    let context = win.nsContextMenu.contentData.context;
-
-    // Fill in some values in the context from the WindowGlobalParent actor.
-    context.principal = wgp.documentPrincipal;
-    context.storagePrincipal = wgp.documentStoragePrincipal;
-    context.frameID = frameID;
-    context.frameOuterWindowID = wgp.outerWindowId;
-    context.frameBrowsingContextID = wgp.browsingContext.id;
 
     // We don't have access to the original event here, as that happened in
     // another process. Therefore we synthesize a new MouseEvent to propagate the
