@@ -23,7 +23,7 @@ add_task(async function () {
   await BrowserTestUtils.browserLoaded(browser);
 
   info("Disabling content blocking for this page");
-  gProtectionsHandler.disableForCurrentPage();
+  AntiTracking.setProtectionsEnabled(false);
 
   await BrowserTestUtils.browserLoaded(browser);
 

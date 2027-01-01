@@ -145,16 +145,22 @@ add_task(async function test_button_disables_tp_and_reloads() {
   );
   ok(notification, "Infobar appeared");
 
+  const blockedTracking =
+    Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT;
+  ok(
+    tab.linkedBrowser.getContentBlockingEvents() & blockedTracking,
+    "Tracking content is blocked before reducing protection"
+  );
   info("Clicking the reload button on the infobar");
   let reloadPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
   let button = notification.buttonContainer.querySelector("button:last-child");
   button.click();
   await reloadPromise;
 
-  // After the button-triggered reload, TP should be disabled for this site
-  // in this tab. The shield should not be active.
-  let isActive = pbWindow.gProtectionsHandler.iconBox.hasAttribute("active");
-  ok(!isActive, "Shield is not active: TP disabled via ScopedPrefs");
+  ok(
+    !(tab.linkedBrowser.getContentBlockingEvents() & blockedTracking),
+    "Tracking content loads after reducing protection for this tab"
+  );
 
   BrowserTestUtils.removeTab(tab);
 });

@@ -12,6 +12,19 @@ var gTestTrackersCleanupRegistered = false;
 let gPrivateWindow = null;
 
 this.AntiTracking = {
+  setProtectionsEnabled(enabled, win = window) {
+    const { ContentBlockingAllowList } = ChromeUtils.importESModule(
+      "resource://gre/modules/ContentBlockingAllowList.sys.mjs"
+    );
+    const browser = win.gBrowser.selectedBrowser;
+    if (enabled) {
+      ContentBlockingAllowList.remove(browser);
+    } else {
+      ContentBlockingAllowList.add(browser);
+    }
+    win.BrowserCommands.reload();
+  },
+
   runTestInNormalAndPrivateMode(
     name,
     callbackTracking,
@@ -659,7 +672,7 @@ this.AntiTracking = {
 
       if (options.allowList) {
         info("Disabling content blocking for this page");
-        win.gProtectionsHandler.disableForCurrentPage();
+        AntiTracking.setProtectionsEnabled(false, win);
 
         prepareTestEnvironmentOnPage();
 
@@ -935,7 +948,7 @@ this.AntiTracking = {
 
       if (options.allowList) {
         info("Enabling content blocking for this page");
-        win.gProtectionsHandler.enableForCurrentPage();
+        AntiTracking.setProtectionsEnabled(true, win);
 
         // The previous function reloads the browser, so wait for it to load again!
         await BrowserTestUtils.browserLoaded(browser);

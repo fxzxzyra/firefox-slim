@@ -288,7 +288,8 @@ add_task(async function setupETPToggleExemptions() {
     false,
     TEST_PATH + "file_navigator.html"
   );
-  gProtectionsHandler.disableForCurrentPage();
+  ContentBlockingAllowList.add(tab.linkedBrowser);
+  BrowserCommands.reload();
   await loaded;
   BrowserTestUtils.removeTab(tab);
 
@@ -313,7 +314,8 @@ add_task(async function setupETPToggleExemptions() {
     false,
     TEST_PATH + "file_navigator.html"
   );
-  gProtectionsHandler.enableForCurrentPage();
+  ContentBlockingAllowList.remove(tab.linkedBrowser);
+  BrowserCommands.reload();
   await loaded;
   BrowserTestUtils.removeTab(tab);
 

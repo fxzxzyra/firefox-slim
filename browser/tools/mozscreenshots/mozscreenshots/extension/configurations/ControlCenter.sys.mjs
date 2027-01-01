@@ -3,15 +3,17 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { BrowserTestUtils } from "resource://testing-common/BrowserTestUtils.sys.mjs";
-import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
+import { ContentBlockingAllowList } from "resource://gre/modules/ContentBlockingAllowList.sys.mjs";
 import { UrlClassifierTestUtils } from "resource://testing-common/UrlClassifierTestUtils.sys.mjs";
 
 import { SitePermissions } from "resource:///modules/SitePermissions.sys.mjs";
 
 import { NetUtil } from "resource://gre/modules/NetUtil.sys.mjs";
 
-const CC_SELECTORS = ["#identity-popup", "#urlbar .urlbar-input-container"];
-const PP_SELECTORS = ["#protections-popup", "#urlbar .urlbar-input-container"];
+const PANEL_SELECTORS = [
+  "#trustpanel-popup",
+  "#urlbar .urlbar-input-container",
+];
 
 const RESOURCE_PATH =
   "browser/browser/tools/mozscreenshots/mozscreenshots/extension/mozscreenshots/browser/resources/lib/controlCenter";
@@ -26,16 +28,16 @@ const TRACKING_PAGE = `http://tracking.example.org/${RESOURCE_PATH}/tracking.htm
 export var ControlCenter = {
   configurations: {
     about: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage("about:policies");
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     localFile: {
       // This selector is different so we can exclude the changing file: path
-      selectors: ["#identity-popup-security-button"],
+      selectors: ["#trustpanel-popup-connection"],
       async applyConfig() {
         let channel = NetUtil.newChannel({
           uri: "resource://mozscreenshots/lib/mozscreenshots.html",
@@ -50,44 +52,44 @@ export var ControlCenter = {
           channel.file.path
         );
         await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     http: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(HTTP_PAGE);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     httpSubView: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(HTTP_PAGE);
-        await openIdentityPopup(true);
+        await openTrustPanel(true);
       },
     },
 
     https: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(HTTPS_PAGE);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     httpsSubView: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(HTTPS_PAGE);
-        await openIdentityPopup(true);
+        await openTrustPanel(true);
       },
     },
 
     singlePermission: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         let principal =
           Services.scriptSecurityManager.createContentPrincipalFromOrigin(
@@ -100,12 +102,12 @@ export var ControlCenter = {
         );
 
         await loadPage(PERMISSIONS_PAGE);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     allPermissions: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         // TODO: (Bug 1330601) Rewrite this to consider temporary (TAB) permission states.
         // There are 2 possible non-default permission states, so we alternate between them.
@@ -123,81 +125,81 @@ export var ControlCenter = {
         });
 
         await loadPage(PERMISSIONS_PAGE);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     mixed: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(MIXED_CONTENT_URL);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     mixedSubView: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(MIXED_CONTENT_URL);
-        await openIdentityPopup(true);
+        await openTrustPanel(true);
       },
     },
 
     mixedPassive: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(MIXED_PASSIVE_CONTENT_URL);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     mixedPassiveSubView: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(MIXED_PASSIVE_CONTENT_URL);
-        await openIdentityPopup(true);
+        await openTrustPanel(true);
       },
     },
 
     mixedActive: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(MIXED_ACTIVE_CONTENT_URL);
-        await openIdentityPopup();
+        await openTrustPanel();
       },
     },
 
     mixedActiveSubView: {
-      selectors: CC_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         await loadPage(MIXED_ACTIVE_CONTENT_URL);
-        await openIdentityPopup(true);
+        await openTrustPanel(true);
       },
     },
 
     trackingProtectionNoElements: {
-      selectors: PP_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         Services.prefs.setBoolPref("privacy.trackingprotection.enabled", true);
 
         await loadPage(HTTP_PAGE);
-        await openProtectionsPopup();
+        await openTrustPanel();
       },
     },
 
     trackingProtectionEnabled: {
-      selectors: PP_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         Services.prefs.setBoolPref("privacy.trackingprotection.enabled", true);
         await UrlClassifierTestUtils.addTestTrackers();
 
         await loadPage(TRACKING_PAGE);
-        await openProtectionsPopup();
+        await openTrustPanel();
       },
     },
 
     trackingProtectionDisabled: {
-      selectors: PP_SELECTORS,
+      selectors: PANEL_SELECTORS,
       async applyConfig() {
         let browserWindow =
           Services.wm.getMostRecentWindow("navigator:browser");
@@ -213,9 +215,10 @@ export var ControlCenter = {
           false,
           TRACKING_PAGE
         );
-        gBrowser.documentGlobal.gProtectionsHandler.disableForCurrentPage();
+        ContentBlockingAllowList.add(gBrowser.selectedBrowser);
+        browserWindow.BrowserCommands.reload();
         await loaded;
-        await openProtectionsPopup();
+        await openTrustPanel();
       },
     },
   },
@@ -228,31 +231,27 @@ async function loadPage(url) {
   await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser, false, url);
 }
 
-async function openIdentityPopup(expand) {
-  let browserWindow = Services.wm.getMostRecentWindow("navigator:browser");
-  let gBrowser = browserWindow.gBrowser;
-  let { gIdentityHandler } = gBrowser.documentGlobal;
-  // Ensure the popup is available, if it's never been opened.
-  gIdentityHandler._initializePopup();
-  gIdentityHandler._identityPopup.hidePopup();
-  gIdentityHandler._identityIconBox.click();
-  if (expand) {
-    // give some time for opening to avoid weird style issues
-    await new Promise(c => setTimeout(c, 500));
-    gIdentityHandler._identityPopup
-      .querySelector("#identity-popup-security-button")
-      .click();
+async function openTrustPanel(expand = false) {
+  const win = Services.wm.getMostRecentWindow("navigator:browser");
+  const { document } = win;
+  const popup = document.getElementById("trustpanel-popup");
+  if (popup && popup.state != "closed") {
+    const hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
+    popup.hidePopup();
+    await hidden;
   }
-}
-
-async function openProtectionsPopup() {
-  let browserWindow = Services.wm.getMostRecentWindow("navigator:browser");
-  let gBrowser = browserWindow.gBrowser;
-  let { gProtectionsHandler } = gBrowser.documentGlobal;
-  // Force initializing the popup; we can't add classes otherwise.
-  gProtectionsHandler._initializePopup();
-  gProtectionsHandler._protectionsPopup.hidePopup();
-  gProtectionsHandler.showProtectionsPopup();
-  // Wait for any animation.
-  await new Promise(_ => setTimeout(_, 500));
+  const shown = BrowserTestUtils.waitForEvent(
+    win,
+    "popupshown",
+    true,
+    event => event.target.id == "trustpanel-popup"
+  );
+  await win.gTrustPanelHandler.showPopup();
+  await shown;
+  if (expand) {
+    const view = document.getElementById("trustpanel-securityInformationView");
+    const ready = BrowserTestUtils.waitForEvent(view, "ViewShown");
+    document.getElementById("trustpanel-popup-connection").click();
+    await ready;
+  }
 }

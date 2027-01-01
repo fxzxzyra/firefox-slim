@@ -77,7 +77,7 @@ add_task(async function doTestsForTabOpen() {
   // Observe the channel and check if the query string is not stripped.
   networkPromise = observeChannel(TEST_URI, TEST_QUERY_STRING);
 
-  gProtectionsHandler.disableForCurrentPage();
+  AntiTracking.setProtectionsEnabled(false);
   await browserLoadedPromise;
   await networkPromise;
 
@@ -101,7 +101,7 @@ add_task(async function doTestsForTabOpen() {
     false,
     TEST_URI
   );
-  gProtectionsHandler.enableForCurrentPage();
+  AntiTracking.setProtectionsEnabled(true);
   await browserLoadedPromise;
   await networkPromise;
 
@@ -142,7 +142,7 @@ add_task(async function doTestsForWindowOpen() {
     // Observe the channel and check if the query string is not stripped.
     networkPromise = observeChannel(TEST_THIRD_PARTY_URI, TEST_QUERY_STRING);
 
-    gProtectionsHandler.disableForCurrentPage();
+    AntiTracking.setProtectionsEnabled(false);
     await browserLoadedPromise;
     await networkPromise;
 
@@ -174,7 +174,7 @@ add_task(async function doTestsForWindowOpen() {
       false,
       TEST_THIRD_PARTY_URI
     );
-    gProtectionsHandler.enableForCurrentPage();
+    AntiTracking.setProtectionsEnabled(true);
     await browserLoadedPromise;
     await networkPromise;
 
@@ -220,7 +220,7 @@ add_task(async function doTestsForLinkClick() {
     // Observe the channel and check if the query string is not stripped.
     networkPromise = observeChannel(TEST_THIRD_PARTY_URI, TEST_QUERY_STRING);
 
-    gProtectionsHandler.disableForCurrentPage();
+    AntiTracking.setProtectionsEnabled(false);
     await browserLoadedPromise;
     await networkPromise;
 
@@ -267,7 +267,7 @@ add_task(async function doTestsForLinkClick() {
     // Observe the channel and check if the query string is not stripped.
     networkPromise = observeChannel(TEST_THIRD_PARTY_URI, "");
 
-    gProtectionsHandler.enableForCurrentPage();
+    AntiTracking.setProtectionsEnabled(true);
     await browserLoadedPromise;
     await networkPromise;
 
@@ -309,7 +309,7 @@ add_task(async function doTestsForScriptNavigation() {
     // Observe the channel and check if the query string is not stripped.
     networkPromise = observeChannel(TEST_THIRD_PARTY_URI, TEST_QUERY_STRING);
 
-    gProtectionsHandler.disableForCurrentPage();
+    AntiTracking.setProtectionsEnabled(false);
     await browserLoadedPromise;
     await networkPromise;
 
@@ -352,7 +352,7 @@ add_task(async function doTestsForScriptNavigation() {
     // Observe the channel and check if the query string is stripped.
     networkPromise = observeChannel(TEST_THIRD_PARTY_URI, "");
 
-    gProtectionsHandler.enableForCurrentPage();
+    AntiTracking.setProtectionsEnabled(true);
     await browserLoadedPromise;
     await networkPromise;
 
@@ -398,7 +398,7 @@ add_task(async function doTestsForRedirect() {
   // Observe the channel and check if the query string is not stripped.
   networkPromise = observeChannel(TEST_THIRD_PARTY_URI, TEST_QUERY_STRING);
 
-  gProtectionsHandler.disableForCurrentPage();
+  AntiTracking.setProtectionsEnabled(false);
   await browserLoadedPromise;
   await networkPromise;
 
@@ -431,7 +431,7 @@ add_task(async function doTestsForRedirect() {
     false,
     resultURI
   );
-  gProtectionsHandler.enableForCurrentPage();
+  AntiTracking.setProtectionsEnabled(true);
   await browserLoadedPromise;
   await networkPromise;
 
