@@ -128,12 +128,11 @@ function openBrowserWindow(
 
   let args;
   if (!urlOrUrlList) {
-    // Just pass in the defaultArgs directly. We'll use system principal on the other end.
-    if (isStartup) {
-      args = [gBrowserContentHandler.getFirstWindowArgs()];
-    } else {
-      args = [gBrowserContentHandler.getNewWindowArgs()];
-    }
+    args = [
+      isStartup
+        ? gBrowserContentHandler.getFirstWindowArgs()
+        : gBrowserContentHandler.defaultArgs,
+    ];
   } else if (Array.isArray(urlOrUrlList)) {
     // There isn't an explicit way to pass a principal here, so we load multiple URLs
     // with system principal when we get to actually loading them.
@@ -501,12 +500,8 @@ nsBrowserContentHandler.prototype = {
 
   /* nsIBrowserHandler */
 
-  get defaultArgs() {
-    return this.getNewWindowArgs();
-  },
-
   // Return the pages configured for a new browser window.
-  getNewWindowArgs() {
+  get defaultArgs() {
     try {
       let choice = Services.prefs.getIntPref("browser.startup.page");
       if (choice == 1 || choice == 3) {
@@ -533,7 +528,7 @@ nsBrowserContentHandler.prototype = {
       console.error(error);
     }
 
-    return this.getNewWindowArgs();
+    return this.defaultArgs;
   },
 
   mFeatures: null,
