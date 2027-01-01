@@ -4,22 +4,7 @@
 
 "use strict";
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["dom.disable_open_during_load", true],
-      ["dom.security.framebusting_intervention.enabled", true],
-      ["dom.disable_open_click_delay", 0],
-    ],
-  });
-});
-
-add_task(async function () {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:blank"
-  );
-
+add_task(async function blockedTopNavigation() {
   // All these different variants to navigate the top-level should be
   // blocked.
   const variants = [
@@ -31,15 +16,17 @@ add_task(async function () {
   ];
   for (const variant of variants) {
     info(`Triggering framebusting (${variant})...`);
-    await triggerFramebusting(tab, /*attrs=*/ {}, /*params=*/ { variant });
-
-    info("Waiting for notification...");
-    await TestUtils.waitForCondition(() =>
-      gBrowser.getNotificationBox().getNotificationWithValue("popup-blocked")
+    await BrowserTestUtils.withNewTab(
+      FRAMEBUSTING_PARENT_URL,
+      async browser => {
+        await triggerFramebusting(browser, {}, { variant });
+        await TestUtils.waitForCondition(() =>
+          gBrowser
+            .getNotificationBox()
+            .getNotificationWithValue("popup-blocked")
+        );
+        is(browser.currentURI.spec, FRAMEBUSTING_PARENT_URL);
+      }
     );
-
-    is(tab.linkedBrowser.currentURI.spec, FRAMEBUSTING_PARENT_URL);
   }
-
-  BrowserTestUtils.removeTab(tab);
 });

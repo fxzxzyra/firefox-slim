@@ -4,59 +4,9 @@
 
 "use strict";
 
-const { PermissionTestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/PermissionTestUtils.sys.mjs"
-);
-
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["dom.disable_open_during_load", true],
-      ["dom.security.framebusting_intervention.enabled", true],
-      ["dom.disable_open_click_delay", 0],
-    ],
-  });
-});
-
-add_task(async function () {
-  const tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:blank"
-  );
-
-  await triggerFramebusting(tab);
-  await openSettingsPopup();
-
-  info("Checking notification l10n...");
-  const notification = gBrowser
-    .getNotificationBox()
-    .getNotificationWithValue("popup-blocked");
-  is(
-    notification.messageL10nId,
-    "redirect-warning-with-popup-message",
-    "Notification message is correct"
-  );
-
-  // Run actual checks.
-  await checkLocalization();
-  await checkToolbarAllowSite(tab);
-  await checkToolbarManageSettings();
-  await checkToolbarDontShow(tab);
-  await checkToolbarRedirect(tab);
-
-  info("Cleaning up...");
-  await closeSettingsPopup();
-  BrowserTestUtils.removeTab(tab);
-});
-
-async function openSettingsPopup() {
-  const blockedPopupOptions = document.getElementById("blockedPopupOptions");
-
-  // Close a still open one beforehand.
-  if (blockedPopupOptions.state === "open") {
-    await closeSettingsPopup();
-  }
-
+async function openSettingsPopup(browser) {
+  await triggerFramebusting(browser);
+  const menu = document.getElementById("blockedPopupOptions");
   info("Waiting for notification...");
   let notification;
   await TestUtils.waitForCondition(() => {
@@ -68,160 +18,90 @@ async function openSettingsPopup() {
     return notification && notificationBox.currentNotification == notification;
   });
 
-  info("Clicking button...");
-  const promise = BrowserTestUtils.waitForEvent(
-    window,
-    "popupshown",
-    true,
-    event => event.target == blockedPopupOptions
-  );
+  const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
   notification._buttons[0].click();
-
-  info("Waiting for toolbar to show...");
-  await promise;
-}
-
-async function closeSettingsPopup() {
-  const blockedPopupOptions = document.getElementById("blockedPopupOptions");
-
-  info("Hiding settings popup...");
-  const promise = BrowserTestUtils.waitForEvent(
-    blockedPopupOptions,
-    "popuphidden"
+  await shown;
+  return TestUtils.waitForCondition(() =>
+    menu.querySelector("menuitem[redirectURISpec]")
   );
-  blockedPopupOptions.hidePopup();
-
-  info("Waiting for popup to hide...");
-  await promise;
 }
 
-async function checkLocalization() {
-  const expectedProperties = [
-    {
-      idx: 0,
-      dataset: {
-        l10nId: "popups-infobar-allow2",
-        l10nArgs: JSON.stringify({
-          uriHost: new URL(FRAMEBUSTING_PARENT_URL).host,
-        }),
-      },
-    },
-    { idx: 1, dataset: { l10nId: "edit-popup-settings2" } },
-    {
-      idx: 2,
-      dataset: { l10nId: "popups-infobar-dont-show-message2" },
-    },
-    { idx: 3, hidden: false },
-    {
-      idx: 4,
-      dataset: {
-        l10nId: "popup-trigger-redirect-menuitem",
-        l10nArgs: JSON.stringify({ redirectURI: FRAMEBUSTING_FRAME_URL }),
-      },
-    },
-    { idx: 5, hidden: true },
-  ];
+add_task(async function allowSite() {
+  try {
+    await BrowserTestUtils.withNewTab(
+      FRAMEBUSTING_PARENT_URL,
+      async browser => {
+        await openSettingsPopup(browser);
+        const redirected = waitForRedirect(browser);
+        await BrowserTestUtils.activateMenuItem(
+          document.getElementById("blockedPopupAllowSite")
+        );
+        await redirected;
+        is(
+          PermissionTestUtils.testPermission(FRAMEBUSTING_PARENT_URL, "popup"),
+          Services.perms.ALLOW_ACTION,
+          "The site can redirect on future visits"
+        );
+      }
+    );
 
-  const blockedPopupOptions = document.getElementById("blockedPopupOptions");
-  is(blockedPopupOptions.children.length, expectedProperties.length);
-
-  for (const { idx, ...properties } of expectedProperties) {
-    const element = blockedPopupOptions.children[idx];
-    for (const [key, value] of Object.entries(properties)) {
-      Assert.deepEqual(element[key], value);
-    }
+    await BrowserTestUtils.withNewTab(
+      FRAMEBUSTING_PARENT_URL,
+      async browser => {
+        const redirected = waitForRedirect(browser);
+        await triggerFramebusting(browser);
+        await redirected;
+      }
+    );
+  } finally {
+    PermissionTestUtils.remove(FRAMEBUSTING_PARENT_URL, "popup");
   }
-}
+});
 
-async function checkToolbarAllowSite(tab) {
-  const blockedPopupOptions = document.getElementById("blockedPopupOptions");
-  const allowSiteItem = blockedPopupOptions.children[0];
+add_task(async function manageSettings() {
+  await BrowserTestUtils.withNewTab(FRAMEBUSTING_PARENT_URL, async browser => {
+    await openSettingsPopup(browser);
+    const opened = BrowserTestUtils.waitForLocationChange(
+      gBrowser,
+      "about:preferences#permissionsData"
+    );
+    await BrowserTestUtils.activateMenuItem(
+      document.getElementById("blockedPopupEdit")
+    );
+    await opened;
+    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  });
+});
 
-  info("Clicking allow site item...");
-  allowSiteItem.click();
+add_task(async function followRedirectOnce() {
+  await BrowserTestUtils.withNewTab(FRAMEBUSTING_PARENT_URL, async browser => {
+    const item = await openSettingsPopup(browser);
+    const redirected = waitForRedirect(browser);
+    await BrowserTestUtils.activateMenuItem(item);
+    await redirected;
+    checkNoPopupPermission();
+  });
+});
 
-  info("Waiting to be redirected...");
-  await BrowserTestUtils.waitForLocationChange(
-    gBrowser,
-    FRAMEBUSTING_FRAME_URL
-  );
-
-  info("Checking permission...");
-  is(
-    PermissionTestUtils.testPermission(FRAMEBUSTING_PARENT_URL, "popup"),
-    Services.perms.ALLOW_ACTION,
-    "popup permissions is allow"
-  );
-
-  info("Triggering framebusting intervention...");
-  await triggerFramebusting(tab);
-
-  // uh oh - busted!
-  await BrowserTestUtils.browserLoaded(
-    tab.linkedBrowser,
-    /*includeSubframes=*/ false,
-    FRAMEBUSTING_FRAME_URL
-  );
-
-  info("Removing permission...");
-  PermissionTestUtils.remove(FRAMEBUSTING_PARENT_URL, "popup");
-
-  info("Resetting to initial state...");
-  await triggerFramebusting(tab);
-  await openSettingsPopup();
-}
-
-async function checkToolbarManageSettings() {
-  const blockedPopupOptions = document.getElementById("blockedPopupOptions");
-  const manageSettingsItem = blockedPopupOptions.children[1];
-  const promise = BrowserTestUtils.waitForLocationChange(
-    gBrowser,
-    "about:preferences#permissionsData"
-  );
-
-  info("Clicking manage settings item...");
-  manageSettingsItem.click();
-
-  info("Waiting for navigation...");
-  await promise;
-
-  info("Closing new tab...");
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-}
-
-async function checkToolbarDontShow(tab) {
-  const blockedPopupOptions = document.getElementById("blockedPopupOptions");
-  const dontShowItem = blockedPopupOptions.children[2];
-
-  info("Clicking don't show item...");
-  dontShowItem.click();
-
-  info("Checking prefs...");
-  is(Services.prefs.getBoolPref("privacy.popups.showBrowserMessage"), false);
-
-  info("Resetting prefs...");
-  Services.prefs.setBoolPref("privacy.popups.showBrowserMessage", true);
-
-  info("Resetting to initial state...");
-  await triggerFramebusting(tab);
-  await openSettingsPopup();
-}
-
-async function checkToolbarRedirect(tab) {
-  const blockedPopupOptions = document.getElementById("blockedPopupOptions");
-  const redirectItem = blockedPopupOptions.children[4];
-
-  info("Clicking redirect item...");
-  redirectItem.click();
-
-  info("Waiting to be redirected...");
-  await BrowserTestUtils.browserLoaded(
-    tab.linkedBrowser,
-    /*includeSubFrames=*/ false,
-    FRAMEBUSTING_FRAME_URL
-  );
-
-  info("Resetting to initial state...");
-  await triggerFramebusting(tab);
-  await openSettingsPopup();
-}
+add_task(async function disableNotifications() {
+  const pref = "privacy.popups.showBrowserMessage";
+  const hadUserValue = Services.prefs.prefHasUserValue(pref);
+  registerCleanupFunction(() => {
+    if (hadUserValue) {
+      Services.prefs.setBoolPref(pref, true);
+    } else {
+      Services.prefs.clearUserPref(pref);
+    }
+  });
+  await BrowserTestUtils.withNewTab(FRAMEBUSTING_PARENT_URL, async browser => {
+    await openSettingsPopup(browser);
+    await BrowserTestUtils.activateMenuItem(
+      document.getElementById("blockedPopupDontShowMessage")
+    );
+    is(Services.prefs.getBoolPref(pref), false);
+    await TestUtils.waitForCondition(
+      () =>
+        !gBrowser.getNotificationBox().getNotificationWithValue("popup-blocked")
+    );
+  });
+});

@@ -18,34 +18,46 @@ const FRAMEBUSTING_PARENT_URL =
 const FRAMEBUSTING_FRAME_URL =
   EXAMPLE_FRAME_ROOT + "framebusting_intervention_frame.html";
 
-async function triggerFramebusting(tab, attrs = {}, params = {}) {
-  info("Loading framebusting parent page...");
-  BrowserTestUtils.startLoadingURIString(
-    tab.linkedBrowser,
-    FRAMEBUSTING_PARENT_URL
-  );
-  await BrowserTestUtils.browserLoaded(
-    tab.linkedBrowser,
-    /*includeSubFrames=*/ false,
-    FRAMEBUSTING_PARENT_URL
-  );
+const { PermissionTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/PermissionTestUtils.sys.mjs"
+);
 
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["dom.disable_open_during_load", true],
+      ["privacy.popups.showBrowserMessage", true],
+      ["dom.security.framebusting_intervention.enabled", true],
+      ["dom.disable_open_click_delay", 0],
+    ],
+  });
+});
+
+async function triggerFramebusting(browser, attrs = {}, params = {}) {
   const url = new URL(FRAMEBUSTING_FRAME_URL);
   for (const name in params) {
     url.searchParams.append(name, params[name]);
   }
 
   info("Loading framebusting frame page...");
-  await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [url.href, attrs],
-    (src, attributes) => {
-      const iframe = content.document.createElement("iframe");
-      for (const name in attributes) {
-        iframe.setAttribute(name, attributes[name]);
-      }
-      iframe.src = src;
-      content.document.body.appendChild(iframe);
+  await SpecialPowers.spawn(browser, [url.href, attrs], (src, attributes) => {
+    const iframe = content.document.createElement("iframe");
+    for (const name in attributes) {
+      iframe.setAttribute(name, attributes[name]);
     }
+    iframe.src = src;
+    content.document.body.appendChild(iframe);
+  });
+}
+
+function waitForRedirect(browser) {
+  return BrowserTestUtils.browserLoaded(browser, false, FRAMEBUSTING_FRAME_URL);
+}
+
+function checkNoPopupPermission() {
+  is(
+    PermissionTestUtils.testPermission(FRAMEBUSTING_PARENT_URL, "popup"),
+    Services.perms.UNKNOWN_ACTION,
+    "Following one redirect does not grant permission to the site"
   );
 }
