@@ -50,9 +50,6 @@ support-files = [
   "blobPartitionPage.html",
   "raptor.jpg",
   "!/browser/modules/test/browser/head.js",
-  "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
-  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
-  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
   "!/toolkit/content/tests/browser/common/mockTransfer.js",
 ]
 
@@ -292,10 +289,7 @@ support-files = ["file_ws_handshake_delay_wsh.py"]
 ["browser_storageAccessScopeSameSiteWrite.js"]
 
 ["browser_storageAccessThirdPartyChecks.js"]
-support-files = [
-  "trackingPage.html",
-  "trackingAPI.js",
-]
+support-files = ["trackingPage.html"]
 
 ["browser_storageAccessWithDynamicFpi.js"]
 

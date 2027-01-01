@@ -1,8 +1,5 @@
 [DEFAULT]
 prefs = ["toolkit.telemetry.ipcBatchTimeout=0"]
-support-files = [
-  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
-]
 
 ["browser_privacyMetrics_actor.js"]
 

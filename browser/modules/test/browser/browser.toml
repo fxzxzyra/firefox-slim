@@ -34,9 +34,16 @@ run-if = [
 ["browser_ProcessHangNotifications.js"]
 
 ["browser_ReducedProtectionNotification.js"]
+support-files = [
+  "!/browser/base/content/test/browser-protectionsUI/benignPage.html",
+  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
+  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
+  "!/browser/base/content/test/browser-protectionsUI/trackingPageWithMetaRefresh.html",
+]
 https_first_disabled = true
 
 ["browser_ReducedProtectionNotification_permanentPB.js"]
+support-files = ["!/toolkit/components/antitracking/test/browser/trackingPage.html"]
 
 ["browser_SitePermissions.js"]
 

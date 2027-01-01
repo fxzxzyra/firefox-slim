@@ -16,30 +16,7 @@ AntiTracking._createTask({
 
     await callRequestStorageAccess();
 
-    const TRACKING_PAGE =
-      "https://another-tracking.example.net/browser/toolkit/components/antitracking/test/browser/trackingPage.html";
-    async function runChecks(name) {
-      let iframe = document.createElement("iframe");
-      iframe.src = TRACKING_PAGE;
-      document.body.appendChild(iframe);
-      await new Promise(resolve => {
-        iframe.onload = resolve;
-      });
-
-      await SpecialPowers.spawn(iframe, [name], name => {
-        content.postMessage(name, "*");
-      });
-
-      await new Promise(resolve => {
-        onmessage = e => {
-          if (e.data == "done") {
-            resolve();
-          }
-        };
-      });
-    }
-
-    await runChecks("image");
+    await loadThirdPartyTrackerImage();
   },
   extraPrefs: [],
   expectedBlockingNotifications:

@@ -1,6 +1,9 @@
 [DEFAULT]
 tags = "urlbar"
 support-files = [
+  "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
+  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
+  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
   "../browser/head-common.js",
   "head.js",
   "load_mixed_content_after_load.html",
@@ -16,7 +19,7 @@ prefs = [
 
 ["browser_trust_panel.js"]
 https_first_disabled = true
-support-files = ["!/browser/base/content/test/browser-protectionsUI/trackingPage.html"]
+support-files = ["!/browser/base/content/test/browser-protectionsUI/cookiePage.html"]
 
 ["browser_trust_panel_cert_exception.js"]
 
@@ -25,11 +28,9 @@ https_first_disabled = true
 support-files = [
   "!/browser/base/content/test/browser-protectionsUI/containerPage.html",
   "!/browser/base/content/test/browser-protectionsUI/cookiePage.html",
-  "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
   "!/browser/base/content/test/browser-protectionsUI/cookieSetterPage.html",
   "!/browser/base/content/test/browser-protectionsUI/embeddedPage.html",
   "!/browser/base/content/test/browser-protectionsUI/trackerCookiePage.html",
-  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
 ]
 
 ["browser_trust_panel_fingerprinters.js"]
@@ -46,10 +47,7 @@ support-files = [
 
 ["browser_trust_panel_icon.js"]
 https_first_disabled = true
-support-files = [
-  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
-  "navigation.sjs",
-]
+support-files = ["navigation.sjs"]
 
 ["browser_trust_panel_pages.js"]
 support-files = ["sandboxed.html", "sandboxed.html^headers^"]
@@ -57,7 +55,6 @@ https_first_disabled = true
 
 ["browser_trust_panel_privacy_metrics_alignment.js"]
 https_first_disabled = true
-support-files = ["!/browser/base/content/test/browser-protectionsUI/trackingPage.html"]
 
 ["browser_trust_panel_security_view.js"]
 https_first_disabled = true
@@ -70,28 +67,13 @@ support-files = [
 ["browser_trust_panel_shims.js"]
 tags = "trackingprotection"
 https_first_disabled = true
-support-files = [
-  "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
-  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
-  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
-]
 
 ["browser_trust_panel_site_data.js"]
 
 ["browser_trust_panel_telemetry.js"]
 https_first_disabled = true
-support-files = [
-  "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
-  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
-  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
-]
 
 ["browser_trust_panel_trackers.js"]
 tags = "trackingprotection"
 https_first_disabled = true
-support-files = [
-  "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
-  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
-  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
-  "emailTrackingPage.html",
-]
+support-files = ["emailTrackingPage.html"]

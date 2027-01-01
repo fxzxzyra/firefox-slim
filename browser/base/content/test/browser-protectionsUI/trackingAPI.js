@@ -4,20 +4,8 @@ function createIframe(src) {
   document.body.appendChild(ifr);
 }
 
-function createImage(src) {
-  let img = document.createElement("img");
-  img.src = src;
-  img.onload = () => {
-    parent.postMessage("done", "*");
-  };
-  document.body.appendChild(img);
-}
-
 onmessage = event => {
   switch (event.data) {
-    case "tracking":
-      createIframe("https://trackertest.org/");
-      break;
     case "socialtracking":
       createIframe(
         "https://social-tracking.example.org/browser/browser/base/content/test/browser-protectionsUI/cookieServer.sjs"
@@ -53,12 +41,6 @@ onmessage = event => {
     case "third-party-cookie":
       createIframe(
         "https://test1.example.org/browser/browser/base/content/test/browser-protectionsUI/cookieServer.sjs"
-      );
-      break;
-    case "image":
-      createImage(
-        // eslint-disable-next-line sdl/no-insecure-url
-        "http://trackertest.org/browser/browser/base/content/test/browser-protectionsUI/cookieServer.sjs?type=image-no-cookie"
       );
       break;
     case "window-open":

@@ -1,6 +1,7 @@
 [DEFAULT]
 tags = "report-broken-site"
 support-files = [
+  "!/browser/base/content/test/browser-protectionsUI/benignPage.html",
   "example_report_page.html",
   "head.js",
   "sendMoreInfoTestEndpoint.html",

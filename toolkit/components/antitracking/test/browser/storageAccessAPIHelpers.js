@@ -15,6 +15,28 @@ async function stillNoStorageAccess() {
   ok(!hasAccess, "Still doesn't have storage access");
 }
 
+async function loadThirdPartyTrackerImage() {
+  const iframe = document.createElement("iframe");
+  iframe.src =
+    "https://another-tracking.example.net/browser/toolkit/components/antitracking/test/browser/trackingPage.html";
+  await new Promise(resolve => {
+    iframe.onload = resolve;
+    document.body.appendChild(iframe);
+  });
+
+  const loaded = await SpecialPowers.spawn(iframe, [], () => {
+    const image = content.document.createElement("img");
+    return new Promise(resolve => {
+      image.onload = () => resolve(true);
+      image.onerror = () => resolve(false);
+      image.src =
+        "https://itisatracker.org/browser/toolkit/components/antitracking/test/browser/raptor.jpg";
+      content.document.body.appendChild(image);
+    });
+  });
+  ok(loaded, "The nested tracker image loaded after the storage access grant");
+}
+
 async function callRequestStorageAccess(callback, expectFail) {
   SpecialPowers.wrap(document).notifyUserGestureActivation();
 
