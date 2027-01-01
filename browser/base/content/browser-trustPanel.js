@@ -173,10 +173,6 @@ class TrustPanel {
     return document.getElementById("trustpanel-popup");
   }
 
-  get #enabled() {
-    return UrlbarPrefs.get("trustPanel.featureGate");
-  }
-
   get #trackerCountEnabled() {
     return (
       UrlbarPrefs.get("trackerCountFeatureGate") &&
@@ -206,9 +202,7 @@ class TrustPanel {
   }
 
   onContentBlockingEvent() {
-    // Only accept contentblocking events for uris that we initialised `updateIdentity`
-    // with, this can go wrong if trustpanel is enabled mid page load.
-    if (!this.#enabled || !this.#uri) {
+    if (!this.#uri) {
       return;
     }
 
@@ -379,9 +373,6 @@ class TrustPanel {
    * page's secure check until updateIdentity runs on the security change.
    */
   resetIconForNavigation(targetURI) {
-    if (!this.#enabled) {
-      return;
-    }
     // The page being navigated away from is still current, so store its log
     // now to include trackers blocked since the last content-blocking event.
     this.#recordCurrentPageLog(gBrowser.selectedBrowser);
@@ -419,7 +410,7 @@ class TrustPanel {
    *    the scanning state gets resolved to the final secure/insecure state.
    */
   onNavigationComplete() {
-    if (!this.#enabled || !this.#uri) {
+    if (!this.#uri) {
       return;
     }
     if (!this.#trackerCountEnabled) {
@@ -919,7 +910,7 @@ class TrustPanel {
       listHeaderId
     );
 
-    let { items } = blocker._generateSubViewListItems(logs);
+    const items = blocker.createListItems(logs);
     document.getElementById("trustpanel-blocker-items").replaceChildren(items);
     document
       .getElementById("trustpanel-popup-multiView")
@@ -1076,8 +1067,16 @@ class TrustPanel {
   }
 
   #toggleTrackingProtection() {
-    if (!gProtectionsHandler.toggleTrackingProtection()) {
+    const { canHandle, enabled } = this.#trackingProtectionState;
+    if (!canHandle) {
       return;
+    }
+    if (enabled) {
+      ContentBlockingAllowList.add(gBrowser.selectedBrowser);
+      Glean.securityUiProtectionspopup.clickEtpToggleOff.record();
+    } else {
+      ContentBlockingAllowList.remove(gBrowser.selectedBrowser);
+      Glean.securityUiProtectionspopup.clickEtpToggleOn.record();
     }
     this.#closingReason = CLOSING_REASONS.ETP_TOGGLED;
     PanelMultiView.hidePopup(this.#popup);
@@ -1683,9 +1682,6 @@ class TrustPanel {
   }
 
   async observe(subject, topic) {
-    if (!this.#enabled) {
-      return;
-    }
     switch (topic) {
       case "smartblock:open-protections-panel": {
         if (

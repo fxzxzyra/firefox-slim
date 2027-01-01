@@ -33,8 +33,7 @@
 }
 
 #permission-popup,
-#trustpanel-popup,
-#protections-popup {
+#trustpanel-popup {
   --controlcenter-popup-content-width: 30.81em;
   /* Set default fill for icons in the identity popup.
      Individual icons can override this. */
@@ -95,8 +94,7 @@
 
 #permission-popup-mainView,
 #trustpanel-popup-mainView,
-#trustpanel-blockerView,
-#protections-popup-mainView {
+#trustpanel-blockerView {
   min-width: var(--controlcenter-popup-content-width);
   max-width: var(--controlcenter-popup-content-width);
 }
@@ -108,23 +106,17 @@
 
 /* CONTENT */
 
-:where(#trustpanel-popup, #protections-popup) :is(description, label) {
+:where(#trustpanel-popup) :is(description, label) {
   margin: 0;
 }
 
-#protections-popup .panel-header > h1 > span,
 #permission-popup .panel-header > h1 > span {
   /* This is needed for the overflow-wrap to work correctly when the domain name is really long. */
   max-width: calc(var(--controlcenter-popup-content-width) - 2 * var(--panel-menuitem-margin-inline));
   overflow-wrap: break-word;
 }
 
-#protections-popup .panel-header > h1 > span {
-  max-width: calc(var(--controlcenter-popup-content-width) - var(--panel-menuitem-margin-inline) * 2);
-}
-
-#permission-popup-permissions-content > description,
-#protections-popup-content > description {
+#permission-popup-permissions-content > description {
   color: var(--text-color-deemphasized);
 }
 
@@ -273,169 +265,46 @@
 
 /* CONTENT BLOCKING / TRACKING PROTECTION */
 
-#protections-popup-not-blocking-section-why:hover {
-  color: var(--button-text-color-ghost-hover);
-  background-color: var(--button-background-color-ghost-hover);
-}
-
 /* This subview could get filled with a lot of trackers, set a maximum size
  * and allow it to scroll vertically.*/
-#protections-popup-socialblockView,
-#protections-popup-cookiesView,
-#protections-popup-trackersView,
 #trustpanel-blocker-items {
   /* Scrollable trackers list max height; no layout size token this large. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   max-height: 600px;
 }
 
-#protections-popup-trackersView-list.empty {
-  align-items: center;
-  justify-content: center;
-}
-
-.protections-popup-empty-label {
-  color: var(--text-color-deemphasized);
-}
-
-.protections-popup-trackersView-empty-image {
-  width: var(--icon-size-xxlarge);
-  height: var(--icon-size-xxlarge);
-  -moz-context-properties: fill;
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-bottom: 16px;
-}
-
-#protections-popup-cookiesView .protections-popup-empty-label {
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-inline-start: 24px;
-  /* rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-block: 2px 4px;
-}
-
-.protections-popup-cookiesView-list-header {
-  color: var(--text-color-deemphasized);
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin: 5px 0;
-}
-
-#protections-popup-cookiesView-list > .protections-popup-cookiesView-list-section:only-of-type > .protections-popup-cookiesView-list-header {
-  display: none;
-}
-
-.protections-popup-list {
-  /* No matching space token; rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding: 5px 16px !important; /* override panelUI-shared.css */
-}
-
-.protections-popup-list-item {
+.trustpanel-list-item {
   display: flex;
   /* No matching space token. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   margin: 5px 0;
 }
 
-.protections-popup-list-host-label {
+.trustpanel-list-host-label {
   direction: ltr;
   text-align: match-parent;
 }
 
-.protections-popup-list-count-label {
+.trustpanel-list-count-label {
   color: var(--text-color-deemphasized);
 }
 
 /* Special alignment for items which include a state label (e.g. "Allowed") */
-.protections-popup-list-item-with-state > label {
+.trustpanel-list-item-with-state > label {
   margin: auto 0;
 }
-.protections-popup-list-item-with-state > .permission-popup-permission-remove-button {
+.trustpanel-list-item-with-state > .permission-popup-permission-remove-button {
   margin-inline-start: auto;
 }
 
-.protections-popup-list-item-with-count > .protections-popup-list-host-label {
+.trustpanel-list-item-with-count > .trustpanel-list-host-label {
   margin-inline-end: var(--space-small);
-}
-
-/* Content Blocking categories */
-
-#tracking-protection-container {
-  #protections-popup:not([detected]) & {
-    /* Flexible basis in em relative to menu font; no size token. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    flex: 0 1 10em;
-    margin-block: var(--space-medium);
-  }
-
-  > tooltip {
-    max-width: var(--controlcenter-popup-content-width);
-  }
-}
-
-.protections-popup-section-header {
-  color: var(--text-color-deemphasized);
-
-  :root[uidensity="compact"] & {
-    /* rem space tokens don't preserve this spacing under chrome root font-size. */
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    margin-block: 4px;
-  }
-}
-
-#protections-popup-no-trackers-found-description {
-  margin: auto 7.25em;
-  /* Relative to menu font; no matching font-size token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  font-size: 1.1em;
-  text-align: center;
-  color: var(--text-color-deemphasized);
-
-  &:not([hidden]) ~ #protections-popup-content {
-    display: none;
-  }
-}
-
-#protections-popup-not-blocking-section-why {
-  border-radius: var(--border-radius-xsmall);
-
-  &:hover {
-    /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-    outline: 4px solid var(--button-background-color-ghost-hover);
-  }
-}
-
-.trackers-icon {
-  list-style-image: url(chrome://browser/skin/canvas.svg);
-}
-
-.socialblock-icon {
-  list-style-image: url(chrome://browser/skin/thumb-down.svg);
-}
-
-.thirdpartycookies-icon {
-  list-style-image: url(chrome://browser/skin/controlcenter/3rdpartycookies.svg);
-}
-
-.cryptominers-icon {
-  list-style-image: url(chrome://browser/skin/controlcenter/cryptominers.svg);
-}
-
-.fingerprinters-icon {
-  list-style-image: url(chrome://browser/skin/fingerprint.svg);
 }
 
 /* PERMISSIONS */
 
 .permission-popup-permission-item {
   min-height: var(--size-item-medium);
-}
-
-.protections-popup-category[uidisabled] {
-  display: none;
 }
 
 #permission-popup-storage-access-permission-list-header {
@@ -542,12 +411,6 @@
   }
 }
 
-.protections-popup-description > description {
-  /* No matching space token; rem space tokens don't preserve this spacing under chrome root font-size. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin: 10px 16px;
-}
-
 .permission-popup-section {
   /* rem space tokens don't preserve this spacing under chrome root font-size. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
@@ -569,12 +432,6 @@
     opacity: var(--button-opacity-disabled);
     pointer-events: none;
   }
-}
-
-.protections-popup-section-header,
-.protections-popup-switch-section-header {
-  padding: var(--panel-menuitem-padding);
-  margin: var(--panel-menuitem-margin);
 }
 
 .permission-popup-permission-remove-button:focus-visible {
@@ -607,43 +464,17 @@
   color: var(--text-color-deemphasized);
 }
 
-/** Shim-allow warning and indicator icons **/
+/* Shim-allow indicator */
 
-.protections-popup-shim-allow-hint {
-  padding: 0 2em;
-  /* No matching space token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  margin-block-end: 10px;
-}
-
-.protections-popup-shim-allow-hint-icon,
-.protections-popup-list-host-shim-allow-indicator {
+.trustpanel-list-host-shim-allow-indicator {
   -moz-context-properties: fill;
   background-image: url("chrome://global/skin/icons/info-filled.svg");
   background-repeat: no-repeat;
   background-position: center;
 
   fill: var(--icon-color-information);
-}
-
-.protections-popup-shim-allow-hint-icon {
-  width: var(--icon-size-large);
-  height: var(--icon-size-large);
-
-  background-size: contain;
-  margin-inline-end: 0.5em;
-}
-
-.protections-popup-list-host-shim-allow-indicator {
-  width: var(--icon-size);
-}
-
-.protections-popup-shim-allow-hint-icon {
-  margin-inline-end: 0.5em;
-}
-
-.protections-popup-list-host-shim-allow-indicator {
   margin-inline-start: 0.5em;
+  width: var(--icon-size);
   min-width: var(--icon-size);
 }
 
@@ -883,7 +714,7 @@
   }
 }
 
-.protections-popup-list-host-label,
+.trustpanel-list-host-label,
 .trustpanel-blocker-section > label {
   margin-inline: var(--space-xlarge);
 }

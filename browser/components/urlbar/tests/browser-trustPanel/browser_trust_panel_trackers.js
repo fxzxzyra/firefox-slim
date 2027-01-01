@@ -28,33 +28,35 @@ add_setup(async function () {
   });
 });
 
-async function checkTrackerList(expected, category = "tracking-content") {
-  await UrlbarTestUtils.openTrustPanel(window);
+async function checkTrackerList(
+  expected,
+  category = "tracking-content",
+  win = window
+) {
+  await UrlbarTestUtils.openTrustPanel(win);
   try {
     if (!expected.length) {
       Assert.ok(
-        document.getElementById("trustpanel-blocker-section").hidden,
+        win.document.getElementById("trustpanel-blocker-section").hidden,
         "No blocked trackers to report"
       );
       return;
     }
-    await openTrackerList();
+    await openTrackerList(win);
     Assert.ok(
-      document.querySelector(
+      win.document.querySelector(
         `#trustpanel-blocked [data-l10n-id="trustpanel-list-label-${category}"]`
       ),
       "The tracker category is listed under blocked trackers"
     );
-    await openTrackerDetails(category);
-    const items = document.querySelectorAll(
-      "#trustpanel-blocker-items .protections-popup-list-item"
+    await openTrackerDetails(category, win);
+    const items = win.document.querySelectorAll(
+      "#trustpanel-blocker-items .trustpanel-list-item"
     );
     Assert.equal(items.length, expected.length, "One entry per tracker");
     for (const [origin, allowed] of expected) {
       const item = Array.from(items).find(
-        row =>
-          row.querySelector(".protections-popup-list-host-label").value ==
-          origin
+        row => row.querySelector(".trustpanel-list-host-label").value == origin
       );
       Assert.ok(
         item && BrowserTestUtils.isVisible(item),
@@ -69,7 +71,7 @@ async function checkTrackerList(expected, category = "tracking-content") {
       }
     }
   } finally {
-    await UrlbarTestUtils.closeTrustPanel(window);
+    await UrlbarTestUtils.closeTrustPanel(win);
   }
 }
 
@@ -119,6 +121,50 @@ add_task(async function testIndependentTrackingPreferences() {
     ]);
   });
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function testPrivateEmailTracking() {
+  const { STATE_BLOCKED_EMAILTRACKING_CONTENT } = Ci.nsIWebProgressListener;
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.trackingprotection.enabled", false],
+      ["privacy.trackingprotection.pbmode.enabled", false],
+      ["privacy.trackingprotection.emailtracking.enabled", false],
+      ["privacy.trackingprotection.emailtracking.pbmode.enabled", true],
+      [
+        "network.cookie.cookieBehavior.pbmode",
+        Ci.nsICookieService.BEHAVIOR_ACCEPT,
+      ],
+    ],
+  });
+  try {
+    await BrowserTestUtils.withNewTab(TEST_PAGE, async browser => {
+      Assert.ok(
+        !(
+          browser.getContentBlockingEvents() &
+          STATE_BLOCKED_EMAILTRACKING_CONTENT
+        ),
+        "Private email protection does not block in a normal window"
+      );
+    });
+    const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+    try {
+      const { linkedBrowser } = await BrowserTestUtils.openNewForegroundTab(
+        win.gBrowser,
+        TEST_PAGE
+      );
+      Assert.ok(
+        linkedBrowser.getContentBlockingEvents() &
+          STATE_BLOCKED_EMAILTRACKING_CONTENT,
+        "Private email protection blocks independently of tracking protection"
+      );
+      await checkTrackerList([[EMAIL_TRACKER, false]], "tracking-content", win);
+    } finally {
+      await BrowserTestUtils.closeWindow(win);
+    }
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function testSiteException() {
@@ -244,7 +290,7 @@ add_task(async function testFetchWhilePanelOpen() {
       await openTrackerDetails("tracking-content");
       Assert.equal(
         document.querySelector(
-          "#trustpanel-blocker-items .protections-popup-list-host-label"
+          "#trustpanel-blocker-items .trustpanel-list-host-label"
         ).value,
         TRACKER,
         "The already open panel lists the blocked fetch"
@@ -297,7 +343,7 @@ add_task(async function testPrivateSiteExceptions() {
         await openTrackerDetails("tracking-content", win);
         Assert.equal(
           win.document.querySelector(
-            "#trustpanel-blocker-items .protections-popup-list-host-label"
+            "#trustpanel-blocker-items .trustpanel-list-host-label"
           ).value,
           TRACKER,
           "The private window lists the blocked origin"
@@ -325,7 +371,7 @@ add_task(async function testPrivateSiteExceptions() {
       await checkProtection(win, true, true);
       await toggleETP(win.gBrowser.selectedTab);
       await checkProtection(win, false, false);
-      await BrowserTestUtils.withNewTab(url, async () => {
+      await BrowserTestUtils.withNewTab({ gBrowser, url }, async () => {
         await SimpleTest.promiseFocus(window);
         await checkProtection(window, true, false);
       });

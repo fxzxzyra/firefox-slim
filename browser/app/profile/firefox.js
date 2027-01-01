@@ -219,8 +219,6 @@ pref("browser.urlbar.searchModeSwitcher.skipTabStop", true);
 pref("browser.urlbar.trackerCount.featureGate", false);
 pref("browser.urlbar.trackerCount.enabled", true);
 
-pref("browser.urlbar.trustPanel.featureGate", true);
-
 #ifdef NIGHTLY_BUILD
   // Whether or not Unified Search Button is shown always.
   pref("browser.urlbar.unifiedSearchButton.always", true);

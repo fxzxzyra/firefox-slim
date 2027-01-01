@@ -7,6 +7,8 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
 });
 
+MozXULElement.insertFTLIfNeeded("browser/siteProtections.ftl");
+
 /**
  * Represents a protection category shown in the protections UI. For the most
  * common categories we can directly instantiate this category. Some protections
@@ -16,12 +18,7 @@ class ProtectionCategory {
   /**
    * Creates a protection category.
    *
-   * @param {string} id - Identifier of the category. Used to query the category
-   * UI elements in the DOM.
-   * @param {object} options - Category options.
-   * @param {string} options.prefEnabled - ID of pref which controls the
-   * category enabled state.
-   * @param {string} options.clickMetric - Glean event for opening the category.
+   * @param {string} clickMetric - Glean event for opening the category.
    * @param {object} flags - Flags for this category to look for in the content
    * blocking event and content blocking log.
    * @param {number} [flags.load] - Load flag for this protection category. If
@@ -34,96 +31,20 @@ class ProtectionCategory {
    * opt-in.
    */
   constructor(
-    id,
-    { prefEnabled, clickMetric },
+    clickMetric,
     {
       load,
       block,
       allow = Ci.nsIWebProgressListener.STATE_ALLOWED_TRACKING_CONTENT,
     }
   ) {
-    this._id = id;
-    this.prefEnabled = prefEnabled;
     this.clickMetric = clickMetric;
 
     this._flags = { load, block, allow };
-
-    if (
-      Services.prefs.getPrefType(this.prefEnabled) == Services.prefs.PREF_BOOL
-    ) {
-      XPCOMUtils.defineLazyPreferenceGetter(
-        this,
-        "_enabled",
-        this.prefEnabled,
-        false,
-        this.updateCategoryItem.bind(this)
-      );
-    }
-
-    MozXULElement.insertFTLIfNeeded("browser/siteProtections.ftl");
-
-    ChromeUtils.defineLazyGetter(this, "subView", () =>
-      document.getElementById(`protections-popup-${this._id}View`)
-    );
-
-    ChromeUtils.defineLazyGetter(this, "subViewHeading", () =>
-      document.getElementById(`protections-popup-${this._id}View-heading`)
-    );
-
-    ChromeUtils.defineLazyGetter(this, "subViewList", () =>
-      document.getElementById(`protections-popup-${this._id}View-list`)
-    );
-
-    ChromeUtils.defineLazyGetter(this, "subViewShimAllowHint", () =>
-      document.getElementById(
-        `protections-popup-${this._id}View-shim-allow-hint`
-      )
-    );
-
-    ChromeUtils.defineLazyGetter(this, "isWindowPrivate", () =>
-      PrivateBrowsingUtils.isWindowPrivate(window)
-    );
   }
 
   recordClick() {
     Glean.securityUiProtectionspopup[this.clickMetric].record();
-  }
-
-  // Child classes may override these to do init / teardown. We expect them to
-  // be called when the protections panel is initialized or destroyed.
-  init() {}
-  uninit() {}
-
-  // Some child classes may overide this getter.
-  get enabled() {
-    return this._enabled;
-  }
-
-  /**
-   * Get the category item associated with this protection from the main
-   * protections panel.
-   *
-   * @returns {xul:toolbarbutton|undefined} - Item or undefined if the panel is
-   * not yet initialized.
-   */
-  get categoryItem() {
-    // We don't use defineLazyGetter for the category item, since it may be null
-    // on first access.
-    return (
-      this._categoryItem ||
-      (this._categoryItem = document.getElementById(
-        `protections-popup-category-${this._id}`
-      ))
-    );
-  }
-
-  /**
-   * Defaults to enabled state. May be overridden by child classes.
-   *
-   * @returns {boolean} - Whether the protection is set to block trackers.
-   */
-  get blockingEnabled() {
-    return this.enabled;
   }
 
   /**
@@ -137,87 +58,12 @@ class ProtectionCategory {
     return this.l10nKeys.title[blocking ? "blocking" : "not-blocking"];
   }
 
-  /**
-   * Update the category item state in the main view of the protections panel.
-   * Determines whether the category is set to block trackers.
-   *
-   * @returns {boolean} - true if the state has been updated, false if the
-   * protections popup has not been initialized yet.
-   */
-  updateCategoryItem() {
-    // Can't get `this.categoryItem` without the popup. Using the popup instead
-    // of `this.categoryItem` to guard access, because the category item getter
-    // can trigger bug 1543537. If there's no popup, we'll be called again the
-    // first time the popup shows.
-    if (!gProtectionsHandler._protectionsPopup) {
-      return false;
+  createListItems(logs) {
+    const fragment = document.createDocumentFragment();
+    for (const [origin, { actions, count }] of this._groupLogsByOrigin(logs)) {
+      fragment.appendChild(this._createListItem(origin, actions, count));
     }
-    this.categoryItem.classList.toggle("blocked", this.enabled);
-    this.categoryItem.classList.toggle("subviewbutton-nav", this.enabled);
-    return true;
-  }
-
-  /**
-   * Update the category sub view that is shown when users click on the category
-   * button.
-   */
-  updateSubView() {
-    let { items, anyShimAllowed } = this._generateSubViewListItems();
-    this.subViewShimAllowHint.hidden = !anyShimAllowed;
-
-    this.subViewList.textContent = "";
-    this.subViewList.append(items);
-    const isBlocking =
-      this.blockingEnabled && !gProtectionsHandler.hasException;
-    let l10nId;
-    switch (this._id) {
-      case "cryptominers":
-        l10nId = isBlocking
-          ? "protections-blocking-cryptominers"
-          : "protections-not-blocking-cryptominers";
-        break;
-      case "fingerprinters":
-        l10nId = isBlocking
-          ? "protections-blocking-fingerprinters"
-          : "protections-not-blocking-fingerprinters";
-        break;
-      case "socialblock":
-        l10nId = isBlocking
-          ? "protections-blocking-social-media-trackers"
-          : "protections-not-blocking-social-media-trackers";
-        break;
-    }
-    if (l10nId) {
-      document.l10n.setAttributes(this.subView, l10nId);
-    }
-  }
-
-  /**
-   * Create a list of items, each representing a tracker.
-   *
-   * @param {object[]} [logs] - Content-blocking logs to build the list from,
-   * oldest first. Defaults to the current page's log.
-   * @returns {object} result - An object containing the results.
-   * @returns {HTMLDivElement[]} result.items - Generated tracker items. May be
-   * empty.
-   * @returns {boolean} result.anyShimAllowed - Flag indicating if any of the
-   * items have been unblocked by a shim script.
-   */
-  _generateSubViewListItems(logs) {
-    logs ??= [JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())];
-    let anyShimAllowed = false;
-
-    let fragment = document.createDocumentFragment();
-    for (let [origin, { actions, count }] of this._groupLogsByOrigin(logs)) {
-      let { item, shimAllowed } = this._createListItem(origin, actions, count);
-      anyShimAllowed = anyShimAllowed || shimAllowed;
-      fragment.appendChild(item);
-    }
-
-    return {
-      items: fragment,
-      anyShimAllowed,
-    };
+    return fragment;
   }
 
   /**
@@ -250,12 +96,11 @@ class ProtectionCategory {
   /**
    * Return the number items blocked by this blocker.
    *
-   * @param {object[]} [logs] - Content-blocking logs to count items from,
-   * oldest first. Defaults to the current page's log.
+   * @param {object[]} logs - Content-blocking logs to count items from,
+   * oldest first.
    * @returns {Integer} count - The number of items blocked.
    */
   getBlockerCount(logs) {
-    logs ??= [JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())];
     let count = 0;
     for (let log of logs) {
       for (let actions of Object.values(log)) {
@@ -286,10 +131,7 @@ class ProtectionCategory {
    * associated with the tracking origin. Must be listed by this blocker, as
    * determined by `_isListed`.
    * @param {number} [count] - Number of pages the tracker was blocked on.
-   * @returns {object} result - An object containing the results.
-   * @returns {HTMLDivElement} result.item - Generated item.
-   * @returns {boolean} result.shimAllowed - Flag indicating whether the
-   * tracking origin was allowed by a shim script.
+   * @returns {HTMLDivElement} Generated item.
    */
   _createListItem(origin, actions, count = 1) {
     const isAllowed = actions.some(([state]) => this.isAllowing(state));
@@ -301,7 +143,7 @@ class ProtectionCategory {
       "http://www.w3.org/1999/xhtml",
       "div"
     );
-    listItem.className = "protections-popup-list-item";
+    listItem.className = "trustpanel-list-item";
     listItem.classList.toggle("allowed", isAllowed);
 
     let label = document.createXULElement("label");
@@ -309,22 +151,20 @@ class ProtectionCategory {
     // and overflows in our panel.
     label.tooltipText = origin;
     label.value = origin;
-    label.className = "protections-popup-list-host-label";
+    label.className = "trustpanel-list-host-label";
     label.setAttribute("crop", "end");
     listItem.append(label);
 
     if (count > 1) {
-      listItem.classList.add("protections-popup-list-item-with-count");
+      listItem.classList.add("trustpanel-list-item-with-count");
       listItem.append(this._getCountLabel(count));
     }
 
     // Determine whether we should show a shim-allow indicator for this item.
-    let shimAllowed = actions.some(([flag]) => flag == this._flags.allow);
-    if (shimAllowed) {
+    if (actions.some(([flag]) => flag == this._flags.allow)) {
       listItem.append(this._getShimAllowIndicator());
     }
-
-    return { item: listItem, shimAllowed };
+    return listItem;
   }
 
   /**
@@ -335,7 +175,7 @@ class ProtectionCategory {
    */
   _getCountLabel(count) {
     let label = document.createXULElement("label");
-    label.className = "protections-popup-list-count-label";
+    label.className = "trustpanel-list-count-label";
     document.l10n.setAttributes(label, "content-blocking-tracker-count", {
       count,
     });
@@ -354,9 +194,7 @@ class ProtectionCategory {
       allowIndicator,
       "protections-panel-shim-allowed-indicator"
     );
-    allowIndicator.classList.add(
-      "protections-popup-list-host-shim-allow-indicator"
-    );
+    allowIndicator.classList.add("trustpanel-list-host-shim-allow-indicator");
     return allowIndicator;
   }
 
@@ -399,64 +237,32 @@ let Fingerprinting =
     };
 
     constructor() {
-      super(
-        "fingerprinters",
-        {
-          prefEnabled: "privacy.trackingprotection.fingerprinting.enabled",
-          clickMetric: "clickFingerprinters",
-        },
-        {
-          load: Ci.nsIWebProgressListener.STATE_LOADED_FINGERPRINTING_CONTENT,
-          block: Ci.nsIWebProgressListener.STATE_BLOCKED_FINGERPRINTING_CONTENT,
-          allow: Ci.nsIWebProgressListener.STATE_ALLOWED_FINGERPRINTING_CONTENT,
-        }
+      super("clickFingerprinters", {
+        load: Ci.nsIWebProgressListener.STATE_LOADED_FINGERPRINTING_CONTENT,
+        block: Ci.nsIWebProgressListener.STATE_BLOCKED_FINGERPRINTING_CONTENT,
+        allow: Ci.nsIWebProgressListener.STATE_ALLOWED_FINGERPRINTING_CONTENT,
+      });
+
+      XPCOMUtils.defineLazyPreferenceGetter(
+        this,
+        "enabledFPPGlobally",
+        "privacy.fingerprintingProtection",
+        false
       );
-
-      this.prefFPPEnabled = "privacy.fingerprintingProtection";
-      this.prefFPPEnabledInPrivateWindows =
-        "privacy.fingerprintingProtection.pbmode";
-
-      this.enabledFPB = false;
-      this.enabledFPPGlobally = false;
-      this.enabledFPPInPrivateWindows = false;
-    }
-
-    init() {
-      this.updateEnabled();
-
-      Services.prefs.addObserver(this.prefEnabled, this);
-      Services.prefs.addObserver(this.prefFPPEnabled, this);
-      Services.prefs.addObserver(this.prefFPPEnabledInPrivateWindows, this);
-    }
-
-    uninit() {
-      Services.prefs.removeObserver(this.prefEnabled, this);
-      Services.prefs.removeObserver(this.prefFPPEnabled, this);
-      Services.prefs.removeObserver(this.prefFPPEnabledInPrivateWindows, this);
-    }
-
-    updateEnabled() {
-      this.enabledFPB = Services.prefs.getBoolPref(this.prefEnabled);
-      this.enabledFPPGlobally = Services.prefs.getBoolPref(this.prefFPPEnabled);
-      this.enabledFPPInPrivateWindows = Services.prefs.getBoolPref(
-        this.prefFPPEnabledInPrivateWindows
+      XPCOMUtils.defineLazyPreferenceGetter(
+        this,
+        "enabledFPPInPrivateWindows",
+        "privacy.fingerprintingProtection.pbmode",
+        false
       );
-    }
-
-    observe() {
-      this.updateEnabled();
-      this.updateCategoryItem();
     }
 
     get fingerprintingProtectionEnabled() {
       return (
         this.enabledFPPGlobally ||
-        (this.isWindowPrivate && this.enabledFPPInPrivateWindows)
+        (PrivateBrowsingUtils.isWindowPrivate(window) &&
+          this.enabledFPPInPrivateWindows)
       );
-    }
-
-    get enabled() {
-      return this.enabledFPB || this.fingerprintingProtectionEnabled;
     }
 
     isBlocking(state) {
@@ -473,17 +279,10 @@ let Fingerprinting =
     // when the fingerprinting protection is disabled.
   })();
 
-let Cryptomining = new ProtectionCategory(
-  "cryptominers",
-  {
-    prefEnabled: "privacy.trackingprotection.cryptomining.enabled",
-    clickMetric: "clickCryptominers",
-  },
-  {
-    load: Ci.nsIWebProgressListener.STATE_LOADED_CRYPTOMINING_CONTENT,
-    block: Ci.nsIWebProgressListener.STATE_BLOCKED_CRYPTOMINING_CONTENT,
-  }
-);
+let Cryptomining = new ProtectionCategory("clickCryptominers", {
+  load: Ci.nsIWebProgressListener.STATE_LOADED_CRYPTOMINING_CONTENT,
+  block: Ci.nsIWebProgressListener.STATE_BLOCKED_CRYPTOMINING_CONTENT,
+});
 
 Cryptomining.iconSrc = "chrome://browser/skin/controlcenter/cryptominers.svg";
 Cryptomining.l10nKeys = {
@@ -508,157 +307,32 @@ let TrackingProtection =
     };
 
     constructor() {
-      super(
-        "trackers",
-        {
-          prefEnabled: "privacy.trackingprotection.enabled",
-          clickMetric: "clickTrackers",
-        },
-        {
-          load:
-            Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_1_TRACKING_CONTENT |
-            Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_2_TRACKING_CONTENT,
-          block:
-            Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT |
-            Ci.nsIWebProgressListener.STATE_BLOCKED_EMAILTRACKING_CONTENT,
-        }
-      );
-
-      this.prefEnabledInPrivateWindows =
-        "privacy.trackingprotection.pbmode.enabled";
-      this.prefTrackingTable = "urlclassifier.trackingTable";
-      this.prefTrackingAnnotationTable =
-        "urlclassifier.trackingAnnotationTable";
-      this.prefAnnotationsLevel2Enabled =
-        "privacy.annotate_channels.strict_list.enabled";
-      this.prefEmailTrackingProtectionEnabled =
-        "privacy.trackingprotection.emailtracking.enabled";
-      this.prefEmailTrackingProtectionEnabledInPrivateWindows =
-        "privacy.trackingprotection.emailtracking.pbmode.enabled";
-
-      this.enabledGlobally = false;
-      this.emailTrackingProtectionEnabledGlobally = false;
-
-      this.enabledInPrivateWindows = false;
-      this.emailTrackingProtectionEnabledInPrivateWindows = false;
+      super("clickTrackers", {
+        load:
+          Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_1_TRACKING_CONTENT |
+          Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_2_TRACKING_CONTENT,
+        block:
+          Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT |
+          Ci.nsIWebProgressListener.STATE_BLOCKED_EMAILTRACKING_CONTENT,
+      });
 
       XPCOMUtils.defineLazyPreferenceGetter(
         this,
         "trackingTable",
-        this.prefTrackingTable,
-        ""
-      );
-      XPCOMUtils.defineLazyPreferenceGetter(
-        this,
-        "trackingAnnotationTable",
-        this.prefTrackingAnnotationTable,
+        "urlclassifier.trackingTable",
         ""
       );
       XPCOMUtils.defineLazyPreferenceGetter(
         this,
         "annotationsLevel2Enabled",
-        this.prefAnnotationsLevel2Enabled,
+        "privacy.annotate_channels.strict_list.enabled",
         false
       );
-    }
-
-    init() {
-      this.updateEnabled();
-
-      Services.prefs.addObserver(this.prefEnabled, this);
-      Services.prefs.addObserver(this.prefEnabledInPrivateWindows, this);
-      Services.prefs.addObserver(this.prefEmailTrackingProtectionEnabled, this);
-      Services.prefs.addObserver(
-        this.prefEmailTrackingProtectionEnabledInPrivateWindows,
-        this
-      );
-    }
-
-    uninit() {
-      Services.prefs.removeObserver(this.prefEnabled, this);
-      Services.prefs.removeObserver(this.prefEnabledInPrivateWindows, this);
-      Services.prefs.removeObserver(
-        this.prefEmailTrackingProtectionEnabled,
-        this
-      );
-      Services.prefs.removeObserver(
-        this.prefEmailTrackingProtectionEnabledInPrivateWindows,
-        this
-      );
-    }
-
-    observe() {
-      this.updateEnabled();
-      this.updateCategoryItem();
     }
 
     get trackingProtectionLevel2Enabled() {
       const CONTENT_TABLE = "content-track-digest256";
       return this.trackingTable.includes(CONTENT_TABLE);
-    }
-
-    get enabled() {
-      return (
-        this.enabledGlobally ||
-        this.emailTrackingProtectionEnabledGlobally ||
-        (this.isWindowPrivate &&
-          (this.enabledInPrivateWindows ||
-            this.emailTrackingProtectionEnabledInPrivateWindows))
-      );
-    }
-
-    updateEnabled() {
-      this.enabledGlobally = Services.prefs.getBoolPref(this.prefEnabled);
-      this.enabledInPrivateWindows = Services.prefs.getBoolPref(
-        this.prefEnabledInPrivateWindows
-      );
-      this.emailTrackingProtectionEnabledGlobally = Services.prefs.getBoolPref(
-        this.prefEmailTrackingProtectionEnabled
-      );
-      this.emailTrackingProtectionEnabledInPrivateWindows =
-        Services.prefs.getBoolPref(
-          this.prefEmailTrackingProtectionEnabledInPrivateWindows
-        );
-    }
-
-    updateSubView() {
-      let { items, anyShimAllowed } = this._generateSubViewListItems();
-
-      // If we don't have trackers we would usually not show the menu item
-      // allowing the user to show the sub-panel. However, in the edge case
-      // that we annotated trackers on the page using the strict list but did
-      // not detect trackers on the page using the basic list, we currently
-      // still show the panel. To reduce the confusion, tell the user that we have
-      // not detected any tracker.
-      if (!items.childNodes.length) {
-        let emptyImage = document.createXULElement("image");
-        emptyImage.classList.add("protections-popup-trackersView-empty-image");
-        emptyImage.classList.add("trackers-icon");
-
-        let emptyLabel = document.createXULElement("label");
-        emptyLabel.classList.add("protections-popup-empty-label");
-        document.l10n.setAttributes(
-          emptyLabel,
-          "content-blocking-trackers-view-empty"
-        );
-
-        items.appendChild(emptyImage);
-        items.appendChild(emptyLabel);
-
-        this.subViewList.classList.add("empty");
-      } else {
-        this.subViewList.classList.remove("empty");
-      }
-
-      this.subViewShimAllowHint.hidden = !anyShimAllowed;
-
-      this.subViewList.textContent = "";
-      this.subViewList.append(items);
-      const l10nId =
-        this.enabled && !gProtectionsHandler.hasException
-          ? "protections-blocking-tracking-content"
-          : "protections-not-blocking-tracking-content";
-      document.l10n.setAttributes(this.subView, l10nId);
     }
 
     _isListed(actions) {
@@ -696,42 +370,18 @@ let ThirdPartyCookies =
     };
 
     constructor() {
-      super(
-        "cookies",
-        {
-          // This would normally expect a boolean pref. However, this category
-          // overwrites the enabled getter for custom handling of cookie behavior
-          // states.
-          prefEnabled: "network.cookie.cookieBehavior",
-          clickMetric: "clickCookies",
-        },
-        {
-          // ThirdPartyCookies implements custom flag processing.
-          allow: null,
-          load: null,
-          block: null,
-        }
-      );
-
-      ChromeUtils.defineLazyGetter(this, "categoryLabel", () =>
-        document.getElementById("protections-popup-cookies-category-label")
-      );
-
-      this.prefEnabledValues = [
-        // These values match the ones exposed under the Content Blocking section
-        // of the Preferences UI.
-        Ci.nsICookieService.BEHAVIOR_REJECT_FOREIGN, // Block all third-party cookies
-        Ci.nsICookieService.BEHAVIOR_REJECT_TRACKER, // Block third-party cookies from trackers
-        Ci.nsICookieService.BEHAVIOR_PARTITION_FOREIGN, // Partition all third-party cookies
-        Ci.nsICookieService.BEHAVIOR_REJECT, // Block all cookies
-      ];
+      super("clickCookies", {
+        // ThirdPartyCookies implements custom flag processing.
+        allow: null,
+        load: null,
+        block: null,
+      });
 
       XPCOMUtils.defineLazyPreferenceGetter(
         this,
         "behaviorPref",
-        this.prefEnabled,
-        Ci.nsICookieService.BEHAVIOR_ACCEPT,
-        this.updateCategoryItem.bind(this)
+        "network.cookie.cookieBehavior",
+        Ci.nsICookieService.BEHAVIOR_ACCEPT
       );
     }
 
@@ -768,7 +418,7 @@ let ThirdPartyCookies =
         return (
           (state & Ci.nsIWebProgressListener.STATE_COOKIES_LOADED_TRACKER) !=
             0 ||
-          (SocialTracking.enabled &&
+          (SocialTracking.blockCookies &&
             (state &
               Ci.nsIWebProgressListener.STATE_COOKIES_LOADED_SOCIALTRACKER) !=
               0)
@@ -778,45 +428,6 @@ let ThirdPartyCookies =
       // We don't have specific flags for the other cookie behaviors so just
       // fall back to STATE_COOKIES_LOADED.
       return (state & Ci.nsIWebProgressListener.STATE_COOKIES_LOADED) != 0;
-    }
-
-    updateCategoryItem() {
-      if (!super.updateCategoryItem()) {
-        return;
-      }
-
-      let l10nId;
-      if (!this.enabled) {
-        l10nId = "content-blocking-cookies-blocking-trackers-label";
-      } else {
-        switch (this.behaviorPref) {
-          case Ci.nsICookieService.BEHAVIOR_REJECT_FOREIGN:
-            l10nId = "content-blocking-cookies-blocking-third-party-label";
-            break;
-          case Ci.nsICookieService.BEHAVIOR_REJECT:
-            l10nId = "content-blocking-cookies-blocking-all-label";
-            break;
-          case Ci.nsICookieService.BEHAVIOR_LIMIT_FOREIGN:
-            l10nId = "content-blocking-cookies-blocking-unvisited-label";
-            break;
-          case Ci.nsICookieService.BEHAVIOR_REJECT_TRACKER:
-          case Ci.nsICookieService.BEHAVIOR_PARTITION_FOREIGN:
-            l10nId = "content-blocking-cookies-blocking-trackers-label";
-            break;
-          default:
-            console.error(
-              `Error: Unknown cookieBehavior pref observed: ${this.behaviorPref}`
-            );
-            this.categoryLabel.removeAttribute("data-l10n-id");
-            this.categoryLabel.textContent = "";
-            return;
-        }
-      }
-      document.l10n.setAttributes(this.categoryLabel, l10nId);
-    }
-
-    get enabled() {
-      return this.prefEnabledValues.includes(this.behaviorPref);
     }
 
     *_cookieGroups(logs) {
@@ -829,7 +440,7 @@ let ThirdPartyCookies =
       }
     }
 
-    _generateSubViewListItems(logs) {
+    createListItems(logs) {
       let fragment = document.createDocumentFragment();
 
       // Group repeated origins but count each page where they appeared.
@@ -848,7 +459,7 @@ let ThirdPartyCookies =
       for (let { info, count } of grouped.values()) {
         fragment.appendChild(this._createCookieListItem(info, count));
       }
-      return { items: fragment };
+      return fragment;
     }
 
     getBlockerCount(logs) {
@@ -869,87 +480,6 @@ let ThirdPartyCookies =
           categoryNames.push("thirdParty");
       }
       return categoryNames;
-    }
-
-    updateSubView() {
-      let contentBlockingLog = gBrowser.selectedBrowser.getContentBlockingLog();
-      contentBlockingLog = JSON.parse(contentBlockingLog);
-
-      let categories = this._processContentBlockingLog(contentBlockingLog);
-
-      this.subViewList.textContent = "";
-
-      for (let category of this._categoryNames()) {
-        let itemsToShow = categories[category];
-
-        if (!itemsToShow.length) {
-          continue;
-        }
-
-        let box = document.createXULElement("vbox");
-        box.className = "protections-popup-cookiesView-list-section";
-        let label = document.createXULElement("label");
-        label.className = "protections-popup-cookiesView-list-header";
-        let l10nId;
-        switch (category) {
-          case "trackers":
-            l10nId = "content-blocking-cookies-view-trackers-label";
-            break;
-          case "firstParty":
-            l10nId = "content-blocking-cookies-view-first-party-label";
-            break;
-          case "thirdParty":
-            l10nId = "content-blocking-cookies-view-third-party-label";
-            break;
-        }
-        if (l10nId) {
-          document.l10n.setAttributes(label, l10nId);
-        }
-        box.appendChild(label);
-
-        for (let info of itemsToShow) {
-          box.appendChild(this._createCookieListItem(info));
-        }
-
-        this.subViewList.appendChild(box);
-      }
-
-      this.subViewHeading.hidden = false;
-      if (!this.enabled) {
-        document.l10n.setAttributes(
-          this.subView,
-          "protections-not-blocking-cross-site-tracking-cookies"
-        );
-        return;
-      }
-
-      let l10nId = this.subViewTitleL10nId(!gProtectionsHandler.hasException);
-      if (!l10nId) {
-        return;
-      }
-
-      switch (this.behaviorPref) {
-        case Ci.nsICookieService.BEHAVIOR_REJECT_FOREIGN:
-          this.subViewHeading.hidden = true;
-          if (this.subViewHeading.nextSibling.nodeName == "toolbarseparator") {
-            this.subViewHeading.nextSibling.hidden = true;
-          }
-          break;
-        case Ci.nsICookieService.BEHAVIOR_REJECT:
-          this.subViewHeading.hidden = true;
-          if (this.subViewHeading.nextSibling.nodeName == "toolbarseparator") {
-            this.subViewHeading.nextSibling.hidden = true;
-          }
-          break;
-        case Ci.nsICookieService.BEHAVIOR_LIMIT_FOREIGN:
-          this.subViewHeading.hidden = true;
-          if (this.subViewHeading.nextSibling.nodeName == "toolbarseparator") {
-            this.subViewHeading.nextSibling.hidden = true;
-          }
-          break;
-      }
-
-      document.l10n.setAttributes(this.subView, l10nId);
     }
 
     /**
@@ -1115,19 +645,19 @@ let ThirdPartyCookies =
         "http://www.w3.org/1999/xhtml",
         "div"
       );
-      listItem.className = "protections-popup-list-item";
+      listItem.className = "trustpanel-list-item";
       // Repeat the origin in the tooltip in case it's too long
       // and overflows in our panel.
       listItem.tooltipText = origin;
 
       let label = document.createXULElement("label");
       label.value = origin;
-      label.className = "protections-popup-list-host-label";
+      label.className = "trustpanel-list-host-label";
       label.setAttribute("crop", "end");
       listItem.append(label);
 
       if (count > 1) {
-        listItem.classList.add("protections-popup-list-item-with-count");
+        listItem.classList.add("trustpanel-list-item-with-count");
         listItem.append(this._getCountLabel(count));
       }
 
@@ -1136,10 +666,9 @@ let ThirdPartyCookies =
         (isAllowed && exceptionState == Services.perms.ALLOW_ACTION) ||
         (!isAllowed && exceptionState == Services.perms.DENY_ACTION)
       ) {
-        listItem.classList.add("protections-popup-list-item-with-state");
+        listItem.classList.add("trustpanel-list-item-with-state");
 
         let stateLabel = document.createXULElement("label");
-        stateLabel.className = "protections-popup-list-state-label";
         let l10nId;
         if (isAllowed) {
           l10nId = "content-blocking-cookies-view-allowed-label";
@@ -1187,45 +716,24 @@ let SocialTracking =
     };
 
     constructor() {
-      super(
-        "socialblock",
-        {
-          prefEnabled: "privacy.socialtracking.block_cookies.enabled",
-          clickMetric: "clickSocial",
-        },
-        {
-          load: Ci.nsIWebProgressListener.STATE_LOADED_SOCIALTRACKING_CONTENT,
-          block:
-            Ci.nsIWebProgressListener.STATE_BLOCKED_SOCIALTRACKING_CONTENT |
-            Ci.nsIWebProgressListener.STATE_COOKIES_BLOCKED_SOCIALTRACKER,
-        }
-      );
+      super("clickSocial", {
+        load: Ci.nsIWebProgressListener.STATE_LOADED_SOCIALTRACKING_CONTENT,
+        block:
+          Ci.nsIWebProgressListener.STATE_BLOCKED_SOCIALTRACKING_CONTENT |
+          Ci.nsIWebProgressListener.STATE_COOKIES_BLOCKED_SOCIALTRACKER,
+      });
 
+      XPCOMUtils.defineLazyPreferenceGetter(
+        this,
+        "blockCookies",
+        "privacy.socialtracking.block_cookies.enabled",
+        false
+      );
       XPCOMUtils.defineLazyPreferenceGetter(
         this,
         "socialTrackingProtectionEnabled",
         "privacy.trackingprotection.socialtracking.enabled",
-        false,
-        this.updateCategoryItem.bind(this)
-      );
-      XPCOMUtils.defineLazyPreferenceGetter(
-        this,
-        "rejectTrackingCookies",
-        "network.cookie.cookieBehavior",
-        null,
-        this.updateCategoryItem.bind(this),
-        val =>
-          [
-            Ci.nsICookieService.BEHAVIOR_REJECT_TRACKER,
-            Ci.nsICookieService.BEHAVIOR_PARTITION_FOREIGN,
-          ].includes(val)
-      );
-    }
-
-    get blockingEnabled() {
-      return (
-        (this.socialTrackingProtectionEnabled || this.rejectTrackingCookies) &&
-        this.enabled
+        false
       );
     }
 
@@ -1240,179 +748,15 @@ let SocialTracking =
         0
       );
     }
-
-    updateCategoryItem() {
-      // Can't get `this.categoryItem` without the popup. Using the popup instead
-      // of `this.categoryItem` to guard access, because the category item getter
-      // can trigger bug 1543537. If there's no popup, we'll be called again the
-      // first time the popup shows.
-      if (!gProtectionsHandler._protectionsPopup) {
-        return;
-      }
-      if (this.enabled) {
-        this.categoryItem.removeAttribute("uidisabled");
-      } else {
-        this.categoryItem.setAttribute("uidisabled", true);
-      }
-      this.categoryItem.classList.toggle("blocked", this.blockingEnabled);
-    }
   })();
 
-/**
- * Utility object to handle manipulations of the protections indicators in the UI
- */
 var gProtectionsHandler = {
-  _protectionsPopup: null,
-  _initializePopup() {
-    if (!this._protectionsPopup) {
-      let wrapper = document.getElementById("template-protections-popup");
-      this._protectionsPopup = wrapper.content.firstElementChild;
-      this._protectionsPopup.addEventListener("popupshown", this);
-      this._protectionsPopup.addEventListener("popuphidden", this);
-      wrapper.replaceWith(wrapper.content);
-
-      for (let blocker of Object.values(this.blockers)) {
-        blocker.updateCategoryItem();
-      }
-
-      this._protectionsPopup.addEventListener("command", this);
-      this._protectionsPopup.addEventListener("popupshown", this);
-      this._protectionsPopup.addEventListener("popuphidden", this);
-
-      function openTooltip(event) {
-        document.getElementById(event.target.tooltip).openPopup(event.target);
-      }
-      function closeTooltip(event) {
-        document.getElementById(event.target.tooltip).hidePopup();
-      }
-      let notBlockingWhy = document.getElementById(
-        "protections-popup-not-blocking-section-why"
-      );
-      notBlockingWhy.addEventListener("mouseover", openTooltip);
-      notBlockingWhy.addEventListener("focus", openTooltip);
-      notBlockingWhy.addEventListener("mouseout", closeTooltip);
-      notBlockingWhy.addEventListener("blur", closeTooltip);
-    }
-  },
-
-  // smart getters
-  get iconBox() {
-    delete this.iconBox;
-    return (this.iconBox = document.getElementById(
-      "tracking-protection-icon-box"
-    ));
-  },
-  get _protectionsPopupMultiView() {
-    delete this._protectionsPopupMultiView;
-    return (this._protectionsPopupMultiView = document.getElementById(
-      "protections-popup-multiView"
-    ));
-  },
-  get _protectionsPopupMainView() {
-    delete this._protectionsPopupMainView;
-    return (this._protectionsPopupMainView = document.getElementById(
-      "protections-popup-mainView"
-    ));
-  },
-  get _protectionsPopupMainViewHeaderLabel() {
-    delete this._protectionsPopupMainViewHeaderLabel;
-    return (this._protectionsPopupMainViewHeaderLabel = document.getElementById(
-      "protections-popup-mainView-panel-header-span"
-    ));
-  },
-  get _protectionsPopupTPSwitch() {
-    delete this._protectionsPopupTPSwitch;
-    return (this._protectionsPopupTPSwitch = document.getElementById(
-      "protections-popup-tp-switch"
-    ));
-  },
-  get _protectionsPopupCategoryList() {
-    delete this._protectionsPopupCategoryList;
-    return (this._protectionsPopupCategoryList = document.getElementById(
-      "protections-popup-category-list"
-    ));
-  },
-  get _protectionsPopupBlockingHeader() {
-    delete this._protectionsPopupBlockingHeader;
-    return (this._protectionsPopupBlockingHeader = document.getElementById(
-      "protections-popup-blocking-section-header"
-    ));
-  },
-  get _protectionsPopupNotBlockingHeader() {
-    delete this._protectionsPopupNotBlockingHeader;
-    return (this._protectionsPopupNotBlockingHeader = document.getElementById(
-      "protections-popup-not-blocking-section-header"
-    ));
-  },
-  get _protectionsPopupNotFoundHeader() {
-    delete this._protectionsPopupNotFoundHeader;
-    return (this._protectionsPopupNotFoundHeader = document.getElementById(
-      "protections-popup-not-found-section-header"
-    ));
-  },
-  get _trackingProtectionIconTooltipLabel() {
-    delete this._trackingProtectionIconTooltipLabel;
-    return (this._trackingProtectionIconTooltipLabel = document.getElementById(
-      "tracking-protection-icon-tooltip-label"
-    ));
-  },
-  get _trackingProtectionIconContainer() {
-    delete this._trackingProtectionIconContainer;
-    return (this._trackingProtectionIconContainer = document.getElementById(
-      "tracking-protection-icon-container"
-    ));
-  },
-
-  get noTrackersDetectedDescription() {
-    delete this.noTrackersDetectedDescription;
-    return (this.noTrackersDetectedDescription = document.getElementById(
-      "protections-popup-no-trackers-found-description"
-    ));
-  },
-
-  get _notBlockingWhyLink() {
-    delete this._notBlockingWhyLink;
-    return (this._notBlockingWhyLink = document.getElementById(
-      "protections-popup-not-blocking-section-why"
-    ));
-  },
-
-  // A list of blockers that will be displayed in the categories list
-  // when blockable content is detected. A blocker must be an object
-  // with at least the following two properties:
-  //  - enabled: Whether the blocker is currently turned on.
-  //  - isDetected(state): Given a content blocking state, whether the blocker has
-  //                       either allowed or blocked elements.
-  //  - categoryItem: The DOM item that represents the entry in the category list.
-  //
-  // It may also contain an init() and uninit() function, which will be called
-  // on gProtectionsHandler.init() and gProtectionsHandler.uninit().
-  // The buttons in the protections panel will appear in the same order as this array.
   blockers: {
     SocialTracking,
     ThirdPartyCookies,
     TrackingProtection,
     Fingerprinting,
     Cryptomining,
-  },
-
-  init() {
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "trustPanelEnabledPref",
-      "browser.urlbar.trustPanel.featureGate",
-      false
-    );
-
-    for (let blocker of Object.values(this.blockers)) {
-      blocker.init();
-    }
-  },
-
-  uninit() {
-    for (let blocker of Object.values(this.blockers)) {
-      blocker.uninit();
-    }
   },
 
   shieldHistogramAdd(value) {
@@ -1424,69 +768,16 @@ var gProtectionsHandler = {
     );
   },
 
-  handleProtectionsButtonEvent(event) {
-    event.stopPropagation();
-    if (
-      (event.type == "click" && event.button != 0) ||
-      (event.type == "keypress" &&
-        event.charCode != KeyEvent.DOM_VK_SPACE &&
-        event.keyCode != KeyEvent.DOM_VK_RETURN)
-    ) {
-      return; // Left click, space or enter only
-    }
-
-    this.showProtectionsPopup(event);
-  },
-
-  onPopupShown(event) {
-    if (event.target == this._protectionsPopup) {
-      PopupNotifications.suppressWhileOpen(this._protectionsPopup);
-
-      window.addEventListener("focus", this, true);
-      this._protectionsPopupTPSwitch.addEventListener("toggle", this);
-
-      // Add the "open" attribute to the tracking protection icon container
-      // for styling.
-      // Only set the attribute once the panel is opened to avoid icon being
-      // incorrectly highlighted if opening is cancelled. See Bug 1926460.
-      this._trackingProtectionIconContainer.setAttribute("open", "true");
-    }
-  },
-
-  onPopupHidden(event) {
-    if (event.target == this._protectionsPopup) {
-      window.removeEventListener("focus", this, true);
-      this._protectionsPopupTPSwitch.removeEventListener("toggle", this);
-    }
-  },
-
   onLocationChange(_window, _uri, _webProgress, flags, isSimulated) {
     if (flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT) {
       return;
     }
     this.hadShieldState = false;
 
-    // Don't deal with about:, file: etc.
-    if (!ContentBlockingAllowList.canHandle(gBrowser.selectedBrowser)) {
-      // We hide the icon and thus avoid showing the doorhanger, since
-      // the information contained there would mostly be broken and/or
-      // irrelevant anyway.
-      this._trackingProtectionIconContainer.hidden = true;
-      return;
-    }
-    this._trackingProtectionIconContainer.hidden = false;
-
-    // Check whether the user has added an exception for this site.
-    this.hasException = ContentBlockingAllowList.includes(
-      gBrowser.selectedBrowser
-    );
-
-    if (this._protectionsPopup) {
-      this._protectionsPopup.toggleAttribute("hasException", this.hasException);
-    }
-    this.iconBox.toggleAttribute("hasException", this.hasException);
-
-    if (isSimulated) {
+    if (
+      isSimulated ||
+      !ContentBlockingAllowList.canHandle(gBrowser.selectedBrowser)
+    ) {
       return;
     }
 
@@ -1496,45 +787,22 @@ var gProtectionsHandler = {
     this.shieldHistogramAdd(0);
   },
 
-  /**
-   * Update the in-panel UI given a blocking event. Called when the popup
-   * is being shown, or when the popup is open while a new event comes in.
-   */
-  updatePanelForBlockingEvent(event) {
-    // Update the categories:
-    for (let blocker of Object.values(this.blockers)) {
-      if (blocker.categoryItem.hasAttribute("uidisabled")) {
-        continue;
-      }
-      blocker.categoryItem.classList.toggle(
-        "notFound",
-        !blocker.isDetected(event)
-      );
-      blocker.categoryItem.classList.toggle(
-        "subviewbutton-nav",
-        blocker.isDetected(event)
-      );
+  onContentBlockingEvent(event, isSimulated, previousState) {
+    const browser = gBrowser.selectedBrowser;
+    if (!ContentBlockingAllowList.canHandle(browser)) {
+      return;
     }
-
-    // And the popup attributes:
-    this._protectionsPopup.toggleAttribute("detected", this.anyDetected);
-    this._protectionsPopup.toggleAttribute("blocking", this.anyBlocking);
-    this._protectionsPopup.toggleAttribute("hasException", this.hasException);
-
-    this.noTrackersDetectedDescription.hidden = this.anyDetected;
-
-    if (this.anyDetected) {
-      // Reorder categories if any are in use.
-      this.reorderCategoryItems();
-    }
-  },
-
-  reportBlockingEventTelemetry(event, isSimulated, previousState) {
-    if (this.hasException || this.anyBlocking) {
-      if (!isSimulated && !this.hadShieldState) {
-        this.shieldHistogramAdd(this.hasException ? 1 : 2);
+    if (!this.hadShieldState) {
+      const hasException = ContentBlockingAllowList.includes(browser);
+      if (
+        hasException ||
+        Object.values(this.blockers).some(blocker => blocker.isBlocking(event))
+      ) {
+        if (!isSimulated) {
+          this.shieldHistogramAdd(hasException ? 1 : 2);
+        }
+        this.hadShieldState = true;
       }
-      this.hadShieldState = true;
     }
     if (isSimulated) {
       return;
@@ -1561,303 +829,5 @@ var gProtectionsHandler = {
       Cryptomining,
       Glean.contentblocking.cryptominersBlockedCount
     );
-  },
-
-  onContentBlockingEvent(event, isSimulated, previousState) {
-    // Don't deal with about:, file: etc.
-    if (!ContentBlockingAllowList.canHandle(gBrowser.selectedBrowser)) {
-      this.iconBox.removeAttribute("active");
-      this.iconBox.removeAttribute("hasException");
-      return;
-    }
-
-    // First update all our internal state based on the allowlist and the
-    // different blockers:
-    this.anyDetected = false;
-    this.anyBlocking = false;
-    this._lastEvent = event;
-
-    // Check whether the user has added an exception for this site.
-    this.hasException = ContentBlockingAllowList.includes(
-      gBrowser.selectedBrowser
-    );
-
-    // Update blocker state and find if they detected or blocked anything.
-    for (let blocker of Object.values(this.blockers)) {
-      if (blocker.categoryItem?.hasAttribute("uidisabled")) {
-        continue;
-      }
-      this.anyDetected = this.anyDetected || blocker.isDetected(event);
-      this.anyBlocking = this.anyBlocking || blocker.isBlocking(event);
-    }
-
-    this._categoryItemOrderInvalidated = true;
-
-    // Now, update the icon UI:
-
-    // We consider the shield state "active" when some kind of blocking activity
-    // occurs on the page.  Note that merely allowing the loading of content that
-    // we could have blocked does not trigger the appearance of the shield.
-    // This state will be overriden later if there's an exception set for this site.
-    this.iconBox.toggleAttribute("active", this.anyBlocking);
-    this.iconBox.toggleAttribute("hasException", this.hasException);
-
-    // Update the icon's tooltip:
-    if (this.hasException) {
-      this.showDisabledTooltipForTPIcon();
-    } else if (this.anyBlocking) {
-      this.showActiveTooltipForTPIcon();
-    } else {
-      this.showNoTrackerTooltipForTPIcon();
-    }
-
-    // Update the panel if it's open.
-    let isPanelOpen = ["showing", "open"].includes(
-      this._protectionsPopup?.state
-    );
-    if (isPanelOpen) {
-      this.updatePanelForBlockingEvent(event);
-    }
-
-    // Finally, report telemetry.
-    this.reportBlockingEventTelemetry(event, isSimulated, previousState);
-  },
-
-  onCommand(event) {
-    const blocker = Object.values(this.blockers).find(
-      category => category.categoryItem == event.target
-    );
-    if (blocker) {
-      blocker.updateSubView();
-      this._protectionsPopupMultiView.showSubView(blocker.subView.id);
-      blocker.recordClick();
-    }
-  },
-
-  // We handle focus here when the panel is shown.
-  handleEvent(event) {
-    switch (event.type) {
-      case "command":
-        this.onCommand(event);
-        break;
-      case "focus": {
-        let elem = document.activeElement;
-        let position = elem.compareDocumentPosition(this._protectionsPopup);
-
-        if (
-          !(
-            position &
-            (Node.DOCUMENT_POSITION_CONTAINS |
-              Node.DOCUMENT_POSITION_CONTAINED_BY)
-          ) &&
-          !this._protectionsPopup.hasAttribute("noautohide")
-        ) {
-          // Hide the panel when focusing an element that is
-          // neither an ancestor nor descendant unless the panel has
-          // @noautohide (e.g. for a tour).
-          PanelMultiView.hidePopup(this._protectionsPopup);
-        }
-        break;
-      }
-      case "popupshown":
-        this.onPopupShown(event);
-        break;
-      case "popuphidden":
-        this.onPopupHidden(event);
-        break;
-      case "toggle": {
-        if (this.toggleTrackingProtection()) {
-          PanelMultiView.hidePopup(this._protectionsPopup);
-          BrowserCommands.reload();
-        }
-        break;
-      }
-    }
-  },
-
-  /**
-   * Update the popup contents. Only called when the popup has been taken
-   * out of the template and is shown or about to be shown.
-   */
-  refreshProtectionsPopup() {
-    let host = gIdentityHandler.getHostForDisplay();
-    document.l10n.setAttributes(
-      this._protectionsPopupMainViewHeaderLabel,
-      "protections-header",
-      { host }
-    );
-
-    let currentlyEnabled = !this.hasException;
-
-    this.updateProtectionsToggle(currentlyEnabled);
-
-    this._notBlockingWhyLink.setAttribute(
-      "tooltip",
-      currentlyEnabled
-        ? "protections-popup-not-blocking-why-etp-on-tooltip"
-        : "protections-popup-not-blocking-why-etp-off-tooltip"
-    );
-
-    this._protectionsPopup.toggleAttribute("detected", this.anyDetected);
-    this._protectionsPopup.toggleAttribute("blocking", this.anyBlocking);
-    this._protectionsPopup.toggleAttribute("hasException", this.hasException);
-  },
-
-  /**
-   * Updates the "pressed" state and labels for the toggle
-   *
-   * @param {boolean} isPressed - Whether or not the toggle should be pressed.
-   *  True if ETP is enabled for a given site.
-   */
-  updateProtectionsToggle(isPressed) {
-    let host = gIdentityHandler.getHostForDisplay();
-    let toggle = this._protectionsPopupTPSwitch;
-    toggle.toggleAttribute("pressed", isPressed);
-    document.l10n.setAttributes(
-      toggle,
-      isPressed
-        ? "protections-panel-etp-toggle-on"
-        : "protections-panel-etp-toggle-off",
-      { host }
-    );
-  },
-
-  /*
-   * This function sorts the category items into the Blocked/Allowed/None Detected
-   * sections. It's called immediately in onContentBlockingEvent if the popup
-   * is presently open. Otherwise, the next time the popup is shown.
-   */
-  reorderCategoryItems() {
-    if (!this._categoryItemOrderInvalidated) {
-      return;
-    }
-
-    delete this._categoryItemOrderInvalidated;
-
-    // Hide all the headers to start with.
-    this._protectionsPopupBlockingHeader.hidden = true;
-    this._protectionsPopupNotBlockingHeader.hidden = true;
-    this._protectionsPopupNotFoundHeader.hidden = true;
-
-    for (let { categoryItem } of Object.values(this.blockers)) {
-      if (
-        categoryItem.classList.contains("notFound") ||
-        categoryItem.hasAttribute("uidisabled")
-      ) {
-        // Add the item to the bottom of the list. This will be under
-        // the "None Detected" section.
-        this._protectionsPopupCategoryList.insertAdjacentElement(
-          "beforeend",
-          categoryItem
-        );
-        categoryItem.setAttribute("disabled", true);
-        // We have an undetected category, show the header.
-        this._protectionsPopupNotFoundHeader.hidden = false;
-        continue;
-      }
-
-      // Clear the disabled attribute in case we are moving the item out of
-      // "None Detected"
-      categoryItem.removeAttribute("disabled");
-
-      if (categoryItem.classList.contains("blocked") && !this.hasException) {
-        categoryItem.parentNode.insertBefore(
-          categoryItem,
-          this._protectionsPopupNotBlockingHeader
-        );
-        // We have a blocking category, show the header.
-        this._protectionsPopupBlockingHeader.hidden = false;
-        continue;
-      }
-
-      // Add the item just above the "None Detected" section - this will be the
-      // bottom of the "Allowed" section.
-      categoryItem.parentNode.insertBefore(
-        categoryItem,
-        this._protectionsPopupNotFoundHeader
-      );
-      // We have an allowing category, show the header.
-      this._protectionsPopupNotBlockingHeader.hidden = false;
-    }
-  },
-
-  toggleTrackingProtection() {
-    const browser = gBrowser.selectedBrowser;
-    if (!ContentBlockingAllowList.canHandle(browser)) {
-      return false;
-    }
-
-    if (ContentBlockingAllowList.includes(browser)) {
-      ContentBlockingAllowList.remove(browser);
-      Glean.securityUiProtectionspopup.clickEtpToggleOn.record();
-    } else {
-      ContentBlockingAllowList.add(browser);
-      Glean.securityUiProtectionspopup.clickEtpToggleOff.record();
-    }
-    return true;
-  },
-
-  showDisabledTooltipForTPIcon() {
-    document.l10n.setAttributes(
-      this._trackingProtectionIconTooltipLabel,
-      "tracking-protection-icon-disabled"
-    );
-    document.l10n.setAttributes(
-      this._trackingProtectionIconContainer,
-      "tracking-protection-icon-disabled-container"
-    );
-  },
-
-  showActiveTooltipForTPIcon() {
-    document.l10n.setAttributes(
-      this._trackingProtectionIconTooltipLabel,
-      "tracking-protection-icon-active"
-    );
-    document.l10n.setAttributes(
-      this._trackingProtectionIconContainer,
-      "tracking-protection-icon-active-container"
-    );
-  },
-
-  showNoTrackerTooltipForTPIcon() {
-    document.l10n.setAttributes(
-      this._trackingProtectionIconTooltipLabel,
-      "tracking-protection-icon-no-trackers-detected"
-    );
-    document.l10n.setAttributes(
-      this._trackingProtectionIconContainer,
-      "tracking-protection-icon-no-trackers-detected-container"
-    );
-  },
-
-  showProtectionsPopup(event) {
-    if (this.trustPanelEnabledPref) {
-      return;
-    }
-    this._initializePopup();
-
-    // Ensure we've updated category state based on the last blocking event:
-    if (this.hasOwnProperty("_lastEvent")) {
-      this.updatePanelForBlockingEvent(this._lastEvent);
-      delete this._lastEvent;
-    }
-
-    this.refreshProtectionsPopup();
-
-    // Check the panel state of other panels. Hide them if needed.
-    let openPanels = Array.from(document.querySelectorAll("panel[openpanel]"));
-    for (let panel of openPanels) {
-      PanelMultiView.hidePopup(panel);
-    }
-
-    // Now open the popup, anchored off the primary chrome element
-    PanelMultiView.openPopup(
-      this._protectionsPopup,
-      this._trackingProtectionIconContainer,
-      {
-        position: "bottomleft topleft",
-        triggerEvent: event,
-      }
-    ).catch(console.error);
   },
 };

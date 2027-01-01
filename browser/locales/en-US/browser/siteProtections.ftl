@@ -2,17 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-content-blocking-trackers-view-empty = None detected on this site
-
-content-blocking-cookies-blocking-trackers-label = Cross-Site Tracking Cookies
-content-blocking-cookies-blocking-third-party-label = Third-Party Cookies
-content-blocking-cookies-blocking-unvisited-label = Unvisited Site Cookies
-content-blocking-cookies-blocking-all-label = All Cookies
-
-content-blocking-cookies-view-first-party-label = From This Site
-content-blocking-cookies-view-trackers-label = Cross-Site Tracking Cookies
-content-blocking-cookies-view-third-party-label = Third-Party Cookies
-
 # This label is shown next to a cookie origin in the cookies subview.
 # It forms the end of the (imaginary) sentence "www.example.com [was] Allowed"
 content-blocking-cookies-view-allowed-label =
@@ -32,22 +21,6 @@ content-blocking-tracker-count = (×{ $count })
 #   $domain (String): the domain of the site.
 content-blocking-cookies-view-remove-button =
     .tooltiptext = Clear cookie exception for { $domain }
-
-tracking-protection-icon-active = Blocking social media trackers, cross-site tracking cookies, and fingerprinters.
-tracking-protection-icon-active-container =
-    .aria-label = { tracking-protection-icon-active }
-tracking-protection-icon-disabled = Enhanced Tracking Protection is OFF for this site.
-tracking-protection-icon-disabled-container =
-    .aria-label = { tracking-protection-icon-disabled }
-tracking-protection-icon-no-trackers-detected = No trackers known to { -brand-short-name } were detected on this page.
-tracking-protection-icon-no-trackers-detected-container =
-    .aria-label = { tracking-protection-icon-no-trackers-detected }
-
-## Variables:
-##   $host (String): the site's hostname
-
-# Header of the Protections Panel.
-protections-header = Protections for { $host }
 
 ## Blocking and Not Blocking sub-views in the Protections Panel
 

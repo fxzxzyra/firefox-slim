@@ -68,12 +68,12 @@ async function checkCookieOrigins(expected, checkException) {
     await openTrackerList();
     await openTrackerDetails("tracking-cookies");
     const items = document.querySelectorAll(
-      "#trustpanel-blocker-items .protections-popup-list-item"
+      "#trustpanel-blocker-items .trustpanel-list-item"
     );
     Assert.deepEqual(
       Array.from(
         items,
-        item => item.querySelector(".protections-popup-list-host-label").value
+        item => item.querySelector(".trustpanel-list-host-label").value
       ).sort(),
       [...expected].sort(),
       "The cookie list contains only the relevant origins"

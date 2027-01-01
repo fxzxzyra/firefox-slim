@@ -118,8 +118,6 @@
   skin/classic/browser/trustpanel-graphic-warning.svg   (../shared/identity-block/trustpanel-graphic-warning.svg)
 
   skin/classic/browser/tracking-protection.svg                        (../shared/identity-block/tracking-protection.svg)
-  skin/classic/browser/tracking-protection-disabled.svg               (../shared/identity-block/tracking-protection-disabled.svg)
-  skin/classic/browser/tracking-protection-active.svg                 (../shared/identity-block/tracking-protection-active.svg)
 
   skin/classic/browser/toolbar-drag-indicator.svg                     (../shared/toolbar-drag-indicator.svg)
 

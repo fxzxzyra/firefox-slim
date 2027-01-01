@@ -59,7 +59,7 @@ async function checkFingerprinters(win, { protectedWindow, dynamic = false }) {
         await openTrackerList(win);
         await openTrackerDetails("fingerprinter", win);
         const labels = win.document.querySelectorAll(
-          "#trustpanel-blocker-items .protections-popup-list-host-label"
+          "#trustpanel-blocker-items .trustpanel-list-host-label"
         );
         Assert.deepEqual(
           Array.from(labels, label => label.value),

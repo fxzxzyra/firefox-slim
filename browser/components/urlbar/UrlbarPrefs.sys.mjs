@@ -306,10 +306,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["trimURLs", true],
   // Remove leading 'www.' from url displayed in the urlbar.
   ["trimWww", false],
-  // Enable the updated design combining the privacy and shield icon
-  // and panels in the Urlbar.
-  ["trustPanel.featureGate", false],
-
   // Whether unit conversion is enabled.
   ["unitConversion.enabled", false],
   // The index where we show unit conversion results.

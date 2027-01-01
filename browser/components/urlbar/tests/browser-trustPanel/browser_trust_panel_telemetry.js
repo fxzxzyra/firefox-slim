@@ -520,7 +520,7 @@ add_task(async function test_tracker_subviews_telemetry() {
       await openTrackerDetails(category);
       if (origin) {
         const labels = document.querySelectorAll(
-          "#trustpanel-blocker-items .protections-popup-list-host-label"
+          "#trustpanel-blocker-items .trustpanel-list-host-label"
         );
         const listed = Array.from(labels, label => label.value);
         if (category == "tracking-cookies") {

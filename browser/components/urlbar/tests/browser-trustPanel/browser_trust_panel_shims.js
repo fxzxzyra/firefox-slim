@@ -125,13 +125,11 @@ async function checkOrigins(category, expected) {
     await openTrackerList();
     await openTrackerDetails(category);
     const items = document.querySelectorAll(
-      "#trustpanel-blocker-items .protections-popup-list-item"
+      "#trustpanel-blocker-items .trustpanel-list-item"
     );
     Assert.equal(items.length, expected.size, "One entry per origin");
     for (const item of items) {
-      const origin = item.querySelector(
-        ".protections-popup-list-host-label"
-      ).value;
+      const origin = item.querySelector(".trustpanel-list-host-label").value;
       const action = expected.get(origin);
       Assert.ok(action, origin + " appears once");
       expected.delete(origin);
@@ -141,7 +139,7 @@ async function checkOrigins(category, expected) {
         "Only blocked origins lack a load event"
       );
       const indicator = item.querySelector(
-        ".protections-popup-list-host-shim-allow-indicator"
+        ".trustpanel-list-host-shim-allow-indicator"
       );
       Assert.equal(
         !!indicator && BrowserTestUtils.isVisible(indicator),

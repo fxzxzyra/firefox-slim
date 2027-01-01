@@ -30,11 +30,6 @@ function getShieldCounts() {
 add_setup(async function () {
   await UrlClassifierTestUtils.addTestTrackers();
 
-  let TrackingProtection =
-    gBrowser.documentGlobal.gProtectionsHandler.blockers.TrackingProtection;
-  ok(TrackingProtection, "TP is attached to the browser window");
-  ok(!TrackingProtection.enabled, "TP is not enabled");
-
   // The other tests in this directory share this browser instance and call
   // testResetFOG(), so the value recorded at startup is already gone by now.
   // Record it again rather than depending on the file running first.

@@ -374,16 +374,14 @@ add_task(async function test_blocked_list_is_cumulative_across_same_site_nav() {
   await detailsShown;
 
   const items = document.querySelectorAll(
-    "#trustpanel-blocker-items .protections-popup-list-item"
+    "#trustpanel-blocker-items .trustpanel-list-item"
   );
   Assert.equal(
     items.length,
     1,
     "A tracker blocked on both pages is listed once"
   );
-  const countLabel = items[0].querySelector(
-    ".protections-popup-list-count-label"
-  );
+  const countLabel = items[0].querySelector(".trustpanel-list-count-label");
   Assert.ok(countLabel, "The deduplicated entry shows a count");
   Assert.deepEqual(
     JSON.parse(countLabel.getAttribute("data-l10n-args")),
@@ -877,7 +875,7 @@ add_task(async function test_blocked_tracking_cookie_origin() {
   await detailsShown;
 
   const hosts = detailsView.querySelectorAll(
-    "#trustpanel-blocker-items .protections-popup-list-host-label"
+    "#trustpanel-blocker-items .trustpanel-list-host-label"
   );
   Assert.ok(
     // eslint-disable-next-line sdl/no-insecure-url

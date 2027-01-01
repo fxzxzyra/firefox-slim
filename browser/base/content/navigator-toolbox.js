@@ -196,7 +196,6 @@ document.addEventListener(
           "#PlacesToolbar",
           "#BMB_bookmarksPopup",
           "#trust-icon-container",
-          "#tracking-protection-icon-container",
           "#identity-icon-box",
           "#identity-permission-box",
           "#split-view-button",
@@ -268,10 +267,6 @@ document.addEventListener(
           gTrustPanelHandler.handleProtectionsButtonEvent(event);
           break;
 
-        case "tracking-protection-icon-container":
-          gProtectionsHandler.handleProtectionsButtonEvent(event);
-          break;
-
         case "identity-permission-box":
           gPermissionPanel.handleIdentityButtonEvent(event);
           PageProxyClickHandler(event);
@@ -304,7 +299,6 @@ document.addEventListener(
           "#star-button-box",
           "#personal-toolbar-empty-description",
           "#home-button",
-          "#tracking-protection-icon-container",
           "#trust-icon-container",
           "#identity-icon-box",
           "#identity-permission-box",
@@ -357,10 +351,6 @@ document.addEventListener(
           if (isLikeLeftClick) {
             BrowserCommands.home(event);
           }
-          break;
-
-        case "tracking-protection-icon-container":
-          gProtectionsHandler.handleProtectionsButtonEvent(event);
           break;
 
         case "identity-icon-box":

@@ -13,12 +13,6 @@ support-files = [
   "trackingPageWithMetaRefresh.html",
 ]
 
-prefs = [
-  "browser.urlbar.trustPanel.featureGate=false"
-]
-
-["browser_protectionsUI_3.js"]
-
 ["browser_protectionsUI_bounce_tracking_protection.js"]
 
 ["browser_protectionsUI_telemetry.js"]

@@ -11,7 +11,7 @@
 
 :host,
 :root {
-  --urlbar-container-min-width: 310px;
+  --urlbar-container-min-width: 275px;
 
   --urlbar-basic-component-size: calc(var(--urlbar-height) - 2 * var(--urlbar-input-container-padding));
   --urlbar-component-gap: calc(var(--urlbar-input-container-padding) - var(--urlbar-input-container-border-width));
@@ -60,34 +60,17 @@
     --urlbar-container-padding-block: 5px;
   }
   @media (max-width: 770px) {
-    --urlbar-container-min-width: 240px;
+    --urlbar-container-min-width: 205px;
   }
   @media (max-width: 550px) {
-    --urlbar-container-min-width: 176px;
+    --urlbar-container-min-width: 140px;
   }
   &[taskbartab] {
-    /* Taskbar tab windows are more size-constrained due to window controls
-       being in the nav bar, so we use the smaller not-yet-default value from
-       below as if the trust panel was enabled. */
     --urlbar-container-min-width: 275px;
   }
   &[cropped-mini-window] {
     /* A cropped mini window's address bar is read-only */
     --urlbar-background-color: transparent;
-  }
-  /* Enabling the trust panel saves up to two icons in the front part of the
-     address bar.
-     Vertical tab mode is more size-constrained due to window controls being in
-     the nav bar, so we use the smaller not-yet-default value as if the trust
-     panel was enabled. */
-  @media -moz-pref("sidebar.verticalTabs") or -moz-pref("browser.urlbar.trustPanel.featureGate") {
-    --urlbar-container-min-width: 275px;
-    @media (max-width: 770px) {
-      --urlbar-container-min-width: 205px;
-    }
-    @media (max-width: 550px) {
-      --urlbar-container-min-width: 140px;
-    }
   }
 }
 
@@ -653,8 +636,7 @@ toolbar[inactive="true"] .urlbar,
   flex: 400 0 auto;
 }
 
-#nav-bar:not([keyNav="true"]) #identity-box,
-#nav-bar:not([keyNav="true"]) #tracking-protection-icon-container {
+#nav-bar:not([keyNav="true"]) #identity-box {
   -moz-user-focus: normal;
 }
 
@@ -1389,10 +1371,6 @@ toolbar[inactive="true"] .urlbar,
   }
 
   @media not -moz-pref("browser.urlbar.unifiedSearchButton.always") {
-    #urlbar[pageproxystate="invalid"] #tracking-protection-icon-container {
-      display: none;
-    }
-
     #urlbar[pageproxystate="invalid"]:not([persistsearchterms]) #identity-box {
       display: none;
     }

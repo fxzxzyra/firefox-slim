@@ -195,27 +195,10 @@
             </span>
           </box>
 
-          <!-- Use onclick instead of normal popup= syntax since the popup
-                code fires onmousedown, and hence eats our favicon drag events. -->
-          <box id="tracking-protection-icon-container" align="center"
-                role="button"
-                tooltip="tracking-protection-icon-tooltip"
-                urlbar-slot="site-info">
-            <box id="tracking-protection-icon-box">
-              <image id="tracking-protection-icon"/>
-            </box>
-            <tooltip id="tracking-protection-icon-tooltip">
-              <description id="tracking-protection-icon-tooltip-label" class="tooltip-label"/>
-            </tooltip>
-          </box>
-
           <box id="identity-box"
                 class="identity-box"
                 pageproxystate="invalid"
                 urlbar-slot="site-info">
-            <!-- Shown when trustPanel.featureGate is off, or for
-            chromeUI/extensionPage where tracker blocking never runs, so we
-            never update `data-l10n-args`. -->
             <box id="identity-icon-box"
                   role="button"
                   align="center"
