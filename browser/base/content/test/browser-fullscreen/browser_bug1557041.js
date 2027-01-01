@@ -3,39 +3,34 @@
 
 "use strict";
 
-add_task(async function test_identityPopupCausesFSExit() {
-  let url = "https://example.com/";
-
-  await BrowserTestUtils.withNewTab("about:blank", async browser => {
-    let loaded = BrowserTestUtils.browserLoaded(browser, false, url);
-    BrowserTestUtils.startLoadingURIString(browser, url);
-    await loaded;
-
-    let identityPermissionBox = document.getElementById(
-      "identity-permission-box"
-    );
-
-    info("Entering DOM fullscreen");
+add_task(async function test_permissionPopupExitsFullscreen() {
+  await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
     await DOMFullscreenTestUtils.changeFullscreen(browser, true);
 
-    let popupShown = BrowserTestUtils.waitForEvent(
+    const shown = BrowserTestUtils.waitForEvent(
       window,
       "popupshown",
       true,
-      event => event.target == document.getElementById("permission-popup")
+      event => event.target.id == "permission-popup"
     );
-    let fsExit = DOMFullscreenTestUtils.waitForFullScreenState(browser, false);
-
-    identityPermissionBox.click();
-
-    info("Waiting for fullscreen exit and permission popup to show");
-    await Promise.all([fsExit, popupShown]);
-
-    let identityPopup = document.getElementById("permission-popup");
-    ok(
-      identityPopup.hasAttribute("panelopen"),
-      "Identity popup should be open"
+    const exited = DOMFullscreenTestUtils.waitForFullScreenState(
+      browser,
+      false
     );
-    ok(!window.fullScreen, "Should not be in full-screen");
+    document.getElementById("identity-permission-box").click();
+
+    const { target: panel } = await shown;
+    try {
+      ok(
+        !document.fullscreenElement,
+        "The page has left fullscreen when permissions open"
+      );
+      await exited;
+      ok(!window.fullScreen, "The window has left fullscreen");
+      is(panel.state, "open", "The permissions panel stays open");
+    } finally {
+      panel.hidePopup();
+      await BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+    }
   });
 });

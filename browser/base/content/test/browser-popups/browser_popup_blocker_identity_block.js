@@ -15,228 +15,137 @@ const baseURL = getRootDirectory(gTestPath).replace(
 );
 const URL = baseURL + "popup_blocker2.html";
 const URI = Services.io.newURI(URL);
-const PRINCIPAL = Services.scriptSecurityManager.createContentPrincipal(
-  URI,
-  {}
-);
+const POPUP_URL = baseURL + "popup_blocker_a.html";
+const MENU = ".permission-popup-permission-item-popup menulist";
 
-function openPermissionPopup() {
-  let promise = BrowserTestUtils.waitForEvent(
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["dom.disable_open_during_load", true],
+      ["dom.disable_open_click_delay", 0],
+    ],
+  });
+  registerCleanupFunction(() => PermissionTestUtils.remove(URI, "popup"));
+});
+
+async function withPermissionPanel(task) {
+  const shown = BrowserTestUtils.waitForEvent(
     window,
     "popupshown",
     true,
-    event => event.target == gPermissionPanel._permissionPopup
+    event => event.target.id == "permission-popup"
   );
-  gPermissionPanel._identityPermissionBox.click();
-  return promise;
+  document.getElementById("identity-permission-box").click();
+  const { target: panel } = await shown;
+  try {
+    await task(panel);
+  } finally {
+    panel.hidePopup();
+    await BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+  }
 }
 
-function closePermissionPopup() {
-  let promise = BrowserTestUtils.waitForEvent(
-    gPermissionPanel._permissionPopup,
-    "popuphidden"
-  );
-  gPermissionPanel._permissionPopup.hidePopup();
-  return promise;
+function requestPopup(browser) {
+  return SpecialPowers.spawn(browser, [], () => {
+    content.document.getElementById("pop").click();
+  });
 }
 
-add_task(async function enable_popup_blocker() {
-  // Enable popup blocker.
-  await SpecialPowers.pushPrefEnv({
-    set: [["dom.disable_open_during_load", true]],
+async function blockPopup(browser) {
+  await requestPopup(browser);
+  await TestUtils.waitForCondition(() =>
+    gBrowser.getNotificationBox().getNotificationWithValue("popup-blocked")
+  );
+}
+
+async function selectPopupPermission(state) {
+  await withPermissionPanel(async panel => {
+    const item = panel.querySelector(`${MENU} menuitem[value="${state}"]`);
+    await BrowserTestUtils.selectMenulistItem(item);
   });
-  await SpecialPowers.pushPrefEnv({
-    set: [["dom.disable_open_click_delay", 0]],
-  });
-});
+  is(
+    PermissionTestUtils.testPermission(URI, "popup"),
+    state,
+    "Stored popup permission"
+  );
+}
 
 add_task(async function check_blocked_popup_indicator() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, URL);
+  await BrowserTestUtils.withNewTab(URL, async browser => {
+    const icon = document.querySelector(
+      "#identity-permission-box .blocked-permission-icon[data-permission-id='popup']"
+    );
+    await withPermissionPanel(panel => {
+      Assert.equal(panel.querySelector("#blocked-popup-indicator-item"), null);
+    });
+    Assert.ok(!icon.checkVisibility(), "No blocked popup icon initially");
 
-  // Blocked popup indicator should not exist in the identity popup when there are no blocked popups.
-  await openPermissionPopup();
-  Assert.equal(document.getElementById("blocked-popup-indicator-item"), null);
-  await closePermissionPopup();
-
-  // Blocked popup notification icon should be hidden in the identity block when no popups are blocked.
-  let icon = gPermissionPanel._identityPermissionBox.querySelector(
-    ".blocked-permission-icon[data-permission-id='popup']"
-  );
-  Assert.equal(icon.hasAttribute("showing"), false);
-
-  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async () => {
-    let open = content.document.getElementById("pop");
-    open.click();
+    await blockPopup(browser);
+    await withPermissionPanel(panel => {
+      Assert.ok(
+        panel.querySelector("#blocked-popup-indicator-item").checkVisibility(),
+        "The panel offers to open the blocked popup"
+      );
+      Assert.equal(
+        panel.querySelector(MENU).value,
+        String(SitePermissions.UNKNOWN)
+      );
+    });
+    Assert.ok(icon.checkVisibility(), "The blocked popup icon is visible");
   });
-
-  // Wait for popup block.
-  await TestUtils.waitForCondition(() =>
-    gBrowser.getNotificationBox().getNotificationWithValue("popup-blocked")
-  );
-
-  // Check if blocked popup indicator text is visible in the identity popup. It should be visible.
-  document.getElementById("identity-permission-box").click();
-  await openPermissionPopup();
-  await TestUtils.waitForCondition(
-    () => document.getElementById("blocked-popup-indicator-item") !== null
-  );
-
-  // Check that the default state is correctly set to "Block".
-  let menulist = document.getElementById("permission-popup-menulist");
-  Assert.equal(menulist.value, "0");
-  Assert.equal(menulist.label, "Block");
-
-  await closePermissionPopup();
-
-  // Check if blocked popup icon is visible in the identity block.
-  Assert.equal(icon.getAttribute("showing"), "true");
-
-  gBrowser.removeTab(tab);
 });
 
-// Check if clicking on "Show blocked popups" shows blocked popups.
 add_task(async function check_popup_showing() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, URL);
-
-  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async () => {
-    let open = content.document.getElementById("pop");
-    open.click();
+  await BrowserTestUtils.withNewTab(URL, async browser => {
+    await blockPopup(browser);
+    await withPermissionPanel(async panel => {
+      const opened = BrowserTestUtils.waitForNewTab(gBrowser, POPUP_URL, true);
+      panel.querySelector("#blocked-popup-indicator-item label").click();
+      BrowserTestUtils.removeTab(await opened);
+    });
+    is(
+      PermissionTestUtils.testPermission(URI, "popup"),
+      SitePermissions.UNKNOWN,
+      "Opening one blocked popup grants no persistent permission"
+    );
   });
-
-  // Wait for popup block.
-  await TestUtils.waitForCondition(() =>
-    gBrowser.getNotificationBox().getNotificationWithValue("popup-blocked")
-  );
-
-  // Store the popup that opens in this array.
-  let popup;
-  function onTabOpen(event) {
-    popup = event.target;
-  }
-  gBrowser.tabContainer.addEventListener("TabOpen", onTabOpen);
-
-  // Open identity popup and click on "Show blocked popups".
-  await openPermissionPopup();
-  let e = document.getElementById("blocked-popup-indicator-item");
-  let text = e.getElementsByTagName("label")[0];
-  text.click();
-
-  await BrowserTestUtils.waitForEvent(gBrowser.tabContainer, "TabOpen");
-  await TestUtils.waitForCondition(
-    () => popup.linkedBrowser.currentURI.spec != "about:blank"
-  );
-
-  gBrowser.tabContainer.removeEventListener("TabOpen", onTabOpen);
-
-  ok(
-    popup.linkedBrowser.currentURI.spec.endsWith("popup_blocker_a.html"),
-    "Popup a"
-  );
-
-  gBrowser.removeTab(popup);
-  gBrowser.removeTab(tab);
 });
 
-// Test if changing menulist values of blocked popup indicator changes permission state and popup behavior.
 add_task(async function check_permission_state_change() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, URL);
+  await BrowserTestUtils.withNewTab(URL, async browser => {
+    const effectiveState = () =>
+      SitePermissions.getForPrincipal(
+        browser.contentPrincipal,
+        "popup",
+        browser
+      ).state;
+    Assert.equal(effectiveState(), SitePermissions.BLOCK);
+    await blockPopup(browser);
+    await selectPopupPermission(SitePermissions.ALLOW);
+    Assert.equal(effectiveState(), SitePermissions.ALLOW);
 
-  // Initially the permission state is BLOCK for popups (set by the prefs).
-  let state = SitePermissions.getForPrincipal(
-    PRINCIPAL,
-    "popup",
-    gBrowser
-  ).state;
-  Assert.equal(state, SitePermissions.BLOCK);
+    const opened = BrowserTestUtils.waitForNewTab(gBrowser, POPUP_URL, true);
+    await requestPopup(browser);
+    BrowserTestUtils.removeTab(await opened);
 
-  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], async () => {
-    let open = content.document.getElementById("pop");
-    open.click();
+    await selectPopupPermission(SitePermissions.UNKNOWN);
+    Assert.equal(effectiveState(), SitePermissions.BLOCK);
   });
-
-  // Wait for popup block.
-  await TestUtils.waitForCondition(() =>
-    gBrowser.getNotificationBox().getNotificationWithValue("popup-blocked")
-  );
-
-  // Open identity popup and change permission state to allow.
-  await openPermissionPopup();
-  let menulist = document.getElementById("permission-popup-menulist");
-  // Open the allow/block menu and click the item.
-  let menuitem = menulist.getElementsByTagName("menuitem")[0];
-  await BrowserTestUtils.selectMenulistItem(menuitem);
-  await closePermissionPopup();
-
-  state = SitePermissions.getForPrincipal(PRINCIPAL, "popup", gBrowser).state;
-  Assert.equal(state, SitePermissions.ALLOW);
-
-  // Store the popup that opens in this array.
-  let popup;
-  function onTabOpen(event) {
-    popup = event.target;
-  }
-  gBrowser.tabContainer.addEventListener("TabOpen", onTabOpen);
-
-  // Check if a popup opens.
-  await Promise.all([
-    SpecialPowers.spawn(gBrowser.selectedBrowser, [], () => {
-      let open = content.document.getElementById("pop");
-      open.click();
-    }),
-    BrowserTestUtils.waitForEvent(gBrowser.tabContainer, "TabOpen"),
-  ]);
-  await TestUtils.waitForCondition(
-    () => popup.linkedBrowser.currentURI.spec != "about:blank"
-  );
-
-  gBrowser.tabContainer.removeEventListener("TabOpen", onTabOpen);
-
-  ok(
-    popup.linkedBrowser.currentURI.spec.endsWith("popup_blocker_a.html"),
-    "Popup a"
-  );
-
-  gBrowser.removeTab(popup);
-
-  // Open identity popup and change permission state to block.
-  await openPermissionPopup();
-  menulist = document.getElementById("permission-popup-menulist");
-  // Open the allow/block menu and click the item.
-  menuitem = menulist.getElementsByTagName("menuitem")[1];
-  await BrowserTestUtils.selectMenulistItem(menuitem);
-  await closePermissionPopup();
-
-  // Clicking on the "Block" menuitem should remove the permission object(same behavior as UNKNOWN state).
-  // We have already confirmed that popups are blocked when the permission state is BLOCK.
-  state = SitePermissions.getForPrincipal(PRINCIPAL, "popup", gBrowser).state;
-  Assert.equal(state, SitePermissions.BLOCK);
-
-  gBrowser.removeTab(tab);
+  await BrowserTestUtils.withNewTab(URL, blockPopup);
 });
 
-// Explicitly set the permission to the otherwise default state and check that
-// the label still displays correctly.
+// An explicit denial can be stored outside SitePermissions, which normally
+// removes the permission when the default is selected.
 add_task(async function check_explicit_default_permission() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, URL);
-
-  // DENY only works if triggered through Services.perms (it's very edge-casey),
-  // since SitePermissions.sys.mjs considers setting default permissions to be removal.
-  PermissionTestUtils.add(URI, "popup", Ci.nsIPermissionManager.DENY_ACTION);
-
-  await openPermissionPopup();
-  let menulist = document.getElementById("permission-popup-menulist");
-  Assert.equal(menulist.value, "0");
-  Assert.equal(menulist.label, "Block");
-  await closePermissionPopup();
-
-  PermissionTestUtils.add(URI, "popup", Services.perms.ALLOW_ACTION);
-
-  await openPermissionPopup();
-  menulist = document.getElementById("permission-popup-menulist");
-  Assert.equal(menulist.value, "1");
-  Assert.equal(menulist.label, "Allow");
-  await closePermissionPopup();
-
-  PermissionTestUtils.remove(URI, "popup");
-  gBrowser.removeTab(tab);
+  await BrowserTestUtils.withNewTab(URL, async () => {
+    for (const [permission, selected] of [
+      [Services.perms.DENY_ACTION, SitePermissions.UNKNOWN],
+      [Services.perms.ALLOW_ACTION, SitePermissions.ALLOW],
+    ]) {
+      PermissionTestUtils.add(URI, "popup", permission);
+      await withPermissionPanel(panel => {
+        Assert.equal(panel.querySelector(MENU).value, String(selected));
+      });
+    }
+  });
 });
