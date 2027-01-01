@@ -8,14 +8,11 @@ function sendKeys() {
   EventUtils.synthesizeKey("3", { altKey: true, shiftKey: true });
 }
 
-// pageAction.show() only places the button in the urlbar from a
-// requestAnimationFrame callback, and panelAnchorNodeForAction() measures its
-// candidates without flushing layout, so a popup opened before the button has
-// been laid out finds no anchor node and throws.
+// pageAction.show() places the button in the urlbar on the next animation frame.
 function awaitPageActionButton(extension) {
   return TestUtils.waitForCondition(async () => {
     let button = await getPageActionButton(extension);
-    return button && window.windowUtils.getBoundsWithoutFlushing(button).width;
+    return button && BrowserTestUtils.isVisible(button);
   }, "waiting for the page action button to be laid out in the urlbar");
 }
 
@@ -214,16 +211,18 @@ add_task(async function test_execute_page_action_with_matching() {
     "http://example.com/"
   );
   await awaitPageActionButton(extension);
+  let opened = awaitExtensionPanel(extension);
   EventUtils.synthesizeKey("j", { altKey: true, shiftKey: true });
-  info("Waiting for pageAction open.");
+  let browser = await opened;
   await extension.awaitFinish("page-action-with-popup");
 
   // Bug 1447796 make sure the key command can close the page action
-  let panel = document.getElementById(`${makeWidgetId(extension.id)}-panel`);
-  let hidden = promisePopupHidden(panel);
   EventUtils.synthesizeKey("j", { altKey: true, shiftKey: true });
-  info("Waiting for pageAction close.");
-  await hidden;
+  await TestUtils.waitForCondition(
+    () => !browser.isConnected,
+    "The second shortcut destroys the popup browser"
+  );
+  Assert.ok(!getPageActionPopup(extension));
 
   await extension.unload();
   BrowserTestUtils.removeTab(tab);

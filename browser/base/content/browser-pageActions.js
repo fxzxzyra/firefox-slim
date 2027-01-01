@@ -25,16 +25,6 @@ var BrowserPageActions = {
   },
 
   /**
-   * The panelmultiview node in the main page action panel (DOM node)
-   */
-  get multiViewNode() {
-    delete this.multiViewNode;
-    return (this.multiViewNode = document.getElementById(
-      "pageActionPanelMultiView"
-    ));
-  },
-
-  /**
    * The main panelview node in the main page action panel (DOM node)
    */
   get mainViewNode() {
@@ -189,13 +179,6 @@ var BrowserPageActions = {
       return;
     }
     node.remove();
-    if (action.getWantsSubview(window)) {
-      let panelViewNodeID = this._panelViewNodeIDForActionID(action.id, false);
-      let panelViewNode = document.getElementById(panelViewNodeID);
-      if (panelViewNode) {
-        panelViewNode.remove();
-      }
-    }
     this._updatePanelSeparator();
   },
 
@@ -279,188 +262,6 @@ var BrowserPageActions = {
       this.doCommandForAction(action, event, buttonNode);
     });
     return buttonNode;
-  },
-
-  _makePanelViewNodeForAction(action, forUrlbar) {
-    let panelViewNode = document.createXULElement("panelview");
-    panelViewNode.id = this._panelViewNodeIDForActionID(action.id, forUrlbar);
-    panelViewNode.classList.add("PanelUI-subView");
-    let bodyNode = document.createXULElement("vbox");
-    bodyNode.id = panelViewNode.id + "-body";
-    bodyNode.classList.add("panel-subview-body");
-    panelViewNode.appendChild(bodyNode);
-    return panelViewNode;
-  },
-
-  /**
-   * Shows or hides a panel for an action.  You can supply your own panel;
-   * otherwise one is created.
-   *
-   * @param  action (PageActions.Action, required)
-   *         The action for which to toggle the panel.  If the action is in the
-   *         urlbar, then the panel will be anchored to it.  Otherwise, a
-   *         suitable anchor will be used.
-   * @param  panelNode (DOM node, optional)
-   *         The panel to use.  This method takes a hands-off approach with
-   *         regard to your panel in terms of attributes, styling, etc.
-   * @param  event (DOM event, optional)
-   *         The event which triggered this panel.
-   */
-  togglePanelForAction(action, panelNode = null, event = null) {
-    let aaPanelNode = this.activatedActionPanelNode;
-    if (panelNode) {
-      // Note that this particular code path will not prevent the panel from
-      // opening later if PanelMultiView.showPopup was called but the panel has
-      // not been opened yet.
-      if (panelNode.state != "closed") {
-        PanelMultiView.hidePopup(panelNode);
-        return;
-      }
-      if (aaPanelNode) {
-        PanelMultiView.hidePopup(aaPanelNode);
-      }
-    } else if (aaPanelNode) {
-      PanelMultiView.hidePopup(aaPanelNode);
-      return;
-    } else {
-      panelNode = this._makeActivatedActionPanelForAction(action);
-    }
-
-    // Hide the main panel before showing the action's panel.
-    PanelMultiView.hidePopup(this.panelNode);
-
-    let anchorNode = this.panelAnchorNodeForAction(action);
-    PanelMultiView.openPopup(panelNode, anchorNode, {
-      position: "bottomright topright",
-      triggerEvent: event,
-    }).catch(console.error);
-  },
-
-  _makeActivatedActionPanelForAction(action) {
-    let panelNode = document.createXULElement("panel");
-    panelNode.id = this._activatedActionPanelID;
-    panelNode.classList.add("cui-widget-panel", "panel-no-padding");
-    panelNode.setAttribute("actionID", action.id);
-    panelNode.setAttribute("role", "group");
-    panelNode.setAttribute("type", "arrow");
-    panelNode.setAttribute("flip", "slide");
-    panelNode.setAttribute("noautofocus", "true");
-    panelNode.setAttribute("tabspecific", "true");
-
-    let panelViewNode = null;
-    let iframeNode = null;
-
-    if (action.getWantsSubview(window)) {
-      let multiViewNode = document.createXULElement("panelmultiview");
-      panelViewNode = this._makePanelViewNodeForAction(action, true);
-      multiViewNode.setAttribute("mainViewId", panelViewNode.id);
-      multiViewNode.appendChild(panelViewNode);
-      panelNode.appendChild(multiViewNode);
-    } else if (action.wantsIframe) {
-      iframeNode = document.createXULElement("iframe");
-      iframeNode.setAttribute("type", "content");
-      panelNode.appendChild(iframeNode);
-    }
-
-    let popupSet = document.getElementById("mainPopupSet");
-    popupSet.appendChild(panelNode);
-    panelNode.addEventListener(
-      "popuphidden",
-      () => {
-        PanelMultiView.removePopup(panelNode);
-      },
-      { once: true }
-    );
-
-    if (iframeNode) {
-      panelNode.addEventListener(
-        "popupshowing",
-        () => {
-          action.onIframeShowing(iframeNode, panelNode);
-        },
-        { once: true }
-      );
-      panelNode.addEventListener(
-        "popupshown",
-        () => {
-          iframeNode.focus();
-        },
-        { once: true }
-      );
-      panelNode.addEventListener(
-        "popuphiding",
-        () => {
-          action.onIframeHiding(iframeNode, panelNode);
-        },
-        { once: true }
-      );
-      panelNode.addEventListener(
-        "popuphidden",
-        () => {
-          action.onIframeHidden(iframeNode, panelNode);
-        },
-        { once: true }
-      );
-    }
-
-    if (panelViewNode) {
-      action.onSubviewPlaced(panelViewNode);
-      panelNode.addEventListener(
-        "popupshowing",
-        () => {
-          action.onSubviewShowing(panelViewNode);
-        },
-        { once: true }
-      );
-    }
-
-    return panelNode;
-  },
-
-  /**
-   * Returns the node in the urlbar to which popups for the given action should
-   * be anchored.  If the action is null, a sensible anchor is returned.
-   *
-   * @param  action (PageActions.Action, optional)
-   *         The action you want to anchor.
-   * @param  event (DOM event, optional)
-   *         This is used to display the feedback panel on the right node when
-   *         the command can be invoked from both the main panel and another
-   *         location, such as an activated action panel or a button.
-   * @return (DOM node) The node to which the action should be anchored.
-   */
-  panelAnchorNodeForAction(action, event) {
-    if (event && event.target.closest("panel") == this.panelNode) {
-      return this.mainButtonNode;
-    }
-
-    // Try each of the following nodes in order, using the first that's visible.
-    let potentialAnchorNodes = [
-      document.getElementById(action?.anchorIDOverride),
-      document.getElementById(
-        action && this.urlbarButtonNodeIDForActionID(action.id)
-      ),
-      document.getElementById(this.mainButtonNode.id),
-      document.getElementById("identity-icon"),
-    ];
-    for (let node of potentialAnchorNodes) {
-      if (node && !node.hidden) {
-        let bounds = window.windowUtils.getBoundsWithoutFlushing(node);
-        if (bounds.height > 0 && bounds.width > 0) {
-          return node;
-        }
-      }
-    }
-    let id = action ? action.id : "<no action>";
-    throw new Error(`PageActions: No anchor node for ${id}`);
-  },
-
-  get activatedActionPanelNode() {
-    return document.getElementById(this._activatedActionPanelID);
-  },
-
-  get _activatedActionPanelID() {
-    return "pageActionActivatedActionPanel";
   },
 
   /**
@@ -586,7 +387,7 @@ var BrowserPageActions = {
         value
       );
     } else {
-      for (let name of ["iconURL", "title", "tooltip", "wantsSubview"]) {
+      for (let name of ["iconURL", "title", "tooltip"]) {
         this[this._updateMethods[name]](action, panelNode, urlbarNode, value);
       }
     }
@@ -597,7 +398,6 @@ var BrowserPageActions = {
     iconURL: "_updateActionIconURL",
     title: "_updateActionLabeling",
     tooltip: "_updateActionTooltip",
-    wantsSubview: "_updateActionWantsSubview",
   },
 
   _updateActionDisabled(
@@ -679,31 +479,6 @@ var BrowserPageActions = {
     }
   },
 
-  _updateActionWantsSubview(
-    action,
-    panelNode,
-    urlbarNode,
-    wantsSubview = action.getWantsSubview(window)
-  ) {
-    if (!panelNode) {
-      return;
-    }
-    let panelViewID = this._panelViewNodeIDForActionID(action.id, false);
-    let panelViewNode = document.getElementById(panelViewID);
-    panelNode.classList.toggle("subviewbutton-nav", wantsSubview);
-    if (!wantsSubview) {
-      if (panelViewNode) {
-        panelViewNode.remove();
-      }
-      return;
-    }
-    if (!panelViewNode) {
-      panelViewNode = this._makePanelViewNodeForAction(action, false);
-      this.multiViewNode.appendChild(panelViewNode);
-      action.onSubviewPlaced(panelViewNode);
-    }
-  },
-
   doCommandForAction(action, event, buttonNode) {
     if (event && event.type == "click" && event.button != 0) {
       return;
@@ -714,30 +489,10 @@ var BrowserPageActions = {
       }
       event.stopPropagation();
     }
-    // If we're in the panel, open a subview inside the panel:
-    // Note that we can't use this.panelNode.contains(buttonNode) here
-    // because of XBL boundaries breaking Element.contains.
-    if (
-      action.getWantsSubview(window) &&
-      buttonNode &&
-      buttonNode.closest("panel") == this.panelNode
-    ) {
-      let panelViewNodeID = this._panelViewNodeIDForActionID(action.id, false);
-      let panelViewNode = document.getElementById(panelViewNodeID);
-      action.onSubviewShowing(panelViewNode);
-      this.multiViewNode.showSubView(panelViewNode, buttonNode);
-      return;
+    if (this._panelNode) {
+      PanelMultiView.hidePopup(this._panelNode);
     }
-    // Otherwise, hide the main popup in case it was open:
-    PanelMultiView.hidePopup(this.panelNode);
-
-    let aaPanelNode = this.activatedActionPanelNode;
-    if (!aaPanelNode || aaPanelNode.getAttribute("actionID") != action.id) {
-      action.onCommand(event, buttonNode);
-    }
-    if (action.getWantsSubview(window) || action.wantsIframe) {
-      this.togglePanelForAction(action, null, event);
-    }
+    action.onCommand(event, buttonNode);
   },
 
   /**
@@ -825,12 +580,6 @@ var BrowserPageActions = {
     return `pageAction-urlbar-${actionID}`;
   },
 
-  // The ID of the given action's panelview.
-  _panelViewNodeIDForActionID(actionID, forUrlbar) {
-    let placementID = forUrlbar ? "urlbar" : "panel";
-    return `pageAction-${placementID}-${actionID}-subview`;
-  },
-
   // The ID of the action corresponding to the given top-level button in the
   // panel or button in the urlbar.
   _actionIDForNodeID(nodeID) {
@@ -864,14 +613,6 @@ var BrowserPageActions = {
         event.charCode != KeyEvent.DOM_VK_SPACE &&
         event.keyCode != KeyEvent.DOM_VK_RETURN)
     ) {
-      return;
-    }
-
-    // If the activated-action panel is open and anchored to the main button,
-    // close it.
-    let panelNode = this.activatedActionPanelNode;
-    if (panelNode && panelNode.anchorNode.id == this.mainButtonNode.id) {
-      PanelMultiView.hidePopup(panelNode);
       return;
     }
 
@@ -980,7 +721,6 @@ BrowserPageActions.bookmark = {
   },
 
   onCommand(event) {
-    PanelMultiView.hidePopup(BrowserPageActions.panelNode);
     BookmarkingUI.onStarCommand(event);
   },
 };

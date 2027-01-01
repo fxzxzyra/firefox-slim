@@ -194,6 +194,10 @@ this.pageAction = class extends ExtensionAPIPersistent {
   // Enables or disables the icon, based on the "enabled" and "patternMatching" properties.
   updateButton(window) {
     let tab = window.gBrowser.selectedTab;
+    let popup = SidebarPopup.for(this.extension, window);
+    if (popup?.action === this.action && popup.tab !== tab) {
+      popup.close();
+    }
     let tabData = this.action.getContextData(tab);
     let last = this.lastValues.get(window);
 

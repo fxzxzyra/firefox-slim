@@ -145,12 +145,6 @@ function getPopupNotificationNode() {
   return popupNotifications[0];
 }
 
-function assertActivatedPageActionPanelHidden() {
-  Assert.ok(
-    !document.getElementById(BrowserPageActions._activatedActionPanelID)
-  );
-}
-
 function promiseOpenPageActionPanel() {
   let dwu = window.windowUtils;
   return TestUtils.waitForCondition(() => {
@@ -220,18 +214,6 @@ function promisePanelEvent(panelIDOrNode, eventType) {
       },
       { once: true }
     );
-  });
-}
-
-function promisePageActionViewShown() {
-  info("promisePageActionViewShown waiting for ViewShown");
-  return BrowserTestUtils.waitForEvent(
-    BrowserPageActions.panelNode,
-    "ViewShown"
-  ).then(async event => {
-    let panelViewNode = event.originalTarget;
-    await promisePageActionViewChildrenVisible(panelViewNode);
-    return panelViewNode;
   });
 }
 

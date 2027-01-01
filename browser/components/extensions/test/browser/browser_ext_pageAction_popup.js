@@ -2,15 +2,6 @@
 
 PromiseTestUtils.allowMatchingRejectionsGlobally(/packaging errors/);
 
-function assertViewCount(extension, count) {
-  let ext = WebExtensionPolicy.getByID(extension.id).extension;
-  is(
-    ext.views.size,
-    count,
-    "Should have the expected number of extension views"
-  );
-}
-
 add_task(async function testPageActionPopup() {
   let tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
@@ -118,7 +109,10 @@ add_task(async function testPageActionPopup() {
         }) => {
           expect = { event: expectEvent, popup: expectPopup, runNextTest };
 
-          browser.test.sendMessage("send-click", middleClick ? 1 : 0);
+          browser.test.sendMessage("send-click", {
+            button: middleClick ? 1 : 0,
+            expectPopup,
+          });
         };
 
         browser.runtime.onMessage.addListener(msg => {
@@ -201,66 +195,50 @@ add_task(async function testPageActionPopup() {
     },
   });
 
-  extension.onMessage("send-click", button => {
+  let opened;
+  extension.onMessage("send-click", ({ button, expectPopup }) => {
+    opened = expectPopup ? awaitExtensionPanel(extension) : null;
     clickPageAction(extension, window, { button });
   });
 
-  let pageActionId, panelId;
   extension.onMessage("next-test", async function (expecting = {}) {
-    pageActionId = `${makeWidgetId(extension.id)}-page-action`;
-    panelId = `${makeWidgetId(extension.id)}-panel`;
-    let panel = document.getElementById(panelId);
-    if (expecting.expectClosed) {
-      ok(panel, "Expect panel to exist");
-      await promisePopupShown(panel);
-
-      extension.sendMessage("close-popup");
-
-      await promisePopupHidden(panel);
-      ok(true, `Panel is closed`);
-    } else if (expecting.closeOnTabSwitch) {
-      ok(panel, "Expect panel to exist");
-      await promisePopupShown(panel);
-
-      let oldTab = gBrowser.selectedTab;
-      Assert.notEqual(
-        oldTab,
-        gBrowser.tabs[0],
-        "Should have an inactive tab to switch to"
+    if (opened) {
+      let browser = await opened;
+      opened = null;
+      Assert.ok(getPageActionPopup(extension).contains(browser));
+      if (expecting.expectClosed) {
+        extension.sendMessage("close-popup");
+      } else if (expecting.closeOnTabSwitch) {
+        Assert.notEqual(tab, gBrowser.tabs[0]);
+        await BrowserTestUtils.switchTab(gBrowser, gBrowser.tabs[0]);
+      } else {
+        await closePageAction(extension);
+      }
+      await TestUtils.waitForCondition(
+        () => !browser.isConnected,
+        "Closing the page action destroys its browser"
       );
-
-      let hiddenPromise = promisePopupHidden(panel);
-
-      gBrowser.selectedTab = gBrowser.tabs[0];
-      await hiddenPromise;
-      info("Panel closed");
-
-      gBrowser.selectedTab = oldTab;
-    } else if (panel) {
-      await promisePopupShown(panel);
-      panel.hidePopup();
+      if (expecting.closeOnTabSwitch) {
+        await BrowserTestUtils.switchTab(gBrowser, tab);
+      }
     }
-
-    assertViewCount(extension, 1);
-
-    if (panel) {
-      panel = document.getElementById(panelId);
-      is(panel, null, "panel successfully removed from document after hiding");
-    }
-
+    Assert.ok(!getPageActionPopup(extension));
+    let { views } = WebExtensionPolicy.getByID(extension.id).extension;
+    await TestUtils.waitForCondition(
+      () => views.size == 1,
+      "Only the extension background page remains"
+    );
     extension.sendMessage("next-test");
   });
 
   await extension.startup();
   await extension.awaitFinish("pageaction-tests-done");
 
+  let button = await getPageActionButton(extension);
+  Assert.ok(button, "The page action is still registered");
   await extension.unload();
-
-  let node = document.getElementById(pageActionId);
-  is(node, null, "pageAction image removed from document");
-
-  let panel = document.getElementById(panelId);
-  is(panel, null, "pageAction panel removed from document");
+  Assert.ok(!button.isConnected, "Unloading removes the page action button");
+  Assert.ok(!getPageActionPopup(extension));
 
   BrowserTestUtils.removeTab(tab);
 });

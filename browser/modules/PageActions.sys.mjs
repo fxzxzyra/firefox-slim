@@ -330,9 +330,6 @@ export var PageActions = {
  *        The action's ID.  Treat this like the ID of a DOM node.
  * @param title (string, optional)
  *        The action's title. It is optional for built in actions.
- * @param anchorIDOverride (string, optional)
- *        Pass a string to override the node to which the action's activated-
- *        action panel is anchored.
  * @param disabled (bool, optional)
  *        Pass true to cause the action to be disabled initially in all browser
  *        windows.  False by default.
@@ -352,26 +349,10 @@ export var PageActions = {
  *        onBeforePlacedInWindow(window)
  *        * window: The window that the action will be placed in.
  * @param onCommand (function, optional)
- *        Called when the action is clicked, but only if it has neither a
- *        subview nor an iframe:
+ *        Called when the action is activated:
  *        onCommand(event, buttonNode)
  *        * event: The triggering event.
  *        * buttonNode: The button node that was clicked.
- * @param onIframeHiding (function, optional)
- *        Called when the action's iframe is hiding:
- *        onIframeHiding(iframeNode, parentPanelNode)
- *        * iframeNode: The iframe.
- *        * parentPanelNode: The panel node in which the iframe is shown.
- * @param onIframeHidden (function, optional)
- *        Called when the action's iframe is hidden:
- *        onIframeHidden(iframeNode, parentPanelNode)
- *        * iframeNode: The iframe.
- *        * parentPanelNode: The panel node in which the iframe is shown.
- * @param onIframeShowing (function, optional)
- *        Called when the action's iframe is showing to the user:
- *        onIframeShowing(iframeNode, parentPanelNode)
- *        * iframeNode: The iframe.
- *        * parentPanelNode: The panel node in which the iframe is shown.
  * @param onLocationChange (function, optional)
  *        Called after tab switch or when the current <browser>'s location
  *        changes:
@@ -395,15 +376,6 @@ export var PageActions = {
  *        Called when a browser window's page action panel is showing:
  *        onShowingInPanel(buttonNode)
  *        * buttonNode: The action's node in the page action panel.
- * @param onSubviewPlaced (function, optional)
- *        Called when the action's subview is added to its parent panel in a
- *        browser window:
- *        onSubviewPlaced(panelViewNode)
- *        * panelViewNode: The subview's panelview node.
- * @param onSubviewShowing (function, optional)
- *        Called when the action's subview is showing in a browser window:
- *        onSubviewShowing(panelViewNode)
- *        * panelViewNode: The subview's panelview node.
  * @param pinnedToUrlbar (bool, optional)
  *        Pass true to pin the action to the urlbar.  An action is shown in the
  *        urlbar if it's pinned and not disabled.  False by default.
@@ -413,11 +385,6 @@ export var PageActions = {
  *        Usually the ID of the action's button in the urlbar will be generated
  *        automatically.  Pass a string for this property to override that with
  *        your own ID.
- * @param wantsIframe (bool, optional)
- *        Pass true to make an action that shows an iframe in a panel when
- *        clicked.
- * @param wantsSubview (bool, optional)
- *        Pass true to make an action that shows a panel subview when clicked.
  * @param disablePrivateBrowsing (bool, optional)
  *        Pass true to prevent the action from showing in a private browsing window.
  */
@@ -425,29 +392,21 @@ function Action(options) {
   setProperties(this, options, {
     id: true,
     title: false,
-    anchorIDOverride: false,
     disabled: false,
     extensionID: false,
     iconURL: false,
     isBadged: false,
     onBeforePlacedInWindow: false,
     onCommand: false,
-    onIframeHiding: false,
-    onIframeHidden: false,
-    onIframeShowing: false,
     onLocationChange: false,
     onPlacedInPanel: false,
     onPlacedInUrlbar: false,
     onRemovedFromWindow: false,
     onShowingInPanel: false,
-    onSubviewPlaced: false,
-    onSubviewShowing: false,
     onPinToUrlbarToggled: false,
     pinnedToUrlbar: false,
     tooltip: false,
     urlbarIDOverride: false,
-    wantsIframe: false,
-    wantsSubview: false,
     disablePrivateBrowsing: false,
 
     // private
@@ -481,7 +440,6 @@ function Action(options) {
     iconProps: this._createIconProperties(this._iconURL),
     title: this._title,
     tooltip: this._tooltip,
-    wantsSubview: this._wantsSubview,
   };
 
   /**
@@ -619,16 +577,6 @@ Action.prototype = {
   },
 
   /**
-   * Whether the action wants a subview (bool)
-   */
-  getWantsSubview(browserWindow = null) {
-    return !!this._getProperties(browserWindow).wantsSubview;
-  },
-  setWantsSubview(value, browserWindow = null) {
-    return this._setProperty("wantsSubview", !!value, browserWindow);
-  },
-
-  /**
    * Sets a property, optionally for a particular browser window.
    *
    * @param  name (string, required)
@@ -682,24 +630,10 @@ Action.prototype = {
   },
 
   /**
-   * Override for the ID of the action's activated-action panel anchor (string)
-   */
-  get anchorIDOverride() {
-    return this._anchorIDOverride;
-  },
-
-  /**
    * Override for the ID of the action's urlbar node (string)
    */
   get urlbarIDOverride() {
     return this._urlbarIDOverride;
-  },
-
-  /**
-   * True if the action is shown in an iframe (bool)
-   */
-  get wantsIframe() {
-    return this._wantsIframe || false;
   },
 
   get isBadged() {
@@ -743,8 +677,7 @@ Action.prototype = {
 
   /**
    * Performs the command for an action.  If the action has an onCommand
-   * handler, then it's called.  If the action has a subview or iframe, then a
-   * panel is opened, displaying the subview or iframe.
+   * handler, then it's called.
    *
    * @param  browserWindow (DOM window, required)
    *         The browser window in which to perform the action.
@@ -776,48 +709,6 @@ Action.prototype = {
   onCommand(event, buttonNode) {
     if (this._onCommand) {
       this._onCommand(event, buttonNode);
-    }
-  },
-
-  /**
-   * Call this when the action's iframe is hiding.
-   *
-   * @param  iframeNode (DOM node, required)
-   *         The iframe that's hiding.
-   * @param  parentPanelNode (DOM node, required)
-   *         The panel in which the iframe is hiding.
-   */
-  onIframeHiding(iframeNode, parentPanelNode) {
-    if (this._onIframeHiding) {
-      this._onIframeHiding(iframeNode, parentPanelNode);
-    }
-  },
-
-  /**
-   * Call this when the action's iframe is hidden.
-   *
-   * @param  iframeNode (DOM node, required)
-   *         The iframe that's being hidden.
-   * @param  parentPanelNode (DOM node, required)
-   *         The panel in which the iframe is hidden.
-   */
-  onIframeHidden(iframeNode, parentPanelNode) {
-    if (this._onIframeHidden) {
-      this._onIframeHidden(iframeNode, parentPanelNode);
-    }
-  },
-
-  /**
-   * Call this when the action's iframe is showing.
-   *
-   * @param  iframeNode (DOM node, required)
-   *         The iframe that's being shown.
-   * @param  parentPanelNode (DOM node, required)
-   *         The panel in which the iframe is shown.
-   */
-  onIframeShowing(iframeNode, parentPanelNode) {
-    if (this._onIframeShowing) {
-      this._onIframeShowing(iframeNode, parentPanelNode);
     }
   },
 
@@ -882,30 +773,6 @@ Action.prototype = {
     }
   },
 
-  /**
-   * Call this when a panelview node for the action's subview is added to the
-   * DOM.
-   *
-   * @param  panelViewNode (DOM node, required)
-   *         The subview's panelview node.
-   */
-  onSubviewPlaced(panelViewNode) {
-    if (this._onSubviewPlaced) {
-      this._onSubviewPlaced(panelViewNode);
-    }
-  },
-
-  /**
-   * Call this when a panelview node for the action's subview is showing.
-   *
-   * @param  panelViewNode (DOM node, required)
-   *         The subview's panelview node.
-   */
-  onSubviewShowing(panelViewNode) {
-    if (this._onSubviewShowing) {
-      this._onSubviewShowing(panelViewNode);
-    }
-  },
   /**
    * Call this when an icon in the url is pinned or unpinned.
    */

@@ -1348,8 +1348,19 @@ var BookmarkingUI = {
   },
 
   get anchor() {
-    let action = PageActions.actionForID(PageActions.ACTION_ID_BOOKMARK);
-    return BrowserPageActions.panelAnchorNodeForAction(action);
+    for (let node of [
+      this.starBox,
+      BrowserPageActions.mainButtonNode,
+      document.getElementById("identity-icon"),
+    ]) {
+      if (node && !node.hidden) {
+        let bounds = window.windowUtils.getBoundsWithoutFlushing(node);
+        if (bounds.height > 0 && bounds.width > 0) {
+          return node;
+        }
+      }
+    }
+    throw new Error("No visible anchor for the bookmark panel");
   },
 
   get stringbundleset() {
