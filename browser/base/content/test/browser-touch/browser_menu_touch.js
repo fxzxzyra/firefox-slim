@@ -5,167 +5,95 @@
 /* This test checks that toolbar menus are in touchmode
  * when opened through a touch event. */
 
-async function openAndCheckMenu(menu, target) {
-  is(menu.state, "closed", `Menu panel (${menu.id}) is initally closed.`);
-
-  let popupshown = BrowserTestUtils.waitForEvent(menu, "popupshown");
-  EventUtils.synthesizeNativeTapAtCenter(target);
-  await popupshown;
-
-  is(menu.state, "open", `Menu panel (${menu.id}) is open.`);
-  ok(
-    menu.hasAttribute("touchmode"),
-    `Menu panel (${menu.id}) is in touchmode.`
-  );
-
-  menu.hidePopup();
-
-  popupshown = BrowserTestUtils.waitForEvent(menu, "popupshown");
-  EventUtils.synthesizeMouseAtCenter(target, {});
-  await popupshown;
-
-  is(menu.state, "open", `Menu panel (${menu.id}) is open.`);
-  ok(
-    !menu.hasAttribute("touchmode"),
-    `Menu panel (${menu.id}) is not in touchmode.`
-  );
-
-  menu.hidePopup();
-}
-
-async function openAndCheckLazyMenu(id, target) {
-  let menu = document.getElementById(id);
-
-  EventUtils.synthesizeNativeTapAtCenter(target);
-  let ev = await BrowserTestUtils.waitForEvent(
-    window,
-    "popupshown",
-    true,
-    e => e.target.id == id
-  );
-  menu = ev.target;
-
-  is(menu.state, "open", `Menu panel (${menu.id}) is open.`);
-  ok(
-    menu.hasAttribute("touchmode"),
-    `Menu panel (${menu.id}) is in touchmode.`
-  );
-
-  menu.hidePopup();
-
-  let popupshown = BrowserTestUtils.waitForEvent(menu, "popupshown");
-  EventUtils.synthesizeMouseAtCenter(target, {});
-  await popupshown;
-
-  is(menu.state, "open", `Menu panel (${menu.id}) is open.`);
-  ok(
-    !menu.hasAttribute("touchmode"),
-    `Menu panel (${menu.id}) is not in touchmode.`
-  );
-
-  menu.hidePopup();
-}
-
-// The customization UI menu is not attached to the document when it is
-// closed and hence requires special attention.
-async function openAndCheckCustomizationUIMenu(target) {
-  EventUtils.synthesizeNativeTapAtCenter(target);
-
-  await TestUtils.waitForCondition(
-    () => document.getElementById("customizationui-widget-panel") != null
-  );
-  let menu = document.getElementById("customizationui-widget-panel");
-
-  if (menu.state != "open") {
-    await BrowserTestUtils.waitForEvent(menu, "popupshown");
-    is(menu.state, "open", `Menu for ${target.id} is open`);
+async function checkMenu(target, panelId) {
+  // Widget panels are recreated on every open.
+  for (let touch of [true, false]) {
+    let shown = BrowserTestUtils.waitForEvent(
+      window,
+      "popupshown",
+      true,
+      event => event.target.id == panelId
+    );
+    if (touch) {
+      EventUtils.synthesizeNativeTapAtCenter(target);
+    } else {
+      EventUtils.synthesizeMouseAtCenter(target, {});
+    }
+    let { target: panel } = await shown;
+    try {
+      is(
+        panel.hasAttribute("touchmode"),
+        touch,
+        `${target.id} opens in ${touch ? "touch" : "mouse"} mode`
+      );
+    } finally {
+      let hidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+      panel.hidePopup();
+      await hidden;
+    }
   }
-
-  ok(menu.hasAttribute("touchmode"), `Menu for ${target.id} is in touchmode.`);
-
-  menu.hidePopup();
-
-  EventUtils.synthesizeMouseAtCenter(target, {});
-
-  await TestUtils.waitForCondition(
-    () => document.getElementById("customizationui-widget-panel") != null
-  );
-  menu = document.getElementById("customizationui-widget-panel");
-
-  if (menu.state != "open") {
-    await BrowserTestUtils.waitForEvent(menu, "popupshown");
-    is(menu.state, "open", `Menu for ${target.id} is open`);
-  }
-
-  ok(
-    !menu.hasAttribute("touchmode"),
-    `Menu for ${target.id} is not in touchmode.`
-  );
-
-  menu.hidePopup();
 }
 
-// Test main ("hamburger") menu.
+async function withHistoryButton(area, task) {
+  let id = "history-panelmenu";
+  let previous = CustomizableUI.getPlacementOfWidget(id);
+  if (previous?.area == area) {
+    await task();
+    return;
+  }
+  try {
+    CustomizableUI.addWidgetToArea(id, area);
+    await task();
+  } finally {
+    if (previous) {
+      CustomizableUI.addWidgetToArea(id, previous.area, previous.position);
+    } else {
+      CustomizableUI.removeWidgetFromArea(id);
+    }
+  }
+}
+
 add_task(async function test_main_menu_touch() {
-  let mainMenu = document.getElementById("appMenu-popup");
-  let target = document.getElementById("PanelUI-menu-button");
-  await openAndCheckMenu(mainMenu, target);
+  await checkMenu(
+    document.getElementById("PanelUI-menu-button"),
+    "appMenu-popup"
+  );
 });
 
-// Test the page action menu.
 add_task(async function test_page_action_panel_touch() {
-  // The page action menu only appears on a web page.
-  await BrowserTestUtils.withNewTab("https://example.com", async function () {
-    // The page actions button is not normally visible, so we must
-    // unhide it.
-    BrowserPageActions.mainButtonNode.style.display = "flex";
-    registerCleanupFunction(() => {
-      BrowserPageActions.mainButtonNode.style.removeProperty("display");
-    });
-    let target = document.getElementById("pageActionButton");
-    await openAndCheckLazyMenu("pageActionPanel", target);
+  await BrowserTestUtils.withNewTab("https://example.com", async () => {
+    // The page actions menu is normally hidden in wide windows.
+    let button = BrowserPageActions.mainButtonNode;
+    button.style.display = "flex";
+    try {
+      await checkMenu(button, "pageActionPanel");
+    } finally {
+      button.style.removeProperty("display");
+    }
   });
 });
 
-// Test the customizationUI panel, which is used for various menus
-// such as history and developer tools.
 add_task(async function test_customizationui_panel_touch() {
-  CustomizableUI.addWidgetToArea(
-    "history-panelmenu",
-    CustomizableUI.AREA_NAVBAR
+  await withHistoryButton(CustomizableUI.AREA_NAVBAR, () =>
+    checkMenu(
+      document.getElementById("history-panelmenu"),
+      "customizationui-widget-panel"
+    )
   );
-  await TestUtils.waitForCondition(
-    () =>
-      CustomizableUI.getPlacementOfWidget("history-panelmenu").area == "nav-bar"
-  );
-  await openAndCheckCustomizationUIMenu(
-    document.getElementById("history-panelmenu")
-  );
-  CustomizableUI.reset();
 });
 
-// Test the overflow menu panel.
 add_task(async function test_overflow_panel_touch() {
-  // Move something in the overflow menu to make the button appear.
-  CustomizableUI.addWidgetToArea(
-    "history-panelmenu",
-    CustomizableUI.AREA_FIXED_OVERFLOW_PANEL
+  await withHistoryButton(CustomizableUI.AREA_FIXED_OVERFLOW_PANEL, () =>
+    checkMenu(
+      document.getElementById("nav-bar-overflow-button"),
+      "widget-overflow"
+    )
   );
-  await TestUtils.waitForCondition(
-    () =>
-      CustomizableUI.getPlacementOfWidget("history-panelmenu").area ==
-      CustomizableUI.AREA_FIXED_OVERFLOW_PANEL
-  );
-
-  let overflowPanel = document.getElementById("widget-overflow");
-  let target = document.getElementById("nav-bar-overflow-button");
-  await openAndCheckMenu(overflowPanel, target);
-
-  CustomizableUI.reset();
 });
 
-// Test the list all tabs menu.
 add_task(async function test_list_all_tabs_touch() {
-  let target = document.getElementById("alltabs-button");
-  await openAndCheckCustomizationUIMenu(target);
+  await checkMenu(
+    document.getElementById("alltabs-button"),
+    "customizationui-widget-panel"
+  );
 });
