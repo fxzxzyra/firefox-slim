@@ -425,18 +425,23 @@ add_task(async function testOverrideBrowserURI() {
 add_task(async function testPermissionUnsupportedScheme() {
   let aboutURI = Services.io.newURI("about:blank");
 
-  // Incompatible override URI should not throw or store any permissions.
+  let browser = createDummyBrowser("https://example.com/");
+  registerCleanupFunction(() =>
+    Services.perms.removeAllForBrowser(browser.browserId)
+  );
+
+  // An explicit about:blank principal must not grant access to the current site.
   SitePermissions.setForPrincipal(
     Services.scriptSecurityManager.createContentPrincipal(aboutURI, {}),
     PERM_A,
     SitePermissions.ALLOW,
     SitePermissions.SCOPE_TEMPORARY,
-    BROWSER_A,
+    browser,
     EXPIRY_MS_B
   );
 
-  let browser = createDummyBrowser("https://example.com/");
-  // Set a permission so we get an entry.
+  Assert.deepEqual(SitePermissions.getAllForBrowser(browser), []);
+
   SitePermissions.setForPrincipal(
     null,
     PERM_B,
@@ -456,10 +461,9 @@ add_task(async function testPermissionUnsupportedScheme() {
     SitePermissions.SCOPE_TEMPORARY,
     browser
   );
-  Assert.ok(true, "Set should not throw for unsupported URI");
+  Assert.deepEqual(SitePermissions.getAllForBrowser(browser), []);
 
   SitePermissions.removeFromPrincipal(null, PERM_A, browser);
-  Assert.ok(true, "Remove should not throw for unsupported URI");
 
   Assert.deepEqual(
     SitePermissions.getForPrincipal(null, PERM_A, browser),
@@ -469,14 +473,13 @@ add_task(async function testPermissionUnsupportedScheme() {
     },
     "Should return no permission set for unsupported URI."
   );
-  Assert.ok(true, "Get should not throw for unsupported URI");
 
-  // getAll should not throw, but return empty permissions array for about:blank.
-  let permissions = SitePermissions.getAllForBrowser(browser);
-  Assert.ok(
-    Array.isArray(permissions),
-    "Should return array for browser on about:blank"
-  );
-
-  Services.perms.removeAllForBrowser(browser.browserId);
+  navigateDummyBrowser(browser, "https://example.com/");
+  Assert.deepEqual(SitePermissions.getAllForBrowser(browser), [
+    {
+      id: PERM_B,
+      state: SitePermissions.BLOCK,
+      scope: SitePermissions.SCOPE_TEMPORARY,
+    },
+  ]);
 });
