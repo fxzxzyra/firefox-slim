@@ -136,7 +136,10 @@ INSTALL_HELPER_PROGRAMS = gfxtest pingsender $(MOZ_CHILD_PROCESS_NAME)
 ifdef MOZ_CRASHREPORTER
 INSTALL_HELPER_PROGRAMS += crashreporter crashhelper
 endif
-INSTALL_MAIN_PROGRAM = $(MOZ_APP_NAME)$(if $(MOZ_NO_PIE_COMPAT),-bin)
+INSTALL_MAIN_PROGRAMS = $(MOZ_APP_NAME)
+ifdef MOZ_NO_PIE_COMPAT
+INSTALL_MAIN_PROGRAMS += $(MOZ_APP_NAME)-bin
+endif
 
 install:: prepare-package
 	install -d "$(DESTDIR)$(installdir)"
@@ -146,7 +149,8 @@ install:: prepare-package
 	  $(foreach dir,$(INSTALL_DATA_DIRS),--exclude='./$(dir)') \
 	  $(foreach file,$(INSTALL_DATA_FILES),--exclude='./$(file)') $(TAR_CREATE_FLAGS) - .) | \
 	  (cd "$(DESTDIR)$(installdir)" && tar -xf -)
-	install -Dm755 "$(DIST)/$(MOZ_PKG_DIR)/$(INSTALL_MAIN_PROGRAM)" "$(DESTDIR)$(bindir)/$(MOZ_APP_NAME)"
+	install -Dm755 -t "$(DESTDIR)$(bindir)" \
+	  $(foreach program,$(INSTALL_MAIN_PROGRAMS),"$(DIST)/$(MOZ_PKG_DIR)/$(program)")
 	set -e; for program in $(INSTALL_HELPER_PROGRAMS); do \
 	  if test -f "$(DIST)/$(MOZ_PKG_DIR)/$${program}"; then \
 	    install -Dm755 "$(DIST)/$(MOZ_PKG_DIR)/$${program}" "$(DESTDIR)$(libexec)/$(MOZ_APP_NAME)/$${program}"; \
