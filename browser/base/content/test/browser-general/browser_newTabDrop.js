@@ -131,6 +131,7 @@ add_task(async function multiple_tabs_over_max_cancel() {
     set: [["browser.tabs.maxOpenBeforeWarn", 4]],
   });
 
+  const initialCount = gBrowser.tabs.length;
   let confirmPromise = BrowserTestUtils.promiseAlertDialog("cancel");
 
   let urls = [];
@@ -140,6 +141,7 @@ add_task(async function multiple_tabs_over_max_cancel() {
   await dropText(urls.join("\n"), []);
 
   await confirmPromise;
+  is(gBrowser.tabs.length, initialCount, "Cancelling opens no tabs");
 
   await SpecialPowers.popPrefEnv();
 });
@@ -187,10 +189,6 @@ async function drop(dragData, expectedURLs) {
     `Starting test for dragData:${dragDataString}; expectedURLs.length:${expectedURLs.length}`
   );
 
-  // Since synthesizeDrop triggers the srcElement, need to use another button
-  // that should be visible.
-  let dragSrcElement = document.getElementById("back-button");
-  ok(dragSrcElement, "Back button exists");
   let newTabButton = document.getElementById(
     gBrowser.tabContainer.overflowing ? "new-tab-button" : "tabs-newtab-button"
   );
@@ -202,13 +200,7 @@ async function drop(dragData, expectedURLs) {
     BrowserTestUtils.waitForNewTab(gBrowser, url, true, true)
   );
 
-  EventUtils.synthesizeDrop(
-    dragSrcElement,
-    newTabButton,
-    dragData,
-    "link",
-    window
-  );
+  dropOnToolbarButton(newTabButton, dragData, "link");
 
   let tabs = await Promise.all(loadedPromises);
   for (let tab of tabs) {
@@ -216,5 +208,4 @@ async function drop(dragData, expectedURLs) {
   }
 
   await awaitDrop;
-  ok(true, "Got drop event");
 }

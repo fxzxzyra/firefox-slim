@@ -428,11 +428,16 @@ document.addEventListener(
       }
 
       switch (element.id) {
+        case "new-window-button":
         case "new-tab-button":
           if (event.type === "dragenter" || event.type === "dragover") {
             ToolbarDropHandler.onDragOver(event);
           } else if (event.type === "drop") {
-            ToolbarDropHandler.onDropNewTabButtonObserver(event);
+            let where = "window";
+            if (element.id === "new-tab-button") {
+              where = event.shiftKey ? "tabshifted" : "tab";
+            }
+            ToolbarDropHandler.openDroppedLinks(event, where);
           }
           break;
 
@@ -441,14 +446,6 @@ document.addEventListener(
             DownloadsIndicatorView.onDragOver(event);
           } else if (event.type === "drop") {
             DownloadsIndicatorView.onDrop(event);
-          }
-          break;
-
-        case "new-window-button":
-          if (event.type === "dragenter" || event.type === "dragover") {
-            ToolbarDropHandler.onDragOver(event);
-          } else if (event.type === "drop") {
-            ToolbarDropHandler.onDropNewWindowButtonObserver(event);
           }
           break;
 

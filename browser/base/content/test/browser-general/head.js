@@ -127,3 +127,24 @@ async function loadBadCertPage(url, feltPrivacy = false) {
   );
   await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
 }
+
+function placeDropTargetInNavBar(id) {
+  const placement = CustomizableUI.getPlacementOfWidget(id);
+  if (placement?.area !== CustomizableUI.AREA_NAVBAR) {
+    CustomizableUI.addWidgetToArea(id, CustomizableUI.AREA_NAVBAR, 0);
+    registerCleanupFunction(() => {
+      if (placement) {
+        CustomizableUI.addWidgetToArea(id, placement.area, placement.position);
+      } else {
+        CustomizableUI.removeWidgetFromArea(id);
+      }
+    });
+  }
+  CustomizableUI.ensureWidgetPlacedInWindow(id, window);
+}
+
+function dropOnToolbarButton(button, data, effect) {
+  // synthesizeDrop also triggers the source element.
+  const source = document.getElementById("back-button");
+  EventUtils.synthesizeDrop(source, button, data, effect, window);
+}

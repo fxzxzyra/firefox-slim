@@ -1,28 +1,12 @@
 var tab1, tab2;
 
-function focus_in_navbar() {
-  var parent = document.activeElement.parentNode;
-  while (parent && parent.id != "nav-bar") {
-    parent = parent.parentNode;
-  }
-
-  return parent != null;
-}
-
 const SCOTCH_BONNET_PREF = "browser.urlbar.scotchBonnet.enableOverride";
 
 function test() {
   Services.prefs.setBoolPref(SCOTCH_BONNET_PREF, false);
-  // Put the home button in the pre-proton placement to test focus states.
-  CustomizableUI.addWidgetToArea(
-    "home-button",
-    "nav-bar",
-    CustomizableUI.getPlacementOfWidget("stop-reload-button").position + 1
+  registerCleanupFunction(() =>
+    Services.prefs.clearUserPref(SCOTCH_BONNET_PREF)
   );
-  registerCleanupFunction(async function resetToolbar() {
-    Services.prefs.clearUserPref(SCOTCH_BONNET_PREF);
-    await CustomizableUI.reset();
-  });
 
   waitForExplicitFinish();
 

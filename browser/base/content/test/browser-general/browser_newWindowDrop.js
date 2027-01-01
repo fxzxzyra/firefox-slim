@@ -18,27 +18,7 @@ add_task(async function test_setup() {
     { setAsDefault: true }
   );
 
-  // Move New Window button to nav bar, to make it possible to drag and drop.
-  let { CustomizableUI } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs"
-  );
-  let origPlacement = CustomizableUI.getPlacementOfWidget("new-window-button");
-  if (!origPlacement || origPlacement.area != CustomizableUI.AREA_NAVBAR) {
-    CustomizableUI.addWidgetToArea(
-      "new-window-button",
-      CustomizableUI.AREA_NAVBAR,
-      0
-    );
-    CustomizableUI.ensureWidgetPlacedInWindow("new-window-button", window);
-    registerCleanupFunction(function () {
-      CustomizableUI.removeWidgetFromArea("new-window-button");
-    });
-  }
-
-  CustomizableUI.addWidgetToArea("sidebar-button", "nav-bar");
-  registerCleanupFunction(() =>
-    CustomizableUI.removeWidgetFromArea("sidebar-button")
-  );
+  placeDropTargetInNavBar("new-window-button");
 });
 
 // New Window Button opens any link.
@@ -122,7 +102,7 @@ add_task(async function single_item_multiple_types() {
 });
 
 // Warn when too many URLs are dropped.
-add_task(async function multiple_tabs_under_max() {
+add_task(async function multiple_windows_under_max() {
   let urls = [];
   for (let i = 0; i < 5; i++) {
     urls.push("mochi.test/multi" + i);
@@ -135,7 +115,7 @@ add_task(async function multiple_tabs_under_max() {
     "http://mochi.test/multi4",
   ]);
 });
-add_task(async function multiple_tabs_over_max_accept() {
+add_task(async function multiple_windows_over_max_accept() {
   await pushPrefs(["browser.tabs.maxOpenBeforeWarn", 4]);
 
   let confirmPromise = BrowserTestUtils.promiseAlertDialog("accept");
@@ -144,44 +124,42 @@ add_task(async function multiple_tabs_over_max_accept() {
   for (let i = 0; i < 5; i++) {
     urls.push("mochi.test/accept" + i);
   }
-  await dropText(
-    urls.join("\n"),
-    [
-      "http://mochi.test/accept0",
-      "http://mochi.test/accept1",
-      "http://mochi.test/accept2",
-      "http://mochi.test/accept3",
-      "http://mochi.test/accept4",
-    ],
-    true
-  );
+  await dropText(urls.join("\n"), [
+    "http://mochi.test/accept0",
+    "http://mochi.test/accept1",
+    "http://mochi.test/accept2",
+    "http://mochi.test/accept3",
+    "http://mochi.test/accept4",
+  ]);
 
   await confirmPromise;
 
   await popPrefs();
 });
-add_task(async function multiple_tabs_over_max_cancel() {
+add_task(async function multiple_windows_over_max_cancel() {
   await pushPrefs(["browser.tabs.maxOpenBeforeWarn", 4]);
 
+  const initialCount = BrowserWindowTracker.windowCount;
   let confirmPromise = BrowserTestUtils.promiseAlertDialog("cancel");
 
   let urls = [];
   for (let i = 0; i < 5; i++) {
     urls.push("mochi.test/cancel" + i);
   }
-  await dropText(urls.join("\n"), [], true);
+  await dropText(urls.join("\n"), []);
 
   await confirmPromise;
+  is(
+    BrowserWindowTracker.windowCount,
+    initialCount,
+    "Cancelling opens no windows"
+  );
 
   await popPrefs();
 });
 
-function dropText(text, expectedURLs, ignoreFirstWindow = false) {
-  return drop(
-    [[{ type: "text/plain", data: text }]],
-    expectedURLs,
-    ignoreFirstWindow
-  );
+function dropText(text, expectedURLs) {
+  return drop([[{ type: "text/plain", data: text }]], expectedURLs);
 }
 
 async function drop(dragData, expectedURLs) {
@@ -190,10 +168,6 @@ async function drop(dragData, expectedURLs) {
     `Starting test for dragData:${dragDataString}; expectedURLs.length:${expectedURLs.length}`
   );
 
-  // Since synthesizeDrop triggers the srcElement, need to use another button
-  // that should be visible.
-  let dragSrcElement = document.getElementById("sidebar-button");
-  ok(dragSrcElement, "Sidebar button exists");
   let newWindowButton = document.getElementById("new-window-button");
   ok(newWindowButton, "New Window button exists");
 
@@ -207,13 +181,7 @@ async function drop(dragData, expectedURLs) {
     })
   );
 
-  EventUtils.synthesizeDrop(
-    dragSrcElement,
-    newWindowButton,
-    dragData,
-    "link",
-    window
-  );
+  dropOnToolbarButton(newWindowButton, dragData, "link");
 
   let windows = await Promise.all(loadedPromises);
   for (let window of windows) {
@@ -221,5 +189,4 @@ async function drop(dragData, expectedURLs) {
   }
 
   await awaitDrop;
-  ok(true, "Got drop event");
 }
