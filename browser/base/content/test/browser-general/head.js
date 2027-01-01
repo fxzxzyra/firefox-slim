@@ -148,3 +148,25 @@ function dropOnToolbarButton(button, data, effect) {
   const source = document.getElementById("back-button");
   EventUtils.synthesizeDrop(source, button, data, effect, window);
 }
+
+async function clickNavBarEdge(edge) {
+  if (window.windowState != window.STATE_MAXIMIZED) {
+    let maximized = BrowserTestUtils.waitForEvent(window, "sizemodechange");
+    window.maximize();
+    await maximized;
+    registerCleanupFunction(async () => {
+      let restored = BrowserTestUtils.waitForEvent(window, "sizemodechange");
+      window.restore();
+      await restored;
+    });
+  }
+
+  is(window.windowState, window.STATE_MAXIMIZED, "Window is maximized");
+  let y = await window.promiseDocumentFlushed(() => {
+    let rect = document.getElementById("nav-bar").getBoundingClientRect();
+    return rect.top + Math.floor(rect.height / 2);
+  });
+  let rtl = document.documentElement.matches(":dir(rtl)");
+  let x = (edge == "start") == rtl ? window.innerWidth - 1 : 0;
+  EventUtils.synthesizeMouseAtPoint(x, y, {}, window);
+}
