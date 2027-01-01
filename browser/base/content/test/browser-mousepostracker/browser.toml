@@ -1,3 +1,4 @@
 [DEFAULT]
 
 ["browser_mousepostracker_devtools_zoom.js"]
+support-files = ["!/browser/components/extensions/test/browser/head_devtools.js"]

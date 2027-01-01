@@ -24,6 +24,7 @@ support-files = [
 ["browser_deprecatedTLSVersions.js"]
 
 ["browser_geolocation_indicator.js"]
+support-files = ["!/browser/components/urlbar/tests/browser-UrlbarInput/head.js"]
 
 ["browser_getSecurityInfo.js"]
 https_first_disabled = true

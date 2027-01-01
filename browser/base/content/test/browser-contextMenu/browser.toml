@@ -17,6 +17,7 @@ support-files = [
 tags = "os_integration"
 
 ["browser_bug1798178.js"]
+support-files = ["!/toolkit/content/tests/browser/common/mockTransfer.js"]
 
 ["browser_contextmenu.js"]
 support-files = [ "../browser-general/video.webm"  ]
