@@ -50,9 +50,6 @@ support-files = [
   "sandboxed.html^headers^",
 ]
 
-["browser_protectionsUI_socialtracking.js"]
-https_first_disabled = true
-
 ["browser_protectionsUI_state.js"]
 https_first_disabled = true
 

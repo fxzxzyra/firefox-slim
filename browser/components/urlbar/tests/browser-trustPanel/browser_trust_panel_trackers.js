@@ -26,7 +26,7 @@ add_setup(async function () {
   });
 });
 
-async function checkTrackerList(expected) {
+async function checkTrackerList(expected, category = "tracking-content") {
   await UrlbarTestUtils.openTrustPanel(window);
   try {
     if (!expected.length) {
@@ -37,7 +37,13 @@ async function checkTrackerList(expected) {
       return;
     }
     await openTrackerList();
-    await openTrackerDetails("tracking-content");
+    Assert.ok(
+      document.querySelector(
+        `#trustpanel-blocked [data-l10n-id="trustpanel-list-label-${category}"]`
+      ),
+      "The tracker category is listed under blocked trackers"
+    );
+    await openTrackerDetails(category);
     const items = document.querySelectorAll(
       "#trustpanel-blocker-items .protections-popup-list-item"
     );
@@ -52,11 +58,13 @@ async function checkTrackerList(expected) {
         item && BrowserTestUtils.isVisible(item),
         origin + " is listed"
       );
-      Assert.equal(
-        item.classList.contains("allowed"),
-        allowed,
-        origin + " has the expected protection state"
-      );
+      if (allowed !== undefined) {
+        Assert.equal(
+          item.classList.contains("allowed"),
+          allowed,
+          origin + " has the expected protection state"
+        );
+      }
     }
   } finally {
     await UrlbarTestUtils.closeTrustPanel(window);
@@ -135,4 +143,73 @@ add_task(async function testSiteException() {
       [TRACKER, false],
     ]);
   });
+});
+
+add_task(async function testSocialTracking() {
+  const page =
+    // eslint-disable-next-line sdl/no-insecure-url
+    "http://example.com/browser/browser/base/content/test/browser-protectionsUI/trackingPage.html";
+  const origin = "https://social-tracking.example.org";
+  const {
+    STATE_BLOCKED_SOCIALTRACKING_CONTENT,
+    STATE_COOKIES_BLOCKED_SOCIALTRACKER,
+    STATE_COOKIES_LOADED_SOCIALTRACKER,
+  } = Ci.nsIWebProgressListener;
+
+  async function checkSocialTracker(flag, blocked) {
+    await BrowserTestUtils.withNewTab(page, async browser => {
+      await SpecialPowers.spawn(browser, [], () => {
+        content.postMessage("socialtracking", "*");
+      });
+      await TestUtils.waitForCondition(
+        () =>
+          JSON.parse(browser.getContentBlockingLog())[origin]?.some(
+            ([state]) => state & flag
+          ),
+        "Wait for the social tracking decision"
+      );
+      await checkTrackerList(blocked ? [[origin]] : [], "social-tracking");
+    });
+  }
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.trackingprotection.enabled", false],
+      ["privacy.trackingprotection.socialtracking.enabled", false],
+      ["privacy.socialtracking.block_cookies.enabled", true],
+      [
+        "network.cookie.cookieBehavior",
+        Ci.nsICookieService.BEHAVIOR_REJECT_TRACKER,
+      ],
+    ],
+  });
+  await checkSocialTracker(STATE_COOKIES_BLOCKED_SOCIALTRACKER, true);
+
+  const uri = Services.io.newURI("https://example.com");
+  PermissionTestUtils.add(
+    uri,
+    "trackingprotection",
+    Services.perms.ALLOW_ACTION
+  );
+  try {
+    await checkSocialTracker(STATE_COOKIES_LOADED_SOCIALTRACKER, false);
+  } finally {
+    PermissionTestUtils.remove(uri, "trackingprotection");
+  }
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.trackingprotection.socialtracking.enabled", true],
+      ["network.cookie.cookieBehavior", Ci.nsICookieService.BEHAVIOR_ACCEPT],
+    ],
+  });
+  await checkSocialTracker(STATE_BLOCKED_SOCIALTRACKING_CONTENT, true);
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.trackingprotection.socialtracking.enabled", false],
+      ["privacy.socialtracking.block_cookies.enabled", false],
+    ],
+  });
+  await checkSocialTracker(STATE_COOKIES_LOADED_SOCIALTRACKER, false);
 });

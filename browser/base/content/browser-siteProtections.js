@@ -1206,26 +1206,23 @@ let SocialTracking =
         },
         {
           load: Ci.nsIWebProgressListener.STATE_LOADED_SOCIALTRACKING_CONTENT,
-          block: Ci.nsIWebProgressListener.STATE_BLOCKED_SOCIALTRACKING_CONTENT,
+          block:
+            Ci.nsIWebProgressListener.STATE_BLOCKED_SOCIALTRACKING_CONTENT |
+            Ci.nsIWebProgressListener.STATE_COOKIES_BLOCKED_SOCIALTRACKER,
         }
       );
-
-      this.prefStpTpEnabled =
-        "privacy.trackingprotection.socialtracking.enabled";
-      this.prefSTPCookieEnabled = this.prefEnabled;
-      this.prefCookieBehavior = "network.cookie.cookieBehavior";
 
       XPCOMUtils.defineLazyPreferenceGetter(
         this,
         "socialTrackingProtectionEnabled",
-        this.prefStpTpEnabled,
+        "privacy.trackingprotection.socialtracking.enabled",
         false,
         this.updateCategoryItem.bind(this)
       );
       XPCOMUtils.defineLazyPreferenceGetter(
         this,
         "rejectTrackingCookies",
-        this.prefCookieBehavior,
+        "network.cookie.cookieBehavior",
         null,
         this.updateCategoryItem.bind(this),
         val =>
@@ -1241,18 +1238,6 @@ let SocialTracking =
         (this.socialTrackingProtectionEnabled || this.rejectTrackingCookies) &&
         this.enabled
       );
-    }
-
-    isBlockingCookies(state) {
-      return (
-        (state &
-          Ci.nsIWebProgressListener.STATE_COOKIES_BLOCKED_SOCIALTRACKER) !=
-        0
-      );
-    }
-
-    isBlocking(state) {
-      return super.isBlocking(state) || this.isBlockingCookies(state);
     }
 
     isAllowing(state) {
