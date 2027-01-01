@@ -433,7 +433,7 @@ export var ReportBrokenSite = new (class ReportBrokenSite {
     Glean.webcompatreporting[name].record(extra);
   }
 
-  updateParentMenu(event) {
+  #updateParentMenu(event) {
     // We need to make sure that the Report Broken Site menu item
     // is disabled if the tab's location changes to a non-reportable
     // one while the menu is open.
@@ -574,7 +574,7 @@ export var ReportBrokenSite = new (class ReportBrokenSite {
     for (const id of ["menu_HelpPopup", "appMenu-popup"]) {
       document
         .getElementById(id)
-        .addEventListener("popupshown", e => this.updateParentMenu(e));
+        .addEventListener("popupshown", e => this.#updateParentMenu(e));
     }
 
     // The panelview code will close on Escape, but if the focus is on our
@@ -680,16 +680,10 @@ export var ReportBrokenSite = new (class ReportBrokenSite {
     const cmd = document.getElementById("cmd_reportBrokenSite");
     const allowedByPolicy = Services.policies.isAllowed("feedbackCommands");
     cmd.toggleAttribute("hidden", !allowedByPolicy);
-    // Note that this element does not exist until the protections popup is actually opened.
-    const prot = document.getElementById(
-      "protections-popup-report-broken-site-button"
-    );
     if (canReportUrl) {
       cmd.removeAttribute("disabled");
-      prot?.removeAttribute("disabled");
     } else {
       cmd.setAttribute("disabled", "true");
-      prot?.setAttribute("disabled", "true");
     }
 
     // Changes to the "hidden" and "disabled" state of the command aren't reliably
@@ -920,15 +914,10 @@ export var ReportBrokenSite = new (class ReportBrokenSite {
 
   async #onMainViewShowing({ target }) {
     const { selectedBrowser } = target.documentGlobal.gBrowser;
-    let source = "helpMenu";
-    switch (target.closest("panelmultiview")?.id) {
-      case "appMenu-multiView":
-        source = "hamburgerMenu";
-        break;
-      case "protections-popup-multiView":
-        source = "ETPShieldIconMenu";
-        break;
-    }
+    const source =
+      target.closest("panelmultiview")?.id == "appMenu-multiView"
+        ? "hamburgerMenu"
+        : "helpMenu";
 
     let didReset = false;
     const state = ViewState.get(selectedBrowser.documentGlobal.document);
@@ -1198,11 +1187,6 @@ export var ReportBrokenSite = new (class ReportBrokenSite {
     const { document } = documentGlobal;
 
     switch (target.id) {
-      case "protections-popup-report-broken-site-button":
-        document
-          .getElementById("protections-popup-multiView")
-          .showSubView(ReportBrokenSite.MAIN_PANELVIEW_ID);
-        break;
       // Open the "Report Broken Site" menu from the "Help and Report" subview.
       case "appMenu_help_reportBrokenSite":
         documentGlobal.PanelUI.showSubView(

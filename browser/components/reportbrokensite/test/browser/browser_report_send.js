@@ -41,7 +41,7 @@ add_task(async function testSendButton() {
       });
 
       // also confirm that less data is sent if hostname is changed.
-      await testSend(tab2, ProtectionsPanel(), {
+      await testSend(tab2, HelpMenu(), {
         url: "https://test.org/test/#fake",
         breakageCategory: "media",
         description: "test description",
@@ -59,19 +59,16 @@ add_task(async function testCancelButton() {
 
   await withNewTab(REPORTABLE_PAGE_URL, async () => {
     await testCancel(AppMenu());
-    await testCancel(ProtectionsPanel());
     await testCancel(HelpMenu());
 
     await withNewTab(REPORTABLE_PAGE_URL, async () => {
       await testCancel(AppMenu());
-      await testCancel(ProtectionsPanel());
       await testCancel(HelpMenu());
 
       await withNewTab(
         { url: REPORTABLE_PAGE_URL2, window: null },
         async win2 => {
           await testCancel(AppMenu(win2));
-          await testCancel(ProtectionsPanel(win2));
           await testCancel(HelpMenu(win2));
         }
       );

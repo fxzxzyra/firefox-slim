@@ -13,7 +13,7 @@ requestLongerTimeout(3);
 
 async function testPressingKeys(sequence) {
   await withNewTab(REPORTABLE_PAGE_URL, async () => {
-    for (const menu of [AppMenu(), ProtectionsPanel(), HelpMenu()]) {
+    for (const menu of [AppMenu(), HelpMenu()]) {
       info(
         `Opening RBS to test sequence ${JSON.stringify(sequence.map(s => s[0]))} on ${menu.menuDescription}`
       );
@@ -256,7 +256,7 @@ add_task(async function testESCOnSent() {
 add_task(async function testBackButtons() {
   ensureReportBrokenSitePreffedOn();
   await withNewTab(REPORTABLE_PAGE_URL, async () => {
-    for (const menu of [AppMenu(), ProtectionsPanel(), HelpMenu()]) {
+    for (const menu of [AppMenu(), HelpMenu()]) {
       const rbs = await menu.openReportBrokenSiteToDetailsPanel();
       await rbs.clickPreview();
 

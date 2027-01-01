@@ -20,13 +20,5 @@ add_task(async function testBackButtonsAreAdded() {
     rbs = await HelpMenu().openReportBrokenSite();
     ok(!rbs.backButton, "Back button is not shown for Help Menu");
     await rbs.close();
-
-    rbs = await ProtectionsPanel().openReportBrokenSite();
-    await rbs.clickBack();
-    await rbs.close();
-
-    rbs = await HelpMenu().openReportBrokenSite();
-    ok(!rbs.backButton, "Back button is not shown for Help Menu");
-    await rbs.close();
   });
 });

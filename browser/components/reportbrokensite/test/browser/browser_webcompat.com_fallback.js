@@ -26,7 +26,7 @@ add_task(async function testWebcompatComFallbacks() {
     await testWebcompatComFallback(tab1, AppMenu());
 
     await navigateOnTab(tab1, REPORTABLE_PAGE_URL2);
-    await testWebcompatComFallback(tab1, ProtectionsPanel());
+    await testWebcompatComFallback(tab1, HelpMenu());
 
     // also load a video to ensure system codec
     // information is loaded and properly sent

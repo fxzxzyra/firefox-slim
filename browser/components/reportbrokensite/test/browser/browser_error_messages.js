@@ -14,7 +14,7 @@ add_task(async function test_invalid_user_inputs() {
   ensureReportBrokenSitePreffedOn();
 
   await withNewTab(REPORTABLE_PAGE_URL, async () => {
-    for (const menu of [AppMenu(), ProtectionsPanel(), HelpMenu()]) {
+    for (const menu of [AppMenu(), HelpMenu()]) {
       const rbs = await menu.openReportBrokenSite();
 
       // test that the first slide only allows progression if the URL is valid.

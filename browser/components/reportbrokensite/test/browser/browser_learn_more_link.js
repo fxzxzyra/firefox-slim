@@ -29,7 +29,6 @@ add_task(async function testLearnMoreLink() {
   await withNewTab(REPORTABLE_PAGE_URL, async () => {
     await ensureLearnMoreLinkWorks(AppMenu());
     await ensureLearnMoreLinkWorks(HelpMenu());
-    await ensureLearnMoreLinkWorks(ProtectionsPanel());
   });
   const telemetry = Glean.webcompatreporting.learnMore.testGetValue();
   is(telemetry.length, 3, "Got telemetry");

@@ -17,7 +17,6 @@ add_task(async function testMenus() {
 
   const appMenu = AppMenu();
   const helpMenu = HelpMenu();
-  const protectionsPanel = ProtectionsPanel();
 
   async function ensure(menu, fn, test) {
     // the hidden/disabled state of all of the menuitems may not update until one
@@ -35,7 +34,6 @@ add_task(async function testMenus() {
     const test = "on invalid page when preffed off";
     await ensure(appMenu, isMenuItemDisabled, test);
     await ensure(helpMenu, isMenuItemDisabled, test);
-    ensureProtectionsPanelHidden(test);
   });
 
   await withNewTab(REPORTABLE_PAGE_URL, async (_, tab) => {
@@ -44,7 +42,6 @@ add_task(async function testMenus() {
       "on valid page when preffed off (fallback to original reporter)";
     await ensure(appMenu, isMenuItemEnabled, test);
     await ensure(helpMenu, isMenuItemEnabled, test);
-    await ensure(protectionsPanel, isMenuItemEnabled, test);
   });
 
   ensureReportBrokenSitePreffedOn();
@@ -54,7 +51,6 @@ add_task(async function testMenus() {
     const test = "on invalid page when preffed on";
     await ensure(appMenu, isMenuItemDisabled, test);
     await ensure(helpMenu, isMenuItemDisabled, test);
-    ensureProtectionsPanelHidden(test);
   });
 
   await withNewTab(REPORTABLE_PAGE_URL, async (_, tab) => {
@@ -62,7 +58,6 @@ add_task(async function testMenus() {
     const test = "on valid page when preffed on";
     await ensure(appMenu, isMenuItemEnabled, test);
     await ensure(helpMenu, isMenuItemEnabled, test);
-    await ensure(protectionsPanel, isMenuItemEnabled, test);
   });
 
   ensureReportBrokenSitePreffedOff();
@@ -72,7 +67,6 @@ add_task(async function testMenus() {
     const test = "still active when pref toggled back off";
     await ensure(appMenu, isMenuItemEnabled, test);
     await ensure(helpMenu, isMenuItemEnabled, test);
-    await ensure(protectionsPanel, isMenuItemEnabled, test);
   });
 
   ensureReportBrokenSitePreffedOn();

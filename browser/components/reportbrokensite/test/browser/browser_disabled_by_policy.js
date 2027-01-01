@@ -40,14 +40,12 @@ add_task(async function testDisabledByPolicy() {
 
   const appMenu = AppMenu();
   const helpMenu = HelpMenu();
-  const protectionsPanel = ProtectionsPanel();
 
   await withNewTab(REPORTABLE_PAGE_URL, async (_, tab) => {
     await ReportBrokenSite.enableOrDisableMenuitems(tab);
     const test = "when disabled by DisableFeedbackCommands enterprise policy";
     await ensure(appMenu, isMenuItemHidden, test);
     await ensure(helpMenu, isMenuItemHidden, test);
-    await ensure(protectionsPanel, isMenuItemHidden, test);
   });
 
   PoliciesPrefTracker.stop();

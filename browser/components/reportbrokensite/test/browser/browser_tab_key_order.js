@@ -186,14 +186,12 @@ add_task(async function testTabOrdering() {
 
   await withNewTab(REPORTABLE_PAGE_URL, async () => {
     await testTabOrder(AppMenu());
-    await testTabOrder(ProtectionsPanel());
     await testTabOrder(HelpMenu());
   });
 
   // Also test an origin with blocked trackers.
   await withNewTab(REPORTABLE_PAGE_URL3, async win => {
     await testTabOrder(AppMenu(win), true);
-    await testTabOrder(ProtectionsPanel(win), true);
     await testTabOrder(HelpMenu(win), true);
   });
 });

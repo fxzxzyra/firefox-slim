@@ -16,7 +16,7 @@ add_task(async function testResetsProperlyOnTabSwitch() {
     await withNewTab(REPORTABLE_PAGE_URL, async (__, goodTab1) => {
       await withNewTab(REPORTABLE_PAGE_URL2, async () => {
         const appMenu = AppMenu();
-        const protPanel = ProtectionsPanel();
+        const helpMenu = HelpMenu();
 
         let rbs = await appMenu.openReportBrokenSite();
         rbs.isProperlyReset();
@@ -24,7 +24,7 @@ add_task(async function testResetsProperlyOnTabSwitch() {
 
         gBrowser.selectedTab = goodTab1;
 
-        rbs = await protPanel.openReportBrokenSite();
+        rbs = await helpMenu.openReportBrokenSite();
         rbs.isProperlyReset();
         rbs.close();
 
@@ -34,7 +34,7 @@ add_task(async function testResetsProperlyOnTabSwitch() {
         await appMenu.close();
 
         gBrowser.selectedTab = goodTab1;
-        rbs = await protPanel.openReportBrokenSite();
+        rbs = await helpMenu.openReportBrokenSite();
         rbs.isProperlyReset();
         rbs.close();
       });
@@ -50,7 +50,7 @@ add_task(async function testResetsProperlyOnWindowSwitch() {
       { url: REPORTABLE_PAGE_URL2, window: null },
       async (win2, tab2) => {
         const appMenu1 = AppMenu(win1);
-        const appMenu2 = ProtectionsPanel(win2);
+        const appMenu2 = AppMenu(win2);
 
         let rbs2 = await appMenu2.openReportBrokenSite();
         rbs2.isProperlyReset();

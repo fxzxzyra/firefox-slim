@@ -54,7 +54,7 @@ add_task(async function testSendingMoreInfo() {
     await testSendMoreInfo(tab, AppMenu(win));
     await navigateOnTab(tab, REPORTABLE_PAGE_URL2);
 
-    await testSendMoreInfo(tab, ProtectionsPanel(), {
+    await testSendMoreInfo(tab, HelpMenu(win), {
       url: "https://override.com",
       description: "another test description",
       expectNoTabDetails: true,

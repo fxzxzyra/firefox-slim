@@ -50,7 +50,6 @@ function add_common_setup() {
   add_setup(async function () {
     await SpecialPowers.pushPrefEnv({
       set: [
-        ["browser.urlbar.trustPanel.featureGate", false],
         [PREFS.NEW_REPORT_ENDPOINT, NEW_REPORT_ENDPOINT_TEST_URL],
 
         // set touch events to auto-detect, as the pref gets set to 1 somewhere
@@ -403,13 +402,6 @@ function enableScreenshots() {
 
 function disableScreenshots() {
   Services.prefs.setBoolPref(PREFS.SCREENSHOTS, false);
-}
-
-function ensureProtectionsPanelHidden(test) {
-  const { hidden } = document.getElementById(
-    "tracking-protection-icon-container"
-  );
-  ok(hidden, `Protections panel disabled ${test}`);
 }
 
 function isMenuItemEnabled(menuItem, itemDesc) {
@@ -1070,51 +1062,12 @@ class HelpMenuHelper extends MenuHelper {
   }
 }
 
-class ProtectionsPanelHelper extends MenuHelper {
-  menuDescription = "Protections Panel";
-
-  get reportBrokenSite() {
-    this.win.gProtectionsHandler._initializePopup();
-    return this.getViewNode("protections-popup-report-broken-site-button");
-  }
-
-  get popup() {
-    this.win.gProtectionsHandler._initializePopup();
-    return this.win.document.getElementById("protections-popup");
-  }
-
-  async open() {
-    const promise = waitForEvent(
-      this.win,
-      "popupshown",
-      true,
-      e => e.target.id == "protections-popup",
-      `opening Report Broken Site on ${this.menuDescription} and waiting for it to show`
-    );
-    this.win.gProtectionsHandler.showProtectionsPopup();
-    await promise;
-  }
-
-  async close() {
-    if (this.opened) {
-      const popup = this.popup;
-      const promise = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
-      PanelMultiView.hidePopup(popup, false);
-      await promise;
-    }
-  }
-}
-
 function AppMenu(win = window) {
   return new AppMenuHelper(win);
 }
 
 function HelpMenu(win = window) {
   return new HelpMenuHelper(win);
-}
-
-function ProtectionsPanel(win = window) {
-  return new ProtectionsPanelHelper(win);
 }
 
 function filterFrameworkDetectorFails(ping, expected) {

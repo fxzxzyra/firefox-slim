@@ -225,7 +225,6 @@ add_task(async function testURLWidgets() {
   // Test on a page without a favicon
   await withNewTab(REPORTABLE_PAGE_URL, async () => {
     await checkURLWidgets(AppMenu());
-    await checkURLWidgets(ProtectionsPanel());
     await checkURLWidgets(HelpMenu());
   });
 
@@ -242,7 +241,6 @@ add_task(async function testURLWidgets() {
         })
       : undefined;
     await checkURLWidgets(AppMenu(win), favicon);
-    await checkURLWidgets(ProtectionsPanel(win), favicon);
     await checkURLWidgets(HelpMenu(win), favicon);
   });
 });

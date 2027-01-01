@@ -99,8 +99,4 @@ protections-panel-content-blocking-manage-settings =
   .label = Manage protection settings
   .accesskey = M
 
-protections-panel-report-broken-site =
-  .label = Report broken site
-  .title = Report broken site
-
 ## Protections panel info message

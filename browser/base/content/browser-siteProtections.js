@@ -5,8 +5,6 @@
 ChromeUtils.defineESModuleGetters(this, {
   ContentBlockingAllowList:
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
-  ReportBrokenSite:
-    "moz-src:///browser/components/reportbrokensite/ReportBrokenSite.sys.mjs",
 });
 
 XPCOMUtils.defineLazyServiceGetter(
@@ -1722,8 +1720,6 @@ var gProtectionsHandler = {
           delete this._protectionsPopupToggleDelayTimer;
         }, this._protectionsPopupButtonDelay);
       }
-
-      ReportBrokenSite.updateParentMenu(event);
     }
   },
 

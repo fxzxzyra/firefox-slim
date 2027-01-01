@@ -84,7 +84,7 @@ add_task(async function testAllClickableElementsPassA11YChecks() {
   // the fallback for sending Report Broken Site to webcompat.com is tested in browser_webcompat.com_fallback.js.
 
   await withNewTab(REPORTABLE_PAGE_URL3, async win => {
-    for (const menu of [AppMenu(win), ProtectionsPanel(win), HelpMenu(win)]) {
+    for (const menu of [AppMenu(win), HelpMenu(win)]) {
       await this.checkMainPanel(menu);
       await this.checkDetailsPanel(menu);
       await this.checkPreviewPanel(menu);
