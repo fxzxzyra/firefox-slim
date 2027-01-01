@@ -298,7 +298,7 @@ ToolbarKeyboardNavigator = {
 
     if (
       aEvent.altKey ||
-      aEvent.controlKey ||
+      aEvent.ctrlKey ||
       aEvent.metaKey ||
       aEvent.shiftKey ||
       !this._isButton(focus)

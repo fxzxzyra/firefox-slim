@@ -16,11 +16,6 @@ const { CustomizableUITestUtils } = ChromeUtils.importESModule(
 );
 let gCUITestUtils = new CustomizableUITestUtils(window);
 
-const FirefoxViewTestUtils = ChromeUtils.importESModule(
-  "resource://testing-common/FirefoxViewTestUtils.sys.mjs"
-);
-FirefoxViewTestUtils.init(this);
-
 const PERMISSIONS_PAGE =
   "https://example.com/browser/browser/base/content/test/browser-permissions/permissions.html";
 
@@ -93,10 +88,6 @@ function withNewBlankTab(taskFn) {
     document.getElementById("Browser:Reload").setAttribute("disabled", "true");
     await taskFn();
   });
-}
-
-function removeFirefoxViewButton() {
-  CustomizableUI.removeWidgetFromArea("firefox-view-button");
 }
 
 const BOOKMARKS_COUNT = 100;
@@ -383,6 +374,13 @@ add_task(async function testArrowsToolbarbuttons() {
       document.activeElement.id,
       "history-panelmenu",
       "ArrowLeft at end of button group does nothing"
+    );
+
+    EventUtils.synthesizeKey("KEY_ArrowRight", { ctrlKey: true });
+    is(
+      document.activeElement.id,
+      "history-panelmenu",
+      "Ctrl+ArrowRight leaves toolbar focus in place"
     );
 
     await expectFocusAfterKey("ArrowRight", "unified-extensions-button");
@@ -686,81 +684,57 @@ add_task(async function testTabStopsAfterSearchBarAdded() {
 // Test tab navigation when the Firefox View button is present
 // and when the button is not present.
 add_task(async function testFirefoxViewButtonNavigation() {
-  // Add enough tabs so that the new-tab-button appears in the toolbar
-  // and the tabs-newtab-button is hidden.
-  await BrowserTestUtils.overflowTabs(registerCleanupFunction, window);
+  const id = FirefoxViewHandler.BUTTON_ID;
+  const placement = CustomizableUI.getPlacementOfWidget(id);
+  const originalTabs = new Set(gBrowser.tabs);
+  try {
+    // Overflow the tab strip so the toolbar's new-tab-button is visible.
+    await BrowserTestUtils.overflowTabs(registerCleanupFunction, window);
+    CustomizableUI.addWidgetToArea(
+      id,
+      CustomizableUI.AREA_TABSTRIP,
+      CustomizableUI.getPlacementOfWidget("tabbrowser-tabs").position
+    );
 
-  // Assert that Firefox View button receives focus when tab navigating
-  // forward from the end of web content.
-  // Additionally, ensure that focus is not trapped between the
-  // selected tab and the new-tab button.
-  // Finally, assert that focus is restored to web content when
-  // navigating backwards from the Firefox View button.
-  await BrowserTestUtils.withNewTab(
-    PERMISSIONS_PAGE,
-    async function (aBrowser) {
-      FirefoxViewTestUtils.enableFirefoxViewButton(window);
+    for (let withButton of [true, false]) {
+      if (!withButton) {
+        CustomizableUI.removeWidgetFromArea(id);
+      }
+      await BrowserTestUtils.withNewTab(PERMISSIONS_PAGE, async browser => {
+        await SpecialPowers.spawn(browser, [], () => {
+          content.document.querySelector("#camera").focus();
+        });
 
-      await SpecialPowers.spawn(aBrowser, [], async () => {
-        content.document.querySelector("#camera").focus();
-      });
+        let selectedTab = gBrowser.selectedTab;
+        if (withButton) {
+          await expectFocusAfterKey("Tab", id);
+        }
+        await expectFocusAfterKey("Tab", selectedTab);
+        await expectFocusAfterKey("Tab", "new-tab-button");
+        await expectFocusAfterKey("Shift+Tab", selectedTab);
+        if (withButton) {
+          await expectFocusAfterKey("Shift+Tab", id);
+        }
 
-      await expectFocusAfterKey("Tab", "firefox-view-button");
-      let selectedTab = document.querySelector("tab[selected]");
-      await expectFocusAfterKey("Tab", selectedTab);
-      await expectFocusAfterKey("Tab", "new-tab-button");
-      await expectFocusAfterKey("Shift+Tab", selectedTab);
-      await expectFocusAfterKey("Shift+Tab", "firefox-view-button");
-
-      // Moving from toolbar back into content
-      EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
-      await SpecialPowers.spawn(aBrowser, [], async () => {
-        let activeElement = content.document.activeElement;
-        let expectedElement = content.document.querySelector("#camera");
-        is(
-          activeElement,
-          expectedElement,
-          "Focus should be returned to the 'camera' button"
-        );
-      });
-    }
-  );
-
-  // Assert that the selected tab receives focus before the new-tab button
-  // if there is no Firefox View button.
-  // Additionally, assert that navigating backwards from the selected tab
-  // restores focus to the last element in the web content.
-  await BrowserTestUtils.withNewTab(
-    PERMISSIONS_PAGE,
-    async function (aBrowser) {
-      removeFirefoxViewButton();
-
-      await SpecialPowers.spawn(aBrowser, [], async () => {
-        content.document.querySelector("#camera").focus();
-      });
-
-      let selectedTab = document.querySelector("tab[selected]");
-      await expectFocusAfterKey("Tab", selectedTab);
-      await expectFocusAfterKey("Tab", "new-tab-button");
-      await expectFocusAfterKey("Shift+Tab", selectedTab);
-
-      // Moving from toolbar back into content
-      EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
-      await SpecialPowers.spawn(aBrowser, [], async () => {
-        let activeElement = content.document.activeElement;
-        let expectedElement = content.document.querySelector("#camera");
-        is(
-          activeElement,
-          expectedElement,
-          "Focus should be returned to the 'camera' button"
-        );
+        EventUtils.synthesizeKey("KEY_Tab", { shiftKey: true });
+        await SpecialPowers.spawn(browser, [], () => {
+          is(
+            content.document.activeElement,
+            content.document.querySelector("#camera"),
+            "Focus returns to the last control in the page"
+          );
+        });
       });
     }
-  );
-
-  // Clean up extra tabs
-  while (gBrowser.tabs.length > 1) {
-    BrowserTestUtils.removeTab(gBrowser.tabs[0]);
+  } finally {
+    CustomizableUI.removeWidgetFromArea(id);
+    if (placement) {
+      CustomizableUI.addWidgetToArea(id, placement.area, placement.position);
+    }
+    for (let tab of Array.from(gBrowser.tabs)) {
+      if (!originalTabs.has(tab)) {
+        BrowserTestUtils.removeTab(tab);
+      }
+    }
   }
-  CustomizableUI.reset();
 });
