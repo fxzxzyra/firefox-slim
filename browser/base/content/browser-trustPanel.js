@@ -536,7 +536,12 @@ class TrustPanel {
     // switches and re-fired security changes don't re-enter scanning.
     this.#updateUrlbarIcon();
 
-    this.#updateToolbarTrackerCount();
+    if (this.#openingReason) {
+      this.#updateSecurityInformationSubview();
+      this.#updateMainView();
+    } else {
+      this.#updateToolbarTrackerCount();
+    }
     if (!this.#sameTabNavigation) {
       this.#animateTrackerCountTabSwitch(previousTrackerCountWidth);
     }
@@ -640,15 +645,15 @@ class TrustPanel {
     this.#popup.setAttribute("connection", this.#connectionState());
     this.#popup.toggleAttribute("customroot", this.#hasCustomRoot());
     this.#popup.toggleAttribute("tlskeylogging", this.#tlsKeyLoggingEnabled());
+    this.#updateMainView();
+  }
+
+  #updateMainView() {
     this.#popup.setAttribute(
       "tracking-protection",
       this.#trackingProtectionStatus()
     );
 
-    this.#updateMainView();
-  }
-
-  #updateMainView() {
     let assets = this.#trackingProtectionEnabled
       ? ETP_ENABLED_ASSETS
       : ETP_DISABLED_ASSETS;
@@ -1527,7 +1532,7 @@ class TrustPanel {
     } else if (this.#isMixedActiveContentBlocked) {
       mixedcontent.push("active-blocked");
     }
-    return mixedcontent;
+    return mixedcontent.join(" ");
   }
 
   #ciphersState() {

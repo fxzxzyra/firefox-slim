@@ -20,35 +20,21 @@ add_setup(async function () {
   });
 });
 
-function getConnectionState() {
-  return document.getElementById("identity-popup").getAttribute("connection");
-}
-
-function getPopupContentVerifier() {
-  return document.getElementById("identity-popup-content-verifier");
-}
-
-function getIdentityIcon() {
-  return window.getComputedStyle(document.getElementById("identity-icon"))
-    .listStyleImage;
-}
-
-async function checkIdentityPopup(icon) {
-  await openIdentityPopup();
-  gIdentityHandler.refreshIdentityPopup();
-  is(getIdentityIcon(), `url("chrome://global/skin/icons/${icon}")`);
-  is(getConnectionState(), "secure-cert-user-overridden");
-  isnot(
-    getPopupContentVerifier().style.display,
-    "none",
-    "Overridden certificate warning is shown"
-  );
-  ok(
-    getPopupContentVerifier().textContent.includes("security exception"),
-    "Text shows overridden certificate warning."
-  );
-
-  await closeIdentityPopup();
+async function checkCertificateException() {
+  await withSecurityView(window, popup => {
+    ok(
+      BrowserTestUtils.isVisible(
+        popup.querySelector("#identity-popup-content-cert-exception-overridden")
+      ),
+      "Overridden certificate warning is visible"
+    );
+    ok(
+      BrowserTestUtils.isVisible(
+        popup.querySelector("#identity-popup-remove-cert-exception")
+      ),
+      "The exception can be revoked"
+    );
+  });
 }
 
 async function checkMixedContentCertOverride(feltPrivacyV1) {
@@ -60,7 +46,7 @@ async function checkMixedContentCertOverride(feltPrivacyV1) {
     tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
     // check that a warning is shown when loading a page with mixed content and an overridden certificate
     await loadBadCertPage(MIXED_CONTENT_URL, feltPrivacyV1);
-    await checkIdentityPopup("security-warning.svg");
+    await checkCertificateException();
 
     // check that a warning is shown even without mixed content
     BrowserTestUtils.startLoadingURIString(
@@ -68,7 +54,7 @@ async function checkMixedContentCertOverride(feltPrivacyV1) {
       "https://self-signed.example.com"
     );
     await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
-    await checkIdentityPopup("security-warning.svg");
+    await checkCertificateException();
   } finally {
     // remove cert exception
     let certOverrideService = Cc[

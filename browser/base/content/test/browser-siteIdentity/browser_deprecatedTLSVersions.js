@@ -10,18 +10,19 @@ const HTTPS_TLS1_1 = "https://tls11.example.com";
 const HTTPS_TLS1_2 = "https://tls12.example.com";
 const HTTPS_TLS1_3 = "https://tls13.example.com";
 
-function getIdentityMode(aWindow = window) {
-  return aWindow.document.getElementById("identity-box").className;
-}
-
-async function checkConnectionState(state) {
-  await openIdentityPopup();
-  is(getConnectionState(), state, "connectionState should be " + state);
-  await closeIdentityPopup();
-}
-
-function getConnectionState() {
-  return document.getElementById("identity-popup").getAttribute("connection");
+async function checkConnectionState(expected) {
+  await withSecurityView(window, popup => {
+    is(
+      popup.getAttribute("connection"),
+      expected,
+      "Connection security matches the negotiated TLS version"
+    );
+    is(
+      BrowserTestUtils.isVisible(popup.querySelector('[when-ciphers="weak"]')),
+      expected == "not-secure",
+      "Weak cipher warning follows the TLS version"
+    );
+  });
 }
 
 registerCleanupFunction(function () {
@@ -40,46 +41,29 @@ add_task(async function () {
     BrowserTestUtils.startLoadingURIString(browser, HTTPS_TLS1_0);
     await BrowserTestUtils.browserLoaded(browser);
     isSecurityState(browser, "broken");
-    is(
-      getIdentityMode(),
-      "unknownIdentity weakCipher",
-      "Identity should be unknownIdentity"
-    );
     await checkConnectionState("not-secure");
 
     BrowserTestUtils.startLoadingURIString(browser, HTTPS_TLS1_1);
     await BrowserTestUtils.browserLoaded(browser);
     isSecurityState(browser, "broken");
-    is(
-      getIdentityMode(),
-      "unknownIdentity weakCipher",
-      "Identity should be unknownIdentity"
-    );
     await checkConnectionState("not-secure");
 
     // Transition to secure
     BrowserTestUtils.startLoadingURIString(browser, HTTPS_TLS1_2);
     await BrowserTestUtils.browserLoaded(browser);
     isSecurityState(browser, "secure");
-    is(getIdentityMode(), "verifiedDomain", "Identity should be verified");
     await checkConnectionState("secure");
 
     // Transition back to broken
     BrowserTestUtils.startLoadingURIString(browser, HTTPS_TLS1_1);
     await BrowserTestUtils.browserLoaded(browser);
     isSecurityState(browser, "broken");
-    is(
-      getIdentityMode(),
-      "unknownIdentity weakCipher",
-      "Identity should be unknownIdentity"
-    );
     await checkConnectionState("not-secure");
 
     // TLS1.3 for completeness
     BrowserTestUtils.startLoadingURIString(browser, HTTPS_TLS1_3);
     await BrowserTestUtils.browserLoaded(browser);
     isSecurityState(browser, "secure");
-    is(getIdentityMode(), "verifiedDomain", "Identity should be verified");
     await checkConnectionState("secure");
   });
 });

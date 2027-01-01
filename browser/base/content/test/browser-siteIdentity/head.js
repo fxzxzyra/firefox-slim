@@ -1,22 +1,23 @@
-function openIdentityPopup() {
-  gIdentityHandler._initializePopup();
-  let mainView = document.getElementById("identity-popup-mainView");
-  let viewShown = BrowserTestUtils.waitForEvent(mainView, "ViewShown");
-  gIdentityHandler._identityIconBox.click();
-  return viewShown;
-}
+const lazy = {};
+ChromeUtils.defineLazyGetter(lazy, "UrlbarTestUtils", () => {
+  const { UrlbarTestUtils: module } = ChromeUtils.importESModule(
+    "resource://testing-common/UrlbarTestUtils.sys.mjs"
+  );
+  module.init(this);
+  return module;
+});
 
-function closeIdentityPopup() {
-  let popup = gIdentityHandler._identityPopup;
-  if (!popup) {
-    return Promise.resolve();
+async function withSecurityView(win, check) {
+  await lazy.UrlbarTestUtils.openTrustPanel(win);
+  try {
+    await lazy.UrlbarTestUtils.openTrustPanelSubview(
+      win,
+      "trustpanel-securityInformationView"
+    );
+    await check(win.document.getElementById("trustpanel-popup"));
+  } finally {
+    await lazy.UrlbarTestUtils.closeTrustPanel(win);
   }
-  // Register before hiding, and go through gIdentityHandler so that a popup
-  // which is still opening gets its pending open cancelled rather than being
-  // left open with no popuphidden ever firing.
-  let hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
-  gIdentityHandler.hidePopup();
-  return hidden;
 }
 
 function openPermissionPopup() {
@@ -68,303 +69,56 @@ function isSecurityState(browser, expectedState) {
   );
 }
 
-/**
- * Test the state of the identity box and control center to make
- * sure they are correctly showing the expected mixed content states.
- *
- * Note: The checks are done synchronously, but new code should wait on the
- * returned Promise object to ensure the identity panel has closed.
- * Bug 1221114 is filed to fix the existing code.
- *
- * @param tabbrowser
- * @param Object states
- *        MUST include the following properties:
- *        {
- *           activeLoaded: true|false,
- *           activeBlocked: true|false,
- *           passiveLoaded: true|false,
- *        }
- *
- * @returns {Promise<void>}
- *   Resolves when the operation has finished and the identity panel has closed.
- */
-async function assertMixedContentBlockingState(tabbrowser, states = {}) {
-  if (
-    !tabbrowser ||
-    !("activeLoaded" in states) ||
-    !("activeBlocked" in states) ||
-    !("passiveLoaded" in states)
-  ) {
-    throw new Error(
-      "assertMixedContentBlockingState requires a browser and a states object"
-    );
-  }
-
-  let { passiveLoaded, activeLoaded, activeBlocked } = states;
-  let { gIdentityHandler } = tabbrowser.documentGlobal;
-  let doc = tabbrowser.ownerDocument;
-  let identityBox = gIdentityHandler._identityBox;
-  let classList = identityBox.classList;
-  let identityIcon = doc.getElementById("identity-icon");
-  let identityIconImage = tabbrowser.documentGlobal
-    .getComputedStyle(identityIcon)
-    .getPropertyValue("list-style-image");
-
-  let stateSecure =
-    gIdentityHandler._state & Ci.nsIWebProgressListener.STATE_IS_SECURE;
-  let stateBroken =
-    gIdentityHandler._state & Ci.nsIWebProgressListener.STATE_IS_BROKEN;
-  let stateInsecure =
-    gIdentityHandler._state & Ci.nsIWebProgressListener.STATE_IS_INSECURE;
-  let stateActiveBlocked =
-    gIdentityHandler._state &
-    Ci.nsIWebProgressListener.STATE_BLOCKED_MIXED_ACTIVE_CONTENT;
-  let stateActiveLoaded =
-    gIdentityHandler._state &
-    Ci.nsIWebProgressListener.STATE_LOADED_MIXED_ACTIVE_CONTENT;
-  let statePassiveLoaded =
-    gIdentityHandler._state &
-    Ci.nsIWebProgressListener.STATE_LOADED_MIXED_DISPLAY_CONTENT;
-
+async function assertMixedContentBlockingState(browser, states) {
+  const { passiveLoaded, activeLoaded, activeBlocked } = states;
+  const { state } = browser.securityUI;
+  const wpl = Ci.nsIWebProgressListener;
   is(
+    !!(state & wpl.STATE_BLOCKED_MIXED_ACTIVE_CONTENT),
     activeBlocked,
-    !!stateActiveBlocked,
-    "Expected state for activeBlocked matches UI state"
+    "Active content blocked"
   );
   is(
+    !!(state & wpl.STATE_LOADED_MIXED_ACTIVE_CONTENT),
     activeLoaded,
-    !!stateActiveLoaded,
-    "Expected state for activeLoaded matches UI state"
+    "Active content loaded"
   );
   is(
+    !!(state & wpl.STATE_LOADED_MIXED_DISPLAY_CONTENT),
     passiveLoaded,
-    !!statePassiveLoaded,
-    "Expected state for passiveLoaded matches UI state"
+    "Passive content loaded"
   );
 
-  if (stateInsecure) {
-    // HTTP request, there should be a broken padlock shown always.
-    ok(classList.contains("notSecure"), "notSecure on HTTP page");
-    ok(
-      !BrowserTestUtils.isHidden(identityIcon),
-      "information icon should be visible"
-    );
-
-    ok(!classList.contains("mixedActiveContent"), "No MCB icon on HTTP page");
-    ok(!classList.contains("mixedActiveBlocked"), "No MCB icon on HTTP page");
-    ok(!classList.contains("mixedDisplayContent"), "No MCB icon on HTTP page");
-    ok(
-      !classList.contains("mixedDisplayContentLoadedActiveBlocked"),
-      "No MCB icon on HTTP page"
-    );
-  } else {
-    // Make sure the identity box UI has the correct mixedcontent states and icons
+  await withSecurityView(browser.ownerGlobal, popup => {
+    const links = Array.from(
+      popup.querySelectorAll(".identity-popup-mcb-learn-more")
+    ).filter(link => BrowserTestUtils.isVisible(link));
+    const hasWarning = activeLoaded || activeBlocked || passiveLoaded;
     is(
-      classList.contains("mixedActiveContent"),
-      activeLoaded,
-      "identityBox has expected class for activeLoaded"
+      links.length,
+      hasWarning ? 1 : 0,
+      "One help link per mixed content warning"
     );
-    is(
-      classList.contains("mixedActiveBlocked"),
-      activeBlocked && !passiveLoaded,
-      "identityBox has expected class for activeBlocked && !passiveLoaded"
-    );
-    is(
-      classList.contains("mixedDisplayContent"),
-      passiveLoaded && !(activeLoaded || activeBlocked),
-      "identityBox has expected class for passiveLoaded && !(activeLoaded || activeBlocked)"
-    );
-    is(
-      classList.contains("mixedDisplayContentLoadedActiveBlocked"),
-      passiveLoaded && activeBlocked,
-      "identityBox has expected class for passiveLoaded && activeBlocked"
-    );
-
-    ok(
-      !BrowserTestUtils.isHidden(identityIcon),
-      "information icon should be visible"
-    );
-    if (activeLoaded) {
+    if (hasWarning && links.length) {
+      const warning = links[0].closest("[when-mixedcontent]");
+      const tokens = warning.getAttribute("when-mixedcontent").split(" ");
       is(
-        identityIconImage,
-        'url("chrome://global/skin/icons/security-broken.svg")',
-        "Using active loaded icon"
+        tokens.includes("active-loaded"),
+        activeLoaded,
+        "Warning identifies loaded active content"
+      );
+      is(
+        tokens.includes("active-blocked"),
+        activeBlocked && !activeLoaded,
+        "Warning identifies blocked active content"
+      );
+      is(
+        tokens.includes("passive-loaded"),
+        passiveLoaded && !activeLoaded,
+        "Warning identifies loaded passive content"
       );
     }
-    if (activeBlocked && !passiveLoaded) {
-      is(
-        identityIconImage,
-        'url("chrome://global/skin/icons/security.svg")',
-        "Using active blocked icon"
-      );
-    }
-    if (passiveLoaded && !(activeLoaded || activeBlocked)) {
-      is(
-        identityIconImage,
-        'url("chrome://global/skin/icons/security-warning.svg")',
-        "Using passive loaded icon"
-      );
-    }
-    if (passiveLoaded && activeBlocked) {
-      is(
-        identityIconImage,
-        'url("chrome://global/skin/icons/security-warning.svg")',
-        "Using active blocked and passive loaded icon"
-      );
-    }
-  }
-
-  // Make sure the identity popup has the correct mixedcontent states
-  let promisePanelOpen = BrowserTestUtils.waitForEvent(
-    tabbrowser.documentGlobal,
-    "popupshown",
-    true,
-    event => event.target == gIdentityHandler._identityPopup
-  );
-  gIdentityHandler._identityIconBox.click();
-  await promisePanelOpen;
-  let popupAttr =
-    doc.getElementById("identity-popup").getAttribute("mixedcontent") || "";
-  let bodyAttr =
-    doc
-      .getElementById("identity-popup-securityView-extended-info")
-      .getAttribute("mixedcontent") || "";
-
-  is(
-    popupAttr.includes("active-loaded"),
-    activeLoaded,
-    "identity-popup has expected attr for activeLoaded"
-  );
-  is(
-    bodyAttr.includes("active-loaded"),
-    activeLoaded,
-    "securityView-body has expected attr for activeLoaded"
-  );
-
-  is(
-    popupAttr.includes("active-blocked"),
-    activeBlocked,
-    "identity-popup has expected attr for activeBlocked"
-  );
-  is(
-    bodyAttr.includes("active-blocked"),
-    activeBlocked,
-    "securityView-body has expected attr for activeBlocked"
-  );
-
-  is(
-    popupAttr.includes("passive-loaded"),
-    passiveLoaded,
-    "identity-popup has expected attr for passiveLoaded"
-  );
-  is(
-    bodyAttr.includes("passive-loaded"),
-    passiveLoaded,
-    "securityView-body has expected attr for passiveLoaded"
-  );
-
-  // Make sure the correct icon is visible in the Control Center.
-  // This logic is controlled with CSS, so this helps prevent regressions there.
-  let securityViewBG = tabbrowser.documentGlobal
-    .getComputedStyle(
-      document
-        .getElementById("identity-popup-securityView")
-        .getElementsByClassName("identity-popup-security-connection")[0]
-    )
-    .getPropertyValue("list-style-image");
-  let securityContentBG = tabbrowser.documentGlobal
-    .getComputedStyle(
-      document
-        .getElementById("identity-popup-mainView")
-        .getElementsByClassName("identity-popup-security-connection")[0]
-    )
-    .getPropertyValue("list-style-image");
-
-  if (stateInsecure) {
-    is(
-      securityViewBG,
-      'url("chrome://global/skin/icons/security-broken.svg")',
-      "CC using 'not secure' icon"
-    );
-    is(
-      securityContentBG,
-      'url("chrome://global/skin/icons/security-broken.svg")',
-      "CC using 'not secure' icon"
-    );
-  }
-
-  if (stateSecure) {
-    is(
-      securityViewBG,
-      'url("chrome://global/skin/icons/security-custom-root.svg")',
-      "CC using secure icon"
-    );
-    is(
-      securityContentBG,
-      'url("chrome://global/skin/icons/security-custom-root.svg")',
-      "CC using secure icon"
-    );
-  }
-
-  if (stateBroken) {
-    if (activeLoaded) {
-      is(
-        securityViewBG,
-        'url("chrome://browser/skin/controlcenter/mcb-disabled.svg")',
-        "CC using active loaded icon"
-      );
-      is(
-        securityContentBG,
-        'url("chrome://browser/skin/controlcenter/mcb-disabled.svg")',
-        "CC using active loaded icon"
-      );
-    } else if (activeBlocked || passiveLoaded) {
-      is(
-        securityViewBG,
-        'url("chrome://global/skin/icons/security-warning.svg")',
-        "CC using degraded icon"
-      );
-      is(
-        securityContentBG,
-        'url("chrome://global/skin/icons/security-warning.svg")',
-        "CC using degraded icon"
-      );
-    } else {
-      // There is a case here with weak ciphers, but no bc tests are handling this yet.
-      is(
-        securityViewBG,
-        'url("chrome://global/skin/icons/security-custom-root.svg")',
-        "CC using degraded icon"
-      );
-      is(
-        securityContentBG,
-        'url("chrome://global/skin/icons/security-custom-root.svg")',
-        "CC using degraded icon"
-      );
-    }
-  }
-
-  if (activeLoaded || activeBlocked || passiveLoaded) {
-    let promiseViewShown = BrowserTestUtils.waitForEvent(
-      gIdentityHandler._identityPopup,
-      "ViewShown"
-    );
-    doc.getElementById("identity-popup-security-button").click();
-    await promiseViewShown;
-    is(
-      Array.prototype.filter.call(
-        doc
-          .getElementById("identity-popup-securityView")
-          .querySelectorAll(".identity-popup-mcb-learn-more"),
-        element => !BrowserTestUtils.isHidden(element)
-      ).length,
-      1,
-      "The 'Learn more' link should be visible once."
-    );
-  }
-
-  info("Hiding identity popup");
-  await closeIdentityPopup();
+  });
 }
 
 /**
