@@ -4,28 +4,26 @@
 
 add_task(async function () {
   let testWindow = await BrowserTestUtils.openNewBrowserWindow();
-  // The TabContextMenu initializes its strings only on a focus or mouseover event.
-  // Calls focus event on the TabContextMenu early in the test.
-  testWindow.gBrowser.selectedTab.focus();
+  try {
+    let browser = testWindow.gBrowser.selectedBrowser;
+    await BrowserTestUtils.loadURIString({
+      browser,
+      uriString: "data:text/html,<h1>A Page</h1>",
+    });
+    await SimpleTest.promiseFocus(browser);
 
-  BrowserTestUtils.startLoadingURIString(
-    testWindow.gBrowser,
-    "data:text/html,<h1>A Page</h1>"
-  );
-  await BrowserTestUtils.browserLoaded(testWindow.gBrowser.selectedBrowser);
+    ok(!testWindow.gFindBarInitialized, "find bar is not initialized");
 
-  await SimpleTest.promiseFocus(testWindow.gBrowser.selectedBrowser);
+    let findBarOpenPromise = BrowserTestUtils.waitForEvent(
+      testWindow.gBrowser,
+      "findbaropen"
+    );
+    EventUtils.synthesizeKey("/", {}, testWindow);
+    await findBarOpenPromise;
 
-  ok(!testWindow.gFindBarInitialized, "find bar is not initialized");
-
-  let findBarOpenPromise = BrowserTestUtils.waitForEvent(
-    testWindow.gBrowser,
-    "findbaropen"
-  );
-  EventUtils.synthesizeKey("/", {}, testWindow);
-  await findBarOpenPromise;
-
-  ok(testWindow.gFindBarInitialized, "find bar is now initialized");
-
-  await BrowserTestUtils.closeWindow(testWindow);
+    ok(testWindow.gFindBarInitialized, "find bar is now initialized");
+    ok(!testWindow.gFindBar.hidden, "Typing / opens the find bar");
+  } finally {
+    await BrowserTestUtils.closeWindow(testWindow);
+  }
 });

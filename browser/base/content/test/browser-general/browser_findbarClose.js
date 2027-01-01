@@ -9,39 +9,28 @@ const TEST_PATH = getRootDirectory(gTestPath).replace(
 );
 
 add_task(async function findbar_test() {
-  let newTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
-  gBrowser.selectedTab = newTab;
-
   let url = TEST_PATH + "test_bug628179.html";
-  let promise = BrowserTestUtils.browserLoaded(
-    newTab.linkedBrowser,
-    false,
-    url
-  );
-  BrowserTestUtils.startLoadingURIString(newTab.linkedBrowser, url);
-  await promise;
+  await BrowserTestUtils.withNewTab(url, async browser => {
+    let findBar = await gFindBarPromise;
+    findBar.open();
 
-  await gFindBarPromise;
-  gFindBar.open();
+    await SpecialPowers.spawn(browser, [], async function () {
+      let iframe = content.document.getElementById("iframe");
+      let awaitLoad = ContentTaskUtils.waitForEvent(iframe, "load", false);
+      iframe.src = "https://example.org/";
+      await awaitLoad;
+    });
 
-  await SpecialPowers.spawn(newTab.linkedBrowser, [], async function () {
-    let iframe = content.document.getElementById("iframe");
-    let awaitLoad = ContentTaskUtils.waitForEvent(iframe, "load", false);
-    iframe.src = "https://example.org/";
-    await awaitLoad;
+    ok(
+      !findBar.hidden,
+      "the Find bar isn't hidden after the location of a subdocument changes"
+    );
+
+    let findBarClosePromise = BrowserTestUtils.waitForEvent(
+      gBrowser,
+      "findbarclose"
+    );
+    findBar.close();
+    await findBarClosePromise;
   });
-
-  ok(
-    !gFindBar.hidden,
-    "the Find bar isn't hidden after the location of a subdocument changes"
-  );
-
-  let findBarClosePromise = BrowserTestUtils.waitForEvent(
-    gBrowser,
-    "findbarclose"
-  );
-  gFindBar.close();
-  await findBarClosePromise;
-
-  gBrowser.removeTab(newTab);
 });

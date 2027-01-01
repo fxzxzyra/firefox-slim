@@ -2,56 +2,32 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
-add_task(async function () {
-  let newwindow = await BrowserTestUtils.openNewBrowserWindow();
-
-  let selectedBrowser = newwindow.gBrowser.selectedBrowser;
-  await new Promise(resolve => {
-    BrowserTestUtils.waitForContentEvent(
-      selectedBrowser,
-      "pageshow",
-      true,
-      event => {
-        return event.target.location != "about:blank";
-      }
-    ).then(function pageshowListener() {
-      ok(
-        true,
-        "pageshow listener called: " + newwindow.gBrowser.currentURI.spec
-      );
-      resolve();
+add_task(async function test_find_selection_in_new_window() {
+  let win = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    let browser = win.gBrowser.selectedBrowser;
+    await BrowserTestUtils.loadURIString({
+      browser,
+      uriString: "data:text/html,<h1>Select Me</h1>",
     });
-    selectedBrowser.loadURI(
-      Services.io.newURI("data:text/html,<h1 id='h1'>Select Me</h1>"),
-      {
-        triggeringPrincipal:
-          Services.scriptSecurityManager.getSystemPrincipal(),
-      }
+    await SimpleTest.promiseFocus(win);
+    ok(!win.gFindBarInitialized, "find bar is not yet initialized");
+    let findBar = await win.gFindBarPromise;
+
+    await SpecialPowers.spawn(browser, [], () => {
+      content
+        .getSelection()
+        .selectAllChildren(content.document.querySelector("h1"));
+    });
+
+    await findBar.onFindCommand();
+    is(
+      findBar._findField.value,
+      "Select Me",
+      "Findbar is initialized with selection"
     );
-  });
-
-  await SimpleTest.promiseFocus(newwindow);
-
-  ok(!newwindow.gFindBarInitialized, "find bar is not yet initialized");
-  let findBar = await newwindow.gFindBarPromise;
-
-  await SpecialPowers.spawn(selectedBrowser, [], async function () {
-    let elt = content.document.getElementById("h1");
-    let selection = content.getSelection();
-    let range = content.document.createRange();
-    range.setStart(elt, 0);
-    range.setEnd(elt, 1);
-    selection.removeAllRanges();
-    selection.addRange(range);
-  });
-
-  await findBar.onFindCommand();
-
-  is(
-    findBar._findField.value,
-    "Select Me",
-    "Findbar is initialized with selection"
-  );
-  findBar.close();
-  await promiseWindowClosed(newwindow);
+    findBar.close();
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
 });

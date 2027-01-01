@@ -14,19 +14,23 @@ const DUMMY_PAGE =
  * closing the find bar in that tab works without exceptions.
  */
 add_task(async function test_bug749738() {
-  // Open find bar on initial tab.
-  await gFindBarPromise;
-
-  await BrowserTestUtils.withNewTab(DUMMY_PAGE, async function () {
-    await gFindBarPromise;
-    gFindBar.onFindCommand();
-    EventUtils.sendString("Dummy");
-  });
-
+  let original = await gFindBarPromise;
+  original.open();
   try {
-    gFindBar.close();
-    ok(true, "findbar.close should not throw an exception");
-  } catch (e) {
-    ok(false, "findbar.close threw exception: " + e);
+    await BrowserTestUtils.withNewTab(DUMMY_PAGE, async browser => {
+      let findBar = await gFindBarPromise;
+      await findBar.onFindCommand();
+      EventUtils.sendString("Dummy");
+      await TestUtils.waitForCondition(
+        () => browser.finder.searchString == "Dummy",
+        "Wait for the search result before closing the tab"
+      );
+    });
+
+    is(gFindBar, original, "The original tab has its own find bar");
+    ok(!original.hidden, "The original find bar is still open");
+  } finally {
+    original.close();
   }
+  ok(original.hidden, "The original find bar closes after switching back");
 });
