@@ -19,12 +19,8 @@ security.ui.protectionspopup:
       openingReason:
         description: >
           string representing how the protections panel was opened,
-          one of ["shieldButtonClicked", "embedPlaceholderButton", "toastButtonClicked"]
+          one of ["shieldButtonClicked", "toastButtonClicked"]
         type: string
-      smartblockEmbedTogglesShown:
-        description: >
-          boolean representing if smartblock toggles were shown to the user
-        type: boolean
     bugs: &security_ui_protectionspopup_open_bugs
       - https://bugzil.la/1560327
       - https://bugzil.la/1607488

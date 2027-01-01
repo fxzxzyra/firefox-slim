@@ -671,23 +671,6 @@
   min-width: var(--icon-size);
 }
 
-.protections-popup-smartblock-section {
-  background-color: var(--background-color-information);
-  border-radius: var(--border-radius-small);
-  margin-inline: var(--panel-menuitem-margin-inline);
-  margin-block-start: var(--space-small);
-  padding-block: var(--space-small);
-}
-
-.protections-popup-smartblock-toggle-box {
-  margin-inline: var(--panel-menuitem-margin-inline);
-  padding-inline: var(--panel-menuitem-padding-inline);
-}
-
-.protections-popup-smartblock-toggle-box > moz-toggle {
-  padding-block-end: var(--panel-menuitem-padding-block);
-}
-
 /* Trustpanel popup */
 
 #trustpanel-header-section {

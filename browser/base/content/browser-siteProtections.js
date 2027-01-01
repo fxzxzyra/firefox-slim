@@ -1428,22 +1428,6 @@ var gProtectionsHandler = {
       "protections-popup-not-found-section-header"
     ));
   },
-  get _protectionsPopupSmartblockContainer() {
-    delete this._protectionsPopupSmartblockContainer;
-    return (this._protectionsPopupSmartblockContainer = document.getElementById(
-      "protections-popup-smartblock-highlight-container"
-    ));
-  },
-  get _protectionsPopupSmartblockDescription() {
-    delete this._protectionsPopupSmartblockDescription;
-    return (this._protectionsPopupSmartblockDescription =
-      document.getElementById("protections-popup-smartblock-description"));
-  },
-  get _protectionsPopupSmartblockToggleContainer() {
-    delete this._protectionsPopupSmartblockToggleContainer;
-    return (this._protectionsPopupSmartblockToggleContainer =
-      document.getElementById("protections-popup-smartblock-toggle-container"));
-  },
   get _trackingProtectionIconTooltipLabel() {
     delete this._trackingProtectionIconTooltipLabel;
     return (this._trackingProtectionIconTooltipLabel = document.getElementById(
@@ -1500,20 +1484,6 @@ var gProtectionsHandler = {
 
     XPCOMUtils.defineLazyPreferenceGetter(
       this,
-      "_protectionsPopupButtonDelay",
-      "security.notification_enable_delay",
-      500
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "smartblockEmbedsEnabledPref",
-      "extensions.webcompat.smartblockEmbeds.enabled",
-      false
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
       "trustPanelEnabledPref",
       "browser.urlbar.trustPanel.featureGate",
       false
@@ -1524,14 +1494,6 @@ var gProtectionsHandler = {
         blocker.init();
       }
     }
-
-    // Add an observer to listen to requests to open the protections panel
-    Services.obs.addObserver(this, "smartblock:open-protections-panel");
-
-    // bind the reset toggle sec delay function to this so we can use it
-    // as an event listener without this becoming the event target inside
-    // the function
-    this._resetToggleSecDelay = this._resetToggleSecDelay.bind(this);
   },
 
   uninit() {
@@ -1540,8 +1502,6 @@ var gProtectionsHandler = {
         blocker.uninit();
       }
     }
-
-    Services.obs.removeObserver(this, "smartblock:open-protections-panel");
   },
 
   showTrackersSubview() {
@@ -1621,8 +1581,6 @@ var gProtectionsHandler = {
       if (!event.target.hasAttribute("toast")) {
         Glean.securityUiProtectionspopup.openProtectionsPopup.record({
           openingReason: this._protectionsPopupOpeningReason,
-          smartblockEmbedTogglesShown:
-            !this._protectionsPopupSmartblockContainer.hidden,
         });
       }
 
@@ -1631,16 +1589,6 @@ var gProtectionsHandler = {
       // Only set the attribute once the panel is opened to avoid icon being
       // incorrectly highlighted if opening is cancelled. See Bug 1926460.
       this._trackingProtectionIconContainer.setAttribute("open", "true");
-
-      // Disable the toggles for a short time after opening via SmartBlock placeholder button
-      // to prevent clickjacking.
-      if (this._protectionsPopupOpeningReason == "embedPlaceholderButton") {
-        this._disablePopupToggles();
-        this._protectionsPopupToggleDelayTimer = setTimeout(() => {
-          this._enablePopupToggles();
-          delete this._protectionsPopupToggleDelayTimer;
-        }, this._protectionsPopupButtonDelay);
-      }
     }
   },
 
@@ -1648,12 +1596,6 @@ var gProtectionsHandler = {
     if (event.target == this._protectionsPopup) {
       window.removeEventListener("focus", this, true);
       this._protectionsPopupTPSwitch.removeEventListener("toggle", this);
-
-      if (this._protectionsPopupToggleDelayTimer) {
-        clearTimeout(this._protectionsPopupToggleDelayTimer);
-        this._enablePopupToggles();
-        delete this._protectionsPopupToggleDelayTimer;
-      }
 
       this._protectionsPopupOpeningReason = null;
     }
@@ -1918,28 +1860,6 @@ var gProtectionsHandler = {
     }
   },
 
-  observe(subject, topic) {
-    switch (topic) {
-      case "smartblock:open-protections-panel":
-        if (!this.smartblockEmbedsEnabledPref) {
-          // don't react if smartblock disabled by pref
-          break;
-        }
-
-        if (gBrowser.selectedBrowser.browserId !== subject.browserId) {
-          break;
-        }
-
-        // Ensure panel is fully hidden before trying to open
-        this._hidePopup();
-
-        this.showProtectionsPopup({
-          openingReason: "embedPlaceholderButton",
-        });
-        break;
-    }
-  },
-
   /**
    * Update the popup contents. Only called when the popup has been taken
    * out of the template and is shown or about to be shown.
@@ -2004,7 +1924,6 @@ var gProtectionsHandler = {
     this._protectionsPopupBlockingHeader.hidden = true;
     this._protectionsPopupNotBlockingHeader.hidden = true;
     this._protectionsPopupNotFoundHeader.hidden = true;
-    this._protectionsPopupSmartblockContainer.hidden = true;
 
     for (let { categoryItem } of Object.values(this.blockers)) {
       if (
@@ -2028,11 +1947,9 @@ var gProtectionsHandler = {
       categoryItem.removeAttribute("disabled");
 
       if (categoryItem.classList.contains("blocked") && !this.hasException) {
-        // Add the item just above the Smartblock embeds section - this will be the
-        // bottom of the "Blocked" section.
         categoryItem.parentNode.insertBefore(
           categoryItem,
-          this._protectionsPopupSmartblockContainer
+          this._protectionsPopupNotBlockingHeader
         );
         // We have a blocking category, show the header.
         this._protectionsPopupBlockingHeader.hidden = false;
@@ -2048,64 +1965,6 @@ var gProtectionsHandler = {
       // We have an allowing category, show the header.
       this._protectionsPopupNotBlockingHeader.hidden = false;
     }
-
-    // add toggles if required to the Smartblock embed section
-    let smartblockEmbedDetected = this._addSmartblockEmbedToggles();
-
-    if (smartblockEmbedDetected) {
-      // We have a compatible smartblock toggle, show the smartblock
-      // embed section
-      this._protectionsPopupSmartblockContainer.hidden = false;
-    }
-  },
-
-  /**
-   * Adds the toggles into the smartblock toggle container. Clears existing toggles first, then
-   * searches through the contentBlockingLog for smartblock-compatible content.
-   *
-   * @returns {boolean} true if a smartblock compatible resource is blocked or shimmed, false otherwise
-   */
-  _addSmartblockEmbedToggles() {
-    if (!this.smartblockEmbedsEnabledPref) {
-      // Do not insert toggles if feature is disabled.
-      return false;
-    }
-
-    const container = this._protectionsPopupSmartblockToggleContainer;
-    container.replaceChildren();
-    const { SmartBlockEmbeds } = ChromeUtils.importESModule(
-      "moz-src:///browser/components/controlcenter/SmartBlockEmbeds.sys.mjs"
-    );
-    const toggles = SmartBlockEmbeds.getToggles(gBrowser.selectedBrowser);
-    for (const { shimId, displayName, allowed } of toggles) {
-      const toggle = document.createElement("moz-toggle");
-      toggle.setAttribute("data-l10n-attrs", "label");
-      document.l10n.setAttributes(
-        toggle,
-        "protections-panel-smartblock-blocking-toggle",
-        {
-          trackername: displayName,
-        }
-      );
-
-      // set toggle to correct position
-      toggle.toggleAttribute("pressed", allowed);
-
-      // add functionality to toggle
-      toggle.addEventListener("toggle", event => {
-        let newToggleState = event.target.pressed;
-
-        if (newToggleState) {
-          this._sendUnblockMessageToSmartblock(shimId);
-        } else {
-          this._sendReblockMessageToSmartblock(shimId);
-        }
-      });
-
-      container.append(toggle);
-    }
-
-    return !!toggles.length;
   },
 
   disableForCurrentPage(shouldReload = true) {
@@ -2291,56 +2150,5 @@ var gProtectionsHandler = {
         triggerEvent: event,
       }
     ).catch(console.error);
-  },
-
-  /**
-   * Sends a message to webcompat extension to unblock content and remove placeholders
-   *
-   * @param {string} shimId - the id of the shim blocking the content
-   */
-  _sendUnblockMessageToSmartblock(shimId) {
-    Services.obs.notifyObservers(
-      gBrowser.selectedTab,
-      "smartblock:unblock-embed",
-      shimId
-    );
-  },
-
-  /**
-   * Sends a message to webcompat extension to reblock content
-   *
-   * @param {string} shimId - the id of the shim blocking the content
-   */
-  _sendReblockMessageToSmartblock(shimId) {
-    Services.obs.notifyObservers(
-      gBrowser.selectedTab,
-      "smartblock:reblock-embed",
-      shimId
-    );
-  },
-
-  _resetToggleSecDelay() {
-    // Note: `this` is bound to gProtectionsHandler in init.
-    clearTimeout(this._protectionsPopupToggleDelayTimer);
-    this._protectionsPopupToggleDelayTimer = setTimeout(() => {
-      this._enablePopupToggles();
-      delete this._protectionsPopupToggleDelayTimer;
-    }, this._protectionsPopupButtonDelay);
-  },
-
-  _disablePopupToggles() {
-    // Disables all toggles in the protections panel
-    this._protectionsPopup.querySelectorAll("moz-toggle").forEach(toggle => {
-      toggle.setAttribute("disabled", true);
-      toggle.addEventListener("pointerdown", this._resetToggleSecDelay);
-    });
-  },
-
-  _enablePopupToggles() {
-    // Enables all toggles in the protections panel
-    this._protectionsPopup.querySelectorAll("moz-toggle").forEach(toggle => {
-      toggle.removeAttribute("disabled");
-      toggle.removeEventListener("pointerdown", this._resetToggleSecDelay);
-    });
   },
 };
