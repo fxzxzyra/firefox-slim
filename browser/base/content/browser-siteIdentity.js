@@ -4,7 +4,6 @@
 
 ChromeUtils.defineESModuleGetters(this, {
   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
-  QWACs: "moz-src:///security/manager/ssl/QWACs.sys.mjs",
 });
 
 /**
@@ -50,18 +49,6 @@ var gIdentityHandler = {
    * time the identity UI was updated, or null if the connection is not secure.
    */
   _secInfo: null,
-
-  /**
-   * If the document is using a QWAC, this may eventually be an nsIX509Cert
-   * corresponding to it.
-   */
-  _qwac: null,
-
-  /**
-   * Promise that will resolve when determining if the document is using a QWAC
-   * has resolved.
-   */
-  _qwacStatusPromise: null,
 
   /**
    * Bitmask provided by nsIWebProgressListener.onSecurityChange.
@@ -615,7 +602,8 @@ var gIdentityHandler = {
    * Helper to parse out the important parts of the given certificate for use
    * in constructing identity UI strings.
    */
-  getIdentityData(cert = this._secInfo.serverCert) {
+  getIdentityData() {
+    const cert = this._secInfo.serverCert;
     var result = {};
 
     // Human readable name of Subject
@@ -663,10 +651,6 @@ var gIdentityHandler = {
     this.setURI(uri);
     this._secInfo = gBrowser.securityUI.secInfo;
     this._isSecureContext = gBrowser.securityUI.isSecureContext;
-    if (locationChanged) {
-      this._qwac = null;
-      this._qwacStatusPromise = null;
-    }
     // Then, update the user interface with the available data.
     this.refreshIdentityBlock();
     // Handle a location change while the Control Center is focused
@@ -926,8 +910,6 @@ var gIdentityHandler = {
       return "extension";
     } else if (this._isURILoadedFromFile) {
       return "file";
-    } else if (this._qwac) {
-      return "secure-etsi";
     } else if (this._isEV) {
       return "secure-ev";
     } else if (this._isCertUserOverridden) {
@@ -968,7 +950,6 @@ var gIdentityHandler = {
     let disableSecurityButton = ![
       "not-secure",
       "secure",
-      "secure-etsi",
       "secure-ev",
       "secure-cert-user-overridden",
       "cert-error-page",
@@ -1081,10 +1062,9 @@ var gIdentityHandler = {
       verifier = this._identityIconLabel.tooltipText;
     }
 
-    // Fill in organization information if we have a valid EV certificate or
-    // QWAC.
-    if (this._isEV || this._qwac) {
-      let iData = this.getIdentityData(this._qwac || this._secInfo.serverCert);
+    // Fill in organization information if we have a valid EV certificate.
+    if (this._isEV) {
+      let iData = this.getIdentityData();
       owner = iData.subjectOrg;
       verifier = this._identityIconLabel.tooltipText;
 
@@ -1189,23 +1169,6 @@ var gIdentityHandler = {
   _openPopup(event) {
     // Make the popup available.
     this._initializePopup();
-
-    // Kick off background determination of QWAC status.
-    if (this._isSecureContext && !this._qwacStatusPromise) {
-      let qwacStatusPromise = QWACs.determineQWACStatus(
-        this._secInfo,
-        this._uri,
-        gBrowser.selectedBrowser.browsingContext
-      ).then(result => {
-        // Check that when this promise resolves, we're still on the same
-        // document as when it was created.
-        if (qwacStatusPromise == this._qwacStatusPromise && result) {
-          this._qwac = result;
-          this.refreshIdentityPopup();
-        }
-      });
-      this._qwacStatusPromise = qwacStatusPromise;
-    }
 
     // Update the popup strings
     this.refreshIdentityPopup();
