@@ -366,59 +366,6 @@ add_task(async function testTrackingProtectionIcon() {
   BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function testSubViewTelemetry() {
-  let items = [
-    [
-      "protections-popup-category-trackers",
-      Glean.securityUiProtectionspopup.clickTrackers,
-    ],
-    [
-      "protections-popup-category-socialblock",
-      Glean.securityUiProtectionspopup.clickSocial,
-    ],
-    [
-      "protections-popup-category-cookies",
-      Glean.securityUiProtectionspopup.clickCookies,
-    ],
-    [
-      "protections-popup-category-cryptominers",
-      Glean.securityUiProtectionspopup.clickCryptominers,
-    ],
-    [
-      "protections-popup-category-fingerprinters",
-      Glean.securityUiProtectionspopup.clickFingerprinters,
-    ],
-  ];
-
-  for (let [id, telemetryMetric] of items) {
-    // eslint-disable-next-line sdl/no-insecure-url
-    await BrowserTestUtils.withNewTab("http://www.example.com", async () => {
-      await Services.fog.testFlushAllChildren();
-      Services.fog.testResetFOG();
-
-      await openProtectionsPanel();
-      let item = document.getElementById(id);
-
-      item.classList.remove("notFound"); // Force visible for test
-      gProtectionsHandler._categoryItemOrderInvalidated = true;
-      gProtectionsHandler.reorderCategoryItems();
-
-      let viewShownEvent = BrowserTestUtils.waitForEvent(
-        gProtectionsHandler._protectionsPopupMultiView,
-        "ViewShown"
-      );
-      item.click();
-      await viewShownEvent;
-      is(
-        telemetryMetric.testGetValue().length,
-        1,
-        `recorded ${item.id} telemetry event`
-      );
-      await closeProtectionsPanel();
-    });
-  }
-});
-
 /**
  * A test to make sure the TP state won't apply incorrectly if we quickly switch
  * tab after toggling the TP switch.

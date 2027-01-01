@@ -93,16 +93,6 @@ const ETP_DISABLED_ASSETS = {
   innerDescription: "trustpanel-description-disabled",
 };
 
-// Map from blocker name to the Glean metric for the
-// click on the blocker in the trust panel.
-const BLOCKER_CLICK_METRICS = {
-  "tracking-content": "clickTrackers",
-  "social-tracking": "clickSocial",
-  "tracking-cookies": "clickCookies",
-  fingerprinter: "clickFingerprinters",
-  cryptominer: "clickCryptominers",
-};
-
 // Values of the opening_reason extra of trustpanel.opened,
 // trustpanel.closed and trustpanel.smartblock_toggled
 const OPENING_REASONS = {
@@ -949,11 +939,7 @@ class TrustPanel {
     document
       .getElementById("trustpanel-popup-multiView")
       .showSubView("trustpanel-blockerDetailsView", event.currentTarget);
-    // Not every blocker necessarily has a protections panel event to mirror.
-    const metric = BLOCKER_CLICK_METRICS[blocker.l10nKeys.general];
-    if (metric) {
-      Glean.securityUiProtectionspopup[metric].record();
-    }
+    blocker.recordClick();
   }
 
   async #showClearCookiesSubview(event) {

@@ -21,7 +21,7 @@ const INSECURE_TEST_ORIGIN = "http://example.com";
 const BAD_CERT_ORIGIN = "https://self-signed.example.com";
 const TRACKING_PAGE =
   // eslint-disable-next-line sdl/no-insecure-url
-  "http://tracking.example.org/browser/browser/base/content/test/browser-protectionsUI/trackingPage.html";
+  "http://example.net/browser/browser/base/content/test/browser-protectionsUI/trackingPage.html";
 const NAVIGATION_TARGET = `${TEST_ORIGIN}/?navigated`;
 
 async function toggleETP(tab) {
@@ -382,6 +382,14 @@ add_task(async function test_security_info_https_only_telemetry() {
 add_task(async function test_tracker_subviews_telemetry() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      ["privacy.trackingprotection.enabled", false],
+      ["privacy.trackingprotection.annotate_channels", true],
+      ["privacy.trackingprotection.socialtracking.enabled", true],
+      ["privacy.socialtracking.block_cookies.enabled", true],
+      [
+        "network.cookie.cookieBehavior",
+        Ci.nsICookieService.BEHAVIOR_REJECT_TRACKER,
+      ],
       ["privacy.trackingprotection.cryptomining.enabled", true],
       ["privacy.trackingprotection.fingerprinting.enabled", true],
       [
@@ -402,7 +410,7 @@ add_task(async function test_tracker_subviews_telemetry() {
       ],
     ],
   });
-  await UrlClassifierTestUtils.addBuiltInTestTrackers();
+  await UrlClassifierTestUtils.addTestTrackers();
   await UrlClassifierTestUtils.addTestHostsFromPrefs();
   Services.fog.testResetFOG();
 
@@ -414,18 +422,31 @@ add_task(async function test_tracker_subviews_telemetry() {
 
   const browser = tab.linkedBrowser;
   const {
+    STATE_BLOCKED_SOCIALTRACKING_CONTENT,
+    STATE_COOKIES_BLOCKED_TRACKER,
     STATE_BLOCKED_CRYPTOMINING_CONTENT,
     STATE_BLOCKED_FINGERPRINTING_CONTENT,
     STATE_LOADED_CRYPTOMINING_CONTENT,
     STATE_LOADED_FINGERPRINTING_CONTENT,
   } = Ci.nsIWebProgressListener;
 
+  const origins = {
+    cookie: "https://trackertest.org",
+    // eslint-disable-next-line sdl/no-insecure-url
+    cryptomining: "http://cryptomining.example.com",
+    fingerprinting: "https://fingerprinting.example.com",
+    socialtracking: "https://social-tracking.example.org",
+  };
+
   async function loadTracker(message, expected) {
     await SpecialPowers.spawn(browser, [message], name => {
       content.postMessage(name, "*");
     });
     await TestUtils.waitForCondition(
-      () => browser.getContentBlockingEvents() & expected,
+      () =>
+        JSON.parse(browser.getContentBlockingLog())[origins[message]]?.some(
+          ([state]) => state & expected
+        ),
       "Waiting for " + message + " classification"
     );
   }
@@ -459,64 +480,88 @@ add_task(async function test_tracker_subviews_telemetry() {
       "Nothing is recorded before the tracker list is opened"
     );
 
-    info("Open the tracker list and drill into the allowed tracking content");
-    await openTrackerList();
-    Assert.equal(
-      eventCount("trustpanel", "trackerListOpened"),
-      1,
-      "Opening the tracker list is recorded"
-    );
+    await loadTracker("socialtracking", STATE_BLOCKED_SOCIALTRACKING_CONTENT);
+    await loadTracker("cookie", STATE_COOKIES_BLOCKED_TRACKER);
 
-    await openTrackerDetails("tracking-content");
-    Assert.equal(
-      eventCount("securityUiProtectionspopup", "clickTrackers"),
-      1,
-      "Opening the tracking content details records the protections panel event"
-    );
-    Assert.equal(
-      eventCount("securityUiProtectionspopup", "clickCryptominers"),
-      0,
-      "No other category is recorded"
-    );
-
-    for (const [category, origin, metric] of [
-      // eslint-disable-next-line sdl/no-insecure-url
-      ["cryptominer", "http://cryptomining.example.com", "clickCryptominers"],
+    const categories = [
+      ["tracking-content", "clickTrackers", "trustpanel-detected"],
+      [
+        "social-tracking",
+        "clickSocial",
+        "trustpanel-blocked",
+        origins.socialtracking,
+      ],
+      [
+        "tracking-cookies",
+        "clickCookies",
+        "trustpanel-blocked",
+        origins.cookie,
+      ],
+      [
+        "cryptominer",
+        "clickCryptominers",
+        "trustpanel-blocked",
+        origins.cryptomining,
+      ],
       [
         "fingerprinter",
-        "https://fingerprinting.example.com",
         "clickFingerprinters",
+        "trustpanel-blocked",
+        origins.fingerprinting,
       ],
-    ]) {
-      await UrlbarTestUtils.closeTrustPanel(window);
-      await UrlbarTestUtils.openTrustPanel(window);
+    ];
+    for (const [
+      index,
+      [category, metric, section, origin],
+    ] of categories.entries()) {
+      if (index) {
+        await UrlbarTestUtils.openTrustPanel(window);
+      }
       await openTrackerList();
-      await openTrackerDetails(category);
-      const labels = document.querySelectorAll(
-        "#trustpanel-blocker-items .protections-popup-list-host-label"
-      );
-      Assert.deepEqual(
-        Array.from(labels, label => label.value),
-        [origin],
-        "Only the selected category's origin is shown"
+      Assert.ok(
+        document.querySelector(
+          `#${section} [data-l10n-id="trustpanel-list-label-${category}"]`
+        ),
+        category + " is in the correct section"
       );
       Assert.equal(
         eventCount("securityUiProtectionspopup", metric),
-        1,
-        "Opening the category records its own event"
+        0,
+        "No premature click event"
       );
+      await openTrackerDetails(category);
+      if (origin) {
+        const labels = document.querySelectorAll(
+          "#trustpanel-blocker-items .protections-popup-list-host-label"
+        );
+        const listed = Array.from(labels, label => label.value);
+        if (category == "tracking-cookies") {
+          Assert.ok(
+            listed.includes(origin),
+            "The rejected tracker cookie is listed"
+          );
+        } else {
+          Assert.deepEqual(
+            listed,
+            [origin],
+            "Only the selected category's origin is shown"
+          );
+        }
+      }
+      await UrlbarTestUtils.closeTrustPanel(window);
     }
     Assert.equal(
       eventCount("trustpanel", "trackerListOpened"),
-      3,
+      categories.length,
       "Each open of the tracker list is recorded"
     );
-    Assert.equal(
-      eventCount("securityUiProtectionspopup", "clickTrackers"),
-      1,
-      "The tracking content event is not recorded again"
-    );
-    await UrlbarTestUtils.closeTrustPanel(window);
+    for (const [category, metric] of categories) {
+      Assert.equal(
+        eventCount("securityUiProtectionspopup", metric),
+        1,
+        category + " recorded exactly one click"
+      );
+    }
 
     await toggleETP(tab);
     Assert.ok(ContentBlockingAllowList.includes(browser));

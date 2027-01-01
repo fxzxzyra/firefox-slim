@@ -21,6 +21,7 @@ class ProtectionCategory {
    * @param {object} options - Category options.
    * @param {string} options.prefEnabled - ID of pref which controls the
    * category enabled state.
+   * @param {string} options.clickMetric - Glean event for opening the category.
    * @param {object} flags - Flags for this category to look for in the content
    * blocking event and content blocking log.
    * @param {number} [flags.load] - Load flag for this protection category. If
@@ -34,7 +35,7 @@ class ProtectionCategory {
    */
   constructor(
     id,
-    { prefEnabled },
+    { prefEnabled, clickMetric },
     {
       load,
       block,
@@ -43,6 +44,7 @@ class ProtectionCategory {
   ) {
     this._id = id;
     this.prefEnabled = prefEnabled;
+    this.clickMetric = clickMetric;
 
     this._flags = { load, block, allow };
 
@@ -81,6 +83,10 @@ class ProtectionCategory {
     ChromeUtils.defineLazyGetter(this, "isWindowPrivate", () =>
       PrivateBrowsingUtils.isWindowPrivate(window)
     );
+  }
+
+  recordClick() {
+    Glean.securityUiProtectionspopup[this.clickMetric].record();
   }
 
   // Child classes may override these to do init / teardown. We expect them to
@@ -397,6 +403,7 @@ let Fingerprinting =
         "fingerprinters",
         {
           prefEnabled: "privacy.trackingprotection.fingerprinting.enabled",
+          clickMetric: "clickFingerprinters",
         },
         {
           load: Ci.nsIWebProgressListener.STATE_LOADED_FINGERPRINTING_CONTENT,
@@ -470,6 +477,7 @@ let Cryptomining = new ProtectionCategory(
   "cryptominers",
   {
     prefEnabled: "privacy.trackingprotection.cryptomining.enabled",
+    clickMetric: "clickCryptominers",
   },
   {
     load: Ci.nsIWebProgressListener.STATE_LOADED_CRYPTOMINING_CONTENT,
@@ -477,7 +485,6 @@ let Cryptomining = new ProtectionCategory(
   }
 );
 
-Cryptomining.l10nId = "trustpanel-cryptomining";
 Cryptomining.iconSrc = "chrome://browser/skin/controlcenter/cryptominers.svg";
 Cryptomining.l10nKeys = {
   content: "cryptominers",
@@ -505,6 +512,7 @@ let TrackingProtection =
         "trackers",
         {
           prefEnabled: "privacy.trackingprotection.enabled",
+          clickMetric: "clickTrackers",
         },
         {
           load:
@@ -695,6 +703,7 @@ let ThirdPartyCookies =
           // overwrites the enabled getter for custom handling of cookie behavior
           // states.
           prefEnabled: "network.cookie.cookieBehavior",
+          clickMetric: "clickCookies",
         },
         {
           // ThirdPartyCookies implements custom flag processing.
@@ -1182,6 +1191,7 @@ let SocialTracking =
         "socialblock",
         {
           prefEnabled: "privacy.socialtracking.block_cookies.enabled",
+          clickMetric: "clickSocial",
         },
         {
           load: Ci.nsIWebProgressListener.STATE_LOADED_SOCIALTRACKING_CONTENT,
@@ -1424,41 +1434,6 @@ var gProtectionsHandler = {
     }
   },
 
-  showTrackersSubview() {
-    TrackingProtection.updateSubView();
-    this._protectionsPopupMultiView.showSubView(
-      "protections-popup-trackersView"
-    );
-  },
-
-  showSocialblockerSubview() {
-    SocialTracking.updateSubView();
-    this._protectionsPopupMultiView.showSubView(
-      "protections-popup-socialblockView"
-    );
-  },
-
-  showCookiesSubview() {
-    ThirdPartyCookies.updateSubView();
-    this._protectionsPopupMultiView.showSubView(
-      "protections-popup-cookiesView"
-    );
-  },
-
-  showFingerprintersSubview() {
-    Fingerprinting.updateSubView();
-    this._protectionsPopupMultiView.showSubView(
-      "protections-popup-fingerprintersView"
-    );
-  },
-
-  showCryptominersSubview() {
-    Cryptomining.updateSubView();
-    this._protectionsPopupMultiView.showSubView(
-      "protections-popup-cryptominersView"
-    );
-  },
-
   shieldHistogramAdd(value) {
     if (PrivateBrowsingUtils.isWindowPrivate(window)) {
       return;
@@ -1690,27 +1665,17 @@ var gProtectionsHandler = {
   },
 
   onCommand(event) {
+    const blocker = Object.values(this.blockers).find(
+      category => category.categoryItem == event.target
+    );
+    if (blocker) {
+      blocker.updateSubView();
+      this._protectionsPopupMultiView.showSubView(blocker.subView.id);
+      blocker.recordClick();
+      return;
+    }
+
     switch (event.target.id) {
-      case "protections-popup-category-trackers":
-        gProtectionsHandler.showTrackersSubview(event);
-        Glean.securityUiProtectionspopup.clickTrackers.record();
-        break;
-      case "protections-popup-category-socialblock":
-        gProtectionsHandler.showSocialblockerSubview(event);
-        Glean.securityUiProtectionspopup.clickSocial.record();
-        break;
-      case "protections-popup-category-cookies":
-        gProtectionsHandler.showCookiesSubview(event);
-        Glean.securityUiProtectionspopup.clickCookies.record();
-        break;
-      case "protections-popup-category-cryptominers":
-        gProtectionsHandler.showCryptominersSubview(event);
-        Glean.securityUiProtectionspopup.clickCryptominers.record();
-        return;
-      case "protections-popup-category-fingerprinters":
-        gProtectionsHandler.showFingerprintersSubview(event);
-        Glean.securityUiProtectionspopup.clickFingerprinters.record();
-        break;
       case "protections-popup-toast-panel-tp-on-desc":
       case "protections-popup-toast-panel-tp-off-desc":
         // Hide the toast first.
