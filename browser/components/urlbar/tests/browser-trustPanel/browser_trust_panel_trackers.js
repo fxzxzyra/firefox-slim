@@ -147,6 +147,49 @@ add_task(async function testSiteException() {
   });
 });
 
+add_task(async function testBackgroundTrackerIsolation() {
+  const url = "https://example.net/";
+  const otherTracker = "https://trackertest.org";
+  const { STATE_BLOCKED_TRACKING_CONTENT } = Ci.nsIWebProgressListener;
+  await BrowserTestUtils.withNewTab(url, async first => {
+    const firstTab = gBrowser.selectedTab;
+    const secondTab = BrowserTestUtils.addTab(gBrowser, url);
+    const second = secondTab.linkedBrowser;
+    try {
+      await BrowserTestUtils.browserLoaded(second, false, url);
+      await addTracker(second, otherTracker, true);
+      Assert.ok(
+        !(first.getContentBlockingEvents() & STATE_BLOCKED_TRACKING_CONTENT),
+        "Background blocking does not affect the selected document"
+      );
+      await checkTrackerList([]);
+
+      await addTracker(first, TRACKER, true);
+      await checkTrackerList([[TRACKER, false]]);
+      await BrowserTestUtils.switchTab(gBrowser, secondTab);
+      await checkTrackerList([[otherTracker, false]]);
+      await BrowserTestUtils.switchTab(gBrowser, firstTab);
+      await checkTrackerList([[TRACKER, false]]);
+
+      await BrowserTestUtils.reloadTab(firstTab);
+      Assert.ok(
+        !(first.getContentBlockingEvents() & STATE_BLOCKED_TRACKING_CONTENT),
+        "Reload clears the document's blocking events"
+      );
+      await checkTrackerList([[TRACKER, false]]);
+      await BrowserTestUtils.loadURIString({
+        browser: first,
+        uriString: "https://example.com/",
+      });
+      await checkTrackerList([]);
+      await BrowserTestUtils.switchTab(gBrowser, secondTab);
+      await checkTrackerList([[otherTracker, false]]);
+    } finally {
+      await BrowserTestUtils.removeTab(secondTab);
+    }
+  });
+});
+
 add_task(async function testToggleBeforeTabSwitch() {
   await BrowserTestUtils.withNewTab("https://example.com/", async first => {
     const firstTab = gBrowser.selectedTab;

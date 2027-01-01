@@ -1460,9 +1460,10 @@ var gProtectionsHandler = {
     }
   },
 
-  // This triggers from top level location changes.
-  onLocationChange() {
-    // Reset blocking and exception status so that we can send telemetry
+  onLocationChange(_window, _uri, _webProgress, flags, isSimulated) {
+    if (flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT) {
+      return;
+    }
     this.hadShieldState = false;
 
     // Don't deal with about:, file: etc.
@@ -1484,6 +1485,10 @@ var gProtectionsHandler = {
       this._protectionsPopup.toggleAttribute("hasException", this.hasException);
     }
     this.iconBox.toggleAttribute("hasException", this.hasException);
+
+    if (isSimulated) {
+      return;
+    }
 
     // Add to telemetry per page load as a baseline measurement.
     Glean.contentblocking.fingerprintersBlockedCount.pageLoad.add(1);
@@ -1525,18 +1530,14 @@ var gProtectionsHandler = {
   },
 
   reportBlockingEventTelemetry(event, isSimulated, previousState) {
-    if (!isSimulated) {
-      if (this.hasException && !this.hadShieldState) {
-        this.hadShieldState = true;
-        this.shieldHistogramAdd(1);
-      } else if (
-        !this.hasException &&
-        this.anyBlocking &&
-        !this.hadShieldState
-      ) {
-        this.hadShieldState = true;
-        this.shieldHistogramAdd(2);
+    if (this.hasException || this.anyBlocking) {
+      if (!isSimulated && !this.hadShieldState) {
+        this.shieldHistogramAdd(this.hasException ? 1 : 2);
       }
+      this.hadShieldState = true;
+    }
+    if (isSimulated) {
+      return;
     }
 
     // We report up to one instance of fingerprinting and cryptomining
@@ -1562,7 +1563,7 @@ var gProtectionsHandler = {
     );
   },
 
-  onContentBlockingEvent(event, webProgress, isSimulated, previousState) {
+  onContentBlockingEvent(event, isSimulated, previousState) {
     // Don't deal with about:, file: etc.
     if (!ContentBlockingAllowList.canHandle(gBrowser.selectedBrowser)) {
       this.iconBox.removeAttribute("active");

@@ -551,6 +551,13 @@ add_task(async function test_tracker_subviews_telemetry() {
       );
     }
 
+    await SpecialPowers.spawn(browser, [], () => {
+      content.history.pushState(null, "", "#same-document");
+    });
+    const otherTab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
+    await BrowserTestUtils.removeTab(otherTab);
+    checkCounts(1, 0);
+
     await toggleETP(tab);
     Assert.ok(ContentBlockingAllowList.includes(browser));
     await UrlbarTestUtils.openTrustPanel(window);

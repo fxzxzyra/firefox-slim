@@ -2019,6 +2019,10 @@ var XULBrowserWindow = {
     let isSameDocument =
       aFlags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT;
 
+    if (!isSameDocument) {
+      this._contentBlockingEvents = null;
+    }
+
     // Reset on real location changes if STATE_START didn't fire — but not on
     // simulated ones (tab switches), which have no load to resolve scanning.
     if (
@@ -2116,7 +2120,8 @@ var XULBrowserWindow = {
       window,
       aLocationURI,
       aWebProgress,
-      aFlags
+      aFlags,
+      aIsSimulated
     );
 
     if (!gMultiProcessBrowser) {
@@ -2231,49 +2236,30 @@ var XULBrowserWindow = {
     StatusPanel.update();
   },
 
-  // Properties used to cache security state used to update the UI
-  _event: null,
-  _lastLocationForEvent: null,
+  _contentBlockingEvents: null,
 
-  // This is called in multiple ways:
-  //  1. Due to the nsIWebProgressListener.onContentBlockingEvent notification.
-  //  2. Called by tabbrowser.xml when updating the current browser.
-  //  3. Called directly during this object's initializations.
-  //  4. Due to the nsIWebProgressListener.onLocationChange notification.
-  // aRequest will be null always in case 2 and 3, and sometimes in case 1 (for
-  // instance, there won't be a request when STATE_BLOCKED_TRACKING_CONTENT or
-  // other blocking events are observed).
   onContentBlockingEvent(aWebProgress, aRequest, aEvent, aIsSimulated) {
-    // Don't need to do anything if the data we use to update the UI hasn't
-    // changed
-    let uri = gBrowser.currentURI;
-    let spec = uri.spec;
-    if (this._event == aEvent && this._lastLocationForEvent == spec) {
+    if (this._contentBlockingEvents === aEvent) {
       return;
     }
-    this._lastLocationForEvent = spec;
 
     if (
       typeof aIsSimulated != "boolean" &&
       typeof aIsSimulated != "undefined"
     ) {
       throw new Error(
-        "onContentBlockingEvent: aIsSimulated receieved an unexpected type"
+        "onContentBlockingEvent: aIsSimulated received an unexpected type"
       );
     }
 
+    const previousState = this._contentBlockingEvents;
+    this._contentBlockingEvents = aEvent;
     gProtectionsHandler.onContentBlockingEvent(
       aEvent,
-      aWebProgress,
       aIsSimulated,
-      this._event // previous content blocking event
+      previousState
     );
-
     gTrustPanelHandler.onContentBlockingEvent();
-
-    // We need the state of the previous content blocking event, so update
-    // event after onContentBlockingEvent is called.
-    this._event = aEvent;
   },
 
   // This is called in multiple ways:
