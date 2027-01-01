@@ -179,9 +179,7 @@ export class nsContextMenu {
     this.inSrcdocFrame = context.inSrcdocFrame;
     this.inSyntheticDoc = context.inSyntheticDoc;
 
-    this.link = context.link;
     this.linkDownload = context.linkDownload;
-    this.linkProtocol = context.linkProtocol;
     this.linkTextStr = context.linkTextStr;
     this.linkURL = context.linkURL;
     this.linkURI = this.getLinkURI(); // can't send; regenerate
@@ -233,9 +231,6 @@ export class nsContextMenu {
     this.selectionInfo = this.contentData.selectionInfo;
     this.actor = this.contentData.actor;
     this.remoteType = this.actor.manager.domProcess.remoteType;
-
-    this.screenXDevPx = context.screenXDevPx;
-    this.screenYDevPx = context.screenYDevPx;
 
     this.selectedText = this.selectionInfo.text;
     this.isTextSelected = !!this.selectedText.length;

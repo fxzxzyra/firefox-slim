@@ -324,26 +324,18 @@ export class ContextMenuChild extends JSWindowActorChild {
     return text;
   }
 
-  _getLinkProtocol() {
-    if (this.context.linkURI) {
-      return this.context.linkURI.scheme; // can be |undefined|
-    }
-
-    return null;
-  }
-
   // Returns true if clicked-on link targets a resource that can be saved.
-  _isLinkSaveable() {
+  _isLinkSaveable(scheme) {
     // We don't do the Right Thing for news/snews yet, so turn them off
     // until we do.
     return (
-      this.context.linkProtocol &&
+      scheme &&
       !(
-        this.context.linkProtocol == "mailto" ||
-        this.context.linkProtocol == "tel" ||
-        this.context.linkProtocol == "javascript" ||
-        this.context.linkProtocol == "news" ||
-        this.context.linkProtocol == "snews"
+        scheme == "mailto" ||
+        scheme == "tel" ||
+        scheme == "javascript" ||
+        scheme == "news" ||
+        scheme == "snews"
       )
     );
   }
@@ -632,10 +624,9 @@ export class ContextMenuChild extends JSWindowActorChild {
 
   /**
    * Some things are not serializable, so we either have to only send
-   * their needed data or regenerate them in nsContextMenu.js
+   * their needed data or regenerate them in nsContextMenu.sys.mjs
    * - target and target.ownerDocument
    * - link
-   * - linkURI
    */
   _cleanContext() {
     const context = this.context;
@@ -680,11 +671,7 @@ export class ContextMenuChild extends JSWindowActorChild {
 
     context.target = cleanTarget;
 
-    if (context.link) {
-      context.link = { href: context.linkURL };
-    }
-
-    delete context.linkURI;
+    delete context.link;
   }
 
   _setContext(aEvent) {
@@ -695,8 +682,6 @@ export class ContextMenuChild extends JSWindowActorChild {
     context.screenXDevPx = aEvent.screenX * this.contentWindow.devicePixelRatio;
     context.screenYDevPx = aEvent.screenY * this.contentWindow.devicePixelRatio;
     context.inputSource = aEvent.inputSource;
-    context.clientX = aEvent.clientX;
-    context.clientY = aEvent.clientY;
 
     let node = aEvent.composedTarget;
 
@@ -761,10 +746,8 @@ export class ContextMenuChild extends JSWindowActorChild {
 
     context.link = null;
     context.linkDownload = "";
-    context.linkProtocol = "";
     context.linkTextStr = "";
     context.linkURL = "";
-    context.linkURI = null;
 
     context.onAudio = false;
     context.onCanvas = false;
@@ -806,7 +789,7 @@ export class ContextMenuChild extends JSWindowActorChild {
     context.shouldInitInlineSpellCheckerUINoChildren = false;
     context.shouldInitInlineSpellCheckerUIWithChildren = false;
 
-    this._setContextForNodesNoChildren(editFlags);
+    this._setContextForNodesNoChildren(editFlags, aEvent);
     this._setContextForNodesWithChildren(editFlags);
 
     this.lastMenuTarget = {
@@ -831,8 +814,9 @@ export class ContextMenuChild extends JSWindowActorChild {
    *
    * @param {Integer} editFlags The edit flags for the node. See SpellCheckHelper
    *                            for the details.
+   * @param {MouseEvent} event The context menu event.
    */
-  _setContextForNodesNoChildren(editFlags) {
+  _setContextForNodesNoChildren(editFlags, event) {
     const context = this.context;
 
     if (context.target.nodeType == context.target.TEXT_NODE) {
@@ -938,7 +922,7 @@ export class ContextMenuChild extends JSWindowActorChild {
         context.target
       )
         ? context.target
-        : this._maybeGetVideoElementAtPoint(context.clientX, context.clientY))
+        : this._maybeGetVideoElementAtPoint(event.clientX, event.clientY))
     ) {
       // If the target isn't already a video, it means we found one under an
       // overlay via nodesFromRect. Update target and targetIdentifier so that
@@ -1071,19 +1055,19 @@ export class ContextMenuChild extends JSWindowActorChild {
           // Remember corresponding element.
           context.link = elem;
           context.linkURL = this._getLinkURL();
-          context.linkURI = this._getLinkURI();
+          const linkURI = this._getLinkURI();
           context.linkTextStr = this._getLinkText();
-          context.linkProtocol = this._getLinkProtocol();
-          context.onMailtoLink = context.linkProtocol == "mailto";
-          context.onTelLink = context.linkProtocol == "tel";
-          context.onMozExtLink = context.linkProtocol == "moz-extension";
-          context.onSaveableLink = this._isLinkSaveable(context.link);
+          const scheme = linkURI && linkURI.scheme;
+          context.onMailtoLink = scheme == "mailto";
+          context.onTelLink = scheme == "tel";
+          context.onMozExtLink = scheme == "moz-extension";
+          context.onSaveableLink = this._isLinkSaveable(scheme);
 
           try {
             if (elem.download) {
               // Ignore download attribute on cross-origin links
               context.target.ownerDocument.nodePrincipal.checkMayLoad(
-                context.linkURI,
+                linkURI,
                 true
               );
               context.linkDownload = elem.download;
