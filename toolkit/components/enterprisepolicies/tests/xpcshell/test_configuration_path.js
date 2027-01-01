@@ -16,11 +16,9 @@ add_task(
       AppConstants.NIGHTLY_BUILD || !AppConstants.MOZ_SYSTEM_POLICIES,
   },
   async function test_system_configuration_path() {
-    const pref = "browser.downstream.policyPathTest";
+    const pref = "browser.download.dir";
     const policy = value => ({
-      policies: {
-        Preferences: { [pref]: { Value: value, Status: "locked" } },
-      },
+      policies: { DownloadDirectory: value },
     });
     PoliciesPrefTracker.start();
     registerCleanupFunction(() => PoliciesPrefTracker.stop());
@@ -31,9 +29,9 @@ add_task(
       "policies.json"
     );
     await IOUtils.makeDirectory(PathUtils.parent(configPath));
-    await IOUtils.writeJSON(configPath, policy("system"));
-    await setupPolicyEngineWithJson(policy("alternate"));
-    equal(Services.prefs.getStringPref(pref), "system");
+    await IOUtils.writeJSON(configPath, policy("/system"));
+    await setupPolicyEngineWithJson(policy("/alternate"));
+    equal(Services.prefs.getStringPref(pref), "/system");
     ok(Services.prefs.prefIsLocked(pref));
 
     const distribution = do_get_profile().clone();
@@ -49,11 +47,11 @@ add_task(
     });
     await IOUtils.writeJSON(
       PathUtils.join(distribution.path, "policies.json"),
-      policy("distribution")
+      policy("/distribution")
     );
     await IOUtils.remove(configPath);
-    await setupPolicyEngineWithJson(policy("alternate"));
-    equal(Services.prefs.getStringPref(pref), "alternate");
+    await setupPolicyEngineWithJson(policy("/alternate"));
+    equal(Services.prefs.getStringPref(pref), "/alternate");
 
     await setupPolicyEngineWithJson("");
     equal(Services.policies.status, Ci.nsIEnterprisePolicies.INACTIVE);

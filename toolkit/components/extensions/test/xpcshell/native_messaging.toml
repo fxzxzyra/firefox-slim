@@ -6,11 +6,23 @@ support-files = ["data/**"]
 tags = "webextensions"
 
 ["test_ext_native_messaging.js"]
+prefs = [
+  "widget.use-xdg-desktop-portal.native-messaging=0",
+  "widget.use-xdg-desktop-portal.native-messaging-proxy=0",
+]
 requesttimeoutfactor = 2
 
 ["test_ext_native_messaging_concurrent.js"]
+prefs = [
+  "widget.use-xdg-desktop-portal.native-messaging=0",
+  "widget.use-xdg-desktop-portal.native-messaging-proxy=0",
+]
 
 ["test_ext_native_messaging_perf.js"]
+prefs = [
+  "widget.use-xdg-desktop-portal.native-messaging=0",
+  "widget.use-xdg-desktop-portal.native-messaging-proxy=0",
+]
 requesttimeoutfactor = 3
 
 ["test_ext_native_messaging_portal.js"]
@@ -39,3 +51,7 @@ run-if = [
 ]
 
 ["test_ext_native_messaging_unresponsive.js"]
+prefs = [
+  "widget.use-xdg-desktop-portal.native-messaging=0",
+  "widget.use-xdg-desktop-portal.native-messaging-proxy=0",
+]
