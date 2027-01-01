@@ -4,109 +4,58 @@ const TEST_URL =
   // eslint-disable-next-line sdl/no-insecure-url
   "http://example.com/browser/browser/base/content/test/browser-general/app_bug575561.html";
 
-add_task(async function () {
-  SimpleTest.requestCompleteLog();
-
-  // Pinned: Link to the same domain should not open a new tab
-  // Tests link to http://example.com/browser/browser/base/content/test/browser-general/dummy_page.html
-  await testLink(0, true, false);
-  // Pinned: Link to a different subdomain should open a new tab
-  // Tests link to http://test1.example.com/browser/browser/base/content/test/browser-general/dummy_page.html
-  await testLink(1, true, true);
-
-  // Pinned: Link to a different domain should open a new tab
-  // Tests link to http://example.org/browser/browser/base/content/test/browser-general/dummy_page.html
-  await testLink(2, true, true);
-
-  // Not Pinned: Link to a different domain should not open a new tab
-  // Tests link to http://example.org/browser/browser/base/content/test/browser-general/dummy_page.html
-  await testLink(2, false, false);
-
-  // Pinned: Targetted link should open a new tab
-  // Tests link to http://example.org/browser/browser/base/content/test/browser-general/dummy_page.html with target="foo"
-  await testLink(3, true, true);
-
-  // Pinned: Link in a subframe should not open a new tab
-  // Tests link to http://example.org/browser/browser/base/content/test/browser-general/dummy_page.html in subframe
-  await testLink(0, true, false, true);
-
-  // Pinned: Link to the same domain (with www prefix) should not open a new tab
-  // Tests link to http://www.example.com/browser/browser/base/content/test/browser-general/dummy_page.html
-  await testLink(4, true, false);
-
-  // Pinned: Link to an about: URI should not open a new tab
-  // Tests link to about:blank
-  await testLink(
-    function (doc) {
-      let link = doc.createElement("a");
-      link.textContent = "Link to Mozilla";
-      link.href = "about:blank";
-      doc.body.appendChild(link);
-      return link;
-    },
-    true,
-    false,
-    false,
-    "about:robots"
-  );
+add_task(async function test_pinned_links() {
+  await testLink("#same", "example.com");
+  await testLink("#www", "www.example.com");
+  await testLink("#subdomain", "test1.example.com", { newTab: true });
+  await testLink("#other", "example.org", { newTab: true });
+  await testLink("#other", "example.org", { pinned: false });
+  await testLink("#named", "example.org", { newTab: true });
+  await testLink("a", "example.org", { subframe: true });
 });
 
 async function testLink(
-  aLinkIndexOrFunction,
-  pinTab,
-  expectNewTab,
-  testSubFrame,
-  aURL = TEST_URL
+  selector,
+  host,
+  { pinned = true, newTab = false, subframe = false } = {}
 ) {
-  let appTab = BrowserTestUtils.addTab(gBrowser, aURL, { skipAnimation: true });
-  if (pinTab) {
-    gBrowser.pinTab(appTab);
-  }
-  gBrowser.selectedTab = appTab;
-
-  let browser = appTab.linkedBrowser;
-  await BrowserTestUtils.browserLoaded(browser);
-
-  let promise;
-  if (expectNewTab) {
-    promise = BrowserTestUtils.waitForNewTab(gBrowser).then(tab => {
-      let loaded = tab.linkedBrowser.documentURI.spec;
-      BrowserTestUtils.removeTab(tab);
-      return loaded;
+  // eslint-disable-next-line sdl/no-insecure-url
+  let expected = `http://${host}/browser/browser/base/content/test/browser-general/dummy_page.html`;
+  await BrowserTestUtils.withNewTab(TEST_URL, async browser => {
+    if (pinned) {
+      gBrowser.pinTab(gBrowser.getTabForBrowser(browser));
+    }
+    let loaded = newTab
+      ? BrowserTestUtils.waitForNewTab(gBrowser, expected, true)
+      : BrowserTestUtils.browserLoaded(browser, { includeSubFrames: subframe });
+    let target = subframe ? browser.browsingContext.children[0] : browser;
+    await SpecialPowers.spawn(target, [selector], link => {
+      content.document.querySelector(link).click();
     });
-  } else {
-    promise = BrowserTestUtils.browserLoaded(browser, {
-      wantLoad: () => true,
-      includeSubFrames: testSubFrame,
-    });
-  }
 
-  let href;
-  if (typeof aLinkIndexOrFunction === "function") {
-    ok(!browser.isRemoteBrowser, "don't pass a function for a remote browser");
-    let link = aLinkIndexOrFunction(browser.contentDocument);
-    info("Clicking " + link.textContent);
-    link.click();
-    href = link.href;
-  } else {
-    href = await SpecialPowers.spawn(
-      browser,
-      [testSubFrame, aLinkIndexOrFunction],
-      function (subFrame, index) {
-        let doc = subFrame
-          ? content.document.querySelector("iframe").contentDocument
-          : content.document;
-        let link = doc.querySelectorAll("a")[index];
-
-        info("Clicking " + link.textContent);
-        link.click();
-        return link.href;
-      }
-    );
-  }
-
-  info(`Waiting on load of ${href}`);
-  let loaded = await promise;
-  is(loaded, href, "loaded the right document");
-  BrowserTestUtils.removeTab(appTab);
+    if (newTab) {
+      await BrowserTestUtils.removeTab(await loaded);
+    } else {
+      is(await loaded, expected, "The link loaded in the requested frame");
+    }
+    if (newTab || subframe) {
+      is(browser.currentURI.spec, TEST_URL, "The pinned page stayed open");
+    }
+  });
 }
+
+add_task(async function test_hostless_link() {
+  await BrowserTestUtils.withNewTab("about:robots", async browser => {
+    gBrowser.pinTab(gBrowser.getTabForBrowser(browser));
+    let loaded = BrowserTestUtils.browserLoaded(browser, {
+      wantLoad: "about:blank",
+    });
+    await SpecialPowers.spawn(browser, [], () => {
+      let link = content.document.createElement("a");
+      link.href = "about:blank";
+      content.document.body.appendChild(link);
+      link.click();
+    });
+    is(await loaded, "about:blank", "A hostless link stays in the pinned tab");
+  });
+});
