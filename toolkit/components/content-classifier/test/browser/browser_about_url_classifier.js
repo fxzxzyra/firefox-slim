@@ -290,3 +290,31 @@ add_task(async function test_url_checkboxes_toggle_input_disabled() {
 
   BrowserTestUtils.removeTab(tab);
 });
+
+add_task(async function test_log_module_selection() {
+  await BrowserTestUtils.withNewTab(ABOUT_URL, browser => {
+    let doc = browser.contentDocument;
+    let modules = doc.getElementById("log-modules");
+    let checkbox = doc.getElementById("chk-UrlClassifierPrefixSet");
+    if (
+      ["MOZ_LOG", "MOZ_LOG_MODULES", "NSPR_LOG_MODULES"].some(name =>
+        Services.env.get(name)
+      )
+    ) {
+      Assert.ok(checkbox.disabled, "Environment settings control logging");
+      return;
+    }
+
+    const custom = "CustomUrlClassifierPrefixSet:2";
+    modules.value = custom + ",UrlClassifierPrefixSet:3";
+    checkbox.click();
+    Assert.equal(modules.value, custom, "Keep the custom module and its level");
+
+    checkbox.click();
+    Assert.deepEqual(
+      modules.value.split(",").sort(),
+      [custom, "UrlClassifierPrefixSet:5"],
+      "Enable the selected module without changing other modules"
+    );
+  });
+});

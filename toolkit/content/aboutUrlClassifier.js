@@ -826,7 +826,6 @@ var Debug = {
   modules: [
     "UrlClassifierDbService",
     "nsChannelClassifier",
-    "UrlClassifier",
     "UrlClassifierProtocolParser",
     "UrlClassifierStreamUpdater",
     "UrlClassifierPrefixSet",
@@ -849,22 +848,6 @@ var Debug = {
   },
 
   render() {
-    // This function update the log module text field if we click
-    // safebrowsing log module check box.
-    function logModuleUpdate(module) {
-      let txt = document.getElementById("log-modules");
-      let chk = document.getElementById("chk-" + module);
-
-      let dst = chk.checked ? "," + module + ":5" : "";
-      let re = new RegExp(",?" + module + ":[0-9]");
-
-      let str = txt.value.replace(re, dst);
-      if (chk.checked) {
-        str = txt.value === str ? str + dst : str;
-      }
-      txt.value = str.replace(/^,/, "");
-    }
-
     let setLog = document.getElementById("set-log-modules");
     setLog.addEventListener("click", this.nsprlog);
 
@@ -886,16 +869,24 @@ var Debug = {
       chk.type = "checkbox";
       chk.checked = true;
       chk.addEventListener("click", () => {
-        logModuleUpdate(module);
+        let entries = modules.value
+          .split(",")
+          .filter(
+            entry => entry && !entry.trimStart().startsWith(module + ":")
+          );
+        if (chk.checked) {
+          entries.push(module + ":5");
+        }
+        modules.value = entries.join(",");
       });
-      container.appendChild(chk, modules);
+      container.appendChild(chk);
 
       let span = document.createElement("span");
       span.appendChild(document.createTextNode(module));
-      container.appendChild(span, modules);
+      container.appendChild(span);
     }
 
-    this.modules.map(logModuleUpdate);
+    modules.value = this.modules.map(module => module + ":5").join(",");
 
     let file = Services.dirsvc.get("TmpD", Ci.nsIFile);
     file.append("safebrowsing.log");
@@ -970,10 +961,11 @@ var Debug = {
     }
 
     let value = document.getElementById("log-modules").value;
-    let logModules = value.split(",");
-    for (let module of logModules) {
-      let [key, value] = module.split(":");
-      Services.prefs.setIntPref(`logging.${key}`, parseInt(value, 10));
+    for (let module of value.split(",")) {
+      let [key, level] = module.trim().split(":");
+      if (key && level) {
+        Services.prefs.setIntPref(`logging.${key}`, parseInt(level, 10));
+      }
     }
 
     let curLogModules = document.getElementById("cur-log-modules");
