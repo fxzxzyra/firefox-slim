@@ -34,8 +34,6 @@ urlbar-identity-button2 =
 
 ## Tooltips for images appearing in the address bar
 
-urlbar-services-notification-anchor =
-    .tooltiptext = Open install message panel
 urlbar-web-notification-anchor =
     .tooltiptext = Change whether you can receive notifications from the site
 urlbar-midi-notification-anchor =
