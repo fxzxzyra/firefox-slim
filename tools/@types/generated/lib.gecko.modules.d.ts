@@ -310,7 +310,6 @@ export interface Modules {
   "moz-src:///browser/components/tabnotes/CanonicalURL.sys.mjs": typeof import("moz-src:///browser/components/tabnotes/CanonicalURL.sys.mjs"),
   "moz-src:///browser/components/tabnotes/TabNotes.sys.mjs": typeof import("moz-src:///browser/components/tabnotes/TabNotes.sys.mjs"),
   "moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs": typeof import("moz-src:///browser/components/taskbartabs/TaskbarTabs.sys.mjs"),
-  "moz-src:///browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs": typeof import("moz-src:///browser/components/taskbartabs/TaskbarTabsChrome.sys.mjs"),
   "moz-src:///browser/components/taskbartabs/TaskbarTabsPageAction.sys.mjs": typeof import("moz-src:///browser/components/taskbartabs/TaskbarTabsPageAction.sys.mjs"),
   "moz-src:///browser/components/taskbartabs/TaskbarTabsPin.sys.mjs": typeof import("moz-src:///browser/components/taskbartabs/TaskbarTabsPin.sys.mjs"),
   "moz-src:///browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs": typeof import("moz-src:///browser/components/taskbartabs/TaskbarTabsRegistry.sys.mjs"),
