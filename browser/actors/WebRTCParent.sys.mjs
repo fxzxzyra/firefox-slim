@@ -55,10 +55,10 @@ export class WebRTCParent extends JSWindowActorParent {
         })().then(decision => {
           let message;
           if (decision) {
-            lazy.webrtcUI.emitter.emit("peer-request-allowed", params);
+            lazy.webrtcUI.notifyPeerRequest("peer-request-allowed", params);
             message = "rtcpeer:Allow";
           } else {
-            lazy.webrtcUI.emitter.emit("peer-request-blocked", params);
+            lazy.webrtcUI.notifyPeerRequest("peer-request-blocked", params);
             message = "rtcpeer:Deny";
           }
 
@@ -74,7 +74,7 @@ export class WebRTCParent extends JSWindowActorParent {
           origin: this.manager.documentPrincipal.origin,
           callID: aMessage.data,
         });
-        lazy.webrtcUI.emitter.emit("peer-request-cancel", params);
+        lazy.webrtcUI.notifyPeerRequest("peer-request-cancel", params);
         break;
       }
       case "webrtc:Request": {

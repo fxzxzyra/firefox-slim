@@ -2,7 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { EventEmitter } from "moz-src:///browser/modules/EventEmitter.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
@@ -32,11 +31,12 @@ const MEDIA_SOURCE_L10NID_BY_TYPE = new Map([
   ["audioCapture", "webrtc-item-audio-capture"],
 ]);
 
+const peerRequestListeners = new Map();
+
 export var webrtcUI = {
   initialized: false,
 
   peerConnectionBlockers: new Set(),
-  emitter: new EventEmitter(),
 
   init() {
     if (!this.initialized) {
@@ -681,12 +681,28 @@ export var webrtcUI = {
     this.peerConnectionBlockers.delete(aCallback);
   },
 
-  on(...args) {
-    return this.emitter.on(...args);
+  on(event, listener) {
+    if (!peerRequestListeners.has(event)) {
+      peerRequestListeners.set(event, new Set());
+    }
+    peerRequestListeners.get(event).add(listener);
   },
 
-  off(...args) {
-    return this.emitter.off(...args);
+  off(event, listener) {
+    const listeners = peerRequestListeners.get(event);
+    if (listeners?.delete(listener) && !listeners.size) {
+      peerRequestListeners.delete(event);
+    }
+  },
+
+  notifyPeerRequest(event, details) {
+    for (const listener of peerRequestListeners.get(event) ?? []) {
+      try {
+        listener(details);
+      } catch (error) {
+        console.error(error);
+      }
+    }
   },
 
   getHostOrExtensionName(uri, href) {
