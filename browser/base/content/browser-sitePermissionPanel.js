@@ -3,7 +3,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 ChromeUtils.defineESModuleGetters(this, {
-  PermissionUI: "resource:///modules/PermissionUI.sys.mjs",
   SerialDeviceSharingHelper:
     "moz-src:///browser/modules/SerialDeviceSharingHelper.sys.mjs",
 });
@@ -37,11 +36,6 @@ var gPermissionPanel = {
     }
   },
 
-  // Return the current browser for which the permission panel applies.
-  get browser() {
-    return gBrowser.selectedBrowser;
-  },
-
   get _identityPermissionBox() {
     delete this._identityPermissionBox;
     return (this._identityPermissionBox = document.getElementById(
@@ -61,12 +55,6 @@ var gPermissionPanel = {
     delete this._permissionPopup;
     return (this._permissionPopup =
       document.getElementById("permission-popup"));
-  },
-  get _permissionPopupMainView() {
-    delete this._permissionPopupPopupMainView;
-    return (this._permissionPopupPopupMainView = document.getElementById(
-      "permission-popup-mainView"
-    ));
   },
   get _permissionPopupMainViewHeaderLabel() {
     delete this._permissionPopupMainViewHeaderLabel;
@@ -435,9 +423,9 @@ var gPermissionPanel = {
     // Used by _createPermissionItem to build unique IDs.
     this._permissionLabelIndex = 0;
 
-    let permissions = SitePermissions.getAllPermissionDetailsForBrowser(
-      this.browser
-    );
+    const browser = gBrowser.selectedBrowser;
+    let permissions =
+      SitePermissions.getAllPermissionDetailsForBrowser(browser);
 
     // Don't display origin-keyed 3rdPartyStorage permissions that are covered by
     // site-keyed 3rdPartyFrameStorage permissions.
@@ -470,7 +458,7 @@ var gPermissionPanel = {
       }
     });
 
-    this._sharingState = this.browser._sharingState;
+    this._sharingState = browser._sharingState;
 
     if (this._sharingState?.geo) {
       let geoPermission = permissions.find(perm => perm.id === "geo");
@@ -547,9 +535,8 @@ var gPermissionPanel = {
     }
 
     let totalBlockedPopups =
-      this.browser.popupAndRedirectBlocker.getBlockedPopupCount();
-    let isRedirectBlocked =
-      this.browser.popupAndRedirectBlocker.isRedirectBlocked();
+      browser.popupAndRedirectBlocker.getBlockedPopupCount();
+    let isRedirectBlocked = browser.popupAndRedirectBlocker.isRedirectBlocked();
     let showBlockedIndicator = totalBlockedPopups || isRedirectBlocked;
 
     let hasBlockedIndicator = false;
@@ -880,7 +867,7 @@ var gPermissionPanel = {
     let tooltiptext = gNavigatorBundle.getString("permissions.remove.tooltip");
     button.setAttribute("tooltiptext", tooltiptext);
     button.addEventListener("command", () => {
-      let browser = this.browser;
+      const browser = gBrowser.selectedBrowser;
       let contentPrincipal = browser.contentPrincipal;
       container.remove();
       // For XR permissions we need to keep track of all origins which may have
@@ -943,7 +930,7 @@ var gPermissionPanel = {
       // Record telemetry for notification permission revocation via toolbar
       if (idNoSuffix === "desktop-notification") {
         Glean.webNotificationPermission.permissionRevokedToolbar.record({
-          site_category: SiteCategory.getCategory(gBrowser.contentPrincipal),
+          site_category: SiteCategory.getCategory(contentPrincipal),
         });
       }
 
@@ -962,7 +949,7 @@ var gPermissionPanel = {
         );
       }
 
-      clearCallback();
+      clearCallback(browser);
     });
 
     return button;
@@ -1077,8 +1064,8 @@ var gPermissionPanel = {
     return this._createPermissionItem({
       permission,
       idNoSuffix: id,
-      clearCallback: () => {
-        webrtcUI.clearPermissionsAndStopSharing([id], this.browser);
+      clearCallback: browser => {
+        webrtcUI.clearPermissionsAndStopSharing([id], browser);
       },
     });
   },
