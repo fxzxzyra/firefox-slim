@@ -54,20 +54,6 @@
       },
     ],
     [
-      "--sidebar-background-color",
-      {
-        lwtProperty: "sidebar",
-        processColor(rgbaChannels) {
-          if (!rgbaChannels) {
-            return null;
-          }
-          const { r, g, b } = rgbaChannels;
-          // Drop alpha channel
-          return `rgb(${r}, ${g}, ${b})`;
-        },
-      },
-    ],
-    [
       "--sidebar-text-color",
       {
         lwtProperty: "sidebar_text",
@@ -85,27 +71,6 @@
           );
           return `rgba(${r}, ${g}, ${b}, ${a})`;
         },
-      },
-    ],
-    [
-      "--lwt-sidebar-highlight-background-color",
-      {
-        lwtProperty: "sidebar_highlight",
-        processColor(rgbaChannels, element) {
-          element.toggleAttribute("lwt-sidebar-highlight", !!rgbaChannels);
-          if (!rgbaChannels) {
-            return null;
-          }
-
-          const { r, g, b, a } = rgbaChannels;
-          return `rgba(${r}, ${g}, ${b}, ${a})`;
-        },
-      },
-    ],
-    [
-      "--lwt-sidebar-highlight-text-color",
-      {
-        lwtProperty: "sidebar_highlight_text",
       },
     ],
   ];

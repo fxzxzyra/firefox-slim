@@ -15,67 +15,37 @@ add_task(async function test_in_process_tab() {
   let win = await BrowserTestUtils.openNewBrowserWindow();
   const IN_PROCESS_URI =
     "chrome://browser/content/sidebar/sidebar-customize.html";
-  const SIDEBAR_BGCOLOR = "rgb(255, 0, 0)";
-  // contentTheme.js will always convert the sidebar text color to rgba, so
-  // we need to compare against that.
-  const SIDEBAR_TEXT_COLOR = "rgba(0, 255, 0, 1)";
+  const textColor = "rgb(0, 255, 0)";
 
-  await BrowserTestUtils.withNewTab(
-    {
-      gBrowser: win.gBrowser,
-      url: IN_PROCESS_URI,
-    },
-    async browser => {
-      await SpecialPowers.spawn(
-        browser,
-        [SIDEBAR_BGCOLOR, SIDEBAR_TEXT_COLOR],
-        async (bgColor, textColor) => {
-          let style = content.document.documentElement.style;
-          Assert.notEqual(
-            style.getPropertyValue("--sidebar-background-color"),
-            bgColor
+  try {
+    await BrowserTestUtils.withNewTab(
+      { gBrowser: win.gBrowser, url: IN_PROCESS_URI },
+      async browser => {
+        const getTextColor = () =>
+          SpecialPowers.spawn(
+            browser,
+            [],
+            () =>
+              content.getComputedStyle(content.document.documentElement).color
           );
-          Assert.notEqual(
-            style.getPropertyValue("--sidebar-text-color"),
-            textColor
-          );
-        }
-      );
+        Assert.notEqual(await getTextColor(), textColor);
 
-      // Now cobble together a very simple theme that sets the sidebar background
-      // and text color.
-      let lwtData = {
-        theme: {
-          sidebar: SIDEBAR_BGCOLOR,
-          sidebar_text: SIDEBAR_TEXT_COLOR,
-        },
-        darkTheme: null,
-        window: win.docShell.outerWindowID,
-      };
+        Services.obs.notifyObservers(
+          {
+            theme: { sidebar_text: textColor },
+            darkTheme: null,
+            window: win.docShell.outerWindowID,
+          },
+          "lightweight-theme-styling-update"
+        );
 
-      Services.obs.notifyObservers(lwtData, "lightweight-theme-styling-update");
-
-      await SpecialPowers.spawn(
-        browser,
-        [SIDEBAR_BGCOLOR, SIDEBAR_TEXT_COLOR],
-        async (bgColor, textColor) => {
-          let style = content.document.documentElement.style;
-          Assert.equal(
-            style.getPropertyValue("--sidebar-background-color"),
-            bgColor,
-            "The sidebar background text color should have been set by " +
-              "contentTheme.js"
-          );
-          Assert.equal(
-            style.getPropertyValue("--sidebar-text-color"),
-            textColor,
-            "The sidebar background text color should have been set by " +
-              "contentTheme.js"
-          );
-        }
-      );
-    }
-  );
-
-  await BrowserTestUtils.closeWindow(win);
+        await TestUtils.waitForCondition(
+          async () => (await getTextColor()) == textColor,
+          "The in-process sidebar document displays the theme text color"
+        );
+      }
+    );
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
 });
