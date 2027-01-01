@@ -3,10 +3,6 @@
 
 "use strict";
 
-const CPS = Cc["@mozilla.org/network/captive-portal-service;1"].getService(
-  Ci.nsICaptivePortalService
-);
-
 async function checkCaptivePortalTabReference(evt, currState) {
   await portalDetected();
   let errorTab = await openCaptivePortalErrorTab();
@@ -15,13 +11,13 @@ async function checkCaptivePortalTabReference(evt, currState) {
   // Release the reference held to the portal tab by sending success/abort events.
   Services.obs.notifyObservers(null, evt);
   await TestUtils.waitForCondition(
-    () => CPS.state == currState,
+    () => cps.state == currState,
     "Captive portal has been released"
   );
   gBrowser.removeTab(errorTab);
 
   await portalDetected();
-  Assert.equal(CPS.state, CPS.LOCKED_PORTAL, "Captive portal is locked again");
+  Assert.equal(cps.state, cps.LOCKED_PORTAL, "Captive portal is locked again");
   errorTab = await openCaptivePortalErrorTab();
   let portalTab2 = await openCaptivePortalLoginTab(errorTab);
   Assert.notEqual(
@@ -53,11 +49,11 @@ add_setup(async function () {
 let capPortalStates = [
   {
     evt: "captive-portal-login-success",
-    state: CPS.UNLOCKED_PORTAL,
+    state: cps.UNLOCKED_PORTAL,
   },
   {
     evt: "captive-portal-login-abort",
-    state: CPS.UNKNOWN,
+    state: cps.UNKNOWN,
   },
 ];
 

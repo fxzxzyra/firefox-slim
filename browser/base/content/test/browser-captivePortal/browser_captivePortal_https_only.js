@@ -29,34 +29,11 @@ add_task(async function checkCaptivePortalExempt() {
   await portalDetected();
   info("Checking that the canonical uri is exempt by https-only mode");
   let tab = await openCaptivePortalErrorTab();
-  let browser = tab.linkedBrowser;
-  let portalTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, testPath);
-
-  await SpecialPowers.spawn(browser, [], async () => {
-    let doc = content.document;
-    let loginButton = doc.getElementById("openPortalLoginPageButton");
-    await ContentTaskUtils.waitForCondition(
-      () => ContentTaskUtils.isVisible(loginButton),
-      "Captive portal error page UI is visible"
-    );
-
-    await ContentTaskUtils.waitForCondition(
-      () => doc.activeElement === loginButton,
-      "The portal login button takes initial focus"
-    );
-    info("Clicking the Open Login Page button");
-    EventUtils.synthesizeMouseAtCenter(loginButton, {}, content);
-  });
+  let portalTab = await openCaptivePortalLoginTab(tab, testPath);
   is(
     PermissionTestUtils.testPermission(CANONICAL_URI, PERMISSION_NAME),
     Services.perms.ALLOW_ACTION,
     "Check permission in perm. manager if canoncial uri is set as exempt."
-  );
-  let portalTab = await portalTabPromise;
-  is(
-    gBrowser.selectedTab,
-    portalTab,
-    "Login page should be open in a new foreground tab."
   );
   is(
     gBrowser.currentURI.spec,

@@ -19,6 +19,5 @@ skip-if = [
 ["browser_captivePortal_https_only.js"]
 
 ["browser_captivePortal_lna.js"]
-support-files = ["head.js", "file_captivePortal_lna.html"]
 
 ["browser_closeCapPortalTabCanonicalURL.js"]

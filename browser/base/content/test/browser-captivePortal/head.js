@@ -193,17 +193,8 @@ function waitForBrowserWindowActive(win) {
 }
 
 async function closeWindowAndWaitForWindowActivate(win) {
-  let activationPromises = [];
-  for (let w of BrowserWindowTracker.orderedWindows) {
-    if (
-      w != win &&
-      !win.document.documentElement.getAttribute("ignorecaptiveportal")
-    ) {
-      activationPromises.push(waitForBrowserWindowActive(win));
-    }
-  }
   await BrowserTestUtils.closeWindow(win);
-  await Promise.race(activationPromises);
+  await SimpleTest.promiseFocus(window);
 }
 
 /**
@@ -238,8 +229,10 @@ async function openCaptivePortalErrorTab() {
     let doc = content.document;
     let loginButton = doc.getElementById("openPortalLoginPageButton");
     await ContentTaskUtils.waitForCondition(
-      () => loginButton && doc.body.className == "captiveportal",
-      "Captive portal error page UI is visible"
+      () =>
+        ContentTaskUtils.isVisible(loginButton) &&
+        doc.activeElement === loginButton,
+      "The portal login button is visible and has initial focus"
     );
   });
   info("Captive portal error page UI is visible");
@@ -247,23 +240,25 @@ async function openCaptivePortalErrorTab() {
   return errorTab;
 }
 
+function clickPortalLoginButton(errorTab) {
+  return BrowserTestUtils.synthesizeMouseAtCenter(
+    "#openPortalLoginPageButton",
+    {},
+    errorTab.linkedBrowser
+  );
+}
+
 async function openCaptivePortalLoginTab(
   errorTab,
-  LOGIN_PAGE_URL = CANONICAL_URL
+  loginPageURL = CANONICAL_URL
 ) {
   let portalTabPromise = BrowserTestUtils.waitForNewTab(
     gBrowser,
-    LOGIN_PAGE_URL,
+    loginPageURL,
     true
   );
 
-  await SpecialPowers.spawn(errorTab.linkedBrowser, [], async () => {
-    let doc = content.document;
-    let loginButton = doc.getElementById("openPortalLoginPageButton");
-    info("Click on the login button on the captive portal error page");
-    EventUtils.synthesizeMouseAtCenter(loginButton, {}, content);
-  });
-
+  await clickPortalLoginButton(errorTab);
   let portalTab = await portalTabPromise;
   is(
     gBrowser.selectedTab,

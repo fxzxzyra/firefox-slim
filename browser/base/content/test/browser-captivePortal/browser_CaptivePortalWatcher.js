@@ -1,4 +1,3 @@
-/* eslint-disable mozilla/no-arbitrary-setTimeout */
 "use strict";
 
 // Bug 1318389 - This test does a lot of window and tab manipulation,
@@ -89,10 +88,6 @@ let testCasesForBothSuccessAndAbort = [
     await portalDetected();
     await freePortal(aSuccess);
     let win = await openWindowAndWaitForFocus();
-    // Wait for a while to make sure no UI is shown.
-    await new Promise(resolve => {
-      setTimeout(resolve, 1000);
-    });
     ensureNoPortalTab(win);
     ensureNoPortalNotification(win);
     await closeWindowAndWaitForWindowActivate(win);
@@ -114,8 +109,7 @@ let testCasesForBothSuccessAndAbort = [
     ensureNoPortalNotification(win1);
     ensureNoPortalNotification(win2);
     await BrowserTestUtils.closeWindow(win2);
-    await BrowserTestUtils.closeWindow(win1);
-    await waitForBrowserWindowActive(window);
+    await closeWindowAndWaitForWindowActivate(win1);
   },
 ];
 

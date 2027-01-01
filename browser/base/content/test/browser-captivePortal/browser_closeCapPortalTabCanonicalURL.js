@@ -9,19 +9,11 @@ const { HttpServer } = ChromeUtils.importESModule(
 const LOGIN_LINK = `<html><body><a href="/unlock">login</a></body></html>`;
 const LOGIN_URL = "http://localhost:8080/login";
 const CANONICAL_SUCCESS_URL = "http://localhost:8080/success";
-const CPS = Cc["@mozilla.org/network/captive-portal-service;1"].getService(
-  Ci.nsICaptivePortalService
-);
 const META_CANONICAL_CONTENT = `<meta http-equiv=\"refresh\" content=\"0;url=http://support.mozilla.org:8080/sumo\"/>`;
-
-const cps = Cc["@mozilla.org/network/captive-portal-service;1"].getService(
-  Ci.nsICaptivePortalService
-);
 
 let server;
 let loginPageShown = false;
 let showSumo = false;
-const SUMO_URL = "https://support.mozilla.org:8080/sumo";
 
 function redirectHandler(request, response) {
   if (showSumo) {
@@ -107,16 +99,7 @@ add_task(async function checkCaptivePortalTabCloseOnCanonicalURL_one() {
     errorTab.linkedBrowser
   );
 
-  await SpecialPowers.spawn(browser, [], async () => {
-    let doc = content.document;
-    let loginButton = doc.querySelector("a");
-    await ContentTaskUtils.waitForCondition(
-      () => loginButton,
-      "Login button on the captive portal tab is visible"
-    );
-    info("Clicking the login button on the captive portal tab page");
-    EventUtils.synthesizeMouseAtCenter(loginButton, {}, content);
-  });
+  await BrowserTestUtils.synthesizeMouseAtCenter("a", {}, browser);
 
   await redirectedToCanonicalURL;
   info(
@@ -155,21 +138,12 @@ add_task(async function checkCaptivePortalTabCloseOnCanonicalURL_two() {
 
   Services.obs.notifyObservers(null, "captive-portal-login-success");
   await TestUtils.waitForCondition(
-    () => CPS.state == CPS.UNLOCKED_PORTAL,
+    () => cps.state == cps.UNLOCKED_PORTAL,
     "Captive portal is released"
   );
 
   let tabClosed = BrowserTestUtils.waitForTabClosing(tab);
-  await SpecialPowers.spawn(browser, [], async () => {
-    let doc = content.document;
-    let loginButton = doc.querySelector("a");
-    await ContentTaskUtils.waitForCondition(
-      () => loginButton,
-      "Login button on the captive portal tab is visible"
-    );
-    info("Clicking the login button on the captive portal tab page");
-    EventUtils.synthesizeMouseAtCenter(loginButton, {}, content);
-  });
+  await BrowserTestUtils.synthesizeMouseAtCenter("a", {}, browser);
 
   await redirectedToCanonicalURL;
   info(
@@ -200,21 +174,12 @@ add_task(async function checkCaptivePortalTabCloseOnCanonicalURL_three() {
 
   let tabClosed = BrowserTestUtils.waitForTabClosing(tab);
   showSumo = true;
-  await SpecialPowers.spawn(browser, [], async () => {
-    let doc = content.document;
-    let loginButton = doc.querySelector("a");
-    await ContentTaskUtils.waitForCondition(
-      () => loginButton,
-      "Login button on the captive portal tab is visible"
-    );
-    info("Clicking the login button on the captive portal tab page");
-    EventUtils.synthesizeMouseAtCenter(loginButton, {}, content);
-  });
+  await BrowserTestUtils.synthesizeMouseAtCenter("a", {}, browser);
 
   Services.obs.notifyObservers(null, "captive-portal-login-success");
 
   await TestUtils.waitForCondition(
-    () => CPS.state == CPS.UNLOCKED_PORTAL,
+    () => cps.state == cps.UNLOCKED_PORTAL,
     "Captive portal is released"
   );
 

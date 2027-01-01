@@ -4,91 +4,65 @@ const { HttpServer } = ChromeUtils.importESModule(
   "resource://testing-common/httpd.sys.mjs"
 );
 
-const PUBLIC_PAGE_URL =
-  "https://example.com/browser/browser/base/content/test/browser-captivePortal/file_captivePortal_lna.html";
-let SERVER_RESPONSE = "";
 const CANONICAL_HTML = "<!DOCTYPE html><html><body>hello</body></html>";
-let gHttpServer;
-let privateServer;
-let localServer;
+let canonicalURL;
+let loopbackPort;
+
+function startServer(contentType, body) {
+  let server = new HttpServer();
+  server.registerPathHandler("/", (request, response) => {
+    response.setHeader("Access-Control-Allow-Origin", "*", false);
+    response.setHeader("Content-Type", contentType, false);
+    response.setStatusLine(request.httpVersion, 200, "OK");
+    response.write(body);
+  });
+  server.start();
+  return server;
+}
 
 add_setup(async function setup() {
-  // Set up local HTTP server
-  gHttpServer = new HttpServer();
-  gHttpServer.start();
-  gHttpServer.registerPathHandler("/", (request, response) => {
-    response.setHeader("Access-Control-Allow-Origin", "*", false);
-    response.setHeader("Content-Type", "text/html", false);
-    response.setStatusLine(request.httpVersion, 200, "OK");
-    response.write(SERVER_RESPONSE);
+  let privateServer = startServer("text/plain", "hello");
+  let loopbackServer = startServer("text/plain", "hello");
+  let publicServer = startServer(
+    "text/html",
+    `<!DOCTYPE html><html><body><script>fetch('http://localhost:${privateServer.identity.primaryPort}/').then(r => r.text()).then(t => document.body.textContent = t);</script></body></html>`
+  );
+  registerCleanupFunction(async () => {
+    await publicServer.stop();
+    await privateServer.stop();
+    await loopbackServer.stop();
   });
 
-  privateServer = new HttpServer();
-  privateServer.start();
-  privateServer.registerPathHandler("/", (request, response) => {
-    response.setHeader("Access-Control-Allow-Origin", "*", false);
-    response.setHeader("Content-Type", "text/plain", false);
-    response.setStatusLine(request.httpVersion, 200, "OK");
-    response.write("hello");
-  });
-
-  localServer = new HttpServer();
-  localServer.start();
-  localServer.registerPathHandler("/", (request, response) => {
-    response.setHeader("Access-Control-Allow-Origin", "*", false);
-    response.setHeader("Content-Type", "text/plain", false);
-    response.setStatusLine(request.httpVersion, 200, "OK");
-    response.write("hello");
-  });
-
-  SERVER_RESPONSE = `<!DOCTYPE html><html><body><script>fetch('http://localhost:${privateServer.identity.primaryPort}/').then(r => r.text()).then(t => document.body.textContent = t);</script></body></html>`;
+  loopbackPort = loopbackServer.identity.primaryPort;
+  let publicPort = publicServer.identity.primaryPort;
+  canonicalURL = `http://127.0.0.1:${publicPort}/`;
 
   await SpecialPowers.pushPrefEnv({
     set: [
       ["network.lna.blocking", true],
-      [
-        "captivedetect.canonicalURL",
-        `http://127.0.0.1:${gHttpServer.identity.primaryPort}/`,
-      ],
+      ["captivedetect.canonicalURL", canonicalURL],
       ["captivedetect.canonicalContent", CANONICAL_HTML],
       // Set up address space override to this page appear as public
-      [
-        "network.lna.address_space.public.override",
-        `127.0.0.1:${gHttpServer.identity.primaryPort}`,
-      ],
+      ["network.lna.address_space.public.override", `127.0.0.1:${publicPort}`],
       [
         "network.lna.address_space.private.override",
         `127.0.0.1:${privateServer.identity.primaryPort}`,
       ],
     ],
   });
-
-  registerCleanupFunction(async () => {
-    await gHttpServer.stop();
-    await privateServer.stop();
-    await localServer.stop();
-  });
 });
 
-function observeRequest(url) {
-  return new Promise(resolve => {
-    const observer = {
-      observe(subject, topic) {
-        if (topic !== "http-on-stop-request") {
-          return;
-        }
-
-        let channel = subject.QueryInterface(Ci.nsIHttpChannel);
-        if (!channel || channel.URI.spec !== url) {
-          return;
-        }
-
-        Services.obs.removeObserver(observer, "http-on-stop-request");
-        resolve(channel.status);
-      },
-    };
-    Services.obs.addObserver(observer, "http-on-stop-request");
+async function checkPrivateNetworkAccess(browser) {
+  await SpecialPowers.spawn(browser, [], async () => {
+    await ContentTaskUtils.waitForCondition(
+      () => content.document.body?.textContent === "hello",
+      "The page displays the response from the private network"
+    );
   });
+  ok(
+    !PopupNotifications.getNotification("local-network", browser),
+    "Private network access during portal login should not prompt"
+  );
 }
 
 // Tests that a captive portal tab making a request to a local network
@@ -97,8 +71,11 @@ add_task(async function test_captivePortalTab_noLnaPrompt() {
   // Simulate portal detection
   await portalDetected();
 
-  let canonicalURL = `http://127.0.0.1:${gHttpServer.identity.primaryPort}/`;
-  let portalTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, canonicalURL);
+  let portalTabPromise = BrowserTestUtils.waitForNewTab(
+    gBrowser,
+    canonicalURL,
+    true
+  );
 
   // Wait for the captive portal notification
   let notification = await ensurePortalNotification(window);
@@ -115,39 +92,11 @@ add_task(async function test_captivePortalTab_noLnaPrompt() {
     "Captive portal tab should have isCaptivePortalTab flag set"
   );
 
-  // Wait for the fetch to complete and the page content to be updated
-  await TestUtils.waitForCondition(
-    () =>
-      SpecialPowers.spawn(portalTab.linkedBrowser, [], () => {
-        return content.document.body.textContent === "hello";
-      }),
-    "Waiting for fetch response to be displayed on the page"
-  );
+  await checkPrivateNetworkAccess(portalTab.linkedBrowser);
 
-  // Verify the page content contains "hello" from the fetch response
-  let bodyText = await SpecialPowers.spawn(portalTab.linkedBrowser, [], () => {
-    return content.document.body.textContent;
+  await SpecialPowers.spawn(portalTab.linkedBrowser, [loopbackPort], port => {
+    content.fetch(`http://localhost:${port}/`);
   });
-  is(bodyText, "hello", "Page should display the fetch response");
-
-  // Verify that no LNA permission prompt appeared
-  let lnaPrompt = PopupNotifications.getNotification(
-    "local-network",
-    portalTab.linkedBrowser
-  );
-  ok(
-    !lnaPrompt,
-    "Should not show LNA prompt for captive portal tab accessing local network"
-  );
-
-  await SpecialPowers.spawn(
-    portalTab.linkedBrowser,
-    [localServer.identity.primaryPort],
-    port => {
-      content.console.log("url", `http://localhost:${port}/`);
-      content.fetch(`http://localhost:${port}/`);
-    }
-  );
   await TestUtils.waitForCondition(
     () =>
       PopupNotifications.getNotification(
@@ -158,7 +107,7 @@ add_task(async function test_captivePortalTab_noLnaPrompt() {
   );
 
   // Clean up
-  BrowserTestUtils.removeTab(portalTab);
+  await BrowserTestUtils.removeTab(portalTab);
   await freePortal(true);
 });
 
@@ -166,8 +115,6 @@ add_task(async function test_captivePortalTab_noLnaPrompt() {
 // permission prompt when accessing local network resources during captive portal.
 add_task(async function test_regularTab_noLnaPrompt_duringCaptivePortal() {
   await portalDetected();
-
-  let canonicalURL = `http://127.0.0.1:${gHttpServer.identity.primaryPort}/`;
 
   // Wait for the captive portal notification
   await ensurePortalNotification(window);
@@ -183,32 +130,9 @@ add_task(async function test_regularTab_noLnaPrompt_duringCaptivePortal() {
     "Regular tab should not have isCaptivePortalTab flag set"
   );
 
-  // Wait for the fetch to complete and the page content to be updated
-  await TestUtils.waitForCondition(
-    () =>
-      SpecialPowers.spawn(tab.linkedBrowser, [], () => {
-        return content.document.body.textContent === "hello";
-      }),
-    "Waiting for fetch response to be displayed on the page"
-  );
-
-  // Verify the page content contains "hello" from the fetch response
-  let bodyText = await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
-    return content.document.body.textContent;
-  });
-  is(bodyText, "hello", "Page should display the fetch response");
-
-  // Verify that no local network LNA permission prompt appeared
-  let lnaPrompt = PopupNotifications.getNotification(
-    "local-network",
-    tab.linkedBrowser
-  );
-  ok(
-    !lnaPrompt,
-    "Should not show local network LNA prompt for regular tab during captive portal"
-  );
+  await checkPrivateNetworkAccess(tab.linkedBrowser);
 
   // Clean up
-  BrowserTestUtils.removeTab(tab);
+  await BrowserTestUtils.removeTab(tab);
   await freePortal(true);
 });
