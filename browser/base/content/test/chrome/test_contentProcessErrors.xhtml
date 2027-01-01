@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. If a copy of the MPL was not distributed with this
+   - file, You can obtain one at http://mozilla.org/MPL/2.0/. -->
+
+<?xml-stylesheet href="chrome://global/skin/global.css" type="text/css"?>
+<?xml-stylesheet href="chrome://mochikit/content/tests/SimpleTest/test.css" type="text/css"?>
+
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul">
+  <script src="chrome://mochikit/content/tests/SimpleTest/SimpleTest.js" />
+  <iframe type="content" id="frame"/>
+  <script type="application/javascript"><![CDATA[
+    async function checkErrorPage(error, page, title = "") {
+      const frame = document.getElementById("frame");
+      const shell = frame.docShell;
+      const handler = shell.chromeEventHandler;
+      const progress = shell.QueryInterface(Ci.nsIInterfaceRequestor)
+                            .getInterface(Ci.nsIWebProgress);
+      const uri = Services.io.newURI("https://example.com/" + page + "?a=1&b=2");
+      const { promise, resolve } = Promise.withResolvers();
+      const listener = {
+        QueryInterface: ChromeUtils.generateQI([
+          "nsIWebProgressListener",
+          "nsISupportsWeakReference",
+        ]),
+        onLocationChange(webProgress, request, location, flags) {
+          if (flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_ERROR_PAGE) {
+            resolve();
+          }
+        },
+      };
+
+      progress.addProgressListener(listener, Ci.nsIWebProgress.NOTIFY_LOCATION);
+      try {
+        if (title) {
+          handler.setAttribute("crashedPageTitle", title);
+        }
+        shell.displayLoadError(error, uri, null);
+        await promise;
+        const url = new URL(frame.contentDocument.documentURI);
+        is(url.protocol, "about:", "An internal error page was loaded");
+        is(url.pathname, page, "The error selects the correct page");
+        is(url.searchParams.get("u"), uri.spec, "The original URL is preserved");
+        is(
+          url.searchParams.get("d")?.trim(),
+          page == "tabcrashed" ? title : "",
+          "Only a crashed tab uses the original page title"
+        );
+      } finally {
+        progress.removeProgressListener(listener);
+        handler.removeAttribute("crashedPageTitle");
+      }
+    }
+
+    add_task(async function test_contentProcessErrors() {
+      for (const title of ["Page & title", ""]) {
+        await checkErrorPage(Cr.NS_ERROR_CONTENT_CRASHED, "tabcrashed", title);
+        await checkErrorPage(Cr.NS_ERROR_BUILDID_MISMATCH, "restartrequired", title);
+      }
+      await checkErrorPage(Cr.NS_ERROR_FRAME_CRASHED, "framecrashed", "Frame title");
+    });
+  ]]></script>
+</window>
