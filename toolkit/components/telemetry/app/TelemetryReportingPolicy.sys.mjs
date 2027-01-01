@@ -53,60 +53,8 @@ export var Policy = {
   now: () => new Date(),
   setShowInfobarTimeout: (callback, delayMs) => setTimeout(callback, delayMs),
   clearShowInfobarTimeout: id => clearTimeout(id),
-  // This test method fakes a session restore event which triggers
-  // `_delayedSetup` and thus kicks off the reporting flow
-  fakeSessionRestoreNotification: async () => {
-    TelemetryReportingPolicyImpl.observe(
-      null,
-      "sessionstore-windows-restored",
-      null
-    );
-  },
-
   delayedSetup: async () => TelemetryReportingPolicyImpl._delayedSetup(),
 };
-
-/**
- * Represents a request to display data policy.
- *
- * Receivers of these instances are expected to call one or more of the on*
- * functions when events occur.
- *
- * When one of these requests is received, the first thing a callee should do
- * is present notification to the user of the data policy. When the notice
- * is displayed to the user, the callee should call `onUserNotifyComplete`.
- *
- * If for whatever reason the callee could not display a notice,
- * it should call `onUserNotifyFailed`.
- *
- * @param {object} aLog The log object used to log the error in case of failures.
- * @param {function} aResolve Promise-like callback function, invoked with
- *                            `true` (complete) or `false` (error).
- */
-function NotifyPolicyRequest(aLog, aResolve) {
-  this._log = aLog;
-  this._resolve = aResolve;
-}
-
-NotifyPolicyRequest.prototype = Object.freeze({
-  /**
-   * Called when the user is notified of the policy.
-   */
-  onUserNotifyComplete() {
-    this._resolve(true);
-  },
-
-  /**
-   * Called when there was an error notifying the user about the policy.
-   *
-   * @param error
-   *        (Error) Explains what went wrong.
-   */
-  onUserNotifyFailed(error) {
-    this._log.error("onUserNotifyFailed - " + error);
-    this._resolve(false);
-  },
-});
 
 export var TelemetryReportingPolicy = {
   // The current policy version number. If the version number stored in the prefs
@@ -116,16 +64,6 @@ export var TelemetryReportingPolicy = {
   // We set the default version as 4 to distinguish it from version numbers used
   // in the original TOU experiments and rollouts
   DEFAULT_TERMS_OF_USE_POLICY_VERSION: 4,
-  /**
-   * This event notifies other parts of the system that it's safe to proceed with initialization.
-   * Example: newtab waits to initialize until it receives this event.
-   *
-   * It is dispatched when:
-   *   1. The user accepts the Terms of Use (ToU), or
-   *   2. The user has previously accepted the ToU, or
-   *   2. The user is not eligible to see the ToU. Example local builds and non-official Linux distributions.
-   */
-  TELEMETRY_TOU_ACCEPTED_OR_INELIGIBLE: "telemetry-tou-accepted-or-ineligible",
   // Make this value accessible on TelemetryReportingPolicy
   OLDEST_ALLOWED_TOU_ACCEPTANCE_YEAR,
 
@@ -224,13 +162,6 @@ export var TelemetryReportingPolicy = {
 
   async ensureUserIsNotified() {
     return TelemetryReportingPolicyImpl.ensureUserIsNotified();
-  },
-
-  hasUserResolvedTermsOfUse() {
-    return (
-      TelemetryReportingPolicyImpl.hasUserAcceptedCurrentTOU ||
-      TelemetryReportingPolicyImpl.isUserNotifiedOfCurrentPolicy
-    );
   },
 };
 
@@ -668,25 +599,6 @@ var TelemetryReportingPolicyImpl = {
   },
 
   /**
-   * Show the data choices infobar if needed.
-   *
-   * @param {function} resolve invoked with `true` if user was notified, `false`
-   * if user was not notified.
-   */
-  _showInfobar(resolve) {
-    if (!this._shouldNotifyDataReportingPolicy()) {
-      this._log.trace("_showInfobar - User already notified, nothing to do.");
-      resolve(false);
-      return;
-    }
-
-    this._log.trace("_showInfobar - User not notified, notifying now.");
-    this._notificationInProgress = true;
-    let request = new NotifyPolicyRequest(this._log, resolve);
-    Observers.notify("datareporting:notify-data-policy:request", request);
-  },
-
-  /**
    * Called when the user is notified with the infobar or otherwise.
    */
   _userNotified() {
@@ -797,19 +709,24 @@ var TelemetryReportingPolicyImpl = {
         }
       };
 
+      let onClose = () => {
+        removeListeners();
+        resolve(false);
+      };
       let removeListeners = () => {
-        win.removeEventListener("unload", removeListeners);
+        win.removeEventListener("unload", onClose);
+        tab?.removeEventListener("TabClose", onClose);
         win.gBrowser.removeTabsProgressListener(progressListener);
       };
-
-      win.addEventListener("unload", removeListeners);
-      win.gBrowser.addTabsProgressListener(progressListener);
 
       tab = win.gBrowser.addTab(firstRunPolicyURL, {
         inBackground: true,
         triggeringPrincipal:
           Services.scriptSecurityManager.getSystemPrincipal(),
       });
+      win.addEventListener("unload", onClose);
+      tab.addEventListener("TabClose", onClose);
+      win.gBrowser.addTabsProgressListener(progressListener);
     });
   },
 
@@ -837,105 +754,68 @@ var TelemetryReportingPolicyImpl = {
       Services.prefs.setBoolPref(TelemetryUtils.Preferences.FirstRun, false);
     }
 
-    if (!this._shouldNotifyDataReportingPolicy()) {
-      this._log.trace(
-        `_delayedSetup: neither TOU or legacy data reporting policy will show, no further action required`
-      );
-      Services.obs.notifyObservers(
-        null,
-        TelemetryReportingPolicy.TELEMETRY_TOU_ACCEPTED_OR_INELIGIBLE
-      );
-      return;
-    }
-
-    this.ensureUserIsNotified().then(() => {
-      this._log.debug("_delayedSetup: marking user notified");
-      Services.obs.notifyObservers(
-        null,
-        TelemetryReportingPolicy.TELEMETRY_TOU_ACCEPTED_OR_INELIGIBLE
-      );
-      this._userNotified();
-    });
+    return this.ensureUserIsNotified();
   },
 
   async _waitForUserIsNotified() {
-    // Delay shutdown recording until the user has been notified.
-    Services.prefs.setBoolPref("telemetry.fog.init_on_shutdown", false);
-
-    // The notification flow does not require terms-of-use interaction.
-    Services.obs.notifyObservers(
-      null,
-      TelemetryReportingPolicy.TELEMETRY_TOU_ACCEPTED_OR_INELIGIBLE
-    );
-    this._log.trace(
-      `_waitForUserIsNotified: notifying user of data reporting policy`
-    );
-
     if (!this._shouldNotifyDataReportingPolicy()) {
-      this._log.trace(
-        `_waitForUserIsNotified: will not show data reporting policy flow, no further action required`
-      );
-      return;
+      return true;
     }
 
-    await this._notifyUserViaTabOrInfobar();
-  },
-
-  /**
-   * Notify user of privacy policy via background tab or (possibly after falling
-   * back) via infobar.  The user is considered notified after the background
-   * tab is loaded without error, or after the user has been shown (but not
-   * necessarily interacted with) an infobar.
-   *
-   * @return {Promise<void>} Resolves after user is notified.
-   */
-  async _notifyUserViaTabOrInfobar() {
+    Services.prefs.setBoolPref("telemetry.fog.init_on_shutdown", false);
     if (this.isFirstRun()) {
       try {
         if (await this._openFirstRunPage()) {
-          this._log.trace(
-            `_notifyUserViaTabOrInfobar: user notified via browser tab`
-          );
-          return;
+          this._userNotified();
+          return true;
         }
       } catch (e) {
         this._log.error("Failed to open privacy policy tab: " + e);
       }
     }
 
-    // Show the info bar.
     const delay = this.isFirstRun()
       ? NOTIFICATION_DELAY_FIRST_RUN_MSEC
       : NOTIFICATION_DELAY_NEXT_RUNS_MSEC;
-
-    this._log.trace(
-      `_notifyUserViaTabOrInfobar: notifying user via infobar after ${delay} milliseconds`
-    );
-
-    let p = new Promise(resolve => {
+    await new Promise(resolve => {
       this._startupNotificationTimerId = Policy.setShowInfobarTimeout(
-        // Calling |canUpload| eventually shows the infobar, if needed.
-        () => this._showInfobar(resolve),
+        resolve,
         delay
       );
     });
-    await p;
+    if (!this._shouldNotifyDataReportingPolicy()) {
+      return true;
+    }
+
+    this._notificationInProgress = true;
+    try {
+      // Each browser window contributes a promise for its own notification.
+      let displays = [];
+      Observers.notify("datareporting:notify-data-policy:request", displays);
+      await Promise.any(displays);
+    } catch (error) {
+      this._notificationInProgress = false;
+      this._log.error("Failed to display data reporting policy", error);
+      return false;
+    }
+    this._userNotified();
+    return true;
   },
 
   /**
-   * Wait until the data policy notification completes.
-   *
-   * @return {Promise<void>}
+   * @return {Promise<boolean>} False if a required notice could not be shown.
    */
-  async ensureUserIsNotified() {
-    if (!this._ensureUserIsNotifiedPromise) {
-      this._ensureUserIsNotifiedPromise = this._waitForUserIsNotified();
-    }
-
-    return this._ensureUserIsNotifiedPromise.then(() => {
-      // The user has been notified.
-      // Glean can now init on shutdown if necessary.
-      Services.prefs.setBoolPref("telemetry.fog.init_on_shutdown", true);
-    });
+  ensureUserIsNotified() {
+    this._ensureUserIsNotifiedPromise ??= this._waitForUserIsNotified().then(
+      ready => {
+        if (ready) {
+          Services.prefs.setBoolPref("telemetry.fog.init_on_shutdown", true);
+        } else {
+          this._ensureUserIsNotifiedPromise = undefined;
+        }
+        return ready;
+      }
+    );
+    return this._ensureUserIsNotifiedPromise;
   },
 };

@@ -4,7 +4,7 @@
 
 "use strict";
 
-var { TelemetryReportingPolicy } = ChromeUtils.importESModule(
+var { Policy, TelemetryReportingPolicy } = ChromeUtils.importESModule(
   "resource://gre/modules/TelemetryReportingPolicy.sys.mjs"
 );
 
@@ -18,50 +18,7 @@ const PREF_ACCEPTED_POLICY_VERSION =
 const PREF_ACCEPTED_POLICY_DATE =
   PREF_BRANCH + "dataSubmissionPolicyNotifiedTime";
 
-const PREF_TELEMETRY_LOG_LEVEL = "toolkit.telemetry.log.level";
-
 const TEST_POLICY_VERSION = 37;
-
-function fakeShowPolicyTimeout(set, clear) {
-  let reportingPolicy = ChromeUtils.importESModule(
-    "resource://gre/modules/TelemetryReportingPolicy.sys.mjs"
-  ).Policy;
-  reportingPolicy.setShowInfobarTimeout = set;
-  reportingPolicy.clearShowInfobarTimeout = clear;
-}
-
-async function sendSessionRestoredNotification() {
-  let reportingPolicy = ChromeUtils.importESModule(
-    "resource://gre/modules/TelemetryReportingPolicy.sys.mjs"
-  ).Policy;
-
-  await reportingPolicy.fakeSessionRestoreNotification();
-}
-
-/**
- * Wait for a tick.
- */
-function promiseNextTick() {
-  return new Promise(resolve => executeSoon(resolve));
-}
-
-/**
- * Wait for a notification to be shown in a notification box.
- *
- * @param {object} aNotificationBox The notification box.
- * @return {Promise} Resolved when the notification is displayed.
- */
-function promiseWaitForAlertActive(aNotificationBox) {
-  let deferred = Promise.withResolvers();
-  aNotificationBox.stack.addEventListener(
-    "AlertActive",
-    function () {
-      deferred.resolve();
-    },
-    { once: true }
-  );
-  return deferred.promise;
-}
 
 /**
  * Wait for a notification to be closed.
@@ -75,57 +32,27 @@ function promiseWaitForNotificationClose(aNotification) {
   return deferred.promise;
 }
 
-async function triggerInfoBar(expectedTimeoutMs) {
-  let showInfobarCallback = null;
-  let timeoutMs = null;
-  fakeShowPolicyTimeout(
-    (callback, timeout) => {
-      showInfobarCallback = callback;
-      timeoutMs = timeout;
-    },
-    () => {}
-  );
-  await sendSessionRestoredNotification();
-  Assert.ok(!!showInfobarCallback, "Must have a timer callback.");
-  if (expectedTimeoutMs !== undefined) {
-    Assert.equal(timeoutMs, expectedTimeoutMs, "Timeout should match");
-  }
-  showInfobarCallback();
-}
-
 add_setup(async function () {
-  const isFirstRun = Services.prefs.getBoolPref(PREF_FIRST_RUN, true);
-  const bypassNotification = Services.prefs.getBoolPref(
-    PREF_BYPASS_NOTIFICATION,
-    true
-  );
-  const currentPolicyVersion = Services.prefs.getIntPref(
-    PREF_CURRENT_POLICY_VERSION,
-    1
-  );
-
-  // Register a cleanup function to reset our preferences.
-  registerCleanupFunction(() => {
-    Services.prefs.setBoolPref(PREF_FIRST_RUN, isFirstRun);
-    Services.prefs.setBoolPref(PREF_BYPASS_NOTIFICATION, bypassNotification);
-    Services.prefs.setIntPref(
-      PREF_CURRENT_POLICY_VERSION,
-      currentPolicyVersion
-    );
-    Services.prefs.clearUserPref(PREF_TELEMETRY_LOG_LEVEL);
-    Services.prefs.clearUserPref(PREF_ACCEPTED_POLICY_VERSION);
-    Services.prefs.clearUserPref(PREF_ACCEPTED_POLICY_DATE);
-    Services.prefs.clearUserPref("browser.policies.alternatePath");
-    return closeAllNotifications();
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      [PREF_BYPASS_NOTIFICATION, false],
+      [PREF_CURRENT_POLICY_VERSION, TEST_POLICY_VERSION],
+      [PREF_FIRST_RUN, false],
+      ["telemetry.fog.init_on_shutdown", true],
+    ],
+    clear: [[PREF_ACCEPTED_POLICY_VERSION], [PREF_ACCEPTED_POLICY_DATE]],
   });
 
-  // Don't skip the infobar visualisation.
-  Services.prefs.setBoolPref(PREF_BYPASS_NOTIFICATION, false);
-  // Set the current policy version.
-  Services.prefs.setIntPref(PREF_CURRENT_POLICY_VERSION, TEST_POLICY_VERSION);
-  // Ensure this isn't the first run, because then we open the first run page.
-  Services.prefs.setBoolPref(PREF_FIRST_RUN, false);
-  TelemetryReportingPolicy.testUpdateFirstRun();
+  const { setShowInfobarTimeout } = Policy;
+  registerCleanupFunction(() => {
+    Policy.setShowInfobarTimeout = setShowInfobarTimeout;
+    clearAcceptedPolicy();
+    return closeAllNotifications();
+  });
+  Policy.setShowInfobarTimeout = (callback, timeout) => {
+    Assert.equal(timeout, 10000, "Use the subsequent run delay");
+    callback();
+  };
 });
 
 function clearAcceptedPolicy() {
@@ -142,8 +69,8 @@ function assertCoherentInitialState() {
     "No version should be set on init."
   );
   Assert.equal(
-    Services.prefs.getIntPref(PREF_ACCEPTED_POLICY_DATE, 0),
-    0,
+    Services.prefs.getStringPref(PREF_ACCEPTED_POLICY_DATE, ""),
+    "",
     "No date should be set on init."
   );
   Assert.ok(
@@ -152,7 +79,7 @@ function assertCoherentInitialState() {
   );
 }
 
-add_task(async function test_single_window() {
+add_task(async function test_failed_display_then_retry() {
   TelemetryReportingPolicy.reset();
   clearAcceptedPolicy();
 
@@ -161,23 +88,26 @@ add_task(async function test_single_window() {
 
   assertCoherentInitialState();
 
-  let alertShownPromise = promiseWaitForAlertActive(gNotificationBox);
+  let { appendNotification } = gNotificationBox;
+  try {
+    gNotificationBox.appendNotification = async () => {
+      throw new Error("Notification unavailable");
+    };
+    Assert.ok(
+      !(await Policy.delayedSetup()),
+      "Failed display blocks initialization"
+    );
+  } finally {
+    gNotificationBox.appendNotification = appendNotification;
+  }
+  assertCoherentInitialState();
   Assert.ok(
     !TelemetryReportingPolicy.canUpload(),
     "User should not be allowed to upload."
   );
 
   // Wait for the infobar to be displayed.
-  await triggerInfoBar(10 * 1000);
-
-  await alertShownPromise;
-  await promiseNextTick();
-
-  Assert.equal(
-    gNotificationBox.allNotifications.length,
-    1,
-    "Notification Displayed."
-  );
+  Assert.ok(await Policy.delayedSetup(), "Retry can display the notification");
   Assert.ok(
     TelemetryReportingPolicy.canUpload(),
     "User should be allowed to upload now."
@@ -217,69 +147,25 @@ add_task(async function test_single_window() {
   );
 });
 
-/* See bug 1571932
 add_task(async function test_multiple_windows() {
-  clearAcceptedPolicy();
-
-  // Close all the notifications, then try to trigger the data choices infobar.
-  await closeAllNotifications();
-
-  // Ensure we see the notification on all windows and that action on one window
-  // results in dismiss on every window.
-  let otherWindow = await BrowserTestUtils.openNewBrowserWindow();
-
-  Assert.ok(
-    otherWindow.gNotificationBox,
-    "2nd window has a global notification box."
-  );
-
-  assertCoherentInitialState();
-
-  let showAlertPromises = [
-    promiseWaitForAlertActive(gNotificationBox),
-    promiseWaitForAlertActive(otherWindow.gNotificationBox),
-  ];
-
-  Assert.ok(
-    !TelemetryReportingPolicy.canUpload(),
-    "User should not be allowed to upload."
-  );
-
-  // Wait for the infobars.
-  await triggerInfoBar(10 * 1000);
-  await Promise.all(showAlertPromises);
-
-  // Both notification were displayed. Close one and check that both gets closed.
-  let closeAlertPromises = [
-    promiseWaitForNotificationClose(gNotificationBox.currentNotification),
-    promiseWaitForNotificationClose(
-      otherWindow.gNotificationBox.currentNotification
-    ),
-  ];
-  gNotificationBox.currentNotification.close();
-  await Promise.all(closeAlertPromises);
-
-  // Close the second window we opened.
-  await BrowserTestUtils.closeWindow(otherWindow);
-
-  // Check that we are clear to upload and that the policy data us saved.
-  Assert.ok(
-    TelemetryReportingPolicy.canUpload(),
-    "User should be allowed to upload now."
-  );
-  Assert.equal(
-    TelemetryReportingPolicy.testIsUserNotifiedOfDataReportingPolicy(),
-    true,
-    "User notified about datareporting policy."
-  );
-  Assert.equal(
-    Services.prefs.getIntPref(PREF_ACCEPTED_POLICY_VERSION, 0),
-    TEST_POLICY_VERSION,
-    "Version pref set."
-  );
-  Assert.greater(
-    parseInt(Services.prefs.getStringPref(PREF_ACCEPTED_POLICY_DATE, ""), 10),
-    -1,
-    "Date pref set."
-  );
-});*/
+  let win = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    TelemetryReportingPolicy.reset();
+    clearAcceptedPolicy();
+    await Policy.delayedSetup();
+    let getNotice = box => box.getNotificationWithValue("data-reporting");
+    await TestUtils.waitForCondition(
+      () => getNotice(gNotificationBox) && getNotice(win.gNotificationBox)
+    );
+    let closed = promiseWaitForNotificationClose(getNotice(gNotificationBox));
+    getNotice(win.gNotificationBox).close();
+    await closed;
+    Assert.ok(
+      !getNotice(gNotificationBox),
+      "Closing one notice dismisses both"
+    );
+    Assert.ok(TelemetryReportingPolicy.canUpload());
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
+});

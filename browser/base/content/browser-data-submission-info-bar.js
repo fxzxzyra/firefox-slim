@@ -36,23 +36,22 @@ var gDataNotificationInfoBar = {
     }
   },
 
-  _getDataReportingNotification(name = this._DATA_REPORTING_NOTIFICATION) {
-    return gNotificationBox.getNotificationWithValue(name);
+  _getDataReportingNotification() {
+    return gNotificationBox.getNotificationWithValue(
+      this._DATA_REPORTING_NOTIFICATION
+    );
   },
 
-  async _displayDataPolicyInfoBar(request) {
+  async _displayDataPolicyInfoBar() {
     if (this._getDataReportingNotification()) {
       return;
     }
-
-    this._actionTaken = false;
 
     let buttons = [
       {
         "l10n-id": "data-reporting-notification-button",
         popup: null,
         callback: () => {
-          this._actionTaken = true;
           window.openPreferences("privacy-reports");
         },
       },
@@ -77,11 +76,6 @@ var gDataNotificationInfoBar = {
       },
       buttons
     );
-    // It is important to defer calling onUserNotifyComplete() until we're
-    // actually sure the notification was displayed. If we ever called
-    // onUserNotifyComplete() without showing anything to the user, that
-    // would be very good for user choice. It may also have legal impact.
-    request.onUserNotifyComplete();
   },
 
   _clearPolicyNotification() {
@@ -95,20 +89,12 @@ var gDataNotificationInfoBar = {
   observe(subject, topic) {
     switch (topic) {
       case "datareporting:notify-data-policy:request": {
-        let request = subject.wrappedJSObject.object;
-        try {
-          this._displayDataPolicyInfoBar(request);
-        } catch (ex) {
-          request.onUserNotifyFailed(ex);
-        }
+        let displays = subject.wrappedJSObject.object;
+        displays.push(this._displayDataPolicyInfoBar());
         break;
       }
 
       case "datareporting:notify-data-policy:close":
-        // If this observer fires, it means something else took care of
-        // responding. Therefore, we don't need to do anything. So, we
-        // act like we took action and clear state.
-        this._actionTaken = true;
         this._clearPolicyNotification();
         break;
 

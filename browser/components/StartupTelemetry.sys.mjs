@@ -100,7 +100,9 @@ export let StartupTelemetry = {
 
     // If needed, delay initializing FOG until policy interaction is
     // completed.  See comments in `TelemetryReportingPolicy`.
-    await lazy.TelemetryReportingPolicy.ensureUserIsNotified();
+    if (!(await lazy.TelemetryReportingPolicy.ensureUserIsNotified())) {
+      return;
+    }
 
     Services.fog.initializeFOG();
 
