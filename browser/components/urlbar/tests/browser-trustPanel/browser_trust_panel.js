@@ -765,6 +765,53 @@ add_task(async function test_close_on_tab_switch() {
   BrowserTestUtils.removeTab(tab1);
 });
 
+add_task(async function test_same_url_tab_switch() {
+  await BrowserTestUtils.withNewTab(TEST_ORIGIN, async () => {
+    const originalTab = gBrowser.selectedTab;
+    const tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      TEST_ORIGIN
+    );
+    try {
+      await UrlbarTestUtils.openTrustPanel(window);
+      const popup = document.getElementById("trustpanel-popup");
+      const hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
+      await BrowserTestUtils.switchTab(gBrowser, originalTab);
+      await hidden;
+      Assert.equal(
+        popup.state,
+        "closed",
+        "The panel belongs to the original tab"
+      );
+    } finally {
+      BrowserTestUtils.removeTab(tab);
+    }
+  });
+});
+
+add_task(async function test_same_url_reload() {
+  await BrowserTestUtils.withNewTab(TEST_ORIGIN, async browser => {
+    const opening = gTrustPanelHandler.showPopup();
+    const popup = document.getElementById("trustpanel-popup");
+    const loaded = BrowserTestUtils.browserLoaded(browser);
+    gBrowser.reloadTab(gBrowser.selectedTab);
+    await Promise.all([opening, loaded]);
+    Assert.equal(popup.state, "closed", "Reload cancels a pending open");
+
+    for (const reload of [
+      () => BrowserCommands.reload(),
+      () => browser.reload(),
+    ]) {
+      await UrlbarTestUtils.openTrustPanel(window);
+      const hidden = BrowserTestUtils.waitForPopupEvent(popup, "hidden");
+      const reloaded = BrowserTestUtils.browserLoaded(browser);
+      reload();
+      await Promise.all([hidden, reloaded]);
+      Assert.equal(popup.state, "closed", "Reload closes the panel");
+    }
+  });
+});
+
 add_task(async function test_closes_on_navigation() {
   const tab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,

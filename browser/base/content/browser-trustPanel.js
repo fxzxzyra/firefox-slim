@@ -170,7 +170,7 @@ class TrustPanel {
   #lastBrowser = null;
 
   #popupToggleDelayTimer = null;
-  #openingReason = OPENING_REASONS.UNKNOWN;
+  #openingReason = null;
   #smartblockEmbedTogglesShown = false;
   #closingReason = null;
   #shownAt = null;
@@ -240,12 +240,7 @@ class TrustPanel {
     });
   }
 
-  async onContentBlockingEvent(
-    event,
-    _webProgress,
-    _isSimulated,
-    _previousState
-  ) {
+  onContentBlockingEvent(event) {
     // Only accept contentblocking events for uris that we initialised `updateIdentity`
     // with, this can go wrong if trustpanel is enabled mid page load.
     if (!this.#enabled || !this.#uri) {
@@ -274,8 +269,8 @@ class TrustPanel {
     }
 
     this.#updateToolbarTrackerCount();
-    if (this.#popup) {
-      await this.#updatePopup();
+    if (this.#openingReason) {
+      this.#updatePopup();
     }
   }
 
@@ -322,6 +317,7 @@ class TrustPanel {
         .getElementById("trustpanel-popup-security-httpsonlymode-menulist")
         .addEventListener("command", () => this.#changeHttpsOnlyPermission());
 
+      this.#popup.addEventListener("ViewShowing", this);
       this.#popup.addEventListener("popupshown", this);
       this.#popup.addEventListener("popuphidden", this);
     }
@@ -335,6 +331,7 @@ class TrustPanel {
 
     this.#initializePopup();
     this.#updateSiteData();
+    this.#updateFavicon().catch(console.error);
 
     // Kick off background determination of QWAC status.
     if (gBrowser.securityUI.isSecureContext && !this.#qwacStatusPromise) {
@@ -353,16 +350,17 @@ class TrustPanel {
       this.#qwacStatusPromise = qwacStatusPromise;
     }
 
-    await this.#updatePopup();
-
+    this.#updatePopup();
     this.#openingReason = opts.reason ?? OPENING_REASONS.UNKNOWN;
-
-    PanelMultiView.openPopup(this.#popup, anchor, {
+    const opened = await PanelMultiView.openPopup(this.#popup, anchor, {
       position: "bottomleft topleft",
       triggerEvent: opts.event,
     });
+    if (!opened) {
+      return;
+    }
 
-    const blockedTrackersCount = await this.#computeTrackerCount(
+    const blockedTrackersCount = this.#computeTrackerCount(
       JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())
     );
     Glean.trustpanel.opened.record({
@@ -370,6 +368,13 @@ class TrustPanel {
       trackers_blocked: blockedTrackersCount > 0,
       smartblock_embed_toggles_shown: this.#smartblockEmbedTogglesShown,
     });
+  }
+
+  onNavigation() {
+    if (this.#openingReason) {
+      this.#closingReason ??= CLOSING_REASONS.NAVIGATED;
+      PanelMultiView.hidePopup(this.#popup);
+    }
   }
 
   async #hidePopup(reason) {
@@ -489,12 +494,6 @@ class TrustPanel {
 
     let previousTrackerCountWidth = this.#shownTrackerCountWidth();
 
-    // Close the panel if we navigate to a new url.
-    if (this.#uri?.spec != uri.spec && this.#popup?.state == "open") {
-      this.#closingReason ??= CLOSING_REASONS.NAVIGATED;
-      PanelMultiView.hidePopup(this.#popup);
-    }
-
     try {
       // Account for file: urls and catch when "" is the value
       this.#uriHasHost = !!uri.host;
@@ -505,6 +504,9 @@ class TrustPanel {
     const browser = gBrowser.selectedBrowser;
     this.#sameTabNavigation =
       this.#lastBrowser === null || browser === this.#lastBrowser;
+    if (!this.#sameTabNavigation || this.#uri?.spec != uri.spec) {
+      this.onNavigation();
+    }
     this.#sameSiteNavigation =
       // If the user visits the same site in different tabs, then switches between those tabs,
       // that results in two `updateIdentity` calls with the same site, but that should not
@@ -621,7 +623,20 @@ class TrustPanel {
     icon.setAttribute("tooltiptext", this.#tooltipText());
   }
 
-  async #updatePopup() {
+  async #updateFavicon() {
+    const icon = document.getElementById("trustpanel-popup-icon");
+    icon.removeAttribute("src");
+    const uri = this.#uri;
+    if (!uri) {
+      return;
+    }
+    const favicon = await PlacesUtils.favicons.getFaviconForPage(uri);
+    if (favicon && this.#uri?.equals(uri)) {
+      icon.src = favicon.uri.spec;
+    }
+  }
+
+  #updatePopup() {
     this.#popup.setAttribute("connection", this.#connectionState());
     this.#popup.toggleAttribute("customroot", this.#hasCustomRoot());
     this.#popup.toggleAttribute("tlskeylogging", this.#tlsKeyLoggingEnabled());
@@ -630,19 +645,13 @@ class TrustPanel {
       this.#trackingProtectionStatus()
     );
 
-    await this.#updateMainView();
+    this.#updateMainView();
   }
 
-  async #updateMainView() {
+  #updateMainView() {
     let assets = this.#trackingProtectionEnabled
       ? ETP_ENABLED_ASSETS
       : ETP_DISABLED_ASSETS;
-
-    if (this.#uri) {
-      let favicon = await PlacesUtils.favicons.getFaviconForPage(this.#uri);
-      document.getElementById("trustpanel-popup-icon").src =
-        favicon?.uri.spec ?? "";
-    }
 
     let toggle = document.getElementById("trustpanel-toggle");
     toggle.toggleAttribute("pressed", this.#trackingProtectionEnabled);
@@ -1812,6 +1821,15 @@ class TrustPanel {
         }
         break;
       }
+      case "ViewShowing":
+        // The first navigation can precede PanelMultiView.connect().
+        if (
+          !this.#openingReason ||
+          this.#closingReason == CLOSING_REASONS.NAVIGATED
+        ) {
+          event.preventDefault();
+        }
+        break;
       case "popupshown":
         // Ignore events from nested elements
         if (event.target == this.#popup) {
@@ -1819,8 +1837,11 @@ class TrustPanel {
         }
         break;
       case "popuphidden":
-        // Ignore events from nested elements
-        if (event.target == this.#popup) {
+        // PanelMultiView dispatches popuphidden itself if opening was cancelled.
+        if (
+          event.target == this.#popup ||
+          event.target.id == "trustpanel-popup-multiView"
+        ) {
           this.onPopupHidden(event);
         }
         break;
@@ -1859,6 +1880,7 @@ class TrustPanel {
     }
 
     this.#shownAt = null;
+    this.#openingReason = null;
     this.#closingReason = null;
   }
 

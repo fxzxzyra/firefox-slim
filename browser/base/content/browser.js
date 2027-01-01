@@ -2026,6 +2026,7 @@ var XULBrowserWindow = {
       !aIsSimulated &&
       !Object.getOwnPropertyDescriptor(window, "gTrustPanelHandler").get
     ) {
+      gTrustPanelHandler.onNavigation();
       gTrustPanelHandler.resetIconForNavigation(aLocationURI);
     }
     if (
@@ -2268,12 +2269,7 @@ var XULBrowserWindow = {
       this._event // previous content blocking event
     );
 
-    gTrustPanelHandler.onContentBlockingEvent(
-      aEvent,
-      aWebProgress,
-      aIsSimulated,
-      this._event // previous content blocking event
-    );
+    gTrustPanelHandler.onContentBlockingEvent(aEvent);
 
     // We need the state of the previous content blocking event, so update
     // event after onContentBlockingEvent is called.

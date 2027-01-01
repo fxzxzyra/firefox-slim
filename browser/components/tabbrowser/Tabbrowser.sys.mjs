@@ -979,6 +979,7 @@ export class Tabbrowser {
   }
 
   reloadWithFlags(reloadFlags) {
+    this.documentGlobal.gTrustPanelHandler.onNavigation();
     const unchangedRemoteness = [];
 
     for (const tab of this.selectedTabs) {
@@ -1022,7 +1023,6 @@ export class Tabbrowser {
       // Also reset DOS mitigations for the basic auth prompt on reload.
       delete tab.linkedBrowser.authPromptAbuseCounter;
     }
-    this.documentGlobal.gIdentityHandler.hidePopup();
     this.documentGlobal.gPermissionPanel.hidePopup();
 
     if (this.document.hasValidTransientUserGestureActivation) {
@@ -7513,7 +7513,9 @@ export class Tabbrowser {
     lazy.SitePermissions.clearTemporaryBlockPermissions(browser);
     // Also reset DOS mitigations for the basic auth prompt on reload.
     delete browser.authPromptAbuseCounter;
-    this.documentGlobal.gIdentityHandler.hidePopup();
+    if (browser == this.selectedBrowser) {
+      this.documentGlobal.gTrustPanelHandler.onNavigation();
+    }
     this.documentGlobal.gPermissionPanel.hidePopup();
     browser.reload();
   }
