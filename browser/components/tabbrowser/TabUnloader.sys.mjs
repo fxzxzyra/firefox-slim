@@ -29,19 +29,14 @@ const kMinInactiveDurationInMs = Services.prefs.getIntPref(
   "browser.tabs.min_inactive_duration_before_unload"
 );
 
-let criteriaTypes = [
+const criteriaTypes = [
   ["isNonDiscardable", NEVER_DISCARD],
-  ["isLoading", 8],
   ["usingPictureInPicture", NEVER_DISCARD],
   ["playingMedia", NEVER_DISCARD],
   ["usingWebRTC", NEVER_DISCARD],
   ["isPinned", 2],
   ["isPrivate", NEVER_DISCARD],
 ];
-
-// Indicies into the criteriaTypes lists.
-let CRITERIA_METHOD = 0;
-let CRITERIA_WEIGHT = 1;
 
 /**
  * This is an object that supplies methods that determine details about
@@ -60,10 +55,6 @@ let DefaultTabUnloaderMethods = {
 
   isPinned(tab, weight) {
     return tab.pinned ? weight : 0;
-  },
-
-  isLoading() {
-    return 0;
   },
 
   usingPictureInPicture(tab, weight) {
@@ -359,11 +350,8 @@ export var TabUnloader = {
 function determineTabBaseWeight(tab, tabMethods) {
   let totalWeight = 0;
 
-  for (let criteriaType of criteriaTypes) {
-    let weight = tabMethods[criteriaType[CRITERIA_METHOD]](
-      tab.tab,
-      criteriaType[CRITERIA_WEIGHT]
-    );
+  for (const [method, baseWeight] of criteriaTypes) {
+    const weight = tabMethods[method](tab.tab, baseWeight);
 
     // If a criteria returns -1, then never discard this tab.
     if (weight == -1) {

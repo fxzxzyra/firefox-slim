@@ -12,16 +12,8 @@ let TestTabUnloaderMethods = {
     return /\bselected\b/.test(tab.keywords) ? weight : 0;
   },
 
-  isParentProcess(tab, weight) {
-    return /\bparent\b/.test(tab.keywords) ? weight : 0;
-  },
-
   isPinned(tab, weight) {
     return /\bpinned\b/.test(tab.keywords) ? weight : 0;
-  },
-
-  isLoading(tab, weight) {
-    return /\bloading\b/.test(tab.keywords) ? weight : 0;
   },
 
   usingPictureInPicture(tab, weight) {
@@ -147,7 +139,7 @@ let unloadTests = [
       "20 private",
       "30 webrtc",
       "40 pictureinpicture",
-      "50 loading pinned",
+      "50 pinned",
       "60",
     ],
     result: "5,4,0,1,2,3",
