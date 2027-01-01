@@ -7,7 +7,6 @@ support-files = [
   "cookiePage.html",
   "cookieSetterPage.html",
   "cookieServer.sjs",
-  "emailTrackingPage.html",
   "embeddedPage.html",
   "trackingAPI.js",
   "trackingPage.html",
@@ -30,8 +29,6 @@ https_first_disabled = true
 
 ["browser_protectionsUI_categories.js"]
 https_first_disabled = true
-
-["browser_protectionsUI_email_trackers_subview.js"]
 
 ["browser_protectionsUI_fetch.js"]
 https_first_disabled = true
@@ -72,9 +69,6 @@ support-files = [
 ]
 
 ["browser_protectionsUI_telemetry.js"]
-https_first_disabled = true
-
-["browser_protectionsUI_trackers_subview.js"]
 https_first_disabled = true
 
 ["browser_protectionsUI_tracking_db.js"]

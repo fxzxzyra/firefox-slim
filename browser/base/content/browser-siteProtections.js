@@ -529,7 +529,9 @@ let TrackingProtection =
           prefEnabled: "privacy.trackingprotection.enabled",
         },
         {
-          load: null,
+          load:
+            Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_1_TRACKING_CONTENT |
+            Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_2_TRACKING_CONTENT,
           block:
             Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT |
             Ci.nsIWebProgressListener.STATE_BLOCKED_EMAILTRACKING_CONTENT,
@@ -631,26 +633,6 @@ let TrackingProtection =
         Services.prefs.getBoolPref(
           this.prefEmailTrackingProtectionEnabledInPrivateWindows
         );
-    }
-
-    isAllowingLevel1(state) {
-      return (
-        (state &
-          Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_1_TRACKING_CONTENT) !=
-        0
-      );
-    }
-
-    isAllowingLevel2(state) {
-      return (
-        (state &
-          Ci.nsIWebProgressListener.STATE_LOADED_LEVEL_2_TRACKING_CONTENT) !=
-        0
-      );
-    }
-
-    isAllowing(state) {
-      return this.isAllowingLevel1(state) || this.isAllowingLevel2(state);
     }
 
     updateSubView() {
