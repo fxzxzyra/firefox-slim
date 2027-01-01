@@ -9,28 +9,39 @@ const TEST_URL =
     "https://example.com"
   ) + "dummy_page.html?a=1&b=2";
 
-add_task(async function test_drag_identity_box_data() {
-  await BrowserTestUtils.withNewTab(TEST_URL, async () => {
-    let url = gBrowser.currentURI.displaySpec;
-    Assert.ok(url.includes("&"), "The URL contains an ampersand");
+async function checkDragData(page, iconId) {
+  await BrowserTestUtils.withNewTab(page, async () => {
+    let icon = document.getElementById(iconId);
+    Assert.ok(BrowserTestUtils.isVisible(icon), "The drag source is visible");
 
     let dataTransfer = new DataTransfer();
-    document
-      .getElementById("identity-box")
-      .dispatchEvent(
-        new DragEvent("dragstart", { dataTransfer, bubbles: true })
-      );
+    icon.dispatchEvent(
+      new DragEvent("dragstart", { dataTransfer, bubbles: true })
+    );
+
+    let url = gBrowser.currentURI.displaySpec;
+    Assert.equal(url, page, "The page URL is unchanged");
+    Assert.equal(
+      dataTransfer.getData("text/x-moz-url"),
+      url + "\n" + gBrowser.contentTitle,
+      "The Mozilla URL includes the page title"
+    );
+    Assert.equal(dataTransfer.getData("text/uri-list"), url);
+    Assert.equal(dataTransfer.getData("text/plain"), url);
 
     let escapedURL = url.replaceAll("&", "&amp;");
     Assert.equal(
       dataTransfer.getData("text/html"),
       `<a href="${escapedURL}">${escapedURL}</a>`,
-      "Should set the expected text/html drag data"
-    );
-    Assert.equal(
-      dataTransfer.getData("text/plain"),
-      url,
-      "Should set the expected text/plain drag data"
+      "The HTML link escapes the URL"
     );
   });
+}
+
+add_task(async function test_drag_trust_icon() {
+  await checkDragData(TEST_URL, "trust-icon-container");
+});
+
+add_task(async function test_drag_identity_icon() {
+  await checkDragData("about:policies", "identity-icon-box");
 });

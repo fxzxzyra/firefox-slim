@@ -252,12 +252,6 @@ run-if = [
 tags = "fullscreen"
 # DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
 
-["browser_drag.js"]
-skip-if = [
-  "true", # browser_drag.js is disabled, as it needs to be updated for the new behavior from bug 320638.
-]
-# DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
-
 ["browser_duplicateIDs.js"]
 # DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
 
