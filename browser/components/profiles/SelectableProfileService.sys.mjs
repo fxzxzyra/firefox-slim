@@ -1360,11 +1360,12 @@ class SelectableProfileServiceClass extends EventEmitter {
    * @param {string} profileDirPath
    */
   async addSelectableProfilePrefs(profileDirPath) {
-    const sharedPrefs = await this.getAllDBPrefs();
-
-    let prefsToAdd = new Map(
-      sharedPrefs.map(({ name, value }) => [name, value])
-    );
+    const prefsToAdd = new Map();
+    for (const { name, value } of await this.getAllDBPrefs()) {
+      if (value !== null) {
+        prefsToAdd.set(name, value);
+      }
+    }
 
     // Preferences that must be set for selectable profiles.
     prefsToAdd.set("browser.profiles.enabled", true);
@@ -1376,7 +1377,7 @@ class SelectableProfileServiceClass extends EventEmitter {
       Array.from(
         prefsToAdd,
         ([name, value]) =>
-          `user_pref(${JSON.stringify(name)}, ${typeof value === "string" ? JSON.stringify(value) : value});`
+          `user_pref(${JSON.stringify(name)}, ${JSON.stringify(value)});`
       ).join("\n") + "\n",
       { mode: "appendOrCreate" }
     );

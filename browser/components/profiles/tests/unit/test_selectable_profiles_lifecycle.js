@@ -115,6 +115,10 @@ add_task(async function test_SelectableProfileLifecycle() {
     "We got the correct profile name: updatedTestProfile"
   );
 
+  await SelectableProfileService.setDBPref("test.deleted", true);
+  await SelectableProfileService.deleteDBPref("test.deleted");
+  await SelectableProfileService.setDBPref("test.disabled", false);
+
   let newProfile = await createTestProfile({ name: "New profile" });
 
   await updateNotified();
@@ -165,6 +169,8 @@ add_task(async function test_SelectableProfileLifecycle() {
       },
     }
   );
+  Assert.ok(!prefs.has("test.deleted"));
+  Assert.strictEqual(prefs.get("test.disabled"), false);
   Assert.strictEqual(prefs.get("browser.profiles.enabled"), true);
   Assert.strictEqual(prefs.get("browser.profiles.created"), true);
   Assert.strictEqual(
