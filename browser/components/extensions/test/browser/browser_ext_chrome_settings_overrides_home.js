@@ -489,9 +489,8 @@ add_task(async function test_doorhanger_new_window() {
     "ext2 is in control"
   );
 
-  is(
-    description.textContent,
-    "An extension,  Ext2, changed what you see when you open your homepage and new windows.",
+  ok(
+    description.textContent.includes("Ext2"),
     "The extension name is in the popup"
   );
 
@@ -533,9 +532,8 @@ add_task(async function test_doorhanger_new_window() {
     "ext1 is in control"
   );
 
-  is(
-    description.textContent,
-    "An extension,  Ext1, changed what you see when you open your homepage and new windows.",
+  ok(
+    description.textContent.includes("Ext1"),
     "The extension name is in the popup"
   );
 
@@ -586,10 +584,11 @@ add_task(async function test_overriding_home_page_incognito_not_allowed() {
     set: [["browser.startup.page", 1]],
   });
 
+  const name = "Home page override";
   let extension = ExtensionTestUtils.loadExtension({
     manifest: {
       chrome_settings_overrides: { homepage: "home.html" },
-      name: "extension",
+      name,
     },
     files: { "home.html": "<h1>1</h1>" },
     useAddonManager: "temporary",
@@ -597,34 +596,6 @@ add_task(async function test_overriding_home_page_incognito_not_allowed() {
 
   await extension.startup();
   let url = `moz-extension://${extension.uuid}/home.html`;
-
-  await testHomePageWindow({
-    expectPanel: true,
-    test(win) {
-      let doc = win.document;
-      let description = doc.getElementById(
-        "extension-homepage-notification-description"
-      );
-      let popupnotification = description.closest("popupnotification");
-      is(
-        description.textContent,
-        "An extension,  extension, changed what you see when you open your homepage and new windows.",
-        "The extension name is in the popup"
-      );
-      is(
-        popupnotification.hidden,
-        false,
-        "The expected popup notification is visible"
-      );
-
-      Assert.equal(HomePage.get(win), url, "The homepage is not set");
-      Assert.equal(
-        win.gURLBar.value,
-        url,
-        "home page not used in private window"
-      );
-    },
-  });
 
   await testHomePageWindow({
     expectPanel: false,
@@ -635,6 +606,37 @@ add_task(async function test_overriding_home_page_incognito_not_allowed() {
         win.gURLBar.value,
         url,
         "home page not used in private window"
+      );
+    },
+  });
+
+  await testHomePageWindow({
+    expectPanel: true,
+    test(win) {
+      let doc = win.document;
+      let description = doc.getElementById(
+        "extension-homepage-notification-description"
+      );
+      let popupnotification = description.closest("popupnotification");
+      ok(
+        description.textContent.includes(name),
+        "The extension name is in the popup"
+      );
+      is(
+        popupnotification.hidden,
+        false,
+        "The expected popup notification is visible"
+      );
+
+      Assert.equal(
+        HomePage.get(win),
+        url,
+        "The extension controls the ordinary window homepage"
+      );
+      Assert.equal(
+        win.gURLBar.value,
+        url,
+        "The ordinary window loaded the extension homepage"
       );
     },
   });

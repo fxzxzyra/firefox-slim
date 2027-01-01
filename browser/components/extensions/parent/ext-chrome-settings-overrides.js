@@ -78,11 +78,9 @@ ChromeUtils.defineLazyGetter(this, "homepagePopup", () => {
 // and check if the homepage is active, then show the doorhanger in that case.
 async function handleInitialHomepagePopup(extensionId, homepageUrl) {
   // browser.startup.page == 1 is show homepage.
-  if (
-    Services.prefs.getIntPref("browser.startup.page") == 1 &&
-    windowTracker.topWindow
-  ) {
-    let { gBrowser } = windowTracker.topWindow;
+  const win = windowTracker.topWindow;
+  if (Services.prefs.getIntPref("browser.startup.page") == 1 && win) {
+    let { gBrowser } = win;
     let tab = gBrowser.selectedTab;
     let currentUrl = gBrowser.currentURI.spec;
     // When the first window is still loading the URL might be about:blank.
@@ -95,7 +93,7 @@ async function handleInitialHomepagePopup(extensionId, homepageUrl) {
     // Once the page has loaded, if necessary and the active tab hasn't changed,
     // then show the popup now.
     if (currentUrl == homepageUrl && gBrowser.selectedTab == tab) {
-      homepagePopup.open();
+      homepagePopup.open(win);
       return;
     }
   }

@@ -160,7 +160,26 @@ export class ExtensionControlledPopup {
     );
   }
 
+  get controllingExtensionId() {
+    return lazy.ExtensionSettingsStore.getSetting(
+      this.settingType,
+      this.settingKey
+    )?.id;
+  }
+
+  canShowInWindow(win, extensionId) {
+    return (
+      !lazy.PrivateBrowsingUtils.isWindowPrivate(win) ||
+      (extensionId &&
+        WebExtensionPolicy.getByID(extensionId)?.privateBrowsingAllowed)
+    );
+  }
+
   observe(win) {
+    if (!this.canShowInWindow(win, this.controllingExtensionId)) {
+      return;
+    }
+
     // Remove the observer here so we don't get multiple open() calls if we get
     // multiple observer events in quick succession.
     this.removeObserver();
@@ -194,27 +213,13 @@ export class ExtensionControlledPopup {
   async open(targetWindow, extensionId) {
     await lazy.ExtensionSettingsStore.initialize();
 
-    // Remove the observer since it would open the same dialog again the next time
-    // the observer event fires.
-    this.removeObserver();
-
-    if (!extensionId) {
-      let item = lazy.ExtensionSettingsStore.getSetting(
-        this.settingType,
-        this.settingKey
-      );
-      extensionId = item && item.id;
-    }
-
+    extensionId ??= this.controllingExtensionId;
     let win = targetWindow || this.topWindow;
-    let isPrivate = lazy.PrivateBrowsingUtils.isWindowPrivate(win);
-    if (
-      isPrivate &&
-      extensionId &&
-      !WebExtensionPolicy.getByID(extensionId).privateBrowsingAllowed
-    ) {
+    if (!this.canShowInWindow(win, extensionId)) {
       return;
     }
+
+    this.removeObserver();
 
     // The item should have an extension and the user shouldn't have confirmed
     // the change here, but just to be sure check that it is still controlled

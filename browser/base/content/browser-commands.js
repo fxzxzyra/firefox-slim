@@ -162,7 +162,6 @@ var BrowserCommands = {
     }
 
     // openTrustedLinkIn in utilityOverlay.js doesn't handle loading multiple pages
-    let notifyObservers;
     switch (where) {
       case "current":
         // If we're going to load an initial page in the current tab as the
@@ -172,13 +171,6 @@ var BrowserCommands = {
           gBrowser.selectedBrowser.initialPageLoadedFromUserAction = homePage;
         }
         loadOneOrMoreURIs(homePage);
-        if (isBlankPageURL(homePage)) {
-          gURLBar.select();
-        } else {
-          gBrowser.selectedBrowser.focus();
-        }
-        notifyObservers = true;
-        aEvent?.preventDefault();
         break;
       case "tabshifted":
       case "tab": {
@@ -187,41 +179,37 @@ var BrowserCommands = {
           "browser.tabs.loadBookmarksInBackground",
           false
         );
-        // The homepage observer event should only be triggered when the homepage opens
-        // in the foreground. This is mostly to support the homepage changed by extension
-        // doorhanger which doesn't currently support background pages. This may change in
-        // bug 1438396.
-        notifyObservers = !loadInBackground;
         gBrowser.loadTabs(urls, {
           inBackground: loadInBackground,
           triggeringPrincipal:
             Services.scriptSecurityManager.getSystemPrincipal(),
         });
-        if (!loadInBackground) {
-          if (isBlankPageURL(homePage)) {
-            gURLBar.select();
-          } else {
-            gBrowser.selectedBrowser.focus();
-          }
+        // The homepage observer event should only be triggered when the homepage opens
+        // in the foreground. This is mostly to support the homepage changed by extension
+        // doorhanger which doesn't currently support background pages. This may change in
+        // bug 1438396.
+        if (loadInBackground) {
+          aEvent?.preventDefault();
+          return;
         }
-        aEvent?.preventDefault();
         break;
       }
       case "window":
         // OpenBrowserWindow will trigger the observer event, so no need to do so here.
-        notifyObservers = false;
         OpenBrowserWindow();
         aEvent?.preventDefault();
-        break;
+        return;
+      default:
+        return;
     }
 
-    if (notifyObservers) {
-      // A notification for when a user has triggered their homepage. This is used
-      // to display a doorhanger explaining that an extension has modified the
-      // homepage, if necessary. Observers are only notified if the homepage
-      // becomes the active page.
-      Services.obs.notifyObservers(window, "browser-open-homepage-start");
+    if (isBlankPageURL(homePage)) {
+      gURLBar.select();
+    } else {
+      gBrowser.selectedBrowser.focus();
     }
+    aEvent?.preventDefault();
+    Services.obs.notifyObservers(window, "browser-open-homepage-start");
   },
 
   openTab({ event, url } = {}) {

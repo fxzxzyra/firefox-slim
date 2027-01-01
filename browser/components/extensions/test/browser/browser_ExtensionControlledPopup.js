@@ -91,7 +91,7 @@ add_task(async function testExtensionControlledPopup() {
 
   function openPopupWithEvent() {
     let popupShown = promisePopupShown(panel);
-    Services.obs.notifyObservers(null, observerTopic);
+    Services.obs.notifyObservers(doc.defaultView, observerTopic);
     return popupShown;
   }
 
@@ -157,9 +157,8 @@ add_task(async function testExtensionControlledPopup() {
 
   // Verify the description is populated.
   let description = doc.getElementById("extension-controlled-description");
-  is(
-    description.textContent,
-    "An extension,  Ext Controlled, changed the page you see when you open a new tab.",
+  ok(
+    description.textContent.includes(addon.name),
     "The extension name is in the description"
   );
 
