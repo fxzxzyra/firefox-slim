@@ -29,6 +29,7 @@ def test_release_notes_urls_use_firefox_com():
                 rf'pref\("{re.escape(pref)}",\s*"([^"]+)"',
                 content,
             )
+            assert matches, f"{rel_path} is missing {pref}"
             for url in matches:
                 assert url.startswith("https://www.firefox.com/"), (
                     f"{rel_path}: {pref} should point to firefox.com, got: {url}"

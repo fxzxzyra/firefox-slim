@@ -3,22 +3,24 @@
 
 "use strict";
 
-add_task(async function test_releaseNotesURL_domain() {
-  const defaultBranch = Services.prefs.getDefaultBranch("");
-  if (!defaultBranch.getCharPref("app.releaseNotesURL", "")) {
-    ok(true, "app.releaseNotesURL is not set on this build, skipping");
+add_task(function test_releaseNotesURLs() {
+  const defaults = Services.prefs.getDefaultBranch("");
+  const prefs = ["app.releaseNotesURL", "app.releaseNotesURL.aboutDialog"];
+  const urls = prefs.map(pref => defaults.getStringPref(pref, ""));
+
+  if (!urls.some(Boolean)) {
+    Assert.ok(
+      !AppConstants.MOZ_OFFICIAL_BRANDING,
+      "Official builds must provide release notes"
+    );
     return;
   }
-  for (const pref of [
-    "app.releaseNotesURL",
-    "app.releaseNotesURL.aboutDialog",
-  ]) {
-    const url = defaultBranch.getCharPref(pref, "");
-    if (url) {
-      ok(
-        url.startsWith("https://www.firefox.com/"),
-        `${pref} should point to firefox.com, got: ${url}`
-      );
-    }
+
+  for (const [index, url] of urls.entries()) {
+    const pref = prefs[index];
+    Assert.ok(url, `Expected a release notes URL for ${pref}`);
+    const target = new URL(Services.urlFormatter.formatURL(url));
+    Assert.equal(target.origin, "https://www.firefox.com", pref);
+    Assert.ok(!/%[A-Z_]+%/.test(target.href), `Resolved all tokens in ${pref}`);
   }
 });
