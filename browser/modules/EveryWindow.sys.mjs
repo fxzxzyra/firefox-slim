@@ -16,23 +16,23 @@
  * Each callback will receive the window for which it is presently
  * being called as the first argument.
  *
- * init is called on every existing window at the time of registration,
- * and on all future windows at browser-delayed-startup-finished.
+ * init is called for windows that are ready at registration, and for
+ * other windows when their delayed startup finishes.
  *
- * uninit is called on every existing window if requested at the time
- * of unregistration, and at the time of domwindowclosed.
+ * uninit is called for initialized windows when they close or, by default,
+ * before unregisterCallback returns.
  * If the window is closing, a second argument is passed with value `true`.
  */
 
-var initialized = false;
-var callbacks = new Map();
+const callbacks = new Map();
 
-function callForEveryWindow(callback) {
-  let windowList = Services.wm.getEnumerator("navigator:browser");
-  for (let win of windowList) {
-    win.delayedStartupPromise.then(() => {
+function callForWindows(windows, callback) {
+  for (let win of windows) {
+    try {
       callback(win);
-    });
+    } catch (error) {
+      console.error(error);
+    }
   }
 }
 
@@ -62,34 +62,30 @@ export const EveryWindow = {
       return false;
     }
 
-    if (!initialized) {
-      let addUnloadListener = win => {
-        function observer(subject, topic) {
-          if (topic == "domwindowclosed" && subject === win) {
-            Services.ww.unregisterNotification(observer);
-            for (let c of callbacks.values()) {
-              c.uninit(win, true);
-            }
-          }
-        }
-        Services.ww.registerNotification(observer);
-      };
-
-      Services.obs.addObserver(win => {
-        for (let c of callbacks.values()) {
-          c.init(win);
-        }
-        addUnloadListener(win);
-      }, "browser-delayed-startup-finished");
-
-      callForEveryWindow(addUnloadListener);
-
-      initialized = true;
+    const windows = new Set();
+    function onReady(win) {
+      if (
+        win.closed ||
+        windows.has(win) ||
+        callbacks.get(id)?.onReady !== onReady
+      ) {
+        return;
+      }
+      windows.add(win);
+      init(win);
     }
 
-    callForEveryWindow(init);
-    callbacks.set(id, { id, init, uninit });
+    function onClose(win, topic) {
+      if (windows.delete(win)) {
+        uninit(win, topic == "domwindowclosed");
+      }
+    }
 
+    callbacks.set(id, { windows, onReady, onClose });
+    Services.obs.addObserver(onReady, "browser-delayed-startup-finished");
+    Services.obs.addObserver(onClose, "domwindowclosed");
+
+    callForWindows(this.readyWindows, onReady);
     return true;
   },
 
@@ -101,14 +97,19 @@ export const EveryWindow = {
    *   function on every window.
    */
   unregisterCallback: function EW_unregisterCallback(id, callUninit = true) {
-    if (!callbacks.has(id)) {
+    const callback = callbacks.get(id);
+    if (!callback) {
       return;
     }
 
-    if (callUninit) {
-      callForEveryWindow(callbacks.get(id).uninit);
-    }
-
     callbacks.delete(id);
+    Services.obs.removeObserver(
+      callback.onReady,
+      "browser-delayed-startup-finished"
+    );
+    Services.obs.removeObserver(callback.onClose, "domwindowclosed");
+    if (callUninit) {
+      callForWindows(callback.windows, callback.onClose);
+    }
   },
 };

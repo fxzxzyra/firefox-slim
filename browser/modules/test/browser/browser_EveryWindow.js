@@ -4,158 +4,97 @@
 
 "use strict";
 
-/* eslint-disable mozilla/no-arbitrary-setTimeout */
-
 const { EveryWindow } = ChromeUtils.importESModule(
   "resource:///modules/EveryWindow.sys.mjs"
 );
 
-async function windowInited(aId, aWin) {
-  // TestUtils.topicObserved returns [subject, data]. We return the
-  // subject, which in this case is the window.
-  return (
-    await TestUtils.topicObserved(`${aId}:init`, win => {
-      return aWin ? win == aWin : true;
-    })
-  )[0];
+function trackWindows(id) {
+  let opened = [];
+  let closed = [];
+  Assert.ok(
+    EveryWindow.registerCallback(
+      id,
+      win => opened.push(win),
+      (win, closing) => closed.push({ win, closing })
+    )
+  );
+  return { opened, closed };
 }
 
-function windowUninited(aId, aWin, aClosing) {
-  return TestUtils.topicObserved(`${aId}:uninit`, (win, closing) => {
-    if (aWin && aWin != win) {
-      return false;
+add_task(async function test_existing_and_future_windows() {
+  const first = "EveryWindow:test:1";
+  const second = "EveryWindow:test:2";
+  let win = await BrowserTestUtils.openNewBrowserWindow();
+  try {
+    let a = trackWindows(first);
+    let b = trackWindows(second);
+    Assert.ok(
+      !EveryWindow.registerCallback(
+        first,
+        () => {},
+        () => {}
+      )
+    );
+    for (let { opened } of [a, b]) {
+      Assert.ok(opened.includes(window));
+      Assert.ok(opened.includes(win));
     }
-    if (!aWin) {
-      return true;
+
+    EveryWindow.unregisterCallback(first);
+    for (let target of [window, win]) {
+      Assert.equal(
+        a.closed.filter(entry => entry.win === target && !entry.closing).length,
+        1
+      );
     }
-    if (!!aClosing != !!closing) {
-      return false;
+    let replacement = trackWindows(first);
+    let next = await BrowserTestUtils.openNewBrowserWindow();
+    await BrowserTestUtils.closeWindow(next);
+    Assert.ok(!a.opened.includes(next));
+    for (let { opened, closed } of [replacement, b]) {
+      Assert.equal(opened.filter(w => w === next).length, 1);
+      Assert.equal(closed.length, 1);
+      Assert.equal(closed[0].win, next);
+      Assert.ok(closed[0].closing);
     }
-    return true;
-  });
-}
 
-function registerEWCallback(id) {
-  EveryWindow.registerCallback(
-    id,
-    win => {
-      Services.obs.notifyObservers(win, `${id}:init`);
-    },
-    (win, closing) => {
-      Services.obs.notifyObservers(win, `${id}:uninit`, closing);
+    EveryWindow.unregisterCallback(second, false);
+    Assert.equal(b.closed.length, 1, "Optional cleanup was skipped");
+  } finally {
+    EveryWindow.unregisterCallback(first);
+    EveryWindow.unregisterCallback(second);
+    await BrowserTestUtils.closeWindow(win);
+  }
+});
+
+add_task(async function test_register_during_startup() {
+  const id = "EveryWindow:startup";
+  let removed, active;
+  function beforeShow() {
+    removed = trackWindows(id);
+    EveryWindow.unregisterCallback(id);
+    active = trackWindows(id);
+  }
+
+  Services.obs.addObserver(beforeShow, "browser-window-before-show");
+  let win;
+  try {
+    win = await BrowserTestUtils.openNewBrowserWindow();
+    Assert.ok(
+      !removed.opened.includes(win),
+      "No pending initialization after unregistering"
+    );
+    Assert.ok(!removed.closed.some(entry => entry.win === win));
+    Assert.equal(
+      active.opened.filter(w => w === win).length,
+      1,
+      "Initialized once after startup"
+    );
+  } finally {
+    Services.obs.removeObserver(beforeShow, "browser-window-before-show");
+    EveryWindow.unregisterCallback(id);
+    if (win) {
+      await BrowserTestUtils.closeWindow(win);
     }
-  );
-}
-
-function unregisterEWCallback(id, aCallUninit) {
-  EveryWindow.unregisterCallback(id, aCallUninit);
-}
-
-add_task(async function test_stuff() {
-  let win2 = await BrowserTestUtils.openNewBrowserWindow();
-  let win3 = await BrowserTestUtils.openNewBrowserWindow();
-
-  let callbackId1 = "EveryWindow:test:1";
-  let callbackId2 = "EveryWindow:test:2";
-
-  let initPromise = Promise.all([
-    windowInited(callbackId1, window),
-    windowInited(callbackId1, win2),
-    windowInited(callbackId1, win3),
-    windowInited(callbackId2, window),
-    windowInited(callbackId2, win2),
-    windowInited(callbackId2, win3),
-  ]);
-
-  registerEWCallback(callbackId1);
-  registerEWCallback(callbackId2);
-
-  await initPromise;
-  ok(true, "Init called for all existing windows for all registered consumers");
-
-  let uninitPromise = Promise.all([
-    windowUninited(callbackId1, window, false),
-    windowUninited(callbackId1, win2, false),
-    windowUninited(callbackId1, win3, false),
-    windowUninited(callbackId2, window, false),
-    windowUninited(callbackId2, win2, false),
-    windowUninited(callbackId2, win3, false),
-  ]);
-
-  unregisterEWCallback(callbackId1);
-  unregisterEWCallback(callbackId2);
-  await uninitPromise;
-  ok(true, "Uninit called for all existing windows");
-
-  initPromise = Promise.all([
-    windowInited(callbackId1, window),
-    windowInited(callbackId1, win2),
-    windowInited(callbackId1, win3),
-    windowInited(callbackId2, window),
-    windowInited(callbackId2, win2),
-    windowInited(callbackId2, win3),
-  ]);
-
-  registerEWCallback(callbackId1);
-  registerEWCallback(callbackId2);
-
-  await initPromise;
-  ok(true, "Init called for all existing windows for all registered consumers");
-
-  uninitPromise = Promise.all([
-    windowUninited(callbackId1, win2, true),
-    windowUninited(callbackId2, win2, true),
-  ]);
-  await BrowserTestUtils.closeWindow(win2);
-  await uninitPromise;
-  ok(
-    true,
-    "Uninit called with closing=true for win2 for all registered consumers"
-  );
-
-  uninitPromise = Promise.all([
-    windowUninited(callbackId1, win3, true),
-    windowUninited(callbackId2, win3, true),
-  ]);
-  await BrowserTestUtils.closeWindow(win3);
-  await uninitPromise;
-  ok(
-    true,
-    "Uninit called with closing=true for win3 for all registered consumers"
-  );
-
-  initPromise = windowInited(callbackId1);
-  let initPromise2 = windowInited(callbackId2);
-  win2 = await BrowserTestUtils.openNewBrowserWindow();
-  is(await initPromise, win2, "Init called for new window for callback 1");
-  is(await initPromise2, win2, "Init called for new window for callback 2");
-
-  uninitPromise = Promise.all([
-    windowUninited(callbackId1, win2, true),
-    windowUninited(callbackId2, win2, true),
-  ]);
-  await BrowserTestUtils.closeWindow(win2);
-  await uninitPromise;
-  ok(
-    true,
-    "Uninit called with closing=true for win2 for all registered consumers"
-  );
-
-  uninitPromise = windowUninited(callbackId1, window, false);
-  unregisterEWCallback(callbackId1);
-  await uninitPromise;
-  ok(
-    true,
-    "Uninit called for main window without closing flag for the unregistered consumer"
-  );
-
-  uninitPromise = windowUninited(callbackId2, window, false);
-  let timeoutPromise = new Promise(resolve => setTimeout(resolve, 500));
-  unregisterEWCallback(callbackId2, false);
-  let result = await Promise.race([uninitPromise, timeoutPromise]);
-  is(
-    result,
-    undefined,
-    "Uninit not called when unregistering a consumer with aCallUninit=false"
-  );
+  }
 });
