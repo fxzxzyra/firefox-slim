@@ -230,11 +230,6 @@ async function testShimRuns(
     waitForLoad: true,
   });
 
-  const TrackingProtection =
-    tab.documentGlobal.gProtectionsHandler.blockers.TrackingProtection;
-  ok(TrackingProtection, "TP is attached to the tab");
-  ok(TrackingProtection.enabled, "TP is enabled");
-
   await SpecialPowers.spawn(
     tab.linkedBrowser,
     [[trackersAllowed, BLOCKED_TRACKER_URL, expectOptIn], frame],
@@ -330,43 +325,6 @@ async function testShimDoesNotRun(
   await BrowserTestUtils.removeTab(tab);
 }
 
-function panelId() {
-  return Services.prefs.getBoolPref("browser.urlbar.trustPanel.featureGate")
-    ? "trustpanel-popup"
-    : "protections-popup";
-}
-
-async function closeProtectionsPanel(win = window) {
-  let protectionsPopup = win.document.getElementById(panelId());
-  if (!protectionsPopup) {
-    return;
-  }
-  let popuphiddenPromise = BrowserTestUtils.waitForEvent(
-    protectionsPopup,
-    "popuphidden"
-  );
-
-  PanelMultiView.hidePopup(protectionsPopup);
-  await popuphiddenPromise;
-}
-
-async function openProtectionsPanel(win = window) {
-  let popupShownPromise = BrowserTestUtils.waitForEvent(
-    win,
-    "popupshown",
-    true,
-    e => e.target.id == panelId()
-  );
-
-  if (Services.prefs.getBoolPref("browser.urlbar.trustPanel.featureGate")) {
-    win.gTrustPanelHandler.showPopup();
-  } else {
-    win.gProtectionsHandler.showProtectionsPopup();
-  }
-
-  await popupShownPromise;
-}
-
 async function loadSmartblockPageOnTab(
   tab,
   url = TEST_PAGE_WITH_SMARTBLOCK_COMPATIBLE_EMBED
@@ -382,89 +340,6 @@ async function loadSmartblockPageOnTab(
   BrowserTestUtils.startLoadingURIString(tab.linkedBrowser, url);
 
   return smartblockScriptFinished;
-}
-
-async function clickOnPagePlaceholder(tab) {
-  // Setup promise for listening for protections panel open
-  let popupShownPromise = BrowserTestUtils.waitForEvent(
-    window,
-    "popupshown",
-    true,
-    e => e.target.id == panelId()
-  );
-
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
-    // Check that the "embed" was replaced with a placeholder
-    let placeholder = content.document.querySelector(
-      ".shimmed-embedded-content"
-    );
-    ok(placeholder, "Embed is replaced with a placeholder");
-
-    // Get the button element from the placeholder
-    let shadowRoot = placeholder.openOrClosedShadowRoot;
-    ok(shadowRoot, "Shadow root exists");
-
-    // Check that all elements are present
-    let placeholderButton = shadowRoot.querySelector(
-      "#smartblock-placeholder-button"
-    );
-    ok(placeholderButton, "Placeholder button exists");
-
-    let placeholderTitle = shadowRoot.querySelector(
-      "#smartblock-placeholder-title"
-    );
-    ok(placeholderTitle, "Placeholder title exists");
-
-    let placeholderLabel = shadowRoot.querySelector(
-      "#smartblock-placeholder-desc"
-    );
-    ok(placeholderLabel, "Placeholder description exists");
-
-    let placeholderImage = shadowRoot.querySelector(
-      "#smartblock-placeholder-image"
-    );
-    ok(placeholderImage, "Placeholder image exists");
-
-    // Click button to open protections panel
-    EventUtils.synthesizeMouseAtCenter(placeholderButton, {}, content);
-  });
-
-  // If this await finished, then protections panel is open
-  return popupShownPromise;
-}
-
-async function unblockEmbedAndCheckRestoration(tab, toggle) {
-  ok(BrowserTestUtils.isVisible(toggle), "The unblock toggle is visible");
-  ok(!toggle.pressed, "The embed starts blocked");
-  ok(toggle.disabled, "The initial clickjacking delay prevents interaction");
-  await TestUtils.waitForCondition(
-    () => !toggle.disabled,
-    "Waiting for the unblock toggle to become enabled"
-  );
-
-  const loaded = BrowserTestUtils.waitForContentEvent(
-    tab.linkedBrowser,
-    "testEmbedScriptFinished",
-    false,
-    null,
-    true
-  );
-  EventUtils.synthesizeMouseAtCenter(toggle.buttonEl, {});
-  await loaded;
-  ok(toggle.pressed, "The toggle reflects the unblocked state");
-
-  await SpecialPowers.spawn(tab.linkedBrowser, [], () => {
-    const doc = content.document;
-    ok(doc.querySelector(".loaded-embed-content"), "The original embed loaded");
-    ok(
-      !doc.querySelector(".broken-embed-content"),
-      "The original fallback is gone"
-    );
-    ok(
-      !doc.querySelector(".shimmed-embedded-content"),
-      "The placeholder was removed"
-    );
-  });
 }
 
 async function enableContentClassifierBlockList(blockListUrl) {

@@ -1752,7 +1752,14 @@ class TrustPanel {
     }
     switch (topic) {
       case "smartblock:open-protections-panel": {
-        if (gBrowser.selectedBrowser.browserId !== subject.browserId) {
+        if (
+          !smartblockEmbedsEnabledPref ||
+          gBrowser.selectedBrowser.browserId !== subject.browserId
+        ) {
+          break;
+        }
+        if (this.#popup && this.#popup.state != "closed") {
+          PanelMultiView.hidePopup(this.#popup);
           break;
         }
         this.#initializePopup();
@@ -1762,6 +1769,9 @@ class TrustPanel {
         // the panel with a back button and title the same way as if it
         // were accessed via the urlbar icon.
         let initialMainViewId = multiview.getAttribute("mainViewId");
+        if (initialMainViewId == "trustpanel-blockerView") {
+          break;
+        }
         this.#popup.addEventListener(
           "popuphidden",
           () => {
@@ -1770,7 +1780,9 @@ class TrustPanel {
           { once: true }
         );
         multiview.setAttribute("mainViewId", "trustpanel-blockerView");
-        this.showPopup({ reason: OPENING_REASONS.EMBED_PLACEHOLDER_BUTTON });
+        await this.showPopup({
+          reason: OPENING_REASONS.EMBED_PLACEHOLDER_BUTTON,
+        });
         break;
       }
     }
@@ -1820,9 +1832,7 @@ class TrustPanel {
     // to prevent clickjacking.
     if (this.#openingReason == OPENING_REASONS.EMBED_PLACEHOLDER_BUTTON) {
       this.#disablePopupToggles();
-      this.#popupToggleDelayTimer = setTimeout(() => {
-        this.#enablePopupToggles();
-      }, popupClickjackDelay);
+      this.#resetToggleSecDelay();
     }
 
     // Record Nimbus exposure for protections panel redesign experiment
@@ -1839,6 +1849,9 @@ class TrustPanel {
   }
 
   onPopupHidden() {
+    if (this.#popupToggleDelayTimer !== null) {
+      this.#enablePopupToggles();
+    }
     window.removeEventListener("focus", this, true);
     for (let id of ["trust-icon-container", "identity-icon-box"]) {
       document.getElementById(id)?.removeAttribute("open");
@@ -1900,6 +1913,8 @@ class TrustPanel {
 
   #resetToggleReference = this.#resetToggleSecDelay.bind(this);
   #enablePopupToggles() {
+    clearTimeout(this.#popupToggleDelayTimer);
+    this.#popupToggleDelayTimer = null;
     // Enables all toggles in the protections panel
     this.#popup.querySelectorAll("moz-toggle").forEach(toggle => {
       if (

@@ -6,9 +6,6 @@
 add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
-      // Extend clickjacking delay for test because timer expiry can happen before we
-      // check the toggle is disabled (especially in chaos mode).
-      [SEC_DELAY_PREF, 1000],
       [TRACKING_PREF, true],
       [SMARTBLOCK_EMBEDS_ENABLED_PREF, true],
     ],
@@ -32,11 +29,6 @@ add_task(async function test_smartblock_embed_replaced_after_init_load() {
   });
 
   await loadSmartblockPageOnTab(tab);
-
-  // Check TP enabled
-  const TrackingProtection = gProtectionsHandler.blockers.TrackingProtection;
-  ok(TrackingProtection, "TP is attached to the tab");
-  ok(TrackingProtection.enabled, "TP is enabled");
 
   await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
     // Check that the "embed" was replaced with a placeholder

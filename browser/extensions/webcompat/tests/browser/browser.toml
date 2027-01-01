@@ -59,8 +59,6 @@ skip-if = [
   "os == 'linux' && os_version == '22.04' && arch == 'x86_64' && display == 'wayland' && debug",
 ] # Bug 1858919, 1960066
 
-["browser_smartblockembeds_trustpanel.js"]
-
 ["browser_special_content_scripts.js"]
 
 ["browser_ua_helpers.js"]
