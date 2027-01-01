@@ -456,28 +456,6 @@ export var CommonUtils = {
   },
 
   /**
-   * Read bytes from an nsIInputStream into a string.
-   *
-   * @param stream
-   *        (nsIInputStream) Stream to read from.
-   * @param count
-   *        (number) Integer number of bytes to read. If not defined, or
-   *        0, all available input is read.
-   */
-  readBytesFromInputStream: function readBytesFromInputStream(stream, count) {
-    let BinaryInputStream = Components.Constructor(
-      "@mozilla.org/binaryinputstream;1",
-      "nsIBinaryInputStream",
-      "setInputStream"
-    );
-    if (!count) {
-      count = stream.available();
-    }
-
-    return new BinaryInputStream(stream).readBytes(count);
-  },
-
-  /**
    * Generate a new UUID using nsIUUIDGenerator.
    *
    * Example value: "1e00a2e2-1570-443e-bf5e-000354124234"
