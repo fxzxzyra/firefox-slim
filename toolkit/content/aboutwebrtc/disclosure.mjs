@@ -18,14 +18,7 @@ class Disclosure {
     this.target = document.createElement("div");
     this.target.classList.add("fold-target");
     this.trigger = document.createElement("div");
-    this.trigger.className = "fold-trigger";
-    this.trigger.classList.add(
-      "heading-medium",
-      "no-print",
-      this.showMsg,
-      this.hideMsg
-    );
-    this.message = document.createElement("span");
+    this.trigger.className = "fold-trigger heading-medium no-print";
 
     if (this.startsCollapsed) {
       this.collapse();
@@ -58,7 +51,6 @@ class Disclosure {
       "title",
       localization.formatValueSync(this.hideMsg)
     );
-    document.l10n.setAttributes(this.message, this.hideMsg);
   }
 
   collapse() {
@@ -68,27 +60,6 @@ class Disclosure {
       "title",
       localization.formatValueSync(this.showMsg)
     );
-    document.l10n.setAttributes(this.message, this.showMsg);
-  }
-
-  static expandAll() {
-    for (const target of document.getElementsByClassName("fold-closed")) {
-      target.classList.remove("fold-closed");
-    }
-    for (const trigger of document.getElementsByClassName("fold-trigger")) {
-      const hideMsg = trigger.classList[2];
-      document.l10n.setAttributes(trigger, hideMsg);
-    }
-  }
-
-  static collapseAll() {
-    for (const target of document.getElementsByClassName("fold-target")) {
-      target.classList.add("fold-closed");
-    }
-    for (const trigger of document.getElementsByClassName("fold-trigger")) {
-      const showMsg = trigger.classList[1];
-      document.l10n.setAttributes(trigger, showMsg);
-    }
   }
 }
 

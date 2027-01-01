@@ -207,7 +207,6 @@ class SavePage extends Control {
   }
 
   async onClick() {
-    FoldEffect.expandAll();
     let [dialogTitle] = await document.l10n.formatValues([
       { id: "about-webrtc-save-page-dialog-title" },
     ]);
@@ -219,22 +218,22 @@ class SavePage extends Control {
     if (rv != FilePicker.returnOK && rv != FilePicker.returnReplace) {
       return;
     }
+    const content = document.querySelector("#content").cloneNode(true);
+    for (const section of content.querySelectorAll(".fold-closed")) {
+      section.classList.remove("fold-closed");
+    }
+    for (const node of content.querySelectorAll(".no-print")) {
+      node.style.setProperty("display", "none");
+    }
+    const html = content.outerHTML;
     const fout = lazyFileUtils.openAtomicFileOutputStream(
       FilePicker.file,
       lazyFileUtils.MODE_WRONLY | lazyFileUtils.MODE_CREATE
     );
-    const content = document.querySelector("#content");
-    const noPrintList = [...content.querySelectorAll(".no-print")];
-    for (const node of noPrintList) {
-      node.style.setProperty("display", "none");
-    }
     try {
-      fout.write(content.outerHTML, content.outerHTML.length);
+      fout.write(html, html.length);
     } finally {
       lazyFileUtils.closeAtomicFileOutputStream(fout);
-      for (const node of noPrintList) {
-        node.style.removeProperty("display");
-      }
     }
     this.message = "about-webrtc-save-page-complete-msg";
     this.messageArgs = { path: FilePicker.file.path };
@@ -1740,8 +1739,9 @@ class FoldEffect {
 
   render() {
     this.target.classList.add("fold-target");
-    this.trigger = renderElement("div", { className: "fold-trigger" });
-    this.trigger.classList.add("heading-medium", this.showMsg, this.hideMsg);
+    this.trigger = renderElement("div", {
+      className: "fold-trigger heading-medium",
+    });
     if (this.startsCollapsed) {
       this.collapse();
     }
@@ -1763,26 +1763,6 @@ class FoldEffect {
   collapse() {
     this.target.classList.add("fold-closed");
     document.l10n.setAttributes(this.trigger, this.showMsg);
-  }
-
-  static expandAll() {
-    for (const target of document.getElementsByClassName("fold-closed")) {
-      target.classList.remove("fold-closed");
-    }
-    for (const trigger of document.getElementsByClassName("fold-trigger")) {
-      const hideMsg = trigger.classList[2];
-      document.l10n.setAttributes(trigger, hideMsg);
-    }
-  }
-
-  static collapseAll() {
-    for (const target of document.getElementsByClassName("fold-target")) {
-      target.classList.add("fold-closed");
-    }
-    for (const trigger of document.getElementsByClassName("fold-trigger")) {
-      const showMsg = trigger.classList[1];
-      document.l10n.setAttributes(trigger, showMsg);
-    }
   }
 }
 
