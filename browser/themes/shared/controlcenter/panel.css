@@ -70,9 +70,7 @@
 .site-information-popup[httpsonlystatus=exception] [when-httpsonlystatus~=exception],
 .site-information-popup[httpsonlystatus=upgraded] [when-httpsonlystatus~=upgraded],
 .site-information-popup[httpsonlystatus=failed-top] [when-httpsonlystatus~=failed-top],
-.site-information-popup[httpsonlystatus=failed-sub] [when-httpsonlystatus~=failed-sub],
-/* Show 'disable MCB' button always when there is mixed active content blocked. */
-#identity-popup-securityView-extended-info[mixedcontent~=active-blocked] > button[when-mixedcontent=active-blocked] {
+.site-information-popup[httpsonlystatus=failed-sub] [when-httpsonlystatus~=failed-sub] {
   display: revert;
 }
 
@@ -86,9 +84,9 @@
 }
 
 /* Hide 'not secure' message in subview when weak cipher or mixed content messages are shown. */
-#identity-popup-securityView-extended-info:is([mixedcontent],[ciphers]) > description[when-connection=not-secure],
+.site-information-popup[connection=not-secure]:is([mixedcontent], [ciphers]) #identity-popup-securityView-extended-info > description[when-connection~=not-secure],
 /* Hide 'passive-loaded (only)' message when there is mixed passive content loaded and active blocked. */
-#identity-popup-securityView-extended-info[mixedcontent~=passive-loaded][mixedcontent~=active-blocked] > description[when-mixedcontent=passive-loaded] {
+.site-information-popup[mixedcontent~=active-blocked] .identity-popup-warning-box[when-mixedcontent=passive-loaded] {
   display: none;
 }
 
@@ -130,11 +128,6 @@
 .site-information-popup[mixedcontent~="active-loaded"] .identity-popup-connection-not-secure,
 .site-information-popup:not([mixedcontent]) .identity-popup-connection-not-secure {
   font-weight: var(--font-weight-bold);
-}
-
-.identity-popup-section {
-  margin-inline: var(--panel-menuitem-margin-inline);
-  padding-inline: var(--panel-menuitem-padding-inline);
 }
 
 .identity-popup-security-connection {
@@ -197,17 +190,13 @@
   height: var(--icon-size);
 }
 
-.identity-popup-security-connection description,
-.identity-popup-connection-secure.security-view,
-.identity-popup-connection-secure.upgraded,
-.identity-popup-connection-not-secure.security-view {
+.identity-popup-security-connection description {
   /* rem space tokens don't preserve this spacing under chrome root font-size. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-start: 8px;
 }
 
 #identity-popup-securityView-extended-info > button,
-#identity-popup-securityView-extended-info > hbox > .text-link,
 #identity-popup-content-owner-label,
 #identity-popup-content-verifier-label,
 #identity-popup-content-etsi,

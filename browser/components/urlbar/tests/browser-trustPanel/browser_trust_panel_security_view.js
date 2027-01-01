@@ -352,6 +352,23 @@ add_task(async function test_non_qwac() {
   }
 });
 
+function assertPassiveContentWarning() {
+  Assert.ok(
+    BrowserTestUtils.isVisible(
+      document.querySelector(
+        "[data-l10n-id='identity-description-passive-loaded']"
+      )
+    ),
+    "passive mixed content warning text should be visible"
+  );
+  Assert.ok(
+    BrowserTestUtils.isHidden(
+      document.querySelector("[data-l10n-id='identity-description-insecure']")
+    ),
+    "The specific mixed content warning replaces the generic warning"
+  );
+}
+
 add_task(async function test_no_qwac_ui_if_mixed_content() {
   let url =
     getRootDirectory(gTestPath).replace(
@@ -406,14 +423,7 @@ add_task(async function test_no_qwac_ui_if_mixed_content() {
   // Wait for the QWAC status to be determined.
   await gTrustPanelHandler.qwacStatusPromise;
 
-  Assert.ok(
-    BrowserTestUtils.isVisible(
-      document.querySelector(
-        "[data-l10n-id='identity-description-passive-loaded']"
-      )
-    ),
-    "passive mixed content warning text should be visible"
-  );
+  assertPassiveContentWarning();
   Assert.ok(
     BrowserTestUtils.isHidden(
       document.getElementById("identity-popup-content-etsi")
@@ -477,14 +487,7 @@ add_task(
       "trustpanel-securityInformationView"
     );
 
-    Assert.ok(
-      BrowserTestUtils.isVisible(
-        document.querySelector(
-          "[data-l10n-id='identity-description-passive-loaded']"
-        )
-      ),
-      "passive mixed content warning text should be visible"
-    );
+    assertPassiveContentWarning();
     Assert.ok(
       BrowserTestUtils.isHidden(
         document.getElementById("identity-popup-content-owner")
@@ -601,14 +604,7 @@ add_task(async function test_override_ui_with_mixed_content() {
     ),
     "certificate exception overridden text should still be visible"
   );
-  Assert.ok(
-    BrowserTestUtils.isVisible(
-      document.querySelector(
-        "[data-l10n-id='identity-description-passive-loaded']"
-      )
-    ),
-    "passive mixed content warning text should be visible"
-  );
+  assertPassiveContentWarning();
 
   await BrowserTestUtils.removeTab(tab);
 });

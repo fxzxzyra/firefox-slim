@@ -35,16 +35,8 @@
           <hbox class="trustpanel-card-main">
             <image id="trustpanel-graphic-image-legacy"></image>
             <vbox id="trustpanel-graphic-section-text" class="trustpanel-card-content">
-              <label when-connection="secure secure-ev secure-etsi secure-cert-user-overridden chrome file extension net-error-page https-only-error-page"
-                     id="trustpanel-header"
-                     class="trustpanel-header"></label>
-              <label when-connection="not-secure cert-error-page"
-                     class="trustpanel-header"
-                     data-l10n-id="trustpanel-header-enabled-insecure"></label>
-              <label when-connection="secure secure-ev secure-etsi secure-cert-user-overridden chrome file extension net-error-page https-only-error-page"
-                     id="trustpanel-description"></label>
-              <label when-connection="not-secure cert-error-page"
-                     data-l10n-id="trustpanel-description-enabled-insecure"></label>
+              <label id="trustpanel-header" class="trustpanel-header"></label>
+              <label id="trustpanel-description"></label>
             </vbox>
             <image id="trustpanel-graphic-image"></image>
           </hbox>

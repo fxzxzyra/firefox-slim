@@ -207,7 +207,7 @@ class TrustPanel {
     }
 
     if (this.#openingReason) {
-      this.#updatePopup();
+      this.#updateMainView();
     } else {
       this.#updateToolbarTrackerCount();
     }
@@ -283,13 +283,14 @@ class TrustPanel {
         // document as when it was created.
         if (qwacStatusPromise == this.#qwacStatusPromise && result) {
           this.#qwac = result;
+          this.#updateConnectionState();
           this.#updateSecurityInformationSubview();
         }
       });
       this.#qwacStatusPromise = qwacStatusPromise;
     }
 
-    this.#updatePopup();
+    this.#updateMainView();
     this.#openingReason = opts.reason ?? OPENING_REASONS.UNKNOWN;
     const opened = await PanelMultiView.openPopup(this.#popup, anchor, {
       position: "bottomleft topleft",
@@ -576,14 +577,18 @@ class TrustPanel {
     }
   }
 
-  #updatePopup() {
-    this.#popup.setAttribute("connection", this.#connectionState());
+  #updateConnectionState() {
+    const connection = this.#connectionState();
+    this.#popup.setAttribute("connection", connection);
     this.#popup.toggleAttribute("customroot", this.#hasCustomRoot());
     this.#popup.toggleAttribute("tlskeylogging", this.#tlsKeyLoggingEnabled());
-    this.#updateMainView();
+    return connection;
   }
 
   #updateMainView() {
+    const connection = this.#updateConnectionState();
+    const showWarning =
+      connection == "not-secure" || connection == "cert-error-page";
     const { canHandle, enabled } = this.#trackingProtectionState;
     const protection = enabled ? "enabled" : "disabled";
     this.#popup.setAttribute(
@@ -614,11 +619,13 @@ class TrustPanel {
     );
     document.l10n.setAttributes(
       document.getElementById("trustpanel-header"),
-      assets.header
+      showWarning ? "trustpanel-header-enabled-insecure" : assets.header
     );
     document.l10n.setAttributes(
       document.getElementById("trustpanel-description"),
-      assets.innerDescription
+      showWarning
+        ? "trustpanel-description-enabled-insecure"
+        : assets.innerDescription
     );
     document.l10n.setAttributes(
       document.getElementById("trustpanel-connection-label"),
@@ -820,27 +827,11 @@ class TrustPanel {
       { host: this.#displayHost }
     );
 
-    let connection = this.#connectionState();
-    let mixedcontent = this.#mixedContentState();
-    let ciphers = this.#ciphersState();
-    let httpsOnlyStatus = this.#httpsOnlyState();
-
-    // Update all elements.
-    let elementIDs = [
-      "trustpanel-popup",
-      "identity-popup-securityView-extended-info",
-    ];
-
-    for (let id of elementIDs) {
-      let element = document.getElementById(id);
-      this.#updateAttribute(element, "connection", connection);
-      this.#updateAttribute(element, "ciphers", ciphers);
-      this.#updateAttribute(element, "mixedcontent", mixedcontent);
-      this.#updateAttribute(element, "isbroken", this.#isBrokenConnection);
-      element.toggleAttribute("customroot", this.#hasCustomRoot());
-      element.toggleAttribute("tlskeylogging", this.#tlsKeyLoggingEnabled());
-      this.#updateAttribute(element, "httpsonlystatus", httpsOnlyStatus);
-    }
+    const popup = this.#popup;
+    this.#updateAttribute(popup, "ciphers", this.#ciphersState());
+    this.#updateAttribute(popup, "mixedcontent", this.#mixedContentState());
+    popup.toggleAttribute("isbroken", !!this.#isBrokenConnection);
+    this.#updateAttribute(popup, "httpsonlystatus", this.#httpsOnlyState());
 
     let { supplemental, owner, verifier } = this.#supplementalText();
     document.getElementById("identity-popup-content-supplemental").textContent =
