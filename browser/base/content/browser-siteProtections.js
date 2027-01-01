@@ -1524,14 +1524,6 @@ var gProtectionsHandler = {
     );
   },
 
-  cryptominersHistogramAdd(value) {
-    Glean.contentblocking.cryptominersBlockedCount[value].add(1);
-  },
-
-  fingerprintersHistogramAdd(value) {
-    Glean.contentblocking.fingerprintersBlockedCount[value].add(1);
-  },
-
   handleProtectionsButtonEvent(event) {
     event.stopPropagation();
     if (
@@ -1617,8 +1609,8 @@ var gProtectionsHandler = {
     this.iconBox.toggleAttribute("hasException", this.hasException);
 
     // Add to telemetry per page load as a baseline measurement.
-    this.fingerprintersHistogramAdd("pageLoad");
-    this.cryptominersHistogramAdd("pageLoad");
+    Glean.contentblocking.fingerprintersBlockedCount.pageLoad.add(1);
+    Glean.contentblocking.cryptominersBlockedCount.pageLoad.add(1);
     this.shieldHistogramAdd(0);
   },
 
@@ -1672,28 +1664,25 @@ var gProtectionsHandler = {
 
     // We report up to one instance of fingerprinting and cryptomining
     // blocking and/or allowing per page load.
-    let fingerprintingBlocking =
-      Fingerprinting.isBlocking(event) &&
-      !Fingerprinting.isBlocking(previousState);
-    let fingerprintingAllowing =
-      Fingerprinting.isAllowing(event) &&
-      !Fingerprinting.isAllowing(previousState);
-    let cryptominingBlocking =
-      Cryptomining.isBlocking(event) && !Cryptomining.isBlocking(previousState);
-    let cryptominingAllowing =
-      Cryptomining.isAllowing(event) && !Cryptomining.isAllowing(previousState);
-
-    if (fingerprintingBlocking) {
-      this.fingerprintersHistogramAdd("blocked");
-    } else if (fingerprintingAllowing) {
-      this.fingerprintersHistogramAdd("allowed");
+    function recordCategory(blocker, counts) {
+      if (blocker.isBlocking(event) && !blocker.isBlocking(previousState)) {
+        counts.blocked.add(1);
+      } else if (
+        blocker.isAllowing(event) &&
+        !blocker.isAllowing(previousState)
+      ) {
+        counts.allowed.add(1);
+      }
     }
 
-    if (cryptominingBlocking) {
-      this.cryptominersHistogramAdd("blocked");
-    } else if (cryptominingAllowing) {
-      this.cryptominersHistogramAdd("allowed");
-    }
+    recordCategory(
+      Fingerprinting,
+      Glean.contentblocking.fingerprintersBlockedCount
+    );
+    recordCategory(
+      Cryptomining,
+      Glean.contentblocking.cryptominersBlockedCount
+    );
   },
 
   onContentBlockingEvent(event, webProgress, isSimulated, previousState) {

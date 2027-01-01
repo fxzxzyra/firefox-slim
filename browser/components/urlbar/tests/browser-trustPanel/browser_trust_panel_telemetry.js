@@ -382,6 +382,16 @@ add_task(async function test_security_info_https_only_telemetry() {
 add_task(async function test_tracker_subviews_telemetry() {
   await SpecialPowers.pushPrefEnv({
     set: [
+      ["privacy.trackingprotection.cryptomining.enabled", true],
+      ["privacy.trackingprotection.fingerprinting.enabled", true],
+      [
+        "urlclassifier.features.fingerprinting.blacklistHosts",
+        "fingerprinting.example.com",
+      ],
+      [
+        "urlclassifier.features.fingerprinting.annotate.blacklistHosts",
+        "fingerprinting.example.com",
+      ],
       [
         "urlclassifier.features.cryptomining.blacklistHosts",
         "cryptomining.example.com",
@@ -402,73 +412,140 @@ add_task(async function test_tracker_subviews_telemetry() {
     waitForLoad: true,
   });
 
-  await UrlbarTestUtils.openTrustPanel(window);
+  const browser = tab.linkedBrowser;
+  const {
+    STATE_BLOCKED_CRYPTOMINING_CONTENT,
+    STATE_BLOCKED_FINGERPRINTING_CONTENT,
+    STATE_LOADED_CRYPTOMINING_CONTENT,
+    STATE_LOADED_FINGERPRINTING_CONTENT,
+  } = Ci.nsIWebProgressListener;
 
-  let blockerHeader = document.getElementById(
-    "trustpanel-blocker-section-header"
-  );
+  async function loadTracker(message, expected) {
+    await SpecialPowers.spawn(browser, [message], name => {
+      content.postMessage(name, "*");
+    });
+    await TestUtils.waitForCondition(
+      () => browser.getContentBlockingEvents() & expected,
+      "Waiting for " + message + " classification"
+    );
+  }
 
-  info("Block a cryptominer, so an allowed and a blocked category are listed");
-  await SpecialPowers.spawn(tab.linkedBrowser, [], function () {
-    content.postMessage("cryptomining", "*");
-  });
-  await TestUtils.waitForCondition(
-    () => parseInt(blockerHeader.textContent, 10) == 1,
-    "Waiting for the blocked cryptominer"
-  );
+  function checkCounts(pageLoads, allowed) {
+    for (const counts of [
+      Glean.contentblocking.cryptominersBlockedCount,
+      Glean.contentblocking.fingerprintersBlockedCount,
+    ]) {
+      Assert.equal(counts.pageLoad.testGetValue(), pageLoads);
+      Assert.equal(counts.blocked.testGetValue(), 1, "One block per category");
+      Assert.equal(counts.allowed.testGetValue() ?? 0, allowed);
+    }
+  }
 
-  Assert.equal(
-    eventCount("trustpanel", "trackerListOpened"),
-    0,
-    "Nothing is recorded before the tracker list is opened"
-  );
+  try {
+    await UrlbarTestUtils.openTrustPanel(window);
+    await loadTracker("cryptomining", STATE_BLOCKED_CRYPTOMINING_CONTENT);
+    Assert.equal(
+      Glean.contentblocking.fingerprintersBlockedCount.blocked.testGetValue() ??
+        0,
+      0,
+      "A cryptominer does not count as a fingerprinter"
+    );
+    await loadTracker("fingerprinting", STATE_BLOCKED_FINGERPRINTING_CONTENT);
+    checkCounts(1, 0);
 
-  info("Open the tracker list and drill into the allowed tracking content");
-  await openTrackerList();
-  Assert.equal(
-    eventCount("trustpanel", "trackerListOpened"),
-    1,
-    "Opening the tracker list is recorded"
-  );
+    Assert.equal(
+      eventCount("trustpanel", "trackerListOpened"),
+      0,
+      "Nothing is recorded before the tracker list is opened"
+    );
 
-  await openTrackerDetails("tracking-content");
-  Assert.equal(
-    eventCount("securityUiProtectionspopup", "clickTrackers"),
-    1,
-    "Opening the tracking content details records the protections panel event"
-  );
-  Assert.equal(
-    eventCount("securityUiProtectionspopup", "clickCryptominers"),
-    0,
-    "No other category is recorded"
-  );
+    info("Open the tracker list and drill into the allowed tracking content");
+    await openTrackerList();
+    Assert.equal(
+      eventCount("trustpanel", "trackerListOpened"),
+      1,
+      "Opening the tracker list is recorded"
+    );
 
-  info("Drill into the blocked cryptominer category");
-  await UrlbarTestUtils.closeTrustPanel(window);
-  await UrlbarTestUtils.openTrustPanel(window);
-  await openTrackerList();
-  await openTrackerDetails("cryptominer");
+    await openTrackerDetails("tracking-content");
+    Assert.equal(
+      eventCount("securityUiProtectionspopup", "clickTrackers"),
+      1,
+      "Opening the tracking content details records the protections panel event"
+    );
+    Assert.equal(
+      eventCount("securityUiProtectionspopup", "clickCryptominers"),
+      0,
+      "No other category is recorded"
+    );
 
-  Assert.equal(
-    eventCount("trustpanel", "trackerListOpened"),
-    2,
-    "Each open of the tracker list is recorded"
-  );
-  Assert.equal(
-    eventCount("securityUiProtectionspopup", "clickCryptominers"),
-    1,
-    "Opening the cryptominer details records its own event"
-  );
-  Assert.equal(
-    eventCount("securityUiProtectionspopup", "clickTrackers"),
-    1,
-    "The tracking content event is not recorded again"
-  );
+    for (const [category, origin, metric] of [
+      // eslint-disable-next-line sdl/no-insecure-url
+      ["cryptominer", "http://cryptomining.example.com", "clickCryptominers"],
+      [
+        "fingerprinter",
+        "https://fingerprinting.example.com",
+        "clickFingerprinters",
+      ],
+    ]) {
+      await UrlbarTestUtils.closeTrustPanel(window);
+      await UrlbarTestUtils.openTrustPanel(window);
+      await openTrackerList();
+      await openTrackerDetails(category);
+      const labels = document.querySelectorAll(
+        "#trustpanel-blocker-items .protections-popup-list-host-label"
+      );
+      Assert.deepEqual(
+        Array.from(labels, label => label.value),
+        [origin],
+        "Only the selected category's origin is shown"
+      );
+      Assert.equal(
+        eventCount("securityUiProtectionspopup", metric),
+        1,
+        "Opening the category records its own event"
+      );
+    }
+    Assert.equal(
+      eventCount("trustpanel", "trackerListOpened"),
+      3,
+      "Each open of the tracker list is recorded"
+    );
+    Assert.equal(
+      eventCount("securityUiProtectionspopup", "clickTrackers"),
+      1,
+      "The tracking content event is not recorded again"
+    );
+    await UrlbarTestUtils.closeTrustPanel(window);
 
-  await UrlbarTestUtils.closeTrustPanel(window);
-  await BrowserTestUtils.removeTab(tab);
-  await UrlClassifierTestUtils.cleanupTestTrackers();
-  await SpecialPowers.popPrefEnv();
+    await toggleETP(tab);
+    Assert.ok(ContentBlockingAllowList.includes(browser));
+    await UrlbarTestUtils.openTrustPanel(window);
+    Assert.ok(
+      !document.getElementById("trustpanel-toggle").pressed,
+      "The panel reflects the site exception"
+    );
+    await loadTracker("cryptomining", STATE_LOADED_CRYPTOMINING_CONTENT);
+    Assert.equal(
+      Glean.contentblocking.fingerprintersBlockedCount.allowed.testGetValue() ??
+        0,
+      0,
+      "A cryptominer does not count as a fingerprinter"
+    );
+    await loadTracker("fingerprinting", STATE_LOADED_FINGERPRINTING_CONTENT);
+    checkCounts(2, 1);
+    await UrlbarTestUtils.closeTrustPanel(window);
+    await toggleETP(tab);
+    Assert.ok(!ContentBlockingAllowList.includes(browser));
+    checkCounts(3, 1);
+  } finally {
+    if (ContentBlockingAllowList.includes(browser)) {
+      ContentBlockingAllowList.remove(browser);
+    }
+    await BrowserTestUtils.removeTab(tab);
+    await UrlClassifierTestUtils.cleanupTestTrackers();
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function test_closed_telemetry() {

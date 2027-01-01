@@ -31,9 +31,6 @@ https_first_disabled = true
 ["browser_protectionsUI_categories.js"]
 https_first_disabled = true
 
-["browser_protectionsUI_cryptominers.js"]
-https_first_disabled = true
-
 ["browser_protectionsUI_email_trackers_subview.js"]
 
 ["browser_protectionsUI_fetch.js"]
@@ -43,9 +40,6 @@ support-files = [
   "file_protectionsUI_fetch.js",
   "file_protectionsUI_fetch.js^headers^",
 ]
-
-["browser_protectionsUI_fingerprinters.js"]
-https_first_disabled = true
 
 ["browser_protectionsUI_icon_state.js"]
 https_first_disabled = true
