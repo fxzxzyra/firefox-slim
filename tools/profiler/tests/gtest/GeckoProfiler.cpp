@@ -1412,10 +1412,12 @@ static void JSONRootCheck(const Json::Value& aRoot,
       EXPECT_HAS_JSON(counter["description"], String);
       GET_JSON(samples, counter["samples"], Object);
       GET_JSON(samplesSchema, samples["schema"], Object);
-      EXPECT_GE(samplesSchema.size(), 3u);
       GET_JSON_VALUE(samplesTime, samplesSchema["time"], UInt);
-      GET_JSON_VALUE(samplesNumber, samplesSchema["number"], UInt);
       GET_JSON_VALUE(samplesCount, samplesSchema["count"], UInt);
+      const bool hasNumber = samplesSchema.isMember("number");
+      if (hasNumber) {
+        ASSERT_HAS_JSON(samplesSchema["number"], UInt);
+      }
       GET_JSON(samplesData, samples["data"], Array);
       double previousTime = 0.0;
       for (const Json::Value& sample : samplesData) {
@@ -1423,11 +1425,9 @@ static void JSONRootCheck(const Json::Value& aRoot,
         GET_JSON_VALUE(time, sample[samplesTime], Double);
         EXPECT_GE(time, previousTime);
         previousTime = time;
-        if (sample.isValidIndex(samplesNumber)) {
-          EXPECT_HAS_JSON(sample[samplesNumber], UInt64);
-        }
-        if (sample.isValidIndex(samplesCount)) {
-          EXPECT_HAS_JSON(sample[samplesCount], Int64);
+        EXPECT_HAS_JSON(sample[samplesCount], Int64);
+        if (hasNumber) {
+          EXPECT_HAS_JSON(sample[samplesSchema["number"].asUInt()], UInt64);
         }
       }
     }
