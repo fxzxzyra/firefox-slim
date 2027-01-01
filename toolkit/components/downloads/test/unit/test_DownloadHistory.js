@@ -236,9 +236,10 @@ add_task(async function test_DownloadHistory() {
     type: Downloads.ALL,
     maxHistoryResults: 3,
   });
-  // Prepare the set of downloads to contain fewer history downloads by removing
-  // the oldest ones.
-  let allView2 = new TestView(allView.expected.slice(3));
+  // The latest visits are 60, 55 and 50. The session already includes 55.
+  let allView2 = new TestView(
+    allView.expected.filter(d => d.inSession || d.offset >= 50)
+  );
   allHistoryList2.addView(allView2);
   await allView2.waitForExpected();
 
