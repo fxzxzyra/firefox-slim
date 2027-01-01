@@ -21,12 +21,6 @@ prefs = [
 
 ["browser_protectionsUI_bounce_tracking_protection.js"]
 
-["browser_protectionsUI_shield_visibility.js"]
-support-files = [
-  "sandboxed.html",
-  "sandboxed.html^headers^",
-]
-
 ["browser_protectionsUI_telemetry.js"]
 https_first_disabled = true
 

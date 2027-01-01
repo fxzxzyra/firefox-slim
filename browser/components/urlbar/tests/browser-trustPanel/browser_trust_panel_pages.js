@@ -1,14 +1,6 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-/* This test checks pages of different URL variants (mostly differing in scheme)
- * and verifies that the shield is only shown when content blocking can deal
- * with the specific variant. */
-
-ChromeUtils.defineESModuleGetters(this, {
-  AppConstants: "resource://gre/modules/AppConstants.sys.mjs",
-});
-
 const ICONS = {
   active: "chrome://browser/skin/trust-icon-active.svg",
   insecure: "chrome://browser/skin/trust-icon-insecure.svg",
@@ -24,35 +16,33 @@ const TESTS = [
     url: "about:about",
     icon: ICONS.active,
     connectionIcon: ICONS.secure,
-    descriptionSection: "trustpanel-header-enabled",
   },
   {
     url: "https://example.com",
+    canToggle: true,
     icon: ICONS.active,
     // TODO(bug 2019135): this should be ICONS.secure (when TLS key logging is
     // not enabled)
     connectionIcon: ICONS.secureCustomRoot,
-    descriptionSection: "trustpanel-header-enabled",
   },
   {
     // eslint-disable-next-line sdl/no-insecure-url
     url: "http://example.com",
+    canToggle: true,
     icon: ICONS.insecure,
     connectionIcon: ICONS.broken,
-    descriptionSection: "trustpanel-header-enabled-insecure",
+    unencrypted: true,
   },
   {
     url: "https://self-signed.example.com",
     icon: ICONS.insecure,
     connectionIcon: ICONS.broken,
-    descriptionSection: "trustpanel-header-enabled-insecure",
     isErrorPage: true,
   },
   {
     url: "about:neterror",
     icon: ICONS.warning,
     connectionIcon: ICONS.failure,
-    descriptionSection: "trustpanel-header-enabled",
   },
 ];
 
@@ -77,9 +67,9 @@ add_task(async function () {
 
   TESTS.push({
     url: `moz-extension://${extension.uuid}/test_page.html`,
+    canToggle: true,
     icon: ICONS.active,
     connectionIcon: ICONS.secure,
-    descriptionSection: "trustpanel-header-enabled",
   });
 
   for (let testData of TESTS) {
@@ -132,14 +122,14 @@ async function runTestCase(testData, withTLSKeyLogging) {
     `Trustpanel connection icon is correct for ${testData.url}`
   );
 
-  Assert.ok(
+  Assert.equal(
     BrowserTestUtils.isVisible(
-      tab.ownerDocument.querySelector(
-        `label[data-l10n-id=${testData.descriptionSection}]`
-      )
+      document.getElementById("trustpanel-insecure-section")
     ),
-    "Expected description section is visible"
+    !!testData.unencrypted,
+    "Only unencrypted connections show the HTTP warning"
   );
+  assertToggleAvailability(testData.url, !!testData.canToggle);
   await UrlbarTestUtils.closeTrustPanel(window);
 
   BrowserTestUtils.removeTab(tab);
@@ -148,3 +138,44 @@ async function runTestCase(testData, withTLSKeyLogging) {
     Services.env.set("SSLKEYLOGFILE", "");
   }
 }
+
+function assertToggleAvailability(url, canToggle) {
+  Assert.equal(
+    document.getElementById("trustpanel-toggle").disabled,
+    !canToggle,
+    `Tracking protection availability for ${url}`
+  );
+}
+
+add_task(async function testTrackingProtectionAvailability() {
+  await SpecialPowers.pushPrefEnv({
+    set: [["network.proxy.allow_hijacking_localhost", true]],
+  });
+  const file = getChromeDir(getResolvedURI(gTestPath));
+  file.append("sandboxed.html");
+  file.normalize();
+  const cases = [
+    ["chrome://global/content/mozilla.html", false],
+    ["about:robots", false],
+    ["about:preferences", false],
+    [Services.io.newFileURI(file).spec, false],
+    ["data:text/html,<div>", false],
+    ["view-source:http://example.com/", false],
+    ["view-source:https://example.com/", false],
+    ["http://127.0.0.1/", true],
+    [
+      "https://example.com/browser/browser/components/urlbar/tests/browser-trustPanel/sandboxed.html",
+      true,
+    ],
+  ];
+  for (const [url, canToggle] of cases) {
+    await BrowserTestUtils.withNewTab(url, async () => {
+      await UrlbarTestUtils.openTrustPanel(window);
+      try {
+        assertToggleAvailability(url, canToggle);
+      } finally {
+        await UrlbarTestUtils.closeTrustPanel(window);
+      }
+    });
+  }
+});

@@ -52,6 +52,7 @@ support-files = [
 ]
 
 ["browser_trust_panel_pages.js"]
+support-files = ["sandboxed.html", "sandboxed.html^headers^"]
 https_first_disabled = true
 
 ["browser_trust_panel_privacy_metrics_alignment.js"]

@@ -3,19 +3,30 @@
 
 "use strict";
 
+ChromeUtils.defineESModuleGetters(this, {
+  ContentBlockingAllowList:
+    "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
+  UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
+});
+
 const PERMISSIONS_URL =
   "chrome://browser/content/preferences/dialogs/permissions.xhtml";
 
 const TRACKING_URL = "https://example.com";
 
 async function openETPExceptionsDialog(doc) {
-  let buttonId = "etpManageExceptionsButton";
-  let exceptionsButton = doc.getElementById(buttonId);
-  ok(exceptionsButton, `${buttonId} button found`);
-  let dialogPromise = promiseLoadSubDialog(PERMISSIONS_URL);
+  const exceptionsButton = getControl(doc, "etpManageExceptionsButton");
+  const dialogPromise = promiseLoadSubDialog(PERMISSIONS_URL);
   exceptionsButton.click();
-  let dialog = await dialogPromise;
+  const dialog = await dialogPromise;
+  await dialog.document.mozSubdialogReady;
   return dialog;
+}
+
+async function saveETPPermissions(dialog) {
+  const closed = BrowserTestUtils.waitForEvent(dialog, "unload");
+  dialog.document.querySelector("dialog").getButton("accept").click();
+  await closed;
 }
 
 async function addETPPermission(doc) {
@@ -41,9 +52,7 @@ async function addETPPermission(doc) {
     currentPermissions + 1,
     "Website added in url should be in the list"
   );
-  let saveButton = dialog.document.querySelector("dialog").getButton("accept");
-  saveButton.click();
-  BrowserTestUtils.waitForEvent(dialog, "unload");
+  await saveETPPermissions(dialog);
 }
 
 async function removeETPPermission(doc) {
@@ -63,37 +72,38 @@ async function removeETPPermission(doc) {
   );
   removePermissionButton.click();
 
-  let saveButton = dialog.document.querySelector("dialog").getButton("accept");
-  saveButton.click();
-  BrowserTestUtils.waitForEvent(dialog, "unload");
+  await saveETPPermissions(dialog);
 }
 
-async function checkShieldIcon(shieldIcon) {
-  // Open the website and check that the tracking protection icon is enabled/disabled
-  let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, TRACKING_URL);
-  let icon = document.getElementById("tracking-protection-icon");
-  is(
-    gBrowser.documentGlobal
-      .getComputedStyle(icon)
-      .getPropertyValue("list-style-image"),
-    shieldIcon,
-    `The tracking protection icon shows the icon ${shieldIcon}`
-  );
-  BrowserTestUtils.removeTab(tab);
-}
-
-// test adds and removes an ETP permission via the about:preferences#privacy and checks if the ProtectionsUI shield icon resembles the state
-add_task(async function ETPPermissionSyncedFromPrivacyPane() {
-  await openPreferencesViaOpenPreferencesAPI("etp", {
-    leaveOpen: true,
+async function checkException(expected) {
+  await BrowserTestUtils.withNewTab(TRACKING_URL, async browser => {
+    Assert.equal(ContentBlockingAllowList.includes(browser), expected);
+    await UrlbarTestUtils.openTrustPanel(window);
+    try {
+      const toggle = document.getElementById("trustpanel-toggle");
+      Assert.ok(!toggle.disabled, "The site supports tracking protection");
+      Assert.equal(
+        toggle.pressed,
+        !expected,
+        "Protection reflects the saved exception"
+      );
+    } finally {
+      await UrlbarTestUtils.closeTrustPanel(window);
+    }
   });
-  let win = gBrowser.selectedBrowser.contentWindow;
-  let doc = win.document;
-  await addETPPermission(doc);
-  await checkShieldIcon(
-    `url("chrome://browser/skin/tracking-protection-disabled.svg")`
-  );
-  await removeETPPermission(doc);
-  await checkShieldIcon(`url("chrome://browser/skin/tracking-protection.svg")`);
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+}
+
+add_task(async function ETPPermissionSyncedFromPrivacyPane() {
+  const { doc, tab } = await openEtpPage();
+  try {
+    await addETPPermission(doc);
+    try {
+      await checkException(true);
+    } finally {
+      await removeETPPermission(doc);
+    }
+    await checkException(false);
+  } finally {
+    await BrowserTestUtils.removeTab(tab);
+  }
 });

@@ -639,7 +639,7 @@ class TrustPanel {
       "disabled",
       !canHandle
     );
-    this.#updateAttribute(toggle, "disabled", !canHandle);
+    this.#updateToggleAvailability(toggle, canHandle);
 
     this.#updateBlockerView();
   }
@@ -1659,6 +1659,7 @@ class TrustPanel {
 
       // set toggle to correct position
       toggle.toggleAttribute("pressed", allowed);
+      this.#updateToggleAvailability(toggle, true);
 
       // add functionality to toggle
       toggle.addEventListener("toggle", event => {
@@ -1778,15 +1779,15 @@ class TrustPanel {
     // Disable the toggles for a short time after opening via SmartBlock placeholder button
     // to prevent clickjacking.
     if (this.#openingReason == OPENING_REASONS.EMBED_PLACEHOLDER_BUTTON) {
-      this.#disablePopupToggles();
       this.#resetToggleSecDelay();
+      this.#updatePopupToggles();
     }
   }
 
   onPopupHidden() {
     this.#siteDataRequest = null;
     if (this.#popupToggleDelayTimer !== null) {
-      this.#enablePopupToggles();
+      this.#clearToggleSecDelay();
     }
     window.removeEventListener("focus", this, true);
     for (let id of ["trust-icon-container", "identity-icon-box"]) {
@@ -1836,32 +1837,36 @@ class TrustPanel {
   #resetToggleSecDelay() {
     clearTimeout(this.#popupToggleDelayTimer);
     this.#popupToggleDelayTimer = setTimeout(() => {
-      this.#enablePopupToggles();
+      this.#clearToggleSecDelay();
     }, popupClickjackDelay);
   }
 
-  #disablePopupToggles() {
-    // Disables all toggles in the protections panel
-    this.#popup.querySelectorAll("moz-toggle").forEach(toggle => {
-      toggle.setAttribute("disabled", true);
-      toggle.addEventListener("pointerdown", this.#resetToggleReference);
-    });
+  #clearToggleSecDelay() {
+    clearTimeout(this.#popupToggleDelayTimer);
+    this.#popupToggleDelayTimer = null;
+    this.#updatePopupToggles();
   }
 
   #resetToggleReference = this.#resetToggleSecDelay.bind(this);
-  #enablePopupToggles() {
-    clearTimeout(this.#popupToggleDelayTimer);
-    this.#popupToggleDelayTimer = null;
-    // Enables all toggles in the protections panel
-    this.#popup.querySelectorAll("moz-toggle").forEach(toggle => {
-      if (
+
+  #updatePopupToggles() {
+    for (const toggle of this.#popup.querySelectorAll("moz-toggle")) {
+      this.#updateToggleAvailability(
+        toggle,
         toggle.id != "trustpanel-toggle" ||
-        ContentBlockingAllowList.canHandle(window.gBrowser.selectedBrowser)
-      ) {
-        toggle.removeAttribute("disabled");
-      }
+          ContentBlockingAllowList.canHandle(gBrowser.selectedBrowser)
+      );
+    }
+  }
+
+  #updateToggleAvailability(toggle, canHandle) {
+    const delayed = this.#popupToggleDelayTimer !== null;
+    toggle.toggleAttribute("disabled", delayed || !canHandle);
+    if (delayed) {
+      toggle.addEventListener("pointerdown", this.#resetToggleReference);
+    } else {
       toggle.removeEventListener("pointerdown", this.#resetToggleReference);
-    });
+    }
   }
 
   #updateAttribute(elem, attr, value) {
