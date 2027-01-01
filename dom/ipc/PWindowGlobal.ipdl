@@ -289,8 +289,6 @@ child:
 
   async NotifyPermissionChange(nsCString type, uint32_t permission);
 
-  async ProcessCloseRequest(MaybeDiscardedBrowsingContext aFocused);
-
   async GetModelContextTools() returns (nsresult rv, IPCModelContextToolDefinition[] tools);
 
   /**

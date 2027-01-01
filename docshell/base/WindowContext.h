@@ -110,10 +110,6 @@ class BrowsingContextGroup;
   FIELD(                                                                       \
       AllowJavascript, bool,                                                   \
       {.mCanSet = CanSet::OwnerOrParentOnly, .mDefault = [] { return true; }}) \
-  /* If this field is `true`, it means that this WindowContext's               \
-   * CloseWatcherManager has active CloseWatchers, which some UIs may          \
-   * want to dismiss (for example the Android "back button"). */               \
-  FIELD(HasActiveCloseWatcher, bool, {.mCanSet = CanSet::Unrestricted})        \
   /* Whether this window is allowed to navigate the top-level                  \
    * without user interaction. */                                              \
   FIELD(IsFramebustingAllowed, bool, {.mCanSet = CanSet::OwnerOnly})
@@ -271,10 +267,6 @@ class WindowContext : public nsISupports, public nsWrapperCache {
   bool CanExecuteScripts() const { return mCanExecuteScripts; }
 
   void TransientSetHasActivePeerConnections();
-
-  bool HasActiveCloseWatcher() const { return GetHasActiveCloseWatcher(); }
-
-  void ProcessCloseRequest();
 
  protected:
   WindowContext(BrowsingContext* aBrowsingContext, uint64_t aInnerWindowId,

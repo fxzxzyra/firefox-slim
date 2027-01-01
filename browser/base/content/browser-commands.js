@@ -553,8 +553,4 @@ var BrowserCommands = {
     gBrowser.selectedBrowser.forceEncodingDetection();
     gBrowser.reloadWithFlags(Ci.nsIWebNavigation.LOAD_FLAGS_CHARSET_CHANGE);
   },
-
-  processCloseRequest() {
-    gBrowser.selectedBrowser.processCloseRequest();
-  },
 };

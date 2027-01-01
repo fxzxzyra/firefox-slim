@@ -20,7 +20,6 @@
 #include "mozilla/dom/BrowserChild.h"
 #include "mozilla/dom/BrowsingContext.h"
 #include "mozilla/dom/BrowsingContextGroup.h"
-#include "mozilla/dom/CloseWatcherManager.h"
 #include "mozilla/dom/ContentChild.h"
 #include "mozilla/dom/ContentParent.h"
 #include "mozilla/dom/Document.h"
@@ -50,7 +49,6 @@
 #include "nsAtom.h"
 #include "nsContentUtils.h"
 #include "nsDocShell.h"
-#include "nsFocusManager.h"
 #include "nsFrameLoader.h"
 #include "nsFrameLoaderOwner.h"
 #include "nsGlobalWindowInner.h"
@@ -1056,25 +1054,6 @@ IPCResult WindowGlobalChild::RecvNotifyPermissionChange(const nsCString& aType,
       this->GetWindowGlobal()->UsingStorageAccess() &&
       aPermission != nsIPermissionManager::ALLOW_ACTION) {
     this->GetWindowGlobal()->SaveStorageAccessPermissionRevoked();
-  }
-  return IPC_OK();
-}
-
-IPCResult WindowGlobalChild::RecvProcessCloseRequest(
-    const MaybeDiscarded<dom::BrowsingContext>& aFocused) {
-  RefPtr<nsFocusManager> focusManager = nsFocusManager::GetFocusManager();
-  RefPtr<dom::BrowsingContext> focusedContext =
-      focusManager ? focusManager->GetFocusedBrowsingContext() : nullptr;
-  if (!focusedContext) {
-    return IPC_OK();
-  }
-  // Only the currently focused context's CloseWatcher should be processed.
-  if (RefPtr<Document> doc = focusedContext->GetExtantDocument()) {
-    RefPtr<nsPIDOMWindowInner> win = doc->GetInnerWindow();
-    if (win && win->IsFullyActive()) {
-      RefPtr manager = win->EnsureCloseWatcherManager();
-      manager->ProcessCloseRequest();
-    }
   }
   return IPC_OK();
 }

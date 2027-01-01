@@ -40618,8 +40618,6 @@ interface WindowContext {
     allowJavascript: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_WindowContext_browsingContext) --> */
     readonly browsingContext: BrowsingContext | null;
-    /** <!-- binding_to(idl, attribute, WEBIDL_WindowContext_hasActiveCloseWatcher) --> */
-    readonly hasActiveCloseWatcher: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_WindowContext_hasBeforeUnload) --> */
     readonly hasBeforeUnload: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_WindowContext_innerWindowId) --> */
@@ -40642,8 +40640,6 @@ interface WindowContext {
     readonly usingStorageAccess: boolean;
     /** <!-- binding_to(idl, attribute, WEBIDL_WindowContext_windowGlobalChild) --> */
     readonly windowGlobalChild: WindowGlobalChild | null;
-    /** <!-- binding_to(idl, method, WEBIDL_WindowContext_processCloseRequest) --> */
-    processCloseRequest(): void;
 }
 
 declare var WindowContext: {

@@ -1,9 +1,8 @@
-<html>
-<head> <meta charset="utf-8"> </head>
-  <body>
-    This page has a script which establishes a CloseWatcher.
-    <script>
-    new window.CloseWatcher()
-    </script>
-  </body>
-</html>
+<!doctype html>
+<meta charset="utf-8">
+<body>
+<script>
+  new CloseWatcher().onclose = () => {
+    document.body.setAttribute("data-closed", "");
+  };
+</script>
