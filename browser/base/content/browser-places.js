@@ -1770,27 +1770,20 @@ var BookmarkingUI = {
   updateStarState: function BUI_updateStarState() {
     this._uri = gBrowser.currentURI;
     this._itemGuids.clear();
-    let guids = new Set();
-
-    // those objects are use to check if we are in the current iteration before
-    // returning any result.
-    let pendingUpdate = (this._pendingUpdate = {});
+    const guids = new Set();
+    this._pendingUpdate = guids;
 
     PlacesUtils.bookmarks
       .fetch({ url: this._uri }, b => guids.add(b.guid), { concurrent: true })
       .catch(console.error)
       .then(() => {
-        if (pendingUpdate != this._pendingUpdate) {
+        if (guids !== this._pendingUpdate) {
           return;
         }
 
-        // It's possible that "bookmark-added" gets called before the async statement
-        // calls back.  For such an edge case, retain all unique entries from the
-        // array.
-        if (this._itemGuids.size > 0) {
-          this._itemGuids = new Set(...this._itemGuids, ...guids);
-        } else {
-          this._itemGuids = guids;
+        // Keep bookmarks added by notifications while the query was pending.
+        for (const guid of guids) {
+          this._itemGuids.add(guid);
         }
 
         this._updateStar();

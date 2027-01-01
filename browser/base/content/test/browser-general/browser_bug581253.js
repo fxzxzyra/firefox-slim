@@ -2,12 +2,10 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
-var testURL = "data:text/plain,nothing but plain text";
+var testURL = "data:text/plain,bookmark";
 var testTag = "581253_tag";
 
 add_task(async function test_remove_bookmark_with_tag_via_edit_bookmark() {
-  waitForExplicitFinish();
-
   let tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
 
   registerCleanupFunction(async function () {
@@ -16,22 +14,31 @@ add_task(async function test_remove_bookmark_with_tag_via_edit_bookmark() {
     await PlacesUtils.history.clear();
   });
 
-  await PlacesUtils.bookmarks.insert({
+  const first = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     title: "",
     url: testURL,
   });
 
-  Assert.ok(
-    await PlacesUtils.bookmarks.fetch({ url: testURL }),
-    "the test url is bookmarked"
-  );
-
-  BrowserTestUtils.startLoadingURIString(gBrowser, testURL);
+  await BrowserTestUtils.loadURIString({
+    browser: tab.linkedBrowser,
+    uriString: testURL,
+  });
 
   await TestUtils.waitForCondition(
     () => BookmarkingUI.status == BookmarkingUI.STATUS_STARRED,
     "star button indicates that the page is bookmarked"
+  );
+
+  const second = await PlacesUtils.bookmarks.insert({
+    parentGuid: PlacesUtils.bookmarks.menuGuid,
+    url: testURL,
+  });
+  await PlacesUtils.bookmarks.remove(first);
+  Assert.equal(
+    BookmarkingUI.status,
+    BookmarkingUI.STATUS_STARRED,
+    "Removing one of two bookmarks keeps the page starred"
   );
 
   PlacesUtils.tagging.tagURI(makeURI(testURL), [testTag]);
@@ -56,7 +63,7 @@ add_task(async function test_remove_bookmark_with_tag_via_edit_bookmark() {
 
   let removeNotification = PlacesTestUtils.waitForNotification(
     "bookmark-removed",
-    events => events.some(event => unescape(event.url) == testURL)
+    events => events.some(event => event.guid == second.guid)
   );
 
   let removeButton = document.getElementById("editBookmarkPanelRemoveButton");
