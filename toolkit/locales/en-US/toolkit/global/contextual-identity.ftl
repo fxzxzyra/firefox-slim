@@ -26,7 +26,6 @@ user-context-manage-containers2 =
 # The below strings need separate messages for use in panel-list implementations,
 # which take their label from the message value rather than a .label attribute.
 
-user-context-new-tab2-panel-item = New Tab
 user-context-add-container2-panel-item = Add new container
 user-context-manage-containers2-panel-item = Manage containers
 

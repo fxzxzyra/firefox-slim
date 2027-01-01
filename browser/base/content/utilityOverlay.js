@@ -175,139 +175,75 @@ function checkForMiddleClick(node, event) {
 function createUserContextMenu(
   event,
   {
-    target = null,
     isContextMenu = false,
-    isPanelList = false,
     excludeUserContextId = 0,
     showDefaultTab = false,
-    showAddContainer = true,
-    showManageContainers = true,
-    containerSource = "unknown",
-  } = {}
-) {
-  target = target || event.target;
-  while (target.hasChildNodes()) {
-    target.firstChild.remove();
+    containerSource,
   }
-
+) {
   MozXULElement.insertFTLIfNeeded("toolkit/global/contextual-identity.ftl");
-  let docfrag = document.createDocumentFragment();
-  let createSeparator = isPanelList
-    ? () => document.createElement("hr")
-    : () => document.createXULElement("menuseparator");
-  let onActivate = (item, callback) =>
-    item.addEventListener(isPanelList ? "click" : "command", activateEvent => {
-      if (!isPanelList) {
-        activateEvent.stopPropagation();
-      }
-      callback();
-    });
+  let fragment = document.createDocumentFragment();
 
-  // panel-item takes its label from the message value, so the container labels
-  // have their own messages rather than the menuitem `.label` attribute ones.
-  let panelItemL10nIds = {
-    "user-context-new-tab2": "user-context-new-tab2-panel-item",
-    "user-context-add-container2": "user-context-add-container2-panel-item",
-    "user-context-manage-containers2":
-      "user-context-manage-containers2-panel-item",
-  };
-  let panelListReplacements = l10nId =>
-    (isPanelList && panelItemL10nIds[l10nId]) || l10nId;
-
-  let createMenuItem = ({ name = null, l10nId = null }) => {
-    let item = isPanelList
-      ? document.createElement("panel-item")
-      : document.createXULElement("menuitem");
-    let setLabel = label => {
-      if (isPanelList) {
-        item.textContent = label;
-      } else {
-        item.setAttribute("label", label);
-      }
-    };
-
-    if (name) {
-      setLabel(name);
-    } else {
-      document.l10n.setAttributes(item, panelListReplacements(l10nId));
+  function createTabItem(id) {
+    let item = document.createXULElement("menuitem");
+    item.setAttribute("data-usercontextid", id);
+    if (!isContextMenu) {
+      item.setAttribute("command", "Browser:NewUserContextTab");
+      item.setAttribute("data-container-entrypoint", containerSource);
     }
-
     return item;
-  };
+  }
 
   // Add an item for a tab without a container, labeled "New Tab".
   if (excludeUserContextId || showDefaultTab) {
-    let menuitem = createMenuItem({ l10nId: "user-context-new-tab2" });
-    menuitem.setAttribute("data-usercontextid", "0");
-    if (!isContextMenu) {
-      menuitem.setAttribute("command", "Browser:NewUserContextTab");
-      menuitem.setAttribute("data-container-entrypoint", containerSource);
-    }
-
-    docfrag.appendChild(menuitem);
-    docfrag.appendChild(createSeparator());
+    let item = createTabItem(0);
+    document.l10n.setAttributes(item, "user-context-new-tab2");
+    fragment.appendChild(item);
+    fragment.appendChild(document.createXULElement("menuseparator"));
   }
 
-  ContextualIdentityService.getPublicIdentities().forEach(identity => {
-    if (identity.userContextId == excludeUserContextId) {
-      return;
+  for (let {
+    userContextId,
+    color,
+    icon,
+  } of ContextualIdentityService.getPublicIdentities()) {
+    if (userContextId == excludeUserContextId) {
+      continue;
     }
-
-    let menuitem = createMenuItem({
-      name: ContextualIdentityService.getUserContextLabel(
-        identity.userContextId
-      ),
-    });
-    menuitem.setAttribute("data-usercontextid", identity.userContextId);
-
-    if (!isContextMenu) {
-      menuitem.setAttribute("command", "Browser:NewUserContextTab");
-      menuitem.setAttribute("data-container-entrypoint", containerSource);
-    }
-
-    if (isPanelList) {
-      let iconUrl = ContextualIdentityService.getContainerIconURL(
-        identity.icon
-      );
-      menuitem.style.setProperty("--panel-item-icon", `url("${iconUrl}")`);
-      menuitem.style.setProperty(
-        "--panel-item-fill",
-        ContextualIdentityService.getContainerColorCode(identity.color)
-      );
-    } else {
-      menuitem.classList.add("menuitem-iconic");
-      menuitem.classList.add("identity-color-" + identity.color);
-      menuitem.classList.add("identity-icon-" + identity.icon);
-    }
-
-    docfrag.appendChild(menuitem);
-  });
-
-  if (showAddContainer || showManageContainers) {
-    docfrag.appendChild(createSeparator());
-  }
-
-  if (showAddContainer) {
-    let menuitem = createMenuItem({ l10nId: "user-context-add-container2" });
-    onActivate(menuitem, () =>
-      ContainerCreationPanel.open(window, containerSource)
+    let item = createTabItem(userContextId);
+    item.setAttribute(
+      "label",
+      ContextualIdentityService.getUserContextLabel(userContextId)
     );
-    docfrag.appendChild(menuitem);
-  }
-
-  if (showManageContainers) {
-    let menuitem = createMenuItem({
-      l10nId: "user-context-manage-containers2",
-    });
-    onActivate(menuitem, () =>
-      openPreferences("paneContainers", {
-        urlParams: { entrypoint: containerSource },
-      })
+    item.classList.add(
+      "menuitem-iconic",
+      "identity-color-" + color,
+      "identity-icon-" + icon
     );
-    docfrag.appendChild(menuitem);
+    fragment.appendChild(item);
   }
 
-  target.appendChild(docfrag);
+  function appendAction(l10nId, callback) {
+    let item = document.createXULElement("menuitem");
+    document.l10n.setAttributes(item, l10nId);
+    item.addEventListener("command", commandEvent => {
+      commandEvent.stopPropagation();
+      callback();
+    });
+    fragment.appendChild(item);
+  }
+
+  fragment.appendChild(document.createXULElement("menuseparator"));
+  appendAction("user-context-add-container2", () =>
+    ContainerCreationPanel.open(window, containerSource)
+  );
+  appendAction("user-context-manage-containers2", () =>
+    openPreferences("paneContainers", {
+      urlParams: { entrypoint: containerSource },
+    })
+  );
+
+  event.target.replaceChildren(fragment);
   return true;
 }
 
