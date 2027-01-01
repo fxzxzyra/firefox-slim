@@ -69,36 +69,6 @@ async function openSecurityInfoSubview() {
   );
 }
 
-async function openTrackerList() {
-  let listShown = BrowserTestUtils.waitForEvent(
-    document.getElementById("trustpanel-blockerView"),
-    "ViewShown"
-  );
-  document.getElementById("trustpanel-blocker-see-all").click();
-  await listShown;
-}
-
-// Drills into the detail subview of a blocker, identified by its
-// l10nKeys.general, from either the blocked or the allowed section.
-async function openTrackerDetails(blocker) {
-  let button = await TestUtils.waitForCondition(
-    () =>
-      document.querySelector(
-        `#trustpanel-blockerView [data-l10n-id="trustpanel-list-label-${blocker}"]`
-      ),
-    `Waiting for the ${blocker} button`
-  );
-
-  let detailsShown = BrowserTestUtils.waitForEvent(
-    document.getElementById("trustpanel-blockerDetailsView"),
-    "ViewShown"
-  );
-  // Click without coordinates: inserting the buttons resizes the panel, which
-  // can move the button out from under a synthesized mouse position.
-  button.click();
-  await detailsShown;
-}
-
 function allowInsecureLoads(origin) {
   let principal = Services.scriptSecurityManager.createContentPrincipal(
     Services.io.newURI(origin),

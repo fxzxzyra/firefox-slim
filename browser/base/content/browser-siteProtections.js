@@ -851,24 +851,28 @@ let ThirdPartyCookies =
       return this.prefEnabledValues.includes(this.behaviorPref);
     }
 
-    _generateSubViewListItems(logs) {
-      logs ??= [JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())];
-      let fragment = document.createDocumentFragment();
-
-      // A cookie origin may be blocked on several pages of the same site; group
-      // by origin so it is listed once, with a count of the pages it appeared
-      // on.
-      let grouped = new Map();
+    *_cookieGroups(logs) {
+      let names = this._categoryNames();
       for (let log of logs) {
         let categories = this._processContentBlockingLog(log);
-        for (let category of this._categoryNames()) {
-          for (let info of categories[category]) {
-            let entry = grouped.get(info.origin);
-            if (entry) {
-              entry.count++;
-            } else {
-              grouped.set(info.origin, { info, count: 1 });
-            }
+        for (let name of names) {
+          yield categories[name];
+        }
+      }
+    }
+
+    _generateSubViewListItems(logs) {
+      let fragment = document.createDocumentFragment();
+
+      // Group repeated origins but count each page where they appeared.
+      let grouped = new Map();
+      for (let group of this._cookieGroups(logs)) {
+        for (let info of group) {
+          let entry = grouped.get(info.origin);
+          if (entry) {
+            entry.count++;
+          } else {
+            grouped.set(info.origin, { info, count: 1 });
           }
         }
       }
@@ -880,13 +884,9 @@ let ThirdPartyCookies =
     }
 
     getBlockerCount(logs) {
-      logs ??= [JSON.parse(gBrowser.selectedBrowser.getContentBlockingLog())];
       let count = 0;
-      for (let log of logs) {
-        let categories = this._processContentBlockingLog(log);
-        for (let category of this._categoryNames()) {
-          count += categories[category].length;
-        }
+      for (let group of this._cookieGroups(logs)) {
+        count += group.length;
       }
       return count;
     }
@@ -1090,7 +1090,6 @@ let ThirdPartyCookies =
         let info = {
           origin,
           isAllowed: true,
-          exceptionState: this._getExceptionState(origin),
         };
         let hasCookie = false;
         let isTracker = false;
@@ -1143,7 +1142,7 @@ let ThirdPartyCookies =
       return newLog;
     }
 
-    _createCookieListItem({ origin, isAllowed, exceptionState }, count = 1) {
+    _createCookieListItem({ origin, isAllowed }, count = 1) {
       let listItem = document.createElementNS(
         "http://www.w3.org/1999/xhtml",
         "div"
@@ -1164,6 +1163,7 @@ let ThirdPartyCookies =
         listItem.append(this._getCountLabel(count));
       }
 
+      let exceptionState = this._getExceptionState(origin);
       if (
         (isAllowed && exceptionState == Services.perms.ALLOW_ACTION) ||
         (!isAllowed && exceptionState == Services.perms.DENY_ACTION)
