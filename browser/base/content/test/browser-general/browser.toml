@@ -30,7 +30,6 @@ support-files = [
   "test_bug628179.html",
   "unknownContentType_file.pif",
   "unknownContentType_file.pif^headers^",
-  "!/image/test/mochitest/blue.png",
   "!/toolkit/content/tests/browser/common/mockTransfer.js",
 ]
 
