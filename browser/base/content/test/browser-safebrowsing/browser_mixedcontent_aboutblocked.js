@@ -12,36 +12,22 @@ add_task(async function testNormalBrowsing() {
   await BrowserTestUtils.withNewTab(
     SECURE_CONTAINER_URL,
     async function (browser) {
-      // Before we load the phish url, we have to make sure the hard-coded
-      // black list has been added to the database.
-      await new Promise(resolve => waitForDBInit(resolve));
-
-      let promise = new Promise(resolve => {
-        // Register listener before loading phish URL.
-        let removeFunc = BrowserTestUtils.addContentEventListener(
-          browser,
-          "AboutBlockedLoaded",
-          () => {
-            removeFunc();
-            resolve();
-          },
-          { wantUntrusted: true }
-        );
+      let loaded = BrowserTestUtils.browserLoaded(browser, {
+        includeSubFrames: true,
+        wantLoad: PHISH_URL,
+        maybeErrorPage: true,
       });
-
-      await SpecialPowers.spawn(
-        browser,
-        [PHISH_URL],
-        async function (aPhishUrl) {
-          // Create an iframe which is going to load a phish url.
-          let iframe = content.document.createElement("iframe");
-          iframe.src = aPhishUrl;
-          content.document.body.appendChild(iframe);
-        }
+      await SpecialPowers.spawn(browser, [PHISH_URL], url => {
+        let iframe = content.document.createElement("iframe");
+        iframe.src = url;
+        content.document.body.appendChild(iframe);
+      });
+      checkBlockedPage(await loaded, "deceptiveBlocked");
+      Assert.equal(
+        browser.documentURI.spec,
+        SECURE_CONTAINER_URL,
+        "The parent page remains loaded"
       );
-
-      await promise;
-      ok(true, "about:blocked is successfully loaded!");
     }
   );
 });
