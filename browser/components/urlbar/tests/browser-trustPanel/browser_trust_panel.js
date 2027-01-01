@@ -12,7 +12,6 @@
 ChromeUtils.defineESModuleGetters(this, {
   ContentBlockingAllowList:
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
-  SiteDataTestUtils: "resource://testing-common/SiteDataTestUtils.sys.mjs",
   UrlClassifierTestUtils:
     "resource://testing-common/UrlClassifierTestUtils.sys.mjs",
 });
@@ -669,53 +668,26 @@ add_task(async function insecure_and_etp_disabled_test() {
   await BrowserTestUtils.removeTab(tab);
 });
 
-add_task(async function clear_cookie_test() {
-  let clearCookieBtn = window.document.getElementById(
-    "trustpanel-clear-cookies-button"
-  );
-  SiteDataTestUtils.addToCookies({
-    origin: TEST_ORIGIN,
-    name: "test1",
-    value: "1",
+add_task(async function clear_cookie_hidden_on_extension_page() {
+  const extension = ExtensionTestUtils.loadExtension({
+    files: { "page.html": "<!DOCTYPE html>" },
   });
-
-  const tab = await BrowserTestUtils.openNewForegroundTab({
-    gBrowser,
-    opening: TEST_ORIGIN,
-    waitForLoad: true,
-  });
-
-  await UrlbarTestUtils.openTrustPanel(window);
-  Assert.ok(
-    !clearCookieBtn.disabled,
-    "Clear cookies button is enabled initially"
-  );
-
-  let menuShown = BrowserTestUtils.waitForEvent(
-    window.document.getElementById("trustpanel-clearcookiesView"),
-    "ViewShown"
-  );
-  EventUtils.synthesizeMouseAtCenter(clearCookieBtn, {}, window);
-  await menuShown;
-  let popupHidden = BrowserTestUtils.waitForEvent(
-    window.document,
-    "popuphidden"
-  );
-  EventUtils.synthesizeMouseAtCenter(
-    window.document.getElementById("trustpanel-clear-cookie-clear"),
-    {},
-    window
-  );
-  await popupHidden;
-
-  await UrlbarTestUtils.openTrustPanel(window);
-  Assert.ok(
-    clearCookieBtn.disabled,
-    "Clear cookies button is disabled once cookies are cleared"
-  );
-
-  await UrlbarTestUtils.closeTrustPanel(window);
-  await BrowserTestUtils.removeTab(tab);
+  await extension.startup();
+  try {
+    const url = extension.extension.baseURI.resolve("page.html");
+    await BrowserTestUtils.withNewTab(url, async () => {
+      await UrlbarTestUtils.openTrustPanel(window);
+      Assert.ok(
+        BrowserTestUtils.isHidden(
+          document.getElementById("trustpanel-clear-cookies-footer")
+        ),
+        "Extension data cannot be cleared from the site panel"
+      );
+      await UrlbarTestUtils.closeTrustPanel(window);
+    });
+  } finally {
+    await extension.unload();
+  }
 });
 
 add_task(async function clear_cookie_hidden_in_private_browsing() {

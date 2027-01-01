@@ -157,6 +157,7 @@ class TrustPanel {
   #qwacStatusPromise = null;
 
   #uri = null;
+  #siteDataRequest = null;
   #uriHasHost = null;
   #pageExtensionPolicy = null;
 
@@ -333,6 +334,7 @@ class TrustPanel {
     anchor?.setAttribute("open", "true");
 
     this.#initializePopup();
+    this.#updateSiteData();
 
     // Kick off background determination of QWAC status.
     if (gBrowser.securityUI.isSecureContext && !this.#qwacStatusPromise) {
@@ -682,27 +684,6 @@ class TrustPanel {
       "disabled",
       !ContentBlockingAllowList.canHandle(window.gBrowser.selectedBrowser)
     );
-
-    // TODO(Bug 1751045): Show the clear site data footer in private browsing
-    // when clearing data in private browsing is supported.
-    const isPrivate = PrivateBrowsingUtils.isWindowPrivate(window);
-    this.#updateAttribute(
-      document.getElementById("trustpanel-clear-cookies-footer"),
-      "hidden",
-      isPrivate
-    );
-    if (!isPrivate) {
-      try {
-        let baseDomain = SiteDataManager.getBaseDomainFromHost(this.#uri.host);
-        SiteDataManager.hasSiteData(baseDomain).then(hasSiteData => {
-          this.#updateAttribute(
-            document.getElementById("trustpanel-clear-cookies-button"),
-            "disabled",
-            !hasSiteData
-          );
-        });
-      } catch (e) {}
-    }
 
     this.#updateAttribute(
       document.getElementById("trustpanel-toggle"),
@@ -1107,9 +1088,46 @@ class TrustPanel {
     return false;
   }
 
+  async #updateSiteData() {
+    const button = document.getElementById("trustpanel-clear-cookies-button");
+    button.disabled = true;
+    this.#siteDataRequest = null;
+    const hidden =
+      PrivateBrowsingUtils.isWindowPrivate(window) ||
+      !!this.#pageExtensionPolicy;
+    document.getElementById("trustpanel-clear-cookies-footer").hidden = hidden;
+    if (hidden || !this.#isWebPage()) {
+      return;
+    }
+
+    const domain = this.#siteKey(this.#uri);
+    if (!domain) {
+      return;
+    }
+    const request = { domain: null };
+    this.#siteDataRequest = request;
+    try {
+      const hasData = await SiteDataManager.hasSiteData(domain);
+      if (
+        hasData &&
+        this.#siteDataRequest === request &&
+        domain === this.#siteKey(this.#uri)
+      ) {
+        request.domain = domain;
+        button.disabled = false;
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
+
   #clearSiteData() {
-    let baseDomain = SiteDataManager.getBaseDomainFromHost(this.#uri.host);
-    SiteDataManager.remove(baseDomain);
+    const domain = this.#siteDataRequest?.domain;
+    if (!domain || !this.#isWebPage() || domain !== this.#siteKey(this.#uri)) {
+      return;
+    }
+    this.#siteDataRequest = null;
+    SiteDataManager.remove(domain);
     Glean.trustpanel.clearCookiesConfirmed.record();
     this.#hidePopup(CLOSING_REASONS.SITE_DATA_CLEARED);
   }
@@ -1843,6 +1861,7 @@ class TrustPanel {
   }
 
   onPopupHidden() {
+    this.#siteDataRequest = null;
     if (this.#popupToggleDelayTimer !== null) {
       this.#enablePopupToggles();
     }

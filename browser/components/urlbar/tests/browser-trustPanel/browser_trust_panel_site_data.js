@@ -4,9 +4,6 @@
 const TEST_ORIGIN = "https://example.com";
 const TEST_SUB_ORIGIN = "https://test1.example.com";
 const TEST_ORIGIN_2 = "https://example.net";
-const REMOVE_DIALOG_URL =
-  "chrome://browser/content/preferences/dialogs/siteDataRemoveSelected.xhtml";
-
 // Greek IDN for 'example.test'.
 const TEST_IDN_ORIGIN =
   "https://\u03C0\u03B1\u03C1\u03AC\u03B4\u03B5\u03B9\u03B3\u03BC\u03B1.\u03B4\u03BF\u03BA\u03B9\u03BC\u03AE";
@@ -34,6 +31,12 @@ async function testClearing(
       Services.io.newURI(originB),
       { partitionKey }
     );
+
+  SiteDataTestUtils.addToCookies({
+    origin: originB,
+    name: "unrelated",
+    value: "1",
+  });
 
   // Add some test quota storage.
   if (testQuota) {
@@ -80,26 +83,13 @@ async function testClearing(
       Assert.greater(usage, 0, "Should have data for the partitioned origin.");
     }
 
-    // Open the identity popup.
-    let { gIdentityHandler } = gBrowser.documentGlobal;
-    let promisePanelOpen = BrowserTestUtils.waitForEvent(
-      gBrowser.documentGlobal,
-      "popupshown",
-      true,
-      event => event.target == gIdentityHandler._identityPopup
+    await UrlbarTestUtils.openTrustPanel(window);
+    const clearButton = document.getElementById(
+      "trustpanel-clear-cookies-button"
     );
-    gIdentityHandler._identityIconBox.click();
-    await promisePanelOpen;
-
-    let clearFooter = document.getElementById(
-      "identity-popup-clear-sitedata-footer"
-    );
-    let clearButton = document.getElementById(
-      "identity-popup-clear-sitedata-button"
-    );
-    TestUtils.waitForCondition(
-      () => !clearFooter.hidden,
-      "The clear data footer is not hidden."
+    await TestUtils.waitForCondition(
+      () => !clearButton.disabled,
+      "Site data is available"
     );
 
     let cookiesCleared;
@@ -116,23 +106,27 @@ async function testClearing(
       cookiesCleared = Promise.all(promises);
     }
 
-    // Click the "Clear data" button.
-    let siteDataUpdated = TestUtils.topicObserved(
-      "sitedatamanager:sites-updated"
+    const shown = BrowserTestUtils.waitForEvent(
+      document.getElementById("trustpanel-clearcookiesView"),
+      "ViewShown"
     );
-    let hideEvent = BrowserTestUtils.waitForEvent(
-      gIdentityHandler._identityPopup,
-      "popuphidden"
+    EventUtils.synthesizeMouseAtCenter(clearButton, {}, window);
+    await shown;
+    const updated = TestUtils.topicObserved("sitedatamanager:sites-updated");
+    const hidden = BrowserTestUtils.waitForPopupEvent(
+      document.getElementById("trustpanel-popup"),
+      "hidden"
     );
-    let removeDialogPromise = BrowserTestUtils.promiseAlertDialogOpen(
-      "accept",
-      REMOVE_DIALOG_URL
+    EventUtils.synthesizeMouseAtCenter(
+      document.getElementById("trustpanel-clear-cookie-clear"),
+      {},
+      window
     );
-    clearButton.click();
-    await hideEvent;
-    await removeDialogPromise;
-
-    await siteDataUpdated;
+    await Promise.all([hidden, updated]);
+    Assert.ok(
+      SiteDataTestUtils.hasCookies(originB),
+      "Unpartitioned data on the other site survives"
+    );
 
     // Check that cookies were deleted.
     if (testCookies) {
@@ -169,23 +163,14 @@ async function testClearing(
       is(usage, 0, "Should have no data for the partitioned origin.");
     }
 
-    // Open the site identity panel again to check that the button isn't shown anymore.
-    promisePanelOpen = BrowserTestUtils.waitForEvent(
-      gIdentityHandler._identityPopup,
-      "popupshown"
+    await UrlbarTestUtils.openTrustPanel(window);
+    Assert.ok(
+      clearButton.disabled,
+      "The cleared site no longer offers removal"
     );
-    gIdentityHandler._identityIconBox.click();
-    await promisePanelOpen;
-
-    // Wait for a second to see if the button is shown.
-    // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-    await new Promise(c => setTimeout(c, 1000));
-
-    ok(
-      clearFooter.hidden,
-      "The clear data footer is hidden after clearing data."
-    );
+    await UrlbarTestUtils.closeTrustPanel(window);
   });
+  await SiteDataTestUtils.clear();
 }
 
 // Test removing quota managed storage.
