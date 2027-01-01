@@ -58,8 +58,7 @@ export var BrowserUIUtils = {
     if (contentPrincipal.isContentPrincipal) {
       return contentPrincipal.equalsURI(uri);
     }
-    // ... so for those that don't have them, enforce that the page has the
-    // system principal (this matches e.g. on about:newtab).
+    // Only trust the system principal for other pages without a content URI.
     return contentPrincipal.isSystemPrincipal;
   },
 

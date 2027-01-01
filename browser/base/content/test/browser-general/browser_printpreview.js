@@ -1,43 +1,28 @@
-let ourTab;
+"use strict";
 
-async function test() {
-  waitForExplicitFinish();
+add_task(async function testClosePrintPreviewWithEscKey() {
+  const url =
+    "https://example.com/browser/browser/base/content/test/browser-general/dummy_page.html";
+  await BrowserTestUtils.withNewTab(url, async browser => {
+    const preview = () => document.querySelector(".printPreviewBrowser");
+    Assert.ok(!preview(), "Print preview starts closed");
 
-  BrowserTestUtils.openNewForegroundTab(gBrowser, "about:home", true).then(
-    function (tab) {
-      ourTab = tab;
-      ok(
-        !document.querySelector(".printPreviewBrowser"),
-        "Should NOT be in print preview mode at starting this tests"
-      );
-      testClosePrintPreviewWithEscKey();
-    }
-  );
-}
+    document.getElementById("cmd_print").doCommand();
+    await TestUtils.waitForCondition(() => {
+      let page = preview();
+      return page && BrowserTestUtils.isVisible(page);
+    }, "Print preview becomes visible");
 
-function tidyUp() {
-  BrowserTestUtils.removeTab(ourTab);
-  finish();
-}
-
-async function testClosePrintPreviewWithEscKey() {
-  await openPrintPreview();
-  EventUtils.synthesizeKey("KEY_Escape");
-  await checkPrintPreviewClosed();
-  ok(true, "print preview mode should be finished by Esc key press");
-  tidyUp();
-}
-
-async function openPrintPreview() {
-  document.getElementById("cmd_print").doCommand();
-  await TestUtils.waitForCondition(() => {
-    let preview = document.querySelector(".printPreviewBrowser");
-    return preview && BrowserTestUtils.isVisible(preview);
+    EventUtils.synthesizeKey("KEY_Escape");
+    await TestUtils.waitForCondition(
+      () => !preview(),
+      "Escape closes print preview"
+    );
+    Assert.equal(
+      gBrowser.selectedBrowser,
+      browser,
+      "The source tab stays selected"
+    );
+    Assert.equal(browser.currentURI.spec, url, "The source page stays loaded");
   });
-}
-
-async function checkPrintPreviewClosed() {
-  await TestUtils.waitForCondition(
-    () => !document.querySelector(".printPreviewBrowser")
-  );
-}
+});

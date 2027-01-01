@@ -1,33 +1,41 @@
 "use strict";
 
-/**
- * Tests that the identity-box shows the chromeUI styling
- * when viewing such a page in a new window.
- */
-add_task(async function () {
-  let homepage = "about:preferences";
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.startup.homepage", homepage],
-      ["browser.startup.page", 1],
-    ],
-  });
+add_task(async function test_homepageIdentity() {
+  for (const [homepage, secureUI] of [
+    ["about:preferences", true],
+    ["about:home", false],
+  ]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [
+        ["browser.startup.homepage", homepage],
+        ["browser.startup.page", 1],
+      ],
+    });
 
-  let win = OpenBrowserWindow();
-  await BrowserTestUtils.firstBrowserLoaded(win, false);
-
-  let browser = win.gBrowser.selectedBrowser;
-  is(browser.currentURI.spec, homepage, "Loaded the correct homepage");
-  checkIdentityMode(win);
-
-  await BrowserTestUtils.closeWindow(win);
+    let win = OpenBrowserWindow();
+    try {
+      await BrowserTestUtils.firstBrowserLoaded(win, false);
+      let browser = win.gBrowser.selectedBrowser;
+      Assert.equal(
+        browser.currentURI.spec,
+        homepage,
+        "Loaded the configured homepage"
+      );
+      Assert.equal(
+        win.document
+          .getElementById("identity-box")
+          .classList.contains("chromeUI"),
+        secureUI,
+        `The identity indicator reflects the privileges of ${homepage}`
+      );
+      if (!secureUI) {
+        Assert.ok(
+          !browser.contentPrincipal.isSystemPrincipal,
+          "The home page loads without system privileges"
+        );
+      }
+    } finally {
+      await BrowserTestUtils.closeWindow(win);
+    }
+  }
 });
-
-function checkIdentityMode(win) {
-  let identityMode = win.document.getElementById("identity-box").className;
-  is(
-    identityMode,
-    "chromeUI",
-    "Identity state should be chromeUI for about:home in a new window"
-  );
-}

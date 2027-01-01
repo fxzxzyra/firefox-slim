@@ -3,51 +3,67 @@
  * torn out into its own window.
  */
 
-const URIS = [
-  "about:blank",
-  "about:home",
-  "about:sessionrestore",
-  "about:privatebrowsing",
-];
-
-add_task(async function () {
-  for (let uri of URIS) {
+add_task(async function test_detachedTabFocus() {
+  for (const { uri, focusUrlbar, visibleHost } of [
+    { uri: "about:blank", focusUrlbar: true },
+    { uri: "about:home", focusUrlbar: true },
+    { uri: "about:newtab", focusUrlbar: true },
+    { uri: "about:sessionrestore", focusUrlbar: false },
+    { uri: "about:privatebrowsing", focusUrlbar: false },
+    {
+      uri: "https://example.com/",
+      focusUrlbar: false,
+      visibleHost: "example.com",
+    },
+  ]) {
     let tab = BrowserTestUtils.addTab(gBrowser);
+    let loaded = BrowserTestUtils.browserLoaded(tab.linkedBrowser, {
+      wantLoad: uri,
+    });
     BrowserTestUtils.startLoadingURIString(tab.linkedBrowser, uri);
-    await BrowserTestUtils.browserLoaded(tab.linkedBrowser, { wantLoad: uri });
+    await loaded;
     let isRemote = tab.linkedBrowser.isRemoteBrowser;
 
     let win = gBrowser.replaceTabWithWindow(tab);
 
-    await TestUtils.topicObserved(
-      "browser-delayed-startup-finished",
-      subject => subject == win
-    );
-    // In the e10s case, we wait for the content to first paint before we focus
-    // the URL in the new window, to optimize for content paint time.
-    if (isRemote) {
-      await win.gBrowserInit.firstContentWindowPaintPromise;
+    try {
+      await TestUtils.topicObserved(
+        "browser-delayed-startup-finished",
+        subject => subject == win
+      );
+      // Startup defers focusing remote content until its first paint.
+      if (isRemote) {
+        await win.gBrowserInit.firstContentWindowPaintPromise;
+      }
+
+      Assert.equal(
+        win.gBrowser.currentURI.spec,
+        uri,
+        uri + ": uri loaded in detached tab"
+      );
+
+      const expectedActiveElement = focusUrlbar
+        ? win.gURLBar.inputField
+        : win.gBrowser.selectedBrowser;
+      Assert.equal(
+        win.document.activeElement,
+        expectedActiveElement,
+        `${uri}: the active element is expected: ${win.document.activeElement?.nodeName}`
+      );
+      if (visibleHost) {
+        Assert.ok(
+          win.gURLBar.value.includes(visibleHost),
+          "The site address stays visible"
+        );
+      } else {
+        Assert.equal(win.gURLBar.value, "", uri + ": urlbar is empty");
+        Assert.ok(
+          win.gURLBar.placeholder,
+          uri + ": placeholder text is present"
+        );
+      }
+    } finally {
+      await BrowserTestUtils.closeWindow(win);
     }
-
-    tab = win.gBrowser.selectedTab;
-
-    Assert.equal(
-      win.gBrowser.currentURI.spec,
-      uri,
-      uri + ": uri loaded in detached tab"
-    );
-
-    const expectedActiveElement = tab.isEmpty
-      ? win.gURLBar.inputField
-      : win.gBrowser.selectedBrowser;
-    Assert.equal(
-      win.document.activeElement,
-      expectedActiveElement,
-      `${uri}: the active element is expected: ${win.document.activeElement?.nodeName}`
-    );
-    Assert.equal(win.gURLBar.value, "", uri + ": urlbar is empty");
-    Assert.ok(win.gURLBar.placeholder, uri + ": placeholder text is present");
-
-    await BrowserTestUtils.closeWindow(win);
   }
 });
