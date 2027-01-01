@@ -8,7 +8,6 @@ skip-if = [
 ["browser_beforeinput_by_execCommand_in_contentscript.js"]
 support-files = [
   "file_beforeinput_by_execCommand_in_contentscript.html",
-  "../../../browser/base/content/test/browser-general/head.js",
 ]
 
 ["browser_bug1539497.js"]

@@ -50,7 +50,6 @@ support-files = [
   "blobPartitionPage.html",
   "raptor.jpg",
   "!/browser/modules/test/browser/head.js",
-  "!/browser/base/content/test/browser-general/head.js",
   "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
   "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
   "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",

@@ -2,7 +2,6 @@ ChromeUtils.defineESModuleGetters(this, {
   AboutNewTab: "resource:///modules/AboutNewTab.sys.mjs",
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
-  TabCrashHandler: "resource:///modules/ContentCrashHandlers.sys.mjs",
 });
 
 /**
@@ -50,54 +49,6 @@ function whenDelayedStartupFinished(aWindow, aCallback) {
   }, "browser-delayed-startup-finished");
 }
 
-function openToolbarCustomizationUI(aCallback, aBrowserWin) {
-  if (!aBrowserWin) {
-    aBrowserWin = window;
-  }
-
-  aBrowserWin.gCustomizeMode.enter();
-
-  aBrowserWin.gNavToolbox.addEventListener(
-    "customizationready",
-    function () {
-      executeSoon(function () {
-        aCallback(aBrowserWin);
-      });
-    },
-    { once: true }
-  );
-}
-
-function closeToolbarCustomizationUI(aCallback, aBrowserWin) {
-  aBrowserWin.gNavToolbox.addEventListener(
-    "aftercustomization",
-    function () {
-      executeSoon(aCallback);
-    },
-    { once: true }
-  );
-
-  aBrowserWin.gCustomizeMode.exit();
-}
-
-function promiseWaitForEvent(
-  object,
-  eventName,
-  capturing = false,
-  chrome = false
-) {
-  return new Promise(resolve => {
-    function listener(event) {
-      info("Saw " + eventName);
-      object.removeEventListener(eventName, listener, capturing, chrome);
-      resolve(event);
-    }
-
-    info("Waiting for " + eventName);
-    object.addEventListener(eventName, listener, capturing, chrome);
-  });
-}
-
 /**
  * Allows setting focus on a window, and waiting for that window to achieve
  * focus.
@@ -135,50 +86,9 @@ function promiseWindowClosed(win) {
   return promise;
 }
 
-async function whenNewTabLoaded(aWindow, aCallback) {
-  aWindow.BrowserCommands.openTab();
-
-  let expectedURL = AboutNewTab.newTabURL;
-  let browser = aWindow.gBrowser.selectedBrowser;
-  let loadPromise = BrowserTestUtils.browserLoaded(browser, false, expectedURL);
-  let alreadyLoaded = await SpecialPowers.spawn(browser, [expectedURL], url => {
-    let doc = content.document;
-    return doc && doc.readyState === "complete" && doc.location.href == url;
-  });
-  if (!alreadyLoaded) {
-    await loadPromise;
-  }
-  aCallback();
-}
-
-function is_hidden(element) {
-  var style = element.documentGlobal.getComputedStyle(element);
-  if (style.display == "none") {
-    return true;
-  }
-  if (style.visibility != "visible") {
-    return true;
-  }
-  if (XULPopupElement.isInstance(element)) {
-    return ["hiding", "closed"].includes(element.state);
-  }
-
-  // Hiding a parent element will hide all its children
-  if (element.parentNode != element.ownerDocument) {
-    return is_hidden(element.parentNode);
-  }
-
-  return false;
-}
-
 function is_element_visible(element, msg) {
   isnot(element, null, "Element should not be null, when checking visibility");
   ok(BrowserTestUtils.isVisible(element), msg || "Element should be visible");
-}
-
-function is_element_hidden(element, msg) {
-  isnot(element, null, "Element should not be null, when checking visibility");
-  ok(is_hidden(element), msg || "Element should be hidden");
 }
 
 function promisePopupShown(popup) {
@@ -187,36 +97,6 @@ function promisePopupShown(popup) {
 
 function promisePopupHidden(popup) {
   return BrowserTestUtils.waitForPopupEvent(popup, "hidden");
-}
-
-function promiseNotificationShown(notification) {
-  let win = notification.browser.documentGlobal;
-  if (win.PopupNotifications.panel.state == "open") {
-    return Promise.resolve();
-  }
-  let panelPromise = promisePopupShown(win.PopupNotifications.panel);
-  notification.reshow();
-  return panelPromise;
-}
-
-/**
- * Resolves when a bookmark with the given uri is added.
- */
-function promiseOnBookmarkItemAdded(aExpectedURI) {
-  return new Promise((resolve, reject) => {
-    let listener = events => {
-      is(events.length, 1, "Should only receive one event.");
-      info("Added a bookmark to " + events[0].url);
-      PlacesUtils.observers.removeListener(["bookmark-added"], listener);
-      if (events[0].url == aExpectedURI.spec) {
-        resolve();
-      } else {
-        reject(new Error("Added an unexpected bookmark"));
-      }
-    };
-    info("Waiting for a bookmark to be added");
-    PlacesUtils.observers.addListener(["bookmark-added"], listener);
-  });
 }
 
 async function loadBadCertPage(url, feltPrivacy = false) {
