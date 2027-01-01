@@ -38,17 +38,11 @@ support-files = [
 ["browser_protectionsUI_icon_state.js"]
 https_first_disabled = true
 
-["browser_protectionsUI_pbmode_exceptions.js"]
-https_first_disabled = true
-
 ["browser_protectionsUI_shield_visibility.js"]
 support-files = [
   "sandboxed.html",
   "sandboxed.html^headers^",
 ]
-
-["browser_protectionsUI_state.js"]
-https_first_disabled = true
 
 ["browser_protectionsUI_state_reset.js"]
 https_first_disabled = true

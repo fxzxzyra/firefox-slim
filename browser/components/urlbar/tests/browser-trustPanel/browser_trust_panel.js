@@ -51,20 +51,6 @@ let urlbarIcon = win =>
     .getComputedStyle(urlbarBtn(win))
     .getPropertyValue("list-style-image");
 
-async function toggleETP(tab) {
-  let popupShown = BrowserTestUtils.waitForEvent(window.document, "popupshown");
-  EventUtils.synthesizeMouseAtCenter(urlbarBtn(window), {}, window);
-  await popupShown;
-
-  let waitForReload = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  EventUtils.synthesizeMouseAtCenter(
-    window.document.getElementById("trustpanel-toggle"),
-    {},
-    window
-  );
-  await waitForReload;
-}
-
 add_task(async function basic_test() {
   const tab = await BrowserTestUtils.openNewForegroundTab({
     gBrowser,

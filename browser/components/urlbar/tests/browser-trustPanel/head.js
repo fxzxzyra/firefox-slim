@@ -47,6 +47,18 @@ async function loadBadCertPage(url) {
   await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
 }
 
+async function toggleETP(tab) {
+  const win = tab.ownerGlobal;
+  await UrlbarTestUtils.openTrustPanel(win);
+  const reloaded = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  EventUtils.synthesizeMouseAtCenter(
+    win.document.getElementById("trustpanel-toggle"),
+    {},
+    win
+  );
+  await reloaded;
+}
+
 async function openTrackerList(win = window) {
   let listShown = BrowserTestUtils.waitForEvent(
     win.document.getElementById("trustpanel-blockerView"),

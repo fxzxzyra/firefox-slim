@@ -509,7 +509,7 @@ class TrustPanel {
     let targetClasses = new Set();
     targetClasses.add(this.#isSecurePage() ? "secure" : "insecure");
 
-    if (!this.#trackingProtectionEnabled) {
+    if (!this.#trackingProtectionState.enabled) {
       targetClasses.add("inactive");
     }
     if (this.#isAboutNetErrorPage || this.#isCertUserOverridden) {
@@ -593,22 +593,19 @@ class TrustPanel {
   }
 
   #updateMainView() {
+    const { canHandle, enabled } = this.#trackingProtectionState;
+    const protection = enabled ? "enabled" : "disabled";
     this.#popup.setAttribute(
       "tracking-protection",
-      this.#trackingProtectionStatus()
+      this.#isSecurePage() ? protection : "warning"
     );
 
-    let assets = this.#trackingProtectionEnabled
-      ? ETP_ENABLED_ASSETS
-      : ETP_DISABLED_ASSETS;
-
-    let toggle = document.getElementById("trustpanel-toggle");
-    toggle.toggleAttribute("pressed", this.#trackingProtectionEnabled);
+    const assets = enabled ? ETP_ENABLED_ASSETS : ETP_DISABLED_ASSETS;
+    const toggle = document.getElementById("trustpanel-toggle");
+    toggle.toggleAttribute("pressed", enabled);
     document.l10n.setAttributes(
       toggle,
-      this.#trackingProtectionEnabled
-        ? "trustpanel-etp-toggle-on"
-        : "trustpanel-etp-toggle-off",
+      enabled ? "trustpanel-etp-toggle-on" : "trustpanel-etp-toggle-off",
       { host: this.#displayHost }
     );
 
@@ -640,14 +637,9 @@ class TrustPanel {
     this.#updateAttribute(
       document.getElementById("trustpanel-toggle-section"),
       "disabled",
-      !ContentBlockingAllowList.canHandle(window.gBrowser.selectedBrowser)
+      !canHandle
     );
-
-    this.#updateAttribute(
-      document.getElementById("trustpanel-toggle"),
-      "disabled",
-      !ContentBlockingAllowList.canHandle(window.gBrowser.selectedBrowser)
-    );
+    this.#updateAttribute(toggle, "disabled", !canHandle);
 
     this.#updateBlockerView();
   }
@@ -830,13 +822,6 @@ class TrustPanel {
     PanelMultiView.hidePopup(this.#popup);
   }
 
-  #trackingProtectionStatus() {
-    if (!this.#isSecurePage()) {
-      return "warning";
-    }
-    return this.#trackingProtectionEnabled ? "enabled" : "disabled";
-  }
-
   #updateSecurityInformationSubview() {
     document.l10n.setAttributes(
       document.getElementById("trustpanel-securityInformationView"),
@@ -984,11 +969,13 @@ class TrustPanel {
       .replaceChildren(...children);
   }
 
-  get #trackingProtectionEnabled() {
-    return (
-      !ContentBlockingAllowList.canHandle(window.gBrowser.selectedBrowser) ||
-      !ContentBlockingAllowList.includes(window.gBrowser.selectedBrowser)
-    );
+  get #trackingProtectionState() {
+    const browser = gBrowser.selectedBrowser;
+    const canHandle = ContentBlockingAllowList.canHandle(browser);
+    return {
+      canHandle,
+      enabled: !canHandle || !ContentBlockingAllowList.includes(browser),
+    };
   }
 
   async #isFirstVisit(host) {
@@ -1089,7 +1076,11 @@ class TrustPanel {
   }
 
   #toggleTrackingProtection() {
-    if (this.#trackingProtectionEnabled) {
+    const { canHandle, enabled } = this.#trackingProtectionState;
+    if (!canHandle) {
+      return;
+    }
+    if (enabled) {
       ContentBlockingAllowList.add(window.gBrowser.selectedBrowser);
       Glean.securityUiProtectionspopup.clickEtpToggleOff.record();
     } else {

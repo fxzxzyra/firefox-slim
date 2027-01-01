@@ -24,18 +24,6 @@ const TRACKING_PAGE =
   "http://example.net/browser/browser/base/content/test/browser-protectionsUI/trackingPage.html";
 const NAVIGATION_TARGET = `${TEST_ORIGIN}/?navigated`;
 
-async function toggleETP(tab) {
-  await UrlbarTestUtils.openTrustPanel(window);
-
-  let waitForReload = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  EventUtils.synthesizeMouseAtCenter(
-    document.getElementById("trustpanel-toggle"),
-    {},
-    window
-  );
-  await waitForReload;
-}
-
 async function openClearCookiesSubview() {
   await UrlbarTestUtils.openTrustPanel(window);
 

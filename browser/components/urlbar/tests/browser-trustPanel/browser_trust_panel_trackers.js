@@ -145,6 +145,74 @@ add_task(async function testSiteException() {
   });
 });
 
+add_task(async function testPrivateSiteExceptions() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.trackingprotection.enabled", false],
+      ["privacy.trackingprotection.pbmode.enabled", true],
+      ["privacy.trackingprotection.annotate_channels", true],
+      [
+        "network.cookie.cookieBehavior.pbmode",
+        Ci.nsICookieService.BEHAVIOR_ACCEPT,
+      ],
+    ],
+  });
+
+  const url = "https://example.net/";
+  async function checkProtection(win, enabled, blocked) {
+    const browser = win.gBrowser.selectedBrowser;
+    await addTracker(browser, TRACKER, blocked);
+    await UrlbarTestUtils.openTrustPanel(win);
+    try {
+      Assert.equal(
+        win.document.getElementById("trustpanel-toggle").pressed,
+        enabled,
+        "The toggle reflects this window's site exception"
+      );
+      if (blocked) {
+        await openTrackerList(win);
+        await openTrackerDetails("tracking-content", win);
+        Assert.equal(
+          win.document.querySelector(
+            "#trustpanel-blocker-items .protections-popup-list-host-label"
+          ).value,
+          TRACKER,
+          "The private window lists the blocked origin"
+        );
+      }
+    } finally {
+      await UrlbarTestUtils.closeTrustPanel(win);
+    }
+  }
+
+  async function withPrivateTab(task) {
+    const win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+    try {
+      await BrowserTestUtils.openNewForegroundTab(win.gBrowser, url);
+      await task(win);
+    } finally {
+      const exited = TestUtils.topicObserved("last-pb-context-exited");
+      await BrowserTestUtils.closeWindow(win);
+      await exited;
+    }
+  }
+
+  try {
+    await withPrivateTab(async win => {
+      await checkProtection(win, true, true);
+      await toggleETP(win.gBrowser.selectedTab);
+      await checkProtection(win, false, false);
+      await BrowserTestUtils.withNewTab(url, async () => {
+        await SimpleTest.promiseFocus(window);
+        await checkProtection(window, true, false);
+      });
+    });
+    await withPrivateTab(win => checkProtection(win, true, true));
+  } finally {
+    await SpecialPowers.popPrefEnv();
+  }
+});
+
 add_task(async function testSocialTracking() {
   const page =
     // eslint-disable-next-line sdl/no-insecure-url
