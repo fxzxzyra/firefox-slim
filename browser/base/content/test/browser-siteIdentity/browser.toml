@@ -5,16 +5,13 @@ support-files = [
   "dummy_page.html",
   "!/image/test/mochitest/blue.png",
 ]
-prefs = [
-  "security.certerrors.felt-privacy-v1=true"
-]
+prefs = ["security.certerrors.felt-privacy-v1=true"]
 
 ["browser_about_blank_same_document_tabswitch.js"]
 https_first_disabled = true
 support-files = ["open-self-from-frame.html"]
 
 ["browser_check_identity_state.js"]
-prefs = ["browser.urlbar.trustPanel.featureGate=false"]
 https_first_disabled = true
 
 ["browser_csp_block_all_mixedcontent.js"]
@@ -44,11 +41,9 @@ support-files = [
 ]
 
 ["browser_identity_UI.js"]
-prefs = ["browser.urlbar.trustPanel.featureGate=false"]
 https_first_disabled = true
 
 ["browser_identity_web_controlled_blank.js"]
-prefs = ["browser.urlbar.trustPanel.featureGate=false"]
 support-files = [
   "test_web_controlled_blank.html",
   "dummy_page.html",

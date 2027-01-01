@@ -26,24 +26,22 @@ function loadNewTab(url) {
   return BrowserTestUtils.openNewForegroundTab(gBrowser, url, true);
 }
 
-function getConnectionState() {
-  // Prevents items that are being lazy loaded causing issues
-  document.getElementById("identity-icon-box").click();
-  gIdentityHandler.refreshIdentityPopup();
-  return document.getElementById("identity-popup").getAttribute("connection");
-}
-
-function getSecurityConnectionBG() {
-  // Get the background image of the security connection.
-  document.getElementById("identity-icon-box").click();
-  gIdentityHandler.refreshIdentityPopup();
-  return gBrowser.documentGlobal
-    .getComputedStyle(
-      document
-        .getElementById("identity-popup-mainView")
-        .getElementsByClassName("identity-popup-security-connection")[0]
-    )
-    .getPropertyValue("list-style-image");
+async function checkConnection(expected) {
+  await withSecurityView(window, popup => {
+    is(
+      popup.getAttribute("connection"),
+      expected,
+      "Connection state for the selected page"
+    );
+    ok(
+      BrowserTestUtils.isVisible(
+        popup.querySelector(
+          `#trustpanel-securityInformationView [when-connection~="${expected}"]`
+        )
+      ),
+      "The security view shows the corresponding connection information"
+    );
+  });
 }
 
 // This test is slow on Linux debug e10s
@@ -276,22 +274,14 @@ add_task(async function test_insecure() {
   // eslint-disable-next-line sdl/no-insecure-url
   let newTab = await loadNewTab("http://example.com/" + DUMMY);
   is(getIdentityMode(), NOT_SECURE_LABEL, "Identity should be not secure");
-  is(
-    getConnectionState(),
-    "not-secure",
-    "The popup reports an insecure connection"
-  );
+  await checkConnection("not-secure");
 
   gBrowser.selectedTab = oldTab;
   is(getIdentityMode(), "localResource", "Identity should be localResource");
 
   gBrowser.selectedTab = newTab;
   is(getIdentityMode(), NOT_SECURE_LABEL, "Identity should be not secure");
-  is(
-    getConnectionState(),
-    "not-secure",
-    "The popup reports an insecure connection"
-  );
+  await checkConnection("not-secure");
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);
@@ -318,13 +308,13 @@ add_task(async function test_file() {
   let fileURI = getTestFilePath("");
 
   let newTab = await loadNewTab(fileURI);
-  is(getConnectionState(), "file", "Connection should be file");
+  await checkConnection("file");
 
   gBrowser.selectedTab = oldTab;
   is(getIdentityMode(), "localResource", "Identity should be localResource");
 
   gBrowser.selectedTab = newTab;
-  is(getConnectionState(), "file", "Connection should be file");
+  await checkConnection("file");
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);
@@ -336,7 +326,7 @@ add_task(async function test_resource_uri() {
 
   let newTab = await loadNewTab(dataURI);
 
-  is(getConnectionState(), "file", "Connection should be file");
+  await checkConnection("file");
 
   gBrowser.selectedTab = oldTab;
   is(
@@ -346,7 +336,7 @@ add_task(async function test_resource_uri() {
   );
 
   gBrowser.selectedTab = newTab;
-  is(getConnectionState(), "file", "Connection should be file");
+  await checkConnection("file");
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);
@@ -368,11 +358,7 @@ add_task(async function test_no_cert_error() {
     "certErrorPage notSecureText",
     "Identity should be the cert error page."
   );
-  is(
-    getConnectionState(),
-    "cert-error-page",
-    "Connection should be the cert error page."
-  );
+  await checkConnection("cert-error-page");
 
   gBrowser.selectedTab = oldTab;
   is(getIdentityMode(), "localResource", "Identity should be localResource");
@@ -383,11 +369,7 @@ add_task(async function test_no_cert_error() {
     "certErrorPage notSecureText",
     "Identity should be the cert error page."
   );
-  is(
-    getConnectionState(),
-    "cert-error-page",
-    "Connection should be the cert error page."
-  );
+  await checkConnection("cert-error-page");
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);
@@ -413,11 +395,7 @@ add_task(async function test_https_only_error() {
     "httpsOnlyErrorPage",
     "Identity should be the https-only mode error page."
   );
-  is(
-    getConnectionState(),
-    "https-only-error-page",
-    "Connection should be the https-only mode error page."
-  );
+  await checkConnection("https-only-error-page");
 
   gBrowser.selectedTab = oldTab;
   is(getIdentityMode(), "localResource", "Identity should be localResource");
@@ -428,11 +406,7 @@ add_task(async function test_https_only_error() {
     "httpsOnlyErrorPage",
     "Identity should be the https-only mode error page."
   );
-  is(
-    getConnectionState(),
-    "https-only-error-page",
-    "Connection should be the https-only mode page."
-  );
+  await checkConnection("https-only-error-page");
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);
@@ -467,11 +441,7 @@ add_task(async function test_no_cert_error_from_navigation() {
     "certErrorPage notSecureText",
     "Identity should be the cert error page."
   );
-  is(
-    getConnectionState(),
-    "cert-error-page",
-    "Connection should be the cert error page."
-  );
+  await checkConnection("cert-error-page");
 
   gBrowser.removeTab(newTab);
 });
@@ -508,11 +478,7 @@ add_task(async function test_tls_error_page() {
     );
   });
 
-  is(
-    getConnectionState(),
-    "cert-error-page",
-    "Connection state should be the cert error page."
-  );
+  await checkConnection("cert-error-page");
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 
@@ -555,11 +521,7 @@ add_task(async function test_net_error_page() {
     );
   });
 
-  is(
-    getConnectionState(),
-    "net-error-page",
-    "Connection should be the net error page."
-  );
+  await checkConnection("net-error-page");
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
@@ -584,14 +546,14 @@ add_task(async function test_about_blocked() {
   );
 
   is(getIdentityMode(), "unknownIdentity", "Identity should be unknown.");
-  is(getConnectionState(), "not-secure", "Connection should be not secure.");
+  await checkConnection("not-secure");
 
   gBrowser.selectedTab = oldTab;
   is(getIdentityMode(), "localResource", "Identity should be localResource");
 
   gBrowser.selectedTab = newTab;
   is(getIdentityMode(), "unknownIdentity", "Identity should be unknown.");
-  is(getConnectionState(), "not-secure", "Connection should be not secure.");
+  await checkConnection("not-secure");
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);
@@ -599,58 +561,21 @@ add_task(async function test_about_blocked() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_no_cert_error_security_connection_bg() {
-  let tab = BrowserTestUtils.addTab(gBrowser);
-  gBrowser.selectedTab = tab;
-  let promise = BrowserTestUtils.waitForErrorPage(gBrowser.selectedBrowser);
-  BrowserTestUtils.startLoadingURIString(
-    gBrowser,
-    "https://nocert.example.com/"
-  );
-  await promise;
-
-  is(
-    getSecurityConnectionBG(),
-    `url("chrome://global/skin/icons/security-warning.svg")`,
-    "Security connection should show a warning lock icon."
-  );
-
-  BrowserTestUtils.removeTab(tab);
-});
-
 add_task(async function test_about_uri() {
   let oldTab = await loadNewTab("about:robots");
   let aboutURI = "about:robots";
 
   let newTab = await loadNewTab(aboutURI);
-  is(getConnectionState(), "file", "Connection should be file");
+  await checkConnection("file");
 
   gBrowser.selectedTab = oldTab;
   is(getIdentityMode(), "localResource", "Identity should be localResource");
 
   gBrowser.selectedTab = newTab;
-  is(getConnectionState(), "file", "Connection should be file");
+  await checkConnection("file");
 
   gBrowser.removeTab(newTab);
   gBrowser.removeTab(oldTab);
-});
-
-add_task(async function test_reader_uri() {
-  await BrowserTestUtils.withNewTab(
-    "about:reader?url=http://example.com",
-    () => {
-      document.getElementById("identity-icon-box").click();
-      gIdentityHandler.refreshIdentityPopup();
-      const header = document.getElementById(
-        "identity-popup-mainView-panel-header-span"
-      );
-      is(
-        document.l10n.getAttributes(header).args.host,
-        "example.com",
-        "Reader mode identifies the original site in the identity popup"
-      );
-    }
-  );
 });
 
 add_task(async function test_data_uri() {

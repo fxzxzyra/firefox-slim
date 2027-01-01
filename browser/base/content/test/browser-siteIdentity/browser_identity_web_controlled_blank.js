@@ -3,7 +3,7 @@
  * visit http://creativecommons.org/publicdomain/zero/1.0
  *
  *
- * Tests for correct behaviour of web-controlled about:blank pages in identity panel.
+ * Tests for correct behaviour of web-controlled about:blank pages in the Trust Panel.
  * Getting into a testable state is different enough that we test all the behaviors here
  * separately, rather than with the usual (secure, insecure, etc.) cases
  */
@@ -38,84 +38,44 @@ async function web_controlled_about_blank_helper(id_to_click) {
     });
     let popupWindow = await popupWindowPromise;
 
-    // Validate the icon in the urlbar
-    let identityIcon = popupWindow.document.querySelector("#identity-icon");
-    let identityIconImageURL = popupWindow
-      .getComputedStyle(identityIcon)
-      .getPropertyValue("list-style-image");
-    is(
-      identityIconImageURL,
-      `url("chrome://global/skin/icons/info.svg")`,
-      "The identity icon has a correct image url."
-    );
+    try {
+      await withSecurityView(popupWindow, popup => {
+        is(
+          popup.querySelector("#trustpanel-popup-host").value,
+          TEST_HOST,
+          "The blank page identifies the opener"
+        );
+        ok(
+          BrowserTestUtils.isVisible(
+            popup.querySelector('[when-connection="associated"]')
+          ),
+          "The security view identifies an associated page"
+        );
+      });
 
-    // Open the identity panel
-    let popupShown = BrowserTestUtils.waitForEvent(
-      popupWindow,
-      "popupshown",
-      true,
-      event => event.target == popupWindow.gIdentityHandler._identityPopup
-    );
-    popupWindow.gIdentityHandler._identityIconBox.click();
-    info("Waiting for the Control Center to be shown");
-    await popupShown;
-    ok(
-      !popupWindow.gIdentityHandler._identityPopup.hidden,
-      "Control Center is visible"
-    );
-
-    // Validate that the predecessor is shown in the identity panel
-    ok(
-      popupWindow.gIdentityHandler._identityPopupMainViewHeaderLabel.textContent.includes(
-        TEST_HOST
-      ),
-      "Identity UI header shows the host of the predecessor"
-    );
-
-    // Validate that the correct message is displayed
-    is(
-      popupWindow.gIdentityHandler._identityPopup.getAttribute("connection"),
-      "associated",
-      "Identity UI shows associated message."
-    );
-
-    // Validate that there is no additional security info
-    let securityButton = popupWindow.gBrowser.ownerDocument.querySelector(
-      "#identity-popup-security-button"
-    );
-    is(
-      securityButton.disabled,
-      true,
-      "Security button has correct disabled state"
-    );
-
-    // Navigate away to a localhost page and make sure the identity icon changes
-    let loaded = BrowserTestUtils.browserLoaded(
-      popupWindow.gBrowser.selectedBrowser,
-      false,
-      DUMMY_URI
-    );
-    await SpecialPowers.spawn(
-      popupWindow.gBrowser.selectedBrowser,
-      [DUMMY_URI],
-      async function (uri) {
+      const target = popupWindow.gBrowser.selectedBrowser;
+      const loaded = BrowserTestUtils.browserLoaded(target, false, DUMMY_URI);
+      await SpecialPowers.spawn(target, [DUMMY_URI], uri => {
         content.location = uri;
-      }
-    );
-    info("Waiting for the navigation to a dummy page to complete.");
-    await loaded;
+      });
+      await loaded;
 
-    identityIconImageURL = popupWindow.gBrowser.documentGlobal
-      .getComputedStyle(identityIcon)
-      .getPropertyValue("list-style-image");
-    is(
-      identityIconImageURL,
-      `url("chrome://global/skin/icons/page-portrait.svg")`,
-      "The identity icon has a correct image url after navigating away."
-    );
-
-    // Exit this test, cleaning up as we go.
-    await BrowserTestUtils.closeWindow(popupWindow);
+      await withSecurityView(popupWindow, popup => {
+        is(
+          popup.querySelector("#trustpanel-popup-host").value,
+          "127.0.0.1:8888",
+          "The new page identifies its own site"
+        );
+        ok(
+          BrowserTestUtils.isHidden(
+            popup.querySelector('[when-connection="associated"]')
+          ),
+          "The opener association is cleared"
+        );
+      });
+    } finally {
+      await BrowserTestUtils.closeWindow(popupWindow);
+    }
   });
 }
 

@@ -1269,16 +1269,15 @@ class TrustPanel {
     );
   }
 
-  // Using a getter rather than a method reduces call-site noise (this.#displayHost vs
-  // this.#displayHost()) and avoids churn when the implementation changes. Semantically,
-  // this behaves like a property derived from #uri, so a getter is the right fit.
   get #displayHost() {
     if (!this.#uri) {
       return null;
     }
-    return BrowserUtils.formatURIForDisplay(this.#uri, {
-      onlyBaseDomain: true,
-    });
+    let uri = this.#uri;
+    if (uri.schemeIs("about") && uri.filePath == "reader") {
+      uri = ReaderMode.getOriginalUrlObjectForDisplay(uri.displaySpec) ?? uri;
+    }
+    return BrowserUtils.formatURIForDisplay(uri, { onlyBaseDomain: true });
   }
 
   get #isQWAC() {
