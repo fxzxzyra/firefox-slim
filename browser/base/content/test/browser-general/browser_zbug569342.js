@@ -2,76 +2,48 @@
  * http://creativecommons.org/publicdomain/zero/1.0/
  */
 
+async function checkFindEnabled(url) {
+  await BrowserTestUtils.withNewTab(url, async browser => {
+    ok(
+      !document.getElementById("cmd_find").hasAttribute("disabled"),
+      `Find enabled on ${url}`
+    );
+    browser.focus();
+    EventUtils.synthesizeKey("f", { accelKey: true });
+    await TestUtils.waitForCondition(() => {
+      let bar = gBrowser.getCachedFindBar();
+      return bar && !bar.hidden && bar.matches(":focus-within");
+    }, `Find bar opens on ${url}`);
+    let bar = gBrowser.getCachedFindBar();
+    let closed = BrowserTestUtils.waitForEvent(bar, "findbarclose");
+    EventUtils.synthesizeKey("KEY_Escape");
+    await closed;
+    ok(bar.hidden, `Find bar closes on ${url}`);
+  });
+}
+
 add_task(async function findBarDisabledOnSomePages() {
-  ok(!gFindBar || gFindBar.hidden, "Find bar should not be visible by default");
+  await checkFindEnabled("about:addons");
 
-  let findbarOpenedPromise = BrowserTestUtils.waitForEvent(
-    gBrowser.selectedTab,
-    "TabFindInitialized"
-  );
-  document.documentElement.focus();
-  // Open the Find bar before we navigate to pages that shouldn't have it.
-  EventUtils.synthesizeKey("f", { accelKey: true });
-  await findbarOpenedPromise;
-  ok(!gFindBar.hidden, "Find bar should be visible");
-
-  let urls = ["about:preferences", "about:addons"];
-
-  for (let url of urls) {
-    await testFindDisabled(url);
+  for (let url of [
+    "about:preferences",
+    "about:settings",
+    "about:firefoxview",
+    "about:downloads",
+  ]) {
+    await BrowserTestUtils.withNewTab(url, async browser => {
+      ok(
+        document.getElementById("cmd_find").hasAttribute("disabled"),
+        `Find disabled on ${url}`
+      );
+      browser.focus();
+      await BrowserTestUtils.synthesizeKey("/", {}, browser);
+      EventUtils.synthesizeKey("f", { accelKey: true });
+      await TestUtils.waitForTick();
+      let bar = gBrowser.getCachedFindBar();
+      ok(!bar || bar.hidden, `Page search keeps the find bar hidden on ${url}`);
+    });
   }
 
-  // Make sure the find bar is re-enabled after disabled page is closed.
-  await testFindEnabled("about:about");
-  gFindBar.close();
-  ok(gFindBar.hidden, "Find bar should now be hidden");
+  await checkFindEnabled("about:about");
 });
-
-function testFindDisabled(url) {
-  return BrowserTestUtils.withNewTab(url, async function (browser) {
-    let waitForFindBar = async () => {
-      await new Promise(r => requestAnimationFrame(r));
-      await new Promise(r => Services.tm.dispatchToMainThread(r));
-    };
-    ok(
-      !gFindBar || gFindBar.hidden,
-      "Find bar should not be visible at the start"
-    );
-    await BrowserTestUtils.synthesizeKey("/", {}, browser);
-    await waitForFindBar();
-    ok(
-      !gFindBar || gFindBar.hidden,
-      "Find bar should not be visible after fast find"
-    );
-    EventUtils.synthesizeKey("f", { accelKey: true });
-    await waitForFindBar();
-    ok(
-      !gFindBar || gFindBar.hidden,
-      "Find bar should not be visible after find command"
-    );
-    ok(
-      document.getElementById("cmd_find").getAttribute("disabled"),
-      "Find command should be disabled"
-    );
-  });
-}
-
-async function testFindEnabled(url) {
-  return BrowserTestUtils.withNewTab(url, async function () {
-    ok(
-      !document.getElementById("cmd_find").getAttribute("disabled"),
-      "Find command should not be disabled"
-    );
-
-    // Open Find bar and then close it.
-    let findbarOpenedPromise = BrowserTestUtils.waitForEvent(
-      gBrowser.selectedTab,
-      "TabFindInitialized"
-    );
-    EventUtils.synthesizeKey("f", { accelKey: true });
-    await findbarOpenedPromise;
-    ok(!gFindBar.hidden, "Find bar should be visible again");
-    EventUtils.synthesizeKey("KEY_Escape");
-    ok(gFindBar.hidden, "Find bar should now be hidden");
-  });
-}

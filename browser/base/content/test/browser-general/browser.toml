@@ -401,7 +401,4 @@ support-files = [
 # DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
 
 ["browser_zbug569342.js"]
-skip-if = [
-  "true", # Bug 1094240 - has findbar-related failures
-]
 # DO NOT ADD MORE TESTS HERE. USE A TOPICAL DIRECTORY INSTEAD.
