@@ -27,7 +27,7 @@ function waitForTrustPanel() {
 }
 
 // Access the trustpanel via mouseclick. Focus should not be moved inside.
-add_task(async function testIdentityPopupFocusClick() {
+add_task(async function testTrustPanelFocusClick() {
   await BrowserTestUtils.withNewTab("https://example.com", async function () {
     await UrlbarTestUtils.openTrustPanel(window);
     isnot(Services.focus.focusedElement.id, "trustpanel-popup-connection");
@@ -36,13 +36,59 @@ add_task(async function testIdentityPopupFocusClick() {
 });
 
 // Access the trustpanel via keyboard. Focus should be moved inside.
-add_task(async function testIdentityPopupFocusKeyboard() {
+add_task(async function testTrustPanelFocusKeyboard() {
   await BrowserTestUtils.withNewTab("https://example.com", async function () {
     await focusSiteButton("trust-icon-container");
     let shown = waitForTrustPanel();
     EventUtils.synthesizeKey("KEY_Enter");
     await shown;
-    is(Services.focus.focusedElement.id, "trustpanel-popup-connection");
+    const connection = document.getElementById("trustpanel-popup-connection");
+    is(Services.focus.focusedElement, connection);
+
+    const security = document.getElementById(
+      "trustpanel-securityInformationView"
+    );
+    const detailsShown = BrowserTestUtils.waitForEvent(security, "ViewShown");
+    EventUtils.synthesizeKey(" ");
+    await detailsShown;
+
+    async function tabToNextControl() {
+      const focused = BrowserTestUtils.waitForEvent(security, "focusin");
+      EventUtils.synthesizeKey("KEY_Tab");
+      await focused;
+    }
+
+    const rootHelp = document.getElementById(
+      "identity-popup-custom-root-learn-more"
+    );
+    is(
+      Services.focus.focusedElement,
+      rootHelp,
+      "Custom root help receives focus on the test site"
+    );
+    await tabToNextControl();
+    is(
+      Services.focus.focusedElement,
+      document.getElementById("trustpanel-siteinformation-morelink"),
+      "Site information is reachable"
+    );
+    await tabToNextControl();
+    is(
+      Services.focus.focusedElement,
+      security.querySelector(".subviewbutton-back"),
+      "Back is reachable"
+    );
+    const mainShown = BrowserTestUtils.waitForEvent(
+      document.getElementById("trustpanel-popup-mainView"),
+      "ViewShown"
+    );
+    EventUtils.synthesizeKey("KEY_Enter");
+    await mainShown;
+    is(
+      Services.focus.focusedElement,
+      connection,
+      "Back restores focus to the connection button"
+    );
     await UrlbarTestUtils.closeTrustPanel(window);
   });
 });

@@ -280,6 +280,9 @@ add_task(async function testTabStopsWithNotification() {
         "#urlbar-container .searchmode-switcher",
         true
       );
+      await expectFocusAfterKey("ArrowRight", "trust-icon-container");
+      await expectFocusAfterKey("ArrowRight", "geo-notification-icon");
+      await expectFocusAfterKey("ArrowLeft", "trust-icon-container");
     }
   );
 });

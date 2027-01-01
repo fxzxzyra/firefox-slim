@@ -941,7 +941,7 @@ class TrustPanel {
     this.#updateSecurityInformationSubview();
     document
       .getElementById("trustpanel-popup-multiView")
-      .showSubView("trustpanel-securityInformationView", event.target);
+      .showSubView("trustpanel-securityInformationView", event.currentTarget);
     Glean.trustpanel.securityInfoOpened.record({
       connection: this.#connectionState(),
     });
@@ -956,7 +956,7 @@ class TrustPanel {
     this.#updateBlockerView();
     document
       .getElementById("trustpanel-popup-multiView")
-      .showSubView("trustpanel-blockerView", event.target);
+      .showSubView("trustpanel-blockerView", event.currentTarget);
     Glean.trustpanel.trackerListOpened.record();
   }
 
@@ -1001,7 +1001,7 @@ class TrustPanel {
     document.getElementById("trustpanel-blocker-items").replaceChildren(items);
     document
       .getElementById("trustpanel-popup-multiView")
-      .showSubView("trustpanel-blockerDetailsView", event.target);
+      .showSubView("trustpanel-blockerDetailsView", event.currentTarget);
     // Not every blocker necessarily has a protections panel event to mirror.
     const metric = BLOCKER_CLICK_METRICS[blocker.l10nKeys.general];
     if (metric) {
@@ -1017,7 +1017,7 @@ class TrustPanel {
     );
     document
       .getElementById("trustpanel-popup-multiView")
-      .showSubView("trustpanel-clearcookiesView", event.target);
+      .showSubView("trustpanel-clearcookiesView", event.currentTarget);
     Glean.trustpanel.clearCookiesOpened.record();
   }
 
