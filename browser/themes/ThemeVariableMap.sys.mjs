@@ -55,12 +55,6 @@ export const ThemeVariableMap = [
     },
   ],
   [
-    "--lwt-background-tab-separator-color",
-    {
-      lwtProperty: "tab_background_separator",
-    },
-  ],
-  [
     "--tabs-navbar-separator-color",
     {
       lwtProperty: "toolbar_top_separator",

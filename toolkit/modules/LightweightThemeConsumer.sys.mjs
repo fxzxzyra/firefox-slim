@@ -209,47 +209,6 @@ const toolkitVariableMap = [
       lwtProperty: "icon_attention_color",
     },
   ],
-  // The following 3 are given to the new tab page by contentTheme.js. They are
-  // also exposed here, in the browser chrome, so popups anchored on top of the
-  // new tab page can use them to avoid clashing with the new tab page content.
-  [
-    "--newtab-background-color",
-    {
-      lwtProperty: "ntp_background",
-      processColor(rgbaChannels) {
-        if (!rgbaChannels) {
-          return null;
-        }
-        const { r, g, b } = rgbaChannels;
-        // Drop alpha channel
-        return `rgb(${r}, ${g}, ${b})`;
-      },
-    },
-  ],
-  [
-    "--newtab-background-color-secondary",
-    { lwtProperty: "ntp_card_background" },
-  ],
-  [
-    "--newtab-text-primary-color",
-    {
-      lwtProperty: "ntp_text",
-      processColor(rgbaChannels, element) {
-        if (!rgbaChannels) {
-          element.removeAttribute("lwt-newtab-brighttext");
-          return null;
-        }
-
-        const { r, g, b } = rgbaChannels;
-        element.toggleAttribute(
-          "lwt-newtab-brighttext",
-          0.2125 * r + 0.7154 * g + 0.0721 * b > 110
-        );
-
-        return _rgbaToString(rgbaChannels);
-      },
-    },
-  ],
 ];
 
 LightweightThemeConsumer.init = function (window) {
@@ -493,10 +452,7 @@ LightweightThemeConsumer.prototype = {
 
     let contentThemeData = _getContentProperties(this._doc, hasTheme, theme);
     Services.ppmm.sharedData.set(`theme/${this._winId}`, contentThemeData);
-    // We flush sharedData because contentThemeData can be responsible for
-    // painting large background surfaces. If this data isn't delivered to the
-    // content process before about:home is painted, we will paint a default
-    // background and then replace it when sharedData syncs, causing flashing.
+    // Deliver page colors before the first paint to avoid flashing the default background.
     Services.ppmm.sharedData.flush();
 
     this._win.dispatchEvent(new CustomEvent("windowlwthemeupdate"));
