@@ -410,7 +410,6 @@ let Fingerprinting =
         "not-blocking": "protections-not-blocking-fingerprinters",
       },
     };
-    #isInitialized = false;
 
     constructor() {
       super(
@@ -438,24 +437,15 @@ let Fingerprinting =
     init() {
       this.updateEnabled();
 
-      if (!this.#isInitialized) {
-        Services.prefs.addObserver(this.prefEnabled, this);
-        Services.prefs.addObserver(this.prefFPPEnabled, this);
-        Services.prefs.addObserver(this.prefFPPEnabledInPrivateWindows, this);
-        this.#isInitialized = true;
-      }
+      Services.prefs.addObserver(this.prefEnabled, this);
+      Services.prefs.addObserver(this.prefFPPEnabled, this);
+      Services.prefs.addObserver(this.prefFPPEnabledInPrivateWindows, this);
     }
 
     uninit() {
-      if (this.#isInitialized) {
-        Services.prefs.removeObserver(this.prefEnabled, this);
-        Services.prefs.removeObserver(this.prefFPPEnabled, this);
-        Services.prefs.removeObserver(
-          this.prefFPPEnabledInPrivateWindows,
-          this
-        );
-        this.#isInitialized = false;
-      }
+      Services.prefs.removeObserver(this.prefEnabled, this);
+      Services.prefs.removeObserver(this.prefFPPEnabled, this);
+      Services.prefs.removeObserver(this.prefFPPEnabledInPrivateWindows, this);
     }
 
     updateEnabled() {
@@ -531,7 +521,6 @@ let TrackingProtection =
         "not-blocking": "protections-not-blocking-tracking-content",
       },
     };
-    #isInitialized = false;
 
     constructor() {
       super(
@@ -588,35 +577,26 @@ let TrackingProtection =
     init() {
       this.updateEnabled();
 
-      if (!this.#isInitialized) {
-        Services.prefs.addObserver(this.prefEnabled, this);
-        Services.prefs.addObserver(this.prefEnabledInPrivateWindows, this);
-        Services.prefs.addObserver(
-          this.prefEmailTrackingProtectionEnabled,
-          this
-        );
-        Services.prefs.addObserver(
-          this.prefEmailTrackingProtectionEnabledInPrivateWindows,
-          this
-        );
-        this.#isInitialized = true;
-      }
+      Services.prefs.addObserver(this.prefEnabled, this);
+      Services.prefs.addObserver(this.prefEnabledInPrivateWindows, this);
+      Services.prefs.addObserver(this.prefEmailTrackingProtectionEnabled, this);
+      Services.prefs.addObserver(
+        this.prefEmailTrackingProtectionEnabledInPrivateWindows,
+        this
+      );
     }
 
     uninit() {
-      if (this.#isInitialized) {
-        Services.prefs.removeObserver(this.prefEnabled, this);
-        Services.prefs.removeObserver(this.prefEnabledInPrivateWindows, this);
-        Services.prefs.removeObserver(
-          this.prefEmailTrackingProtectionEnabled,
-          this
-        );
-        Services.prefs.removeObserver(
-          this.prefEmailTrackingProtectionEnabledInPrivateWindows,
-          this
-        );
-        this.#isInitialized = false;
-      }
+      Services.prefs.removeObserver(this.prefEnabled, this);
+      Services.prefs.removeObserver(this.prefEnabledInPrivateWindows, this);
+      Services.prefs.removeObserver(
+        this.prefEmailTrackingProtectionEnabled,
+        this
+      );
+      Services.prefs.removeObserver(
+        this.prefEmailTrackingProtectionEnabledInPrivateWindows,
+        this
+      );
     }
 
     observe() {
@@ -1490,17 +1470,13 @@ var gProtectionsHandler = {
     );
 
     for (let blocker of Object.values(this.blockers)) {
-      if (blocker.init) {
-        blocker.init();
-      }
+      blocker.init();
     }
   },
 
   uninit() {
     for (let blocker of Object.values(this.blockers)) {
-      if (blocker.uninit) {
-        blocker.uninit();
-      }
+      blocker.uninit();
     }
   },
 
@@ -1744,14 +1720,8 @@ var gProtectionsHandler = {
       if (blocker.categoryItem?.hasAttribute("uidisabled")) {
         continue;
       }
-      // Store data on whether the blocker is activated for reporting it
-      // using the "report breakage" dialog. Under normal circumstances this
-      // dialog should only be able to open in the currently selected tab
-      // and onSecurityChange runs on tab switch, so we can avoid associating
-      // the data with the document directly.
-      blocker.activated = blocker.isBlocking(event);
       this.anyDetected = this.anyDetected || blocker.isDetected(event);
-      this.anyBlocking = this.anyBlocking || blocker.activated;
+      this.anyBlocking = this.anyBlocking || blocker.isBlocking(event);
     }
 
     this._categoryItemOrderInvalidated = true;

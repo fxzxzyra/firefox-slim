@@ -334,6 +334,19 @@ add_task(async function test_blocked_list_is_cumulative_across_same_site_nav() {
     "Waiting for the cumulative count to reach 2"
   );
 
+  const nextPage = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+  BrowserTestUtils.startLoadingURIString(
+    tab.linkedBrowser,
+    TRACKING_PAGE + "?clean"
+  );
+  await nextPage;
+  Assert.ok(
+    !tab.linkedBrowser
+      .getContentBlockingLog()
+      .includes("cryptomining.example.com"),
+    "The current document has no cryptominer of its own"
+  );
+
   await UrlbarTestUtils.openTrustPanel(window);
 
   const blockerShown = BrowserTestUtils.waitForEvent(
@@ -611,8 +624,6 @@ add_task(async function test_opened_glean_event_trackers_blocked() {
       content.postMessage("cryptomining", "*");
     });
 
-    // Wait until the toolbar icon reflects the blocked tracker, which confirms
-    // that onContentBlockingEvent has run and #lastEvent is up to date.
     await TestUtils.waitForCondition(
       () =>
         document

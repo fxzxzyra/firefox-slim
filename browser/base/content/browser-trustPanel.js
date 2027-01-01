@@ -2,8 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-/* import-globals-from browser-siteProtections.js */
-
 ChromeUtils.defineESModuleGetters(this, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   ContentBlockingAllowList:
@@ -161,8 +159,6 @@ class TrustPanel {
   #uriHasHost = null;
   #pageExtensionPolicy = null;
 
-  #lastEvent = null;
-
   // The browser element that was active during the last updateIdentity() call.
   // Used to distinguish a real same-site navigation within one tab from a tab
   // switch to another tab on the same domain, so the tracker count from the
@@ -175,32 +171,11 @@ class TrustPanel {
   #closingReason = null;
   #shownAt = null;
 
-  #blockers = {
-    SocialTracking,
-    ThirdPartyCookies,
-    TrackingProtection,
-    Fingerprinting,
-    Cryptomining,
-  };
-
   init() {
-    for (let blocker of Object.values(this.#blockers)) {
-      if (blocker.init) {
-        blocker.init();
-      }
-    }
-
-    // Add an observer to listen to requests to open the protections panel
     Services.obs.addObserver(this, "smartblock:open-protections-panel");
   }
 
   uninit() {
-    for (let blocker of Object.values(this.#blockers)) {
-      if (blocker.uninit) {
-        blocker.uninit();
-      }
-    }
-
     Services.obs.removeObserver(this, "smartblock:open-protections-panel");
   }
 
@@ -240,37 +215,17 @@ class TrustPanel {
     });
   }
 
-  onContentBlockingEvent(event) {
+  onContentBlockingEvent() {
     // Only accept contentblocking events for uris that we initialised `updateIdentity`
     // with, this can go wrong if trustpanel is enabled mid page load.
     if (!this.#enabled || !this.#uri) {
       return;
     }
 
-    // First update all our internal state based on the allowlist and the
-    // different blockers:
-    this.anyDetected = false;
-    this.#lastEvent = event;
-
-    // Check whether the user has added an exception for this site.
-    this.hasException =
-      ContentBlockingAllowList.canHandle(window.gBrowser.selectedBrowser) &&
-      ContentBlockingAllowList.includes(window.gBrowser.selectedBrowser);
-
-    // Update blocker state and find if they detected or blocked anything.
-    for (let blocker of Object.values(this.#blockers)) {
-      // Store data on whether the blocker is activated for reporting it
-      // using the "report breakage" dialog. Under normal circumstances this
-      // dialog should only be able to open in the currently selected tab
-      // and onSecurityChange runs on tab switch, so we can avoid associating
-      // the data with the document directly.
-      blocker.activated = blocker.isBlocking(event);
-      this.anyDetected = this.anyDetected || blocker.isDetected(event);
-    }
-
-    this.#updateToolbarTrackerCount();
     if (this.#openingReason) {
       this.#updatePopup();
+    } else {
+      this.#updateToolbarTrackerCount();
     }
   }
 
@@ -559,7 +514,7 @@ class TrustPanel {
     );
   }
 
-  #updateUrlbarIcon() {
+  #updateUrlbarIcon(count) {
     let icon = document.getElementById("trust-icon-container");
     let targetClasses = new Set();
     targetClasses.add(this.#isSecurePage() ? "secure" : "insecure");
@@ -574,7 +529,10 @@ class TrustPanel {
       targetClasses.add("entry-page");
     }
     // Added after "entry-page" so the tracker-count pill animation stays in sync.
-    if (this.#trackerCountEnabled && this.#getCumulativeTrackerCount() > 0) {
+    if (
+      this.#trackerCountEnabled &&
+      (count ?? this.#getCumulativeTrackerCount()) > 0
+    ) {
       targetClasses.add("has-blocked-trackers");
     }
 
@@ -701,10 +659,6 @@ class TrustPanel {
       !ContentBlockingAllowList.canHandle(window.gBrowser.selectedBrowser)
     );
 
-    // Ensure the toolbar tracker count is fully up-to-date and aligns with the
-    // trust panel's count:
-    this.#updateToolbarTrackerCount();
-
     this.#updateBlockerView();
   }
 
@@ -717,11 +671,11 @@ class TrustPanel {
     return logEntriesToCount.length;
   }
 
-  #updateToolbarTrackerCount() {
+  #updateToolbarTrackerCount(count) {
     if (!this.#trackerCountEnabled) {
       return;
     }
-    let count = this.#getCumulativeTrackerCount();
+    count ??= this.#getCumulativeTrackerCount();
 
     // A blocked tracker resolves the scanning shield straight into the reveal.
     if (count > 0) {
@@ -742,7 +696,7 @@ class TrustPanel {
       trackerCountShortform.textContent = count;
     }
     document.l10n.setArgs(iconContainer, { count });
-    this.#updateUrlbarIcon();
+    this.#updateUrlbarIcon(count);
   }
 
   /**
@@ -828,18 +782,20 @@ class TrustPanel {
   #updateBlockerView() {
     let blocked = [];
     let detected = [];
-    for (let blocker of Object.values(this.#blockers)) {
-      if (blocker.isBlocking(this.#lastEvent)) {
+    const { logs, events } = this.#getTrackerData();
+    for (let blocker of Object.values(gProtectionsHandler.blockers)) {
+      if (blocker.isBlocking(events)) {
         blocked.push(blocker);
-      } else if (blocker.isDetected(this.#lastEvent)) {
+      } else if (blocker.isDetected(events)) {
         detected.push(blocker);
       }
     }
 
-    const count = this.#getCumulativeTrackerCount();
+    const count = this.#getCumulativeTrackerCount(logs);
+    this.#updateToolbarTrackerCount(count);
 
-    this.#addButtons("trustpanel-blocked", blocked, true);
-    this.#addButtons("trustpanel-detected", detected, false);
+    this.#addButtons("trustpanel-blocked", blocked, true, logs);
+    this.#addButtons("trustpanel-detected", detected, false, logs);
 
     this.#smartblockEmbedTogglesShown = this.#addSmartblockEmbedToggles();
     document
@@ -952,7 +908,7 @@ class TrustPanel {
   }
 
   #openBlockerDetailsSubview(event, blocker, blocking) {
-    const logs = this.#getTrackerLogs();
+    const { logs } = this.#getTrackerData();
     let count = blocker.getBlockerCount(logs);
     let blockingKey = blocking ? "blocking" : "not-blocking";
     // Null for a cookie behavior we don't know a title for. The rest of the
@@ -1012,7 +968,7 @@ class TrustPanel {
     Glean.trustpanel.clearCookiesOpened.record();
   }
 
-  #addButtons(section, blockers, blocking) {
+  #addButtons(section, blockers, blocking, logs) {
     let sectionElement = document.getElementById(section);
 
     if (!blockers.length) {
@@ -1020,7 +976,6 @@ class TrustPanel {
       return;
     }
 
-    const logs = this.#getTrackerLogs();
     let children = blockers.map(blocker => {
       let button = document.createElement("moz-button");
       button.classList.add("moz-button-subviewbutton-nav");
@@ -1979,37 +1934,32 @@ class TrustPanel {
       browser,
       site,
       windowGlobal.innerWindowId,
-      log
+      log,
+      windowGlobal.contentBlockingEvents
     );
   }
 
-  #getCumulativeTrackerCount() {
+  #getCumulativeTrackerCount(logs) {
     if (!this.#uriHasHost) {
       return 0;
     }
-    return this.#getTrackerLogs().reduce(
+    return (logs ?? this.#getTrackerData().logs).reduce(
       (total, log) => total + this.#computeTrackerCount(log),
       0
     );
   }
 
-  /**
-   * The content-blocking logs of every page visited on the current site in the
-   * selected tab, in the order they were first visited. A page restored from
-   * the back-forward cache keeps its single entry, so it isn't counted twice.
-   * When the tracker count feature is disabled, only the current page's log is
-   * returned.
-   *
-   * @returns {object[]} Content-blocking logs for visited pages on the current site.
-   */
-  #getTrackerLogs() {
+  #getTrackerData() {
     const browser = gBrowser.selectedBrowser;
     if (!this.#trackerCountEnabled) {
       const log = browser.getContentBlockingLog();
-      return log ? [JSON.parse(log)] : [];
+      return {
+        logs: log ? [JSON.parse(log)] : [],
+        events: browser.getContentBlockingEvents(),
+      };
     }
     this.#recordCurrentPageLog(browser);
-    return TrustPanelTrackerLogs.getLogs(browser);
+    return TrustPanelTrackerLogs.getTrackerData(browser);
   }
 }
 

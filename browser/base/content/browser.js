@@ -2269,7 +2269,7 @@ var XULBrowserWindow = {
       this._event // previous content blocking event
     );
 
-    gTrustPanelHandler.onContentBlockingEvent(aEvent);
+    gTrustPanelHandler.onContentBlockingEvent();
 
     // We need the state of the previous content blocking event, so update
     // event after onContentBlockingEvent is called.

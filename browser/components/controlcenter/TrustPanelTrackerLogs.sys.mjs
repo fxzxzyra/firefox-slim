@@ -10,8 +10,8 @@
  * tab. Lives in a module rather than in a window so that every window sees the
  * same logs, and so they outlive the window a tab was moved out of.
  *
- * @type {WeakMap<object, {site: string, logs: Map<number, object>}>}
- * `logs` maps inner window IDs to their parsed log, in order of first visit.
+ * @type {WeakMap<object, {site: string, pages: Map<number, {log: object, events: number}>}>}
+ * Pages are keyed by inner window ID in order of first visit.
  */
 const siteLogsByTab = new WeakMap();
 
@@ -24,29 +24,38 @@ export const TrustPanelTrackerLogs = {
    * @param {string} site - The site the page is on.
    * @param {number} innerWindowId - The page's inner window ID.
    * @param {string} log - The page's content-blocking log, as JSON.
+   * @param {number} events - Content-blocking flags for the same document.
    */
-  record(browser, site, innerWindowId, log) {
+  record(browser, site, innerWindowId, log, events) {
     const key = browser.permanentKey;
     if (!key) {
       return;
     }
     let siteLogs = siteLogsByTab.get(key);
     if (siteLogs?.site !== site) {
-      siteLogs = { site, logs: new Map() };
+      siteLogs = { site, pages: new Map() };
       siteLogsByTab.set(key, siteLogs);
     }
     // Parsed here so the logs belong to this module rather than to the window
     // the tab was in, which may close after the tab is moved.
-    siteLogs.logs.set(innerWindowId, JSON.parse(log));
+    siteLogs.pages.set(innerWindowId, { log: JSON.parse(log), events });
   },
 
   /**
    * @param {MozBrowser} browser
-   * @returns {object[]} The logs stored for the browser's tab, in order of
-   * first visit.
+   * @returns {{logs: object[], events: number}} Logs in first-visit order
+   *   and the combined blocking flags for those documents.
    */
-  getLogs(browser) {
-    const key = browser.permanentKey;
-    return key ? [...(siteLogsByTab.get(key)?.logs.values() ?? [])] : [];
+  getTrackerData(browser) {
+    const pages = siteLogsByTab.get(browser.permanentKey)?.pages;
+    const logs = [];
+    let events = 0;
+    if (pages) {
+      for (const page of pages.values()) {
+        logs.push(page.log);
+        events |= page.events;
+      }
+    }
+    return { logs, events };
   },
 };
