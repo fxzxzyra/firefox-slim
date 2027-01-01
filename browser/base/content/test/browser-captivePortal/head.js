@@ -71,6 +71,7 @@ async function focusWindowAndWaitForPortalUI(aLongRecheck, win) {
     aLongRecheck ? -1 : 1000000
   );
 
+  let handled = TestUtils.topicObserved("delayed-captive-portal-handled");
   if (!win) {
     win = await BrowserTestUtils.openNewBrowserWindow();
   }
@@ -78,11 +79,7 @@ async function focusWindowAndWaitForPortalUI(aLongRecheck, win) {
   win.focus();
   await windowActivePromise;
 
-  // After a new window is opened, CaptivePortalWatcher asks for a recheck, and
-  // waits for it to complete. We need to manually tell it a recheck completed.
-  await TestUtils.waitForCondition(() => {
-    return win.CaptivePortalWatcher._waitingForRecheck;
-  }, "Waiting for CaptivePortalWatcher to trigger a recheck.");
+  await handled;
   Services.obs.notifyObservers(null, "captive-portal-check-complete");
 
   let notification = await ensurePortalNotification(win);

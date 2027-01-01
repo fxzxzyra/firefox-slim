@@ -27,9 +27,10 @@ The [CaptivePortalService](https://searchfox.org/firefox-main/source/netwerk/bas
     - A [captive portal notification bar](https://searchfox.org/firefox-main/source/browser/base/content/browser-captivePortal.js) might be displayed to the user.
 
 The Captive portal service uses [CaptiveDetect.sys.mjs](https://searchfox.org/firefox-main/source/toolkit/components/captivedetect/CaptiveDetect.sys.mjs) to perform the checks, which in turn uses XMLHttpRequest.
-This request needs to be exempted from HTTPS upgrades, DNS over HTTPS, and many new browser features in order to function as expected.
+Each check uses a fresh, anonymous connection, bypasses the cache and URL classifier, and disables HTTPS-Only upgrades and redirects.
+When the channel reports that it used a proxy, the detector ignores the response as evidence of a captive portal.
 
-A response means there is no captive portal when it is a 200 or a 204 whose body is exactly `captivedetect.canonicalContent`. A 204 carries no body, so it is only accepted when no content is expected, which is how the default endpoint is configured; some deployments answer that same endpoint with an empty 200, which is accepted too. Anything else is taken as interference: another 2xx, a 3xx redirect, or a 511 starts the login flow, while other errors are retried up to `captivedetect.maxRetryCount` times.
+For a direct connection, a response means there is no captive portal when it is a 200 or a 204 whose body is exactly `captivedetect.canonicalContent`. A 204 carries no body, so it is only accepted when no content is expected, which is how the default endpoint is configured; some deployments answer that same endpoint with an empty 200, which is accepted too. Anything else is taken as interference: another 2xx, a 3xx redirect, or a 511 starts the login flow, while other errors are retried up to `captivedetect.maxRetryCount` times.
 
 ```{warning}
 

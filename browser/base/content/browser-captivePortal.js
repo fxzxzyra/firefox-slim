@@ -18,9 +18,7 @@ var CaptivePortalWatcher = {
    */
   _delayedCaptivePortalDetectedInProgress: false,
 
-  // In the situation above, this is set to true while we wait for the recheck.
-  // This flag exists so that tests can appropriately simulate a recheck.
-  _waitingForRecheck: false,
+  _recheckStartedAt: null,
 
   // This holds a weak reference to the captive portal tab so we can close the tab
   // after successful login if we're redirected to the canonicalURL.
@@ -106,6 +104,17 @@ var CaptivePortalWatcher = {
       case "captive-portal-login-success":
         this._captivePortalGone(true);
         break;
+      case "captive-portal-check-complete": {
+        let elapsed = Date.now() - this._recheckStartedAt;
+        this._cancelDelayedCaptivePortal();
+        if (
+          this._cps.state == this._cps.LOCKED_PORTAL &&
+          elapsed <= this.PORTAL_RECHECK_DELAY_MS
+        ) {
+          this.ensureCaptivePortalTab();
+        }
+        break;
+      }
       case "delayed-captive-portal-handled":
         this._cancelDelayedCaptivePortal();
         break;
@@ -153,7 +162,10 @@ var CaptivePortalWatcher = {
   },
 
   _captivePortalDetected() {
-    if (this._delayedCaptivePortalDetectedInProgress) {
+    if (
+      this._delayedCaptivePortalDetectedInProgress ||
+      this._recheckStartedAt !== null
+    ) {
       return;
     }
 
@@ -216,27 +228,9 @@ var CaptivePortalWatcher = {
 
     // Trigger a portal recheck. The user may have logged into the portal via
     // another client, or changed networks.
+    this._recheckStartedAt = Date.now();
+    Services.obs.addObserver(this, "captive-portal-check-complete");
     this._cps.recheckCaptivePortal();
-    this._waitingForRecheck = true;
-    let requestTime = Date.now();
-
-    let observer = () => {
-      let time = Date.now() - requestTime;
-      Services.obs.removeObserver(observer, "captive-portal-check-complete");
-      this._waitingForRecheck = false;
-      if (this._cps.state != this._cps.LOCKED_PORTAL) {
-        // We're free of the portal!
-        return;
-      }
-
-      if (time <= this.PORTAL_RECHECK_DELAY_MS) {
-        // The amount of time elapsed since we requested a recheck (i.e. since
-        // the browser window was focused) was small enough that we can add and
-        // focus a tab with the login page with no noticeable delay.
-        this.ensureCaptivePortalTab();
-      }
-    };
-    Services.obs.addObserver(observer, "captive-portal-check-complete");
   },
 
   _captivePortalGone(aSuccess) {
@@ -276,6 +270,10 @@ var CaptivePortalWatcher = {
   },
 
   _cancelDelayedCaptivePortal() {
+    if (this._recheckStartedAt !== null) {
+      this._recheckStartedAt = null;
+      Services.obs.removeObserver(this, "captive-portal-check-complete");
+    }
     if (this._delayedCaptivePortalDetectedInProgress) {
       this._delayedCaptivePortalDetectedInProgress = false;
       Services.obs.removeObserver(this, "delayed-captive-portal-handled");
