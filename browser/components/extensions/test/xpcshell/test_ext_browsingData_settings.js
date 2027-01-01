@@ -4,15 +4,6 @@ ChromeUtils.defineESModuleGetters(this, {
   Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
 });
 
-const PREF_DOMAIN = "privacy.cpd.";
-const SETTINGS_LIST = [
-  "cache",
-  "cookies",
-  "history",
-  "formData",
-  "downloads",
-].sort();
-
 add_task(async function testSettingsProperties() {
   function background() {
     browser.test.onMessage.addListener(() => {
@@ -31,66 +22,52 @@ add_task(async function testSettingsProperties() {
 
   await extension.startup();
 
-  extension.sendMessage("settings");
-  let settings = await extension.awaitMessage("settings");
-
-  // Verify that we get the keys back we expect.
-  deepEqual(
-    Object.keys(settings.dataToRemove).sort(),
-    SETTINGS_LIST,
-    "dataToRemove contains expected properties."
-  );
-  deepEqual(
-    Object.keys(settings.dataRemovalPermitted).sort(),
-    SETTINGS_LIST,
-    "dataToRemove contains expected properties."
-  );
-
-  let dataTypeSet = settings.dataToRemove;
-  for (let key of Object.keys(dataTypeSet)) {
-    equal(
-      Services.prefs.getBoolPref(`${PREF_DOMAIN}${key.toLowerCase()}`),
-      dataTypeSet[key],
-      `${key} property of dataToRemove matches the expected pref.`
-    );
-  }
-
-  dataTypeSet = settings.dataRemovalPermitted;
-  for (let key of Object.keys(dataTypeSet)) {
-    equal(
-      true,
-      dataTypeSet[key],
-      `${key} property of dataRemovalPermitted is true.`
-    );
-  }
-
-  // Explicitly set a pref to both true and false and then check.
-  const SINGLE_OPTION = "cache";
-  const SINGLE_PREF = "privacy.cpd.cache";
-
+  const prefs = Services.prefs.getBranch("privacy.clearHistory.");
   registerCleanupFunction(() => {
-    Services.prefs.clearUserPref(SINGLE_PREF);
+    for (const pref of [
+      "browsingHistoryAndDownloads",
+      "cookiesAndStorage",
+      "cache",
+      "formdata",
+    ]) {
+      prefs.clearUserPref(pref);
+    }
   });
 
-  Services.prefs.setBoolPref(SINGLE_PREF, true);
-
-  extension.sendMessage("settings");
-  settings = await extension.awaitMessage("settings");
-  equal(
-    settings.dataToRemove[SINGLE_OPTION],
-    true,
-    "Preference that was set to true returns true."
-  );
-
-  Services.prefs.setBoolPref(SINGLE_PREF, false);
-
-  extension.sendMessage("settings");
-  settings = await extension.awaitMessage("settings");
-  equal(
-    settings.dataToRemove[SINGLE_OPTION],
-    false,
-    "Preference that was set to false returns false."
-  );
+  for (const [history, cookies, cache, formData] of [
+    [true, false, true, false],
+    [false, true, true, false],
+    [true, false, false, true],
+  ]) {
+    prefs.setBoolPref("browsingHistoryAndDownloads", history);
+    prefs.setBoolPref("cookiesAndStorage", cookies);
+    prefs.setBoolPref("cache", cache);
+    prefs.setBoolPref("formdata", formData);
+    extension.sendMessage("settings");
+    const settings = await extension.awaitMessage("settings");
+    deepEqual(
+      settings.dataToRemove,
+      {
+        cache,
+        cookies,
+        history,
+        formData,
+        downloads: history,
+      },
+      "History and downloads follow the same selection"
+    );
+    deepEqual(
+      settings.dataRemovalPermitted,
+      {
+        cache: true,
+        cookies: true,
+        history: true,
+        formData: true,
+        downloads: true,
+      },
+      "All supported data types remain permitted"
+    );
+  }
 
   await extension.unload();
 });

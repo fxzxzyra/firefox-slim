@@ -746,166 +746,46 @@ add_task(async function test_clear_on_shutdown() {
   await SiteDataTestUtils.clear();
 });
 
-add_task(async function testClearHistoryCheckboxStatesAfterMigration() {
+add_task(async function testClearHistorySelectionsPersist() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["privacy.cpd.history", false],
-      ["privacy.cpd.formdata", true],
-      ["privacy.cpd.cookies", true],
-      ["privacy.cpd.offlineApps", false],
-      ["privacy.cpd.sessions", false],
-      ["privacy.cpd.siteSettings", false],
-      ["privacy.cpd.cache", true],
-      // Set cookiesAndStorage to verify that the pref is flipped in the test
-      ["privacy.clearHistory.cookiesAndStorage", false],
-      // We set the old migrate pref to false to simulate a user who has not migrated to the new dialog.
-      // we should follow the user's old prefs with "cpd." prefix in this case.
-      ["privacy.sanitize.cpd.hasMigratedToNewPrefs2", false],
-      ["privacy.sanitize.cpd.hasMigratedToNewPrefs3", false],
-    ],
-  });
-
-  let dh = new ClearHistoryDialogHelper({ mode: "browser" });
-  dh.onload = function () {
-    this.validateCheckbox("cookiesAndStorage", true);
-    this.validateCheckbox("browsingHistoryAndDownloads", false);
-    this.validateCheckbox("formdata", true);
-    this.validateCheckbox("cache", true);
-    this.validateCheckbox("siteSettings", false);
-
-    this.checkPrefCheckbox("siteSettings", true);
-    this.checkPrefCheckbox("cookiesAndStorage", false);
-    this.acceptDialog();
-  };
-  dh.open();
-  await dh.promiseClosed;
-
-  is(
-    Services.prefs.getBoolPref("privacy.sanitize.cpd.hasMigratedToNewPrefs3"),
-    true,
-    "Migration is complete for cpd branch"
-  );
-
-  // make sure the migration doesn't run again
-  dh = new ClearHistoryDialogHelper({ mode: "browser" });
-  dh.onload = function () {
-    this.validateCheckbox("siteSettings", true);
-    this.validateCheckbox("cookiesAndStorage", false);
-    this.cancelDialog();
-  };
-  dh.open();
-  await dh.promiseClosed;
-});
-
-add_task(async function testClearHistoryCheckboxStatesAfterMigration3() {
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["privacy.cpd.history", false],
-      ["privacy.cpd.formdata", true],
-      ["privacy.cpd.cookies", true],
-      ["privacy.cpd.offlineApps", false],
-      ["privacy.cpd.sessions", false],
-      ["privacy.cpd.siteSettings", true],
-      ["privacy.cpd.cache", true],
-      // Verify that prefs not in not touched in migration from v2
-      ["privacy.clearHistory.cookiesAndStorage", false],
+      ["privacy.clearHistory.browsingHistoryAndDownloads", false],
+      ["privacy.clearHistory.formdata", true],
+      ["privacy.clearHistory.cookiesAndStorage", true],
       ["privacy.clearHistory.siteSettings", false],
-      ["privacy.clearHistory.cache", false],
-      // Verify that formData and browsingHistoryAndDownloads inherit this value
-      ["privacy.clearHistory.historyFormDataAndDownloads", true],
-      // migrate from v2 to v3, dont redo the v1 to v2 migration
-      ["privacy.sanitize.cpd.hasMigratedToNewPrefs2", true],
-      ["privacy.sanitize.cpd.hasMigratedToNewPrefs3", false],
+      ["privacy.clearSiteData.cookiesAndStorage", true],
     ],
   });
-
   let dh = new ClearHistoryDialogHelper({ mode: "browser" });
   dh.onload = function () {
-    // migration to v3 shouldn't modify these values
-    this.validateCheckbox("cookiesAndStorage", false);
-    this.validateCheckbox("siteSettings", false);
-    this.validateCheckbox("cache", false);
-
-    // migration to v3 should set them initially to true from historyFormDataAndDownloads pref
-    this.validateCheckbox("browsingHistoryAndDownloads", true);
+    this.validateCheckbox("browsingHistoryAndDownloads", false);
     this.validateCheckbox("formdata", true);
-
-    // flip two prefs to open to verify migration doesn't happen again and checkboxes retain their value
+    this.checkPrefCheckbox("cookiesAndStorage", false);
     this.checkPrefCheckbox("siteSettings", true);
-    this.checkPrefCheckbox("browsingHistoryAndDownloads", false);
     this.acceptDialog();
   };
   dh.open();
   await dh.promiseClosed;
 
-  is(
-    Services.prefs.getBoolPref("privacy.sanitize.cpd.hasMigratedToNewPrefs3"),
-    true,
-    "Migration is complete for cpd branch"
-  );
-
-  // make sure the migration doesn't run again
   dh = new ClearHistoryDialogHelper({ mode: "browser" });
   dh.onload = function () {
     this.validateCheckbox("siteSettings", true);
-    this.validateCheckbox("browsingHistoryAndDownloads", false);
+    this.validateCheckbox("cookiesAndStorage", false);
     this.cancelDialog();
   };
   dh.open();
   await dh.promiseClosed;
+  ok(
+    Services.prefs.getBoolPref("privacy.clearSiteData.cookiesAndStorage"),
+    "Clearing history leaves the site data selection unchanged"
+  );
+  await SpecialPowers.popPrefEnv();
 });
 
-/**
- * Both contexts that delete data read the same, whichever entry point opened
- * the dialog. "browser" is the in-window dialog, "clearSiteData" goes through
- * about:preferences.
- */
-add_task(async function testDeleteWordingInClearingContexts() {
-  for (let mode of ["browser", "clearSiteData"]) {
-    let dh = new ClearHistoryDialogHelper({ mode });
-    dh.onload = function () {
-      let doc = this.win.document;
-      is(
-        doc.documentElement.getAttribute("data-l10n-id"),
-        "sanitize-dialog-delete-title",
-        `Title uses the delete wording in the ${mode} context`
-      );
-      is(
-        doc
-          .querySelector("dialog")
-          .getButton("accept")
-          .getAttribute("data-l10n-id"),
-        "sanitize-button-delete",
-        `Confirm button uses the delete wording in the ${mode} context`
-      );
-      this.cancelDialog();
-    };
-    dh.open();
-    await dh.promiseClosed;
-  }
-});
-
-/**
- * Clear on shutdown saves preferences rather than deleting anything, so it
- * keeps its own title and confirm button.
- */
-add_task(async function testClearOnShutdownKeepsItsOwnWording() {
+add_task(async function testClearOnShutdownUsesSubDialogCloseButton() {
   let dh = new ClearHistoryDialogHelper({ mode: "clearOnShutdown" });
   dh.onload = function () {
     let doc = this.win.document;
-    is(
-      doc.documentElement.getAttribute("data-l10n-id"),
-      "sanitize-dialog-title2",
-      "Clear on shutdown keeps its own title"
-    );
-    is(
-      doc
-        .querySelector("dialog")
-        .getButton("accept")
-        .getAttribute("data-l10n-id"),
-      "sanitize-button-ok-on-shutdown",
-      "Clear on shutdown keeps its Save Changes button"
-    );
     ok(
       !BrowserTestUtils.isVisible(doc.getElementById("sanitizeDialogClose")),
       "Clear on shutdown shows no close button"

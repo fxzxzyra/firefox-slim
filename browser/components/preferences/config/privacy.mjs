@@ -1912,7 +1912,7 @@ Preferences.addSetting({
     // Make sure to do the migration for the clear history dialog before implementing logic for delete on close
     // This needs to be done to make sure the migration is done before any pref changes are made to avoid unintentionally
     // overwriting prefs
-    lazy.Sanitizer.maybeMigratePrefs("clearOnShutdown");
+    lazy.Sanitizer.maybeMigrateShutdownPrefs();
   },
   disabled({ privateBrowsingAutoStart, cookieBehavior }) {
     return (

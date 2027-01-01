@@ -358,33 +358,22 @@ class BrowsingDataImpl {
   }
 
   settings() {
-    const PREF_DOMAIN = "privacy.cpd.";
-    // The following prefs are the only ones in Firefox that match corresponding
-    // values used by Chrome when rerturning settings.
-    const PREF_LIST = ["cache", "cookies", "history", "formdata", "downloads"];
-
-    // since will be the start of what is returned by Sanitizer.getClearRange
-    // divided by 1000 to convert to ms.
-    // If Sanitizer.getClearRange returns undefined that means the range is
-    // currently "Everything", so we should set since to 0.
-    let clearRange = Sanitizer.getClearRange();
-    let since = clearRange ? clearRange[0] / 1000 : 0;
-    let options = { since };
-
-    let dataToRemove = {};
-    let dataRemovalPermitted = {};
-
-    for (let item of PREF_LIST) {
-      // The property formData needs a different case than the
-      // formdata preference.
-      const name = item === "formdata" ? "formData" : item;
-      // We assume the pref exists, and throw if it doesn't.
-      dataToRemove[name] = Services.prefs.getBoolPref(`${PREF_DOMAIN}${item}`);
-      // Firefox doesn't have the same concept of dataRemovalPermitted
-      // as Chrome, so it will always be true.
+    const prefs = Services.prefs.getBranch(Sanitizer.PREF_CLEAR_HISTORY_BRANCH);
+    const history = prefs.getBoolPref("browsingHistoryAndDownloads");
+    const dataToRemove = {
+      cache: prefs.getBoolPref("cache"),
+      cookies: prefs.getBoolPref("cookiesAndStorage"),
+      history,
+      formData: prefs.getBoolPref("formdata"),
+      downloads: history,
+    };
+    const dataRemovalPermitted = {};
+    for (const name of Object.keys(dataToRemove)) {
       dataRemovalPermitted[name] = true;
     }
 
+    const clearRange = Sanitizer.getClearRange();
+    const options = { since: clearRange ? clearRange[0] / 1000 : 0 };
     return Promise.resolve({
       options,
       dataToRemove,

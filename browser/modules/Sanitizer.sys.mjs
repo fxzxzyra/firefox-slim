@@ -51,7 +51,7 @@ export var Sanitizer = {
   /**
    * Pref branches to fetch sanitization options from.
    */
-  PREF_CPD_BRANCH: "privacy.cpd.",
+  PREF_CLEAR_HISTORY_BRANCH: "privacy.clearHistory.",
   PREF_SHUTDOWN_BRANCH: "privacy.clearOnShutdown_v2.",
 
   /**
@@ -331,7 +331,9 @@ export var Sanitizer = {
     }
 
     if (!itemsToClear) {
-      itemsToClear = getItemsToClearFromPrefBranch(this.PREF_CPD_BRANCH);
+      itemsToClear = getItemsToClearFromPrefBranch(
+        this.PREF_CLEAR_HISTORY_BRANCH
+      );
     }
     let promise = sanitizeInternal(this.items, itemsToClear, options);
 
@@ -403,95 +405,36 @@ export var Sanitizer = {
     });
   },
 
-  /**
-   * Migrate old sanitize prefs to the new prefs for the new
-   * clear history dialog. Does nothing if the migration was completed before
-   * based on the pref privacy.sanitize.cpd.hasMigratedToNewPrefs3 or
-   * privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3
-   *
-   * @param {string} context - one of "clearOnShutdown" or "cpd", which indicates which
-   *      pref branch to migrate prefs from based on the dialog context
-   */
-  maybeMigratePrefs(context) {
-    // We are going to be migrating once more due to a backout in Bug 1894933
-    // The new migration prefs have a 2 appended to the context
-    if (
-      Services.prefs.getBoolPref(
-        `privacy.sanitize.${context}.hasMigratedToNewPrefs3`
-      )
-    ) {
+  maybeMigrateShutdownPrefs() {
+    const migration = Services.prefs.getBranch(
+      "privacy.sanitize.clearOnShutdown."
+    );
+    if (migration.getBoolPref("hasMigratedToNewPrefs3")) {
       return;
     }
 
-    let newContext =
-      context == "clearOnShutdown" ? "clearOnShutdown_v2" : "clearHistory";
-
-    let formData = Services.prefs.getBoolPref(`privacy.${context}.formdata`);
-    // Bug 1888466 lead to splitting the clearhistory v2 history, formdata and downloads pref into history and formdata
-    // so we have to now check for both the old pref and the new pref
-    let history = Services.prefs.getBoolPref(`privacy.${context}.history`);
-    // if the user has migrated to using historyFormDataAndDownloads, then we should follow what
-    // the new dialog prefs are set to
-    if (
-      Services.prefs.getBoolPref(
-        `privacy.sanitize.${context}.hasMigratedToNewPrefs2`
-      )
-    ) {
-      let formDataContext =
-        context == "cpd" ? "clearHistory" : "clearOnShutdown_v2";
-      history = Services.prefs.getBoolPref(
-        `privacy.${formDataContext}.historyFormDataAndDownloads`
-      );
-      formData = history;
+    const current = Services.prefs.getBranch(this.PREF_SHUTDOWN_BRANCH);
+    if (migration.getBoolPref("hasMigratedToNewPrefs2")) {
+      const history = current.getBoolPref("historyFormDataAndDownloads");
+      current.setBoolPref("browsingHistoryAndDownloads", history);
+      current.setBoolPref("formdata", history);
     } else {
-      // migrate from v1 (old dialog) to v3 (latest version of new dialog)
-      // hasMigratedToNewPrefs3 == false and hasMigratedToNewPrefs2 == false
-
-      // Get all the old pref values to migrate to the new ones
-      let cookies = Services.prefs.getBoolPref(`privacy.${context}.cookies`);
-      let cache = Services.prefs.getBoolPref(`privacy.${context}.cache`);
-      let siteSettings = Services.prefs.getBoolPref(
-        `privacy.${context}.siteSettings`
+      const previous = Services.prefs.getBranch("privacy.clearOnShutdown.");
+      // Cookies take precedence over sessions and offline apps, and history
+      // determines the combined history and downloads selection.
+      current.setBoolPref("cookiesAndStorage", previous.getBoolPref("cookies"));
+      current.setBoolPref(
+        "browsingHistoryAndDownloads",
+        previous.getBoolPref("history")
       );
-
-      // We set cookiesAndStorage to true if cookies are enabled for clearing
-      // regardless of what sessions and offlineApps are set to
-      // This is because cookie clearing behaviour takes precedence over sessions and offlineApps clearing.
-      Services.prefs.setBoolPref(
-        `privacy.${newContext}.cookiesAndStorage`,
-        cookies
-      );
-
-      // cache, siteSettings and formdata follow the old dialog prefs
-      Services.prefs.setBoolPref(`privacy.${newContext}.cache`, cache);
-
-      Services.prefs.setBoolPref(
-        `privacy.${newContext}.siteSettings`,
-        siteSettings
-      );
+      for (const item of ["cache", "siteSettings", "formdata"]) {
+        current.setBoolPref(item, previous.getBoolPref(item));
+      }
     }
 
-    // we set browsingHistoryAndDownloads to true if history is enabled for clearing, regardless of what downloads is set to.
-    Services.prefs.setBoolPref(
-      `privacy.${newContext}.browsingHistoryAndDownloads`,
-      history
-    );
-
-    Services.prefs.setBoolPref(`privacy.${newContext}.formdata`, formData);
-
-    // We have to remove the old privacy.sanitize.${context}.hasMigratedToNewPrefs (2) pref
-    // if the user has them on their system
-    Services.prefs.clearUserPref(
-      `privacy.sanitize.${context}.hasMigratedToNewPrefs`
-    );
-    Services.prefs.clearUserPref(
-      `privacy.sanitize.${context}.hasMigratedToNewPrefs2`
-    );
-
-    Services.prefs.setBoolPref(
-      `privacy.sanitize.${context}.hasMigratedToNewPrefs3`,
-      true
-    );
+    migration.clearUserPref("hasMigratedToNewPrefs");
+    migration.clearUserPref("hasMigratedToNewPrefs2");
+    migration.setBoolPref("hasMigratedToNewPrefs3", true);
   },
 
   // When making any changes to the sanitize implementations here,
@@ -1130,7 +1073,7 @@ async function sanitizeOnShutdown(progress) {
   log("Sanitizing on shutdown");
   // Perform a migration if this is the first time sanitizeOnShutdown is
   // running for the user with the new dialog
-  Sanitizer.maybeMigratePrefs("clearOnShutdown");
+  Sanitizer.maybeMigrateShutdownPrefs();
 
   progress.sanitizationPrefs = {
     privacy_sanitize_sanitizeOnShutdown: Services.prefs.getBoolPref(

@@ -570,7 +570,7 @@ ClearHistoryDialogHelper.prototype = {
    * form history, etc.).
    *
    * @param aPrefName
-   *        The final portion of the checkbox's privacy.cpd.* preference name
+   *        The final portion of the checkbox's preference name
    * @param aCheckState
    *        True if the checkbox should be checked, false otherwise
    */

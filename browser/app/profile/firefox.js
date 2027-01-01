@@ -654,25 +654,13 @@ pref("privacy.clearOnShutdown_v2.cache", true);
 pref("privacy.clearOnShutdown_v2.siteSettings", false);
 pref("privacy.clearOnShutdown_v2.formdata", false);
 
-pref("privacy.cpd.history",                 true);
-pref("privacy.cpd.formdata",                true);
-pref("privacy.cpd.downloads",               true);
-pref("privacy.cpd.cookies",                 true);
-pref("privacy.cpd.cache",                   true);
-pref("privacy.cpd.sessions",                true);
-pref("privacy.cpd.offlineApps",             false);
-pref("privacy.cpd.siteSettings",            false);
-pref("privacy.cpd.openWindows",             false);
-
 // clearHistory and clearSiteData pref branches are used to
 // remember user pref options based on the two different entry points
-pref("privacy.clearHistory.historyFormDataAndDownloads", true);
 pref("privacy.clearHistory.browsingHistoryAndDownloads", true);
 pref("privacy.clearHistory.cookiesAndStorage", true);
 pref("privacy.clearHistory.cache", true);
 pref("privacy.clearHistory.siteSettings", false);
 pref("privacy.clearHistory.formdata", false);
-pref("privacy.clearSiteData.historyFormDataAndDownloads", false);
 pref("privacy.clearSiteData.browsingHistoryAndDownloads", false);
 pref("privacy.clearSiteData.cookiesAndStorage", true);
 pref("privacy.clearSiteData.cache", true);
@@ -693,10 +681,6 @@ pref("privacy.sanitize.timeSpan", 1);
 
 pref("privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs2", false);
 pref("privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3", false);
-// flags to track migration of clear history dialog prefs, where cpd stands for
-// clear private data
-pref("privacy.sanitize.cpd.hasMigratedToNewPrefs2", false);
-pref("privacy.sanitize.cpd.hasMigratedToNewPrefs3", false);
 
 pref("privacy.panicButton.enabled",         true);
 

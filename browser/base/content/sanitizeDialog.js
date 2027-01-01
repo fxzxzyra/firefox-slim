@@ -20,16 +20,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 Preferences.addAll([
-  { id: "privacy.cpd.history", type: "bool" },
-  { id: "privacy.cpd.formdata", type: "bool" },
-  { id: "privacy.cpd.downloads", type: "bool", disabled: true },
-  { id: "privacy.cpd.cookies", type: "bool" },
-  { id: "privacy.cpd.cache", type: "bool" },
-  { id: "privacy.cpd.sessions", type: "bool" },
-  { id: "privacy.cpd.offlineApps", type: "bool" },
-  { id: "privacy.cpd.siteSettings", type: "bool" },
   { id: "privacy.sanitize.timeSpan", type: "int" },
-  { id: "privacy.clearOnShutdown.history", type: "bool" },
   { id: "privacy.clearHistory.browsingHistoryAndDownloads", type: "bool" },
   { id: "privacy.clearHistory.cookiesAndStorage", type: "bool" },
   { id: "privacy.clearHistory.cache", type: "bool" },
@@ -44,17 +35,9 @@ Preferences.addAll([
     id: "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
     type: "bool",
   },
-  { id: "privacy.clearOnShutdown.formdata", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.formdata", type: "bool" },
-  { id: "privacy.clearOnShutdown.downloads", type: "bool" },
-  { id: "privacy.clearOnShutdown_v2.downloads", type: "bool" },
-  { id: "privacy.clearOnShutdown.cookies", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.cookiesAndStorage", type: "bool" },
-  { id: "privacy.clearOnShutdown.cache", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.cache", type: "bool" },
-  { id: "privacy.clearOnShutdown.offlineApps", type: "bool" },
-  { id: "privacy.clearOnShutdown.sessions", type: "bool" },
-  { id: "privacy.clearOnShutdown.siteSettings", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.siteSettings", type: "bool" },
 ]);
 
@@ -144,7 +127,7 @@ var gSanitizePromptDialog = {
       clearSiteDataGroupbox.remove();
       // If this is the first time the user is opening the new clear on shutdown
       // dialog, migrate their prefs
-      Sanitizer.maybeMigratePrefs("clearOnShutdown");
+      Sanitizer.maybeMigrateShutdownPrefs();
     } else {
       okButtonl10nID = "sanitize-button-delete";
       document.l10n.setAttributes(
@@ -154,13 +137,8 @@ var gSanitizePromptDialog = {
       clearOnShutdownGroupbox.remove();
       if (this._inClearSiteDataNewDialog) {
         clearPrivateDataGroupbox.remove();
-        // we do not need to migrate prefs for clear site data,
-        // since we decided to keep the default options for
-        // privacy.clearSiteData.* to stay consistent with old behaviour
-        // of the clear site data dialog box
       } else {
         clearSiteDataGroupbox.remove();
-        Sanitizer.maybeMigratePrefs("cpd");
       }
     }
     document.l10n.setAttributes(OKButton, okButtonl10nID);
@@ -377,10 +355,6 @@ var gSanitizePromptDialog = {
    * pref.  Enables or disables the OK button appropriately.
    */
   onReadGeneric() {
-    // Find any other pref that's checked and enabled (except for
-    // privacy.sanitize.timeSpan, which doesn't affect the button's status.
-    // and (in the old dialog) privacy.cpd.downloads which is not controlled
-    // directly by a checkbox).
     var found = this._getItemPrefs().some(
       pref => Preferences.get(pref).value === true
     );

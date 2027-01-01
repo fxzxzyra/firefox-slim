@@ -80,7 +80,6 @@ add_task(async function testOldPrefRemoval() {
       ["privacy.clearOnShutdown.history", true],
       ["privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false],
       ["privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3", false],
-      ["privacy.sanitize.cpd.hasMigratedToNewPrefs3", false],
     ],
   });
 
@@ -90,15 +89,7 @@ add_task(async function testOldPrefRemoval() {
     true
   );
   Services.prefs.setBoolPref(
-    "privacy.sanitize.cpd.hasMigratedToNewPrefs",
-    true
-  );
-  Services.prefs.setBoolPref(
     "privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs2",
-    true
-  );
-  Services.prefs.setBoolPref(
-    "privacy.sanitize.cpd.hasMigratedToNewPrefs2",
     true
   );
 
@@ -111,12 +102,6 @@ add_task(async function testOldPrefRemoval() {
   );
 
   is(
-    Services.prefs.getPrefType("privacy.sanitize.cpd.hasMigratedToNewPrefs"),
-    Services.prefs.PREF_BOOL,
-    "Old migration pref should exist"
-  );
-
-  is(
     Services.prefs.getPrefType(
       "privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs2"
     ),
@@ -124,13 +109,7 @@ add_task(async function testOldPrefRemoval() {
     "Old migration pref should exist"
   );
 
-  is(
-    Services.prefs.getPrefType("privacy.sanitize.cpd.hasMigratedToNewPrefs2"),
-    Services.prefs.PREF_BOOL,
-    "Old migration pref should exist"
-  );
-
-  Sanitizer.maybeMigratePrefs("clearOnShutdown");
+  Sanitizer.maybeMigrateShutdownPrefs();
 
   is(
     Services.prefs.getPrefType(
@@ -160,25 +139,6 @@ add_task(async function testOldPrefRemoval() {
       "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
     ),
     "History should be flipped to true after migrating"
-  );
-
-  Sanitizer.maybeMigratePrefs("cpd");
-
-  is(
-    Services.prefs.getPrefType("privacy.sanitize.cpd.hasMigratedToNewPrefs"),
-    Services.prefs.PREF_INVALID,
-    "old cpd migration pref should not exist anymore"
-  );
-
-  is(
-    Services.prefs.getPrefType("privacy.sanitize.cpd.hasMigratedToNewPrefs2"),
-    Services.prefs.PREF_BOOL,
-    "old cpd migration pref should still exist"
-  );
-
-  ok(
-    Services.prefs.getBoolPref("privacy.sanitize.cpd.hasMigratedToNewPrefs3"),
-    "Migration should be reflected on new cpd pref"
   );
 });
 

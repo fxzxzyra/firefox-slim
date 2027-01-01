@@ -53,16 +53,15 @@ async function onHistoryReady() {
   // Should test cookies here, but nsICookieManager/nsICookieService
   // doesn't let us fake creation times.  bug 463127
 
-  var itemPrefs = Services.prefs.getBranch("privacy.cpd.");
-  itemPrefs.setBoolPref("history", true);
-  itemPrefs.setBoolPref("downloads", true);
-  itemPrefs.setBoolPref("cache", false);
-  itemPrefs.setBoolPref("cookies", false);
-  itemPrefs.setBoolPref("formdata", true);
-  itemPrefs.setBoolPref("offlineApps", false);
-  itemPrefs.setBoolPref("passwords", false);
-  itemPrefs.setBoolPref("sessions", false);
-  itemPrefs.setBoolPref("siteSettings", false);
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.clearHistory.browsingHistoryAndDownloads", true],
+      ["privacy.clearHistory.cache", false],
+      ["privacy.clearHistory.cookiesAndStorage", false],
+      ["privacy.clearHistory.formdata", true],
+      ["privacy.clearHistory.siteSettings", false],
+    ],
+  });
 
   let publicList = await Downloads.getList(Downloads.PUBLIC);
   let downloadPromise = promiseDownloadRemoved(publicList);
@@ -718,9 +717,8 @@ async function onHistoryReady() {
   Services.prefs.setIntPref(Sanitizer.PREF_TIMESPAN, 4);
   let progress = await Sanitizer.sanitize(null, { ignoreTimespan: false });
   Assert.deepEqual(progress, {
-    history: "cleared",
+    browsingHistoryAndDownloads: "cleared",
     formdata: "cleared",
-    downloads: "cleared",
   });
 
   await formHistoryPromise;
