@@ -4,6 +4,8 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
+  ContentBlockingAllowList:
+    "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
   PermissionTestUtils: "resource://testing-common/PermissionTestUtils.sys.mjs",
   UrlClassifierTestUtils:
     "resource://testing-common/UrlClassifierTestUtils.sys.mjs",
@@ -142,6 +144,84 @@ add_task(async function testSiteException() {
       [EMAIL_TRACKER, false],
       [TRACKER, false],
     ]);
+  });
+});
+
+add_task(async function testToggleBeforeTabSwitch() {
+  await BrowserTestUtils.withNewTab("https://example.com/", async first => {
+    const firstTab = gBrowser.selectedTab;
+    const url = "https://example.org/";
+    await BrowserTestUtils.withNewTab(url, async second => {
+      try {
+        await UrlbarTestUtils.openTrustPanel(window);
+        const reloaded = BrowserTestUtils.browserLoaded(second, false, url);
+        EventUtils.synthesizeMouseAtCenter(
+          document.getElementById("trustpanel-toggle"),
+          {},
+          window
+        );
+        gBrowser.selectedTab = firstTab;
+        await reloaded;
+        Assert.ok(
+          !ContentBlockingAllowList.includes(first),
+          "The selected site remains protected"
+        );
+        Assert.ok(
+          ContentBlockingAllowList.includes(second),
+          "Only the original site has an exception"
+        );
+      } finally {
+        ContentBlockingAllowList.remove(second);
+      }
+    });
+  });
+});
+
+add_task(async function testFetchWhilePanelOpen() {
+  const url = "https://example.net/";
+  await BrowserTestUtils.withNewTab(url, async browser => {
+    await UrlbarTestUtils.openTrustPanel(window);
+    try {
+      await SpecialPowers.spawn(browser, [TRACKER], async origin => {
+        await Assert.rejects(
+          content.fetch(origin, { mode: "no-cors" }),
+          error => error.name == "TypeError",
+          "The tracking request is rejected"
+        );
+      });
+      await TestUtils.waitForCondition(
+        () =>
+          JSON.parse(browser.getContentBlockingLog())[TRACKER]?.some(
+            ([state]) =>
+              state & Ci.nsIWebProgressListener.STATE_BLOCKED_TRACKING_CONTENT
+          ),
+        "The request was denied by tracking protection"
+      );
+      await openTrackerList();
+      await openTrackerDetails("tracking-content");
+      Assert.equal(
+        document.querySelector(
+          "#trustpanel-blocker-items .protections-popup-list-host-label"
+        ).value,
+        TRACKER,
+        "The already open panel lists the blocked fetch"
+      );
+    } finally {
+      await UrlbarTestUtils.closeTrustPanel(window);
+    }
+    try {
+      await toggleETP(gBrowser.selectedTab);
+      await SpecialPowers.spawn(browser, [TRACKER], async origin => {
+        const response = await content.fetch(origin, { mode: "no-cors" });
+        Assert.equal(
+          response.type,
+          "opaque",
+          "The same cross-site fetch succeeds with an exception"
+        );
+      });
+    } finally {
+      ContentBlockingAllowList.remove(browser);
+    }
   });
 });
 

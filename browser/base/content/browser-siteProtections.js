@@ -1262,12 +1262,6 @@ let SocialTracking =
  * Utility object to handle manipulations of the protections indicators in the UI
  */
 var gProtectionsHandler = {
-  /**
-   * Keeps track of what was responsible for opening the protections panel popup. Used for
-   * telemetry purposes.
-   */
-  _protectionsPopupOpeningReason: null,
-
   _protectionsPopup: null,
   _initializePopup() {
     if (!this._protectionsPopup) {
@@ -1298,12 +1292,6 @@ var gProtectionsHandler = {
       notBlockingWhy.addEventListener("focus", openTooltip);
       notBlockingWhy.addEventListener("mouseout", closeTooltip);
       notBlockingWhy.addEventListener("blur", closeTooltip);
-    }
-  },
-
-  _hidePopup() {
-    if (this._protectionsPopup) {
-      PanelMultiView.hidePopup(this._protectionsPopup);
     }
   },
 
@@ -1411,13 +1399,6 @@ var gProtectionsHandler = {
   init() {
     XPCOMUtils.defineLazyPreferenceGetter(
       this,
-      "_protectionsPopupToastTimeout",
-      "browser.protections_panel.toast.timeout",
-      3000
-    );
-
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
       "trustPanelEnabledPref",
       "browser.urlbar.trustPanel.featureGate",
       false
@@ -1454,7 +1435,7 @@ var gProtectionsHandler = {
       return; // Left click, space or enter only
     }
 
-    this.showProtectionsPopup({ event, openingReason: "shieldButtonClicked" });
+    this.showProtectionsPopup(event);
   },
 
   onPopupShown(event) {
@@ -1463,13 +1444,6 @@ var gProtectionsHandler = {
 
       window.addEventListener("focus", this, true);
       this._protectionsPopupTPSwitch.addEventListener("toggle", this);
-
-      // Record telemetry for open, don't record if the panel open is only a toast
-      if (!event.target.hasAttribute("toast")) {
-        Glean.securityUiProtectionspopup.openProtectionsPopup.record({
-          openingReason: this._protectionsPopupOpeningReason,
-        });
-      }
 
       // Add the "open" attribute to the tracking protection icon container
       // for styling.
@@ -1483,27 +1457,11 @@ var gProtectionsHandler = {
     if (event.target == this._protectionsPopup) {
       window.removeEventListener("focus", this, true);
       this._protectionsPopupTPSwitch.removeEventListener("toggle", this);
-
-      this._protectionsPopupOpeningReason = null;
     }
   },
 
   // This triggers from top level location changes.
   onLocationChange() {
-    if (this._showToastAfterRefresh) {
-      this._showToastAfterRefresh = false;
-
-      // We only display the toast if we're still on the same page.
-      if (
-        this._previousURI == gBrowser.currentURI.spec &&
-        this._previousOuterWindowID == gBrowser.selectedBrowser.outerWindowID
-      ) {
-        this.showProtectionsPopup({
-          toast: true,
-        });
-      }
-    }
-
     // Reset blocking and exception status so that we can send telemetry
     this.hadShieldState = false;
 
@@ -1672,21 +1630,6 @@ var gProtectionsHandler = {
       blocker.updateSubView();
       this._protectionsPopupMultiView.showSubView(blocker.subView.id);
       blocker.recordClick();
-      return;
-    }
-
-    switch (event.target.id) {
-      case "protections-popup-toast-panel-tp-on-desc":
-      case "protections-popup-toast-panel-tp-off-desc":
-        // Hide the toast first.
-        PanelMultiView.hidePopup(this._protectionsPopup);
-
-        // Open the full protections panel.
-        this.showProtectionsPopup({
-          event,
-          openingReason: "toastButtonClicked",
-        });
-        break;
     }
   },
 
@@ -1722,7 +1665,10 @@ var gProtectionsHandler = {
         this.onPopupHidden(event);
         break;
       case "toggle": {
-        this.onTPSwitchCommand(event);
+        if (this.toggleTrackingProtection()) {
+          PanelMultiView.hidePopup(this._protectionsPopup);
+          BrowserCommands.reload();
+        }
         break;
       }
     }
@@ -1766,7 +1712,6 @@ var gProtectionsHandler = {
     let host = gIdentityHandler.getHostForDisplay();
     let toggle = this._protectionsPopupTPSwitch;
     toggle.toggleAttribute("pressed", isPressed);
-    toggle.toggleAttribute("disabled", !!this._TPSwitchCommanding);
     document.l10n.setAttributes(
       toggle,
       isPressed
@@ -1835,81 +1780,20 @@ var gProtectionsHandler = {
     }
   },
 
-  disableForCurrentPage(shouldReload = true) {
-    ContentBlockingAllowList.add(gBrowser.selectedBrowser);
-    if (shouldReload) {
-      this._hidePopup();
-      BrowserCommands.reload();
-    }
-  },
-
-  enableForCurrentPage(shouldReload = true) {
-    ContentBlockingAllowList.remove(gBrowser.selectedBrowser);
-    if (shouldReload) {
-      this._hidePopup();
-      BrowserCommands.reload();
-    }
-  },
-
-  async onTPSwitchCommand() {
-    // When the switch is clicked, we wait 500ms and then disable/enable
-    // protections, causing the page to refresh, and close the popup.
-    // We need to ensure we don't handle more clicks during the 500ms delay,
-    // so we keep track of state and return early if needed.
-    if (this._TPSwitchCommanding) {
-      return;
+  toggleTrackingProtection() {
+    const browser = gBrowser.selectedBrowser;
+    if (!ContentBlockingAllowList.canHandle(browser)) {
+      return false;
     }
 
-    this._TPSwitchCommanding = true;
-
-    // Toggling the 'hasException' on the protections panel in order to do some
-    // styling after toggling the TP switch.
-    let newExceptionState =
-      this._protectionsPopup.toggleAttribute("hasException");
-
-    this.updateProtectionsToggle(!newExceptionState);
-
-    // Change the tooltip of the tracking protection icon.
-    if (newExceptionState) {
-      this.showDisabledTooltipForTPIcon();
-    } else {
-      this.showNoTrackerTooltipForTPIcon();
-    }
-
-    // Change the state of the tracking protection icon.
-    this.iconBox.toggleAttribute("hasException", newExceptionState);
-
-    // Indicating that we need to show a toast after refreshing the page.
-    // And caching the current URI and window ID in order to only show the mini
-    // panel if it's still on the same page.
-    this._showToastAfterRefresh = true;
-    this._previousURI = gBrowser.currentURI.spec;
-    this._previousOuterWindowID = gBrowser.selectedBrowser.outerWindowID;
-
-    if (newExceptionState) {
-      this.disableForCurrentPage(false);
-      Glean.securityUiProtectionspopup.clickEtpToggleOff.record();
-    } else {
-      this.enableForCurrentPage(false);
+    if (ContentBlockingAllowList.includes(browser)) {
+      ContentBlockingAllowList.remove(browser);
       Glean.securityUiProtectionspopup.clickEtpToggleOn.record();
+    } else {
+      ContentBlockingAllowList.add(browser);
+      Glean.securityUiProtectionspopup.clickEtpToggleOff.record();
     }
-
-    // We need to flush the TP state change immediately without waiting the
-    // 500ms delay if the Tab get switched out.
-    let targetTab = gBrowser.selectedTab;
-    let onTabSelectHandler;
-    let tabSelectPromise = new Promise(resolve => {
-      onTabSelectHandler = () => resolve();
-      gBrowser.tabContainer.addEventListener("TabSelect", onTabSelectHandler);
-    });
-    let timeoutPromise = new Promise(resolve => setTimeout(resolve, 500));
-
-    await Promise.race([tabSelectPromise, timeoutPromise]);
-    gBrowser.tabContainer.removeEventListener("TabSelect", onTabSelectHandler);
-    PanelMultiView.hidePopup(this._protectionsPopup);
-    gBrowser.reloadTab(targetTab);
-
-    delete this._TPSwitchCommanding;
+    return true;
   },
 
   showDisabledTooltipForTPIcon() {
@@ -1945,31 +1829,11 @@ var gProtectionsHandler = {
     );
   },
 
-  /**
-   * Showing the protections popup.
-   *
-   * @param {object} options
-   *                 The object could have two properties.
-   *                 event:
-   *                   The event triggers the protections popup to be opened.
-   *                 toast:
-   *                   A boolean to indicate if we need to open the protections
-   *                   popup as a toast. A toast only has a header section and
-   *                   will be hidden after a certain amount of time.
-   *                 openingReason:
-   *                   A string indicating why the panel was opened. Used for
-   *                   telemetry purposes.
-   */
-  showProtectionsPopup(options = {}) {
+  showProtectionsPopup(event) {
     if (this.trustPanelEnabledPref) {
       return;
     }
-    const { event, toast, openingReason } = options;
-
     this._initializePopup();
-
-    // Set opening reason variable for telemetry
-    this._protectionsPopupOpeningReason = openingReason;
 
     // Ensure we've updated category state based on the last blocking event:
     if (this.hasOwnProperty("_lastEvent")) {
@@ -1977,31 +1841,7 @@ var gProtectionsHandler = {
       delete this._lastEvent;
     }
 
-    // We need to clear the toast timer if it exists before showing the
-    // protections popup.
-    if (this._toastPanelTimer) {
-      clearTimeout(this._toastPanelTimer);
-      delete this._toastPanelTimer;
-    }
-
-    this._protectionsPopup.toggleAttribute("toast", !!toast);
-    if (!toast) {
-      // Refresh strings if we want to open it as a standard protections popup.
-      this.refreshProtectionsPopup();
-    }
-
-    if (toast) {
-      this._protectionsPopup.addEventListener(
-        "popupshown",
-        () => {
-          this._toastPanelTimer = setTimeout(() => {
-            PanelMultiView.hidePopup(this._protectionsPopup, true);
-            delete this._toastPanelTimer;
-          }, this._protectionsPopupToastTimeout);
-        },
-        { once: true }
-      );
-    }
+    this.refreshProtectionsPopup();
 
     // Check the panel state of other panels. Hide them if needed.
     let openPanels = Array.from(document.querySelectorAll("panel[openpanel]"));

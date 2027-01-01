@@ -44,10 +44,6 @@
   font: menu;
 }
 
-#protections-popup[toast] {
-  --controlcenter-popup-content-width: 27.12em;
-}
-
 /* Show the right elements for the right connection states. */
 .site-information-popup[customroot] [when-customroot],
 .site-information-popup[tlskeylogging] [when-tlskeylogging],
@@ -103,16 +99,6 @@
 #protections-popup-mainView {
   min-width: var(--controlcenter-popup-content-width);
   max-width: var(--controlcenter-popup-content-width);
-}
-
-#protections-popup[toast] #protections-popup-mainView > :not(#protections-popup-mainView-panel-header),
-#protections-popup[toast] #protections-popup-main-header-label {
-  /* Hide all elements in the panel except for the toast descriptions */
-  display: none;
-}
-
-#protections-popup[toast] #protections-popup-mainView-panel-header {
-  min-height: unset; /* revert panelUI-shared.css */
 }
 
 #permission-popup-permissions-content {
@@ -554,16 +540,6 @@
     background-color: var(--button-background-color-active);
     border-color: var(--button-border-color-active);
   }
-}
-
-#protections-popup-toast-panel-tp-on-desc,
-#protections-popup-toast-panel-tp-off-desc {
-  display: none;
-}
-
-#protections-popup:not([hasException])[toast] #protections-popup-toast-panel-tp-on-desc,
-#protections-popup[hasException][toast] #protections-popup-toast-panel-tp-off-desc {
-  display: revert;
 }
 
 .protections-popup-description > description {

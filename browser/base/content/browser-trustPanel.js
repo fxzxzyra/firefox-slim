@@ -1076,18 +1076,9 @@ class TrustPanel {
   }
 
   #toggleTrackingProtection() {
-    const { canHandle, enabled } = this.#trackingProtectionState;
-    if (!canHandle) {
+    if (!gProtectionsHandler.toggleTrackingProtection()) {
       return;
     }
-    if (enabled) {
-      ContentBlockingAllowList.add(window.gBrowser.selectedBrowser);
-      Glean.securityUiProtectionspopup.clickEtpToggleOff.record();
-    } else {
-      ContentBlockingAllowList.remove(window.gBrowser.selectedBrowser);
-      Glean.securityUiProtectionspopup.clickEtpToggleOn.record();
-    }
-
     this.#closingReason = CLOSING_REASONS.ETP_TOGGLED;
     PanelMultiView.hidePopup(this.#popup);
     window.BrowserCommands.reload();

@@ -69,29 +69,19 @@ add_task(async function testShieldHistogram() {
   is(getShieldCounts()[0], 2, "Adds one more page load");
   is(getShieldCounts()[2], 1, "Counts one instance of the shield being shown");
 
-  info("Disable TP for the page (which reloads the page)");
-  let reloadURI = tab.linkedBrowser.currentURI.spec;
-  let tabReloadPromise = BrowserTestUtils.loadURIString({
-    browser: tab.linkedBrowser,
-    uriString: reloadURI,
-  });
-  gProtectionsHandler.disableForCurrentPage();
-  await tabReloadPromise;
-  is(getShieldCounts()[0], 3, "Adds one more page load");
-  is(
-    getShieldCounts()[1],
-    1,
-    "Counts one instance of the shield being crossed out"
-  );
-
-  info("Re-enable TP for the page (which reloads the page)");
-  reloadURI = tab.linkedBrowser.currentURI.spec;
-  tabReloadPromise = BrowserTestUtils.loadURIString({
-    browser: tab.linkedBrowser,
-    uriString: reloadURI,
-  });
-  gProtectionsHandler.enableForCurrentPage();
-  await tabReloadPromise;
+  ContentBlockingAllowList.add(tab.linkedBrowser);
+  try {
+    await BrowserTestUtils.reloadTab(tab);
+    is(getShieldCounts()[0], 3, "Adds one more page load");
+    is(
+      getShieldCounts()[1],
+      1,
+      "Counts one instance of the shield being crossed out"
+    );
+  } finally {
+    ContentBlockingAllowList.remove(tab.linkedBrowser);
+  }
+  await BrowserTestUtils.reloadTab(tab);
   is(getShieldCounts()[0], 4, "Adds one more page load");
   is(
     getShieldCounts()[2],
