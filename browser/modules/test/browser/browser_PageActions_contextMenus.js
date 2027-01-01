@@ -36,104 +36,76 @@ add_task(async function contextMenu() {
   await extension.startup();
   let actionId = ExtensionCommon.makeWidgetId(extension.id);
 
-  // Open the main panel.
-  await promiseOpenPageActionPanel();
-  let panelButton = BrowserPageActions.panelButtonNodeForActionID(actionId);
   let cxmenu = document.getElementById("pageActionContextMenu");
+  let manage = document.getElementById("pageActionContextMenuManageExtension");
+  let remove = document.getElementById("pageActionContextMenuRemoveExtension");
 
-  let contextMenuPromise;
-  let menuItems;
+  async function openMenu(button) {
+    let shown = promisePanelShown("pageActionContextMenu");
+    EventUtils.synthesizeMouseAtCenter(button, {
+      type: "contextmenu",
+      button: 2,
+    });
+    await shown;
+    await TestUtils.waitForCondition(
+      () =>
+        BrowserTestUtils.isVisible(manage) &&
+        !manage.disabled &&
+        BrowserTestUtils.isVisible(remove) &&
+        !remove.disabled,
+      "The installed extension can be managed and removed"
+    );
+  }
 
-  // Open the context menu again on the action's button in the panel. (The
-  // panel should still be open.)
-  contextMenuPromise = promisePanelShown("pageActionContextMenu");
-  EventUtils.synthesizeMouseAtCenter(panelButton, {
-    type: "contextmenu",
-    button: 2,
-  });
-  await contextMenuPromise;
-  menuItems = collectContextMenuItems();
-  Assert.deepEqual(makeMenuItemSpecs(menuItems), makeContextMenuItemSpecs());
+  async function checkManage(button) {
+    await openMenu(button);
+    let hidden = promisePanelHidden("pageActionContextMenu");
+    let opened = BrowserTestUtils.waitForNewTab(gBrowser, "about:addons");
+    cxmenu.activateItem(manage);
+    let tab = await opened;
+    try {
+      await hidden;
+      await TestUtils.waitForCondition(
+        () =>
+          tab.linkedBrowser.contentDocument?.querySelector(
+            `addon-card[addon-id="${extension.id}"][expanded]`
+          ),
+        "The manager shows details for the selected extension"
+      );
+    } finally {
+      BrowserTestUtils.removeTab(tab);
+    }
+  }
 
-  // Click the "manage extension" context menu item. about:addons should open.
-  let manageItemIndex = 0;
-  contextMenuPromise = promisePanelHidden("pageActionContextMenu");
-  let aboutAddonsPromise = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    "about:addons"
-  );
-  cxmenu.activateItem(menuItems[manageItemIndex]);
-  let values = await Promise.all([aboutAddonsPromise, contextMenuPromise]);
-  let aboutAddonsTab = values[0];
-  BrowserTestUtils.removeTab(aboutAddonsTab);
+  function waitForUrlbarButton() {
+    return TestUtils.waitForCondition(
+      () => BrowserPageActions.urlbarButtonNodeForActionID(actionId),
+      "Waiting for the action after closing about:addons"
+    );
+  }
 
-  // Wait for the urlbar button to become visible again after about:addons is
-  // closed and the test tab becomes selected.
-  await TestUtils.waitForCondition(() => {
-    return BrowserPageActions.urlbarButtonNodeForActionID(actionId);
-  }, "Waiting for urlbar button to be added back");
-
-  // Open the context menu on the action's urlbar button.
-  let urlbarButton = BrowserPageActions.urlbarButtonNodeForActionID(actionId);
-  contextMenuPromise = promisePanelShown("pageActionContextMenu");
-  EventUtils.synthesizeMouseAtCenter(urlbarButton, {
-    type: "contextmenu",
-    button: 2,
-  });
-  await contextMenuPromise;
-  menuItems = collectContextMenuItems();
-  Assert.deepEqual(makeMenuItemSpecs(menuItems), makeContextMenuItemSpecs());
-
-  // Click the "manage" context menu item. about:addons should open.
-  contextMenuPromise = promisePanelHidden("pageActionContextMenu");
-  aboutAddonsPromise = BrowserTestUtils.waitForNewTab(gBrowser, "about:addons");
-  cxmenu.activateItem(menuItems[manageItemIndex]);
-  values = await Promise.all([aboutAddonsPromise, contextMenuPromise]);
-  aboutAddonsTab = values[0];
-  BrowserTestUtils.removeTab(aboutAddonsTab);
-
-  // Wait for the urlbar button to become visible again after about:addons is
-  // closed and the test tab becomes selected.
-  await TestUtils.waitForCondition(() => {
-    return BrowserPageActions.urlbarButtonNodeForActionID(actionId);
-  }, "Waiting for urlbar button to be added back");
-
-  // Open the context menu on the action's urlbar button.
-  urlbarButton = BrowserPageActions.urlbarButtonNodeForActionID(actionId);
-  contextMenuPromise = promisePanelShown("pageActionContextMenu");
-  EventUtils.synthesizeMouseAtCenter(urlbarButton, {
-    type: "contextmenu",
-    button: 2,
-  });
-  await contextMenuPromise;
-  menuItems = collectContextMenuItems();
-  Assert.deepEqual(makeMenuItemSpecs(menuItems), makeContextMenuItemSpecs());
-
-  // Below we'll click the "remove extension" context menu item, which first
-  // opens a prompt using the prompt service and requires confirming the prompt.
-  // Set up a mock prompt service that returns 0 to indicate that the user
-  // pressed the OK button.
   let { prompt } = Services;
-  let promptService = {
-    QueryInterface: ChromeUtils.generateQI(["nsIPromptService"]),
-    confirmEx() {
-      return 0;
-    },
-  };
-  Services.prompt = promptService;
-  registerCleanupFunction(() => {
-    Services.prompt = prompt;
-  });
+  try {
+    await promiseOpenPageActionPanel();
+    await checkManage(BrowserPageActions.panelButtonNodeForActionID(actionId));
+    await checkManage(await waitForUrlbarButton());
+    await openMenu(await waitForUrlbarButton());
 
-  // Now click the "remove extension" context menu item.
-  let removeItemIndex = manageItemIndex + 1;
-  contextMenuPromise = promisePanelHidden("pageActionContextMenu");
-  let promiseUninstalled = promiseAddonUninstalled(extension.id);
-  cxmenu.activateItem(menuItems[removeItemIndex]);
-  await contextMenuPromise;
-  await promiseUninstalled;
-  await extension.unload();
-  Services.prompt = prompt;
+    // Confirm the uninstall prompt.
+    Services.prompt = {
+      QueryInterface: ChromeUtils.generateQI(["nsIPromptService"]),
+      confirmEx() {
+        return 0;
+      },
+    };
+    let hidden = promisePanelHidden("pageActionContextMenu");
+    let uninstalled = promiseAddonUninstalled(extension.id);
+    cxmenu.activateItem(remove);
+    await Promise.all([hidden, uninstalled]);
+  } finally {
+    Services.prompt = prompt;
+    await extension.unload();
+  }
 
   // urlbar tests that run after this one can break if the mouse is left over
   // the area where the urlbar popup appears, which seems to happen due to the
@@ -190,27 +162,6 @@ add_task(async function contextMenuOnSeparator() {
   EventUtils.synthesizeMouseAtCenter(gURLBar.inputField, { type: "mousemove" });
   gURLBar.focus();
 });
-
-function collectContextMenuItems() {
-  let contextMenu = document.getElementById("pageActionContextMenu");
-  return Array.prototype.filter.call(contextMenu.children, node => {
-    return window.getComputedStyle(node).visibility == "visible";
-  });
-}
-
-function makeMenuItemSpecs(elements) {
-  return elements.map(e =>
-    e.localName == "menuseparator" ? {} : { label: e.label }
-  );
-}
-
-function makeContextMenuItemSpecs() {
-  let items = [
-    { label: "Manage Extension\u2026" },
-    { label: "Remove Extension" },
-  ];
-  return items;
-}
 
 function promiseAddonUninstalled(addonId) {
   return new Promise(resolve => {
