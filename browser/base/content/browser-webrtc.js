@@ -33,21 +33,12 @@ var gSharedTabWarning = {
 
     this._createSharedTabWarningIfNeeded();
     let panel = document.getElementById("sharing-tabs-warning-panel");
-    let hbox = panel.firstChild;
-
-    if (shareState == webrtcUI.SHARING_SCREEN) {
-      hbox.setAttribute("type", "screen");
-      panel.setAttribute(
-        "aria-labelledby",
-        "sharing-screen-warning-panel-header-span"
-      );
-    } else {
-      hbox.setAttribute("type", "window");
-      panel.setAttribute(
-        "aria-labelledby",
-        "sharing-window-warning-panel-header-span"
-      );
-    }
+    let type = shareState == webrtcUI.SHARING_SCREEN ? "screen" : "window";
+    panel.firstChild.setAttribute("type", type);
+    panel.setAttribute(
+      "aria-labelledby",
+      `sharing-warning-${type}-panel-header`
+    );
 
     let allowForSessionCheckbox = document.getElementById(
       "sharing-warning-disable-for-session"

@@ -38,7 +38,6 @@ async function pretendToShareDisplay(doFirstTabSwitch) {
     "Should start on the first tab."
   );
 
-  webrtcUI.sharingDisplay = true;
   if (doFirstTabSwitch) {
     await BrowserTestUtils.switchTab(gBrowser, gBrowser.tabs[1]);
   }
@@ -171,21 +170,29 @@ async function ensureNoWarning() {
  *   Resolves once the check is complete.
  */
 async function ensureWarning(tab) {
-  let popupShowingEvent = await BrowserTestUtils.waitForEvent(
+  let popupShownEvent = await BrowserTestUtils.waitForEvent(
     window,
-    "popupshowing",
+    "popupshown",
     false,
     event => {
       return event.target.id == WARNING_PANEL_ID;
     }
   );
-  let panel = popupShowingEvent.target;
+  let panel = popupShownEvent.target;
 
   Assert.equal(
     panel.anchorNode,
     tab,
     "Expected the warning to be anchored to the right tab."
   );
+}
+
+async function tryBlockedTabSwitch(tab) {
+  let originalTab = gBrowser.selectedTab;
+  let warning = ensureWarning(tab);
+  gBrowser.selectedTab = tab;
+  await warning;
+  Assert.equal(gBrowser.selectedTab, originalTab, "The switch was blocked");
 }
 
 add_setup(async function () {
@@ -224,7 +231,7 @@ add_setup(async function () {
  * starting display sharing is for a tab that is intentionally being shared.
  */
 add_task(async function testFirstTabSwitchAllowed() {
-  pretendToShareWindow(window, false);
+  await pretendToShareWindow(window, false);
 
   let targetTab = gBrowser.tabs[1];
 
@@ -244,7 +251,7 @@ add_task(async function testFirstTabSwitchAllowed() {
  * again for the allowed tabs.
  */
 add_task(async function testWarningOnSecondTabSwitch() {
-  pretendToShareWindow(window);
+  await pretendToShareWindow(window);
   let originalTab = gBrowser.selectedTab;
 
   // pretendToShareWindow will have switched us to the second
@@ -253,17 +260,7 @@ add_task(async function testWarningOnSecondTabSwitch() {
   let targetTab = gBrowser.tabs[2];
 
   // Ensure that we show the warning on the second tab switch
-  let warningPromise = ensureWarning(targetTab);
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await warningPromise;
-
-  // Not only should we have warned, but we should have prevented
-  // the tab switch from occurring.
-  Assert.equal(
-    gBrowser.selectedTab,
-    originalTab,
-    "Should still be on the original tab."
-  );
+  await tryBlockedTabSwitch(targetTab);
 
   // Now test the "Allow" button in the warning to make sure the tab
   // switch goes through.
@@ -308,16 +305,14 @@ add_task(async function testWarningOnSecondTabSwitch() {
   // Reset the sharing state, and make sure that warnings can
   // be displayed again.
   await resetDisplaySharingState();
-  pretendToShareWindow(window);
+  await pretendToShareWindow(window);
 
   // pretendToShareWindow will have switched us to the second
   // tab automatically as the first "freebie" tab switch
   //
   // Make sure we get the warning again when switching to the
   // target tab.
-  warningPromise = ensureWarning(targetTab);
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await warningPromise;
+  await tryBlockedTabSwitch(targetTab);
 
   await resetDisplaySharingState();
 });
@@ -329,16 +324,14 @@ add_task(async function testWarningOnSecondTabSwitch() {
  * again.
  */
 add_task(async function testDisableWarningForSession() {
-  pretendToShareWindow(window);
+  await pretendToShareWindow(window);
 
   // pretendToShareWindow will have switched us to the second
   // tab automatically as the first "freebie" tab switch
   let targetTab = gBrowser.tabs[2];
 
   // Ensure that we show the warning on the second tab switch
-  let warningPromise = ensureWarning(targetTab);
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await warningPromise;
+  await tryBlockedTabSwitch(targetTab);
 
   // Check the checkbox to suppress warnings for the rest of this session.
   let checkbox = document.getElementById(
@@ -374,16 +367,14 @@ add_task(async function testDisableWarningForSession() {
   // Reset the sharing state, and make sure that warnings can
   // be displayed again.
   await resetDisplaySharingState();
-  pretendToShareWindow(window);
+  await pretendToShareWindow(window);
 
   // pretendToShareWindow will have switched us to the second
   // tab automatically as the first "freebie" tab switch
   //
   // Make sure we get the warning again when switching to the
   // target tab.
-  warningPromise = ensureWarning(targetTab);
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await warningPromise;
+  await tryBlockedTabSwitch(targetTab);
 
   await resetDisplaySharingState();
 });
@@ -395,7 +386,7 @@ add_task(async function testDisableWarningForSession() {
 add_task(async function testOtherWindow() {
   let otherWin = await BrowserTestUtils.openNewBrowserWindow();
   await SimpleTest.promiseFocus(window);
-  pretendToShareWindow(otherWin);
+  await pretendToShareWindow(otherWin);
 
   // Switching to the 4th and 5th tabs should now not show warnings.
   let noWarningPromise = ensureNoWarning();
@@ -416,7 +407,7 @@ add_task(async function testOtherWindow() {
  * vs when sharing a window.
  */
 add_task(async function testWindowVsScreenLabel() {
-  pretendToShareWindow(window);
+  await pretendToShareWindow(window);
 
   // pretendToShareWindow will have switched us to the second
   // tab automatically as the first "freebie" tab switch.
@@ -424,12 +415,12 @@ add_task(async function testWindowVsScreenLabel() {
   let targetTab = gBrowser.tabs[2];
 
   // Ensure that we show the warning on this second tab switch
-  let warningPromise = ensureWarning(targetTab);
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await warningPromise;
+  await tryBlockedTabSwitch(targetTab);
 
   let windowHeader = document.getElementById(WINDOW_SHARING_HEADER_ID);
   let screenHeader = document.getElementById(SCREEN_SHARING_HEADER_ID);
+  let panel = document.getElementById(WARNING_PANEL_ID);
+  Assert.equal(panel.ariaLabelledByElements[0], windowHeader);
   Assert.ok(
     !BrowserTestUtils.isHidden(windowHeader),
     "Should be showing window sharing header"
@@ -441,13 +432,12 @@ add_task(async function testWindowVsScreenLabel() {
 
   // Reset the sharing state, and then pretend to share the screen.
   await resetDisplaySharingState();
-  pretendToShareScreen();
+  await pretendToShareScreen();
 
   // Ensure that we show the warning on this second tab switch
-  warningPromise = ensureWarning(targetTab);
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await warningPromise;
+  await tryBlockedTabSwitch(targetTab);
 
+  Assert.equal(panel.ariaLabelledByElements[0], screenHeader);
   Assert.ok(
     BrowserTestUtils.isHidden(windowHeader),
     "Should not be showing window sharing header"
@@ -494,7 +484,7 @@ add_task(async function testKeyboardTabSwitching() {
     set: [[CTRL_TAB_RUO_PREF, true]],
   });
 
-  pretendToShareWindow(window);
+  await pretendToShareWindow(window);
   let originalTab = gBrowser.selectedTab;
   await pressCtrlTab(true);
 

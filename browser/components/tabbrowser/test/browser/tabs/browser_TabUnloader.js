@@ -354,12 +354,6 @@ add_task(async function test() {
 
 // Wait for the WebRTC indicator window to close.
 function awaitWebRTCClose() {
-  if (
-    Services.prefs.getBoolPref("privacy.webrtc.legacyGlobalIndicator", false)
-  ) {
-    return null;
-  }
-
   let win = Services.wm.getMostRecentWindow("Browser:WebRTCGlobalIndicator");
   if (!win) {
     return null;

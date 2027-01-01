@@ -8,7 +8,6 @@ support-files = [
 ]
 prefs = [
   "privacy.webrtc.allowSilencingNotifications=true",
-  "privacy.webrtc.legacyGlobalIndicator=false",
   "privacy.webrtc.sharedTabWarning=false",
 ]
 
