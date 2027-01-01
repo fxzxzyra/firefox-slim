@@ -7,7 +7,6 @@
  */
 var gGfxUtils = {
   _isRecording: false,
-  _isTransactionLogging: false,
   _isCapturingFrames: false,
 
   init() {
@@ -58,24 +57,19 @@ var gGfxUtils = {
     window.windowUtils.wrCapture();
   },
 
-  captureSequencePath: "wr-capture-sequence",
-  captureSequenceFlags:
-    window.windowUtils.WR_CAPTURE_SCENE |
-    window.windowUtils.WR_CAPTURE_EXTERNALS,
-
   /**
    * Trigger a WebRender capture of the current state and future state
    * into a local folder. If called again, it will stop capturing.
    */
   toggleWebrenderCaptureSequence() {
-    this._isCapturingFrames = !this._isCapturingFrames;
     if (this._isCapturingFrames) {
-      window.windowUtils.wrStartCaptureSequence(
-        this.captureSequencePath,
-        this.captureSequenceFlags
-      );
-    } else {
       window.windowUtils.wrStopCaptureSequence();
+    } else {
+      window.windowUtils.wrStartCaptureSequence(
+        Ci.nsIDOMWindowUtils.WR_CAPTURE_SCENE |
+          Ci.nsIDOMWindowUtils.WR_CAPTURE_EXTERNAL_RESOURCES
+      );
     }
+    this._isCapturingFrames = !this._isCapturingFrames;
   },
 };
