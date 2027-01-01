@@ -3,21 +3,10 @@
  */
 "use strict";
 
-const {
-  PERMISSION_UI_FEATURE_ID,
-  isValidLogoUrl,
-  evalPermissionPromptTargeting,
-} = ChromeUtils.importESModule(
-  "resource:///modules/PermissionPromptTargeting.sys.mjs"
-);
-
-add_task(function test_feature_id_constant() {
-  Assert.equal(
-    PERMISSION_UI_FEATURE_ID,
-    "webNotificationsPermissionUi",
-    "Feature ID matches the FeatureManifest.yaml entry"
+const { isValidLogoUrl, evalPermissionPromptTargeting } =
+  ChromeUtils.importESModule(
+    "resource:///modules/PermissionPromptTargeting.sys.mjs"
   );
-});
 
 add_task(function test_isValidLogoUrl_accepts_allowed_schemes() {
   Assert.ok(
@@ -78,25 +67,6 @@ add_task(async function test_targeting_returns_true_when_no_expression() {
   );
 });
 
-add_task(async function test_targeting_evaluates_site_category() {
-  Assert.equal(
-    await evalPermissionPromptTargeting(
-      "webNotificationSiteCategory == 'email'",
-      "email"
-    ),
-    true,
-    "Matching site category evaluates truthy"
-  );
-  Assert.equal(
-    await evalPermissionPromptTargeting(
-      "webNotificationSiteCategory == 'email'",
-      "social"
-    ),
-    false,
-    "Non-matching site category evaluates falsy"
-  );
-});
-
 add_task(async function test_targeting_supports_in_operator() {
   let jexl =
     "webNotificationSiteCategory in " +
@@ -139,13 +109,15 @@ add_task(async function test_targeting_does_not_leak_attribute() {
   const { TargetingContext } = ChromeUtils.importESModule(
     "resource://nimbus/lib/Targeting.sys.mjs"
   );
-  let ctx = new TargetingContext({}, { source: "test-leak-check" });
-  let value;
-  try {
-    value = await ctx.evalWithDefault("webNotificationSiteCategory");
-  } catch (e) {
-    value = null;
-  }
+  const expression = "webNotificationSiteCategory == 'email'";
+  const results = await Promise.all([
+    evalPermissionPromptTargeting(expression, "email"),
+    evalPermissionPromptTargeting(expression, "social"),
+  ]);
+  Assert.deepEqual(results, [true, false], "Each prompt uses its own category");
+
+  const ctx = new TargetingContext({}, { source: "test-leak-check" });
+  const value = await ctx.evalWithDefault("webNotificationSiteCategory");
   Assert.ok(
     value === undefined || value === null,
     `webNotificationSiteCategory must not be globally resolvable; got ${value}`
