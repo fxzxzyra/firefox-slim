@@ -406,7 +406,7 @@
   padding-bottom: 12px;
 }
 
-#permission-popup-menulist {
+.permission-popup-permission-item > menulist {
   /* rem space tokens don't preserve this spacing under chrome root font-size; no matching space token for the end padding. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline: 12px 6px;

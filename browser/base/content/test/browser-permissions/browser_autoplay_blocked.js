@@ -112,29 +112,13 @@ add_task(async function testMainViewVisible() {
     await openPermissionPopup();
     testPermListHasEntries(true);
 
-    let labelText = SitePermissions.getPermissionLabel(AUTOPLAY_PERM);
-    let labels = permissionsList.querySelectorAll(
-      ".permission-popup-permission-label"
+    const menulist = permissionsList.querySelector(
+      ".permission-popup-permission-item-autoplay-media menulist"
     );
-    is(labels.length, 1, "One permission visible in main view");
-    is(labels[0].textContent, labelText, "Correct value");
-
-    let menulist = document.getElementById("permission-popup-menulist");
-    Assert.equal(menulist.label, "Block Audio");
-
-    EventUtils.synthesizeMouseAtCenter(menulist, { type: "mousedown" });
-    await TestUtils.waitForCondition(() => {
-      return (
-        menulist.getElementsByTagName("menuitem")[0].label ===
-        "Allow Audio and Video"
-      );
-    });
-
-    let menuitem = menulist.getElementsByTagName("menuitem")[0];
-    Assert.equal(menuitem.getAttribute("label"), "Allow Audio and Video");
-
-    menuitem.click();
-    menulist.menupopup.hidePopup();
+    Assert.equal(menulist.value, String(SitePermissions.UNKNOWN));
+    await BrowserTestUtils.selectMenulistItem(
+      menulist.querySelector(`menuitem[value="${SitePermissions.ALLOW}"]`)
+    );
     await closePermissionPopup();
 
     let uri = Services.io.newURI(AUTOPLAY_PAGE);
@@ -314,17 +298,12 @@ add_task(async function testBlockedAll() {
       "Blocked icon is shown"
     );
 
-    let menulist = document.getElementById("permission-popup-menulist");
-    EventUtils.synthesizeMouseAtCenter(menulist, { type: "mousedown" });
-    await TestUtils.waitForCondition(() => {
-      return (
-        menulist.getElementsByTagName("menuitem")[1].label === "Block Audio"
-      );
-    });
-
-    let menuitem = menulist.getElementsByTagName("menuitem")[0];
-    menuitem.click();
-    menulist.menupopup.hidePopup();
+    const menulist = document.querySelector(
+      ".permission-popup-permission-item-autoplay-media menulist"
+    );
+    await BrowserTestUtils.selectMenulistItem(
+      menulist.querySelector(`menuitem[value="${SitePermissions.ALLOW}"]`)
+    );
     await closePermissionPopup();
     gBrowser.reload();
     await blockedIconHidden();

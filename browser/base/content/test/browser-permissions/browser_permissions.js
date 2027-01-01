@@ -447,47 +447,28 @@ add_task(async function testPolicyPermission() {
 
     await openPermissionPopup();
 
-    // Check if the icon, nameLabel and stateLabel are visible.
-    let img, labelText, labels;
-
-    img = permissionsList.querySelector(
-      "image.permission-popup-permission-icon"
+    const popup = permissionsList.querySelector(
+      ".permission-popup-permission-item-popup"
     );
-    ok(img, "There is an image for the popup permission");
-    ok(img.classList.contains("popup-icon"), "proper class is in image class");
-
-    labelText = SitePermissions.getPermissionLabel("popup");
-    labels = permissionsList.querySelectorAll(
-      ".permission-popup-permission-label"
+    Assert.ok(
+      popup.checkVisibility(),
+      "The managed popup permission is visible"
     );
-    is(labels.length, 1, "One permission visible in main view");
-    is(labels[0].innerHTML, labelText, "Correct name label value");
-
-    labelText = SitePermissions.getCurrentStateLabel(
-      SitePermissions.ALLOW,
-      SitePermissions.SCOPE_POLICY
-    );
-    labels = permissionsList.querySelectorAll(
-      ".permission-popup-permission-state-label"
-    );
-    is(labels[0].innerHTML, labelText, "Correct state label value");
-
-    // Check if the menulist and the remove button are hidden.
-    // The menulist is specific to the "popup" permission.
-    let menulist = document.getElementById("permission-popup-menulist");
-    Assert.equal(
-      menulist,
-      null,
-      "The popup permission menulist is not visible"
-    );
-
-    let removeButton = permissionsList.querySelector(
-      ".permission-popup-permission-remove-button"
+    Assert.ok(
+      popup
+        .querySelector(".permission-popup-permission-state-label")
+        .checkVisibility(),
+      "The managed permission shows its state"
     );
     Assert.equal(
-      removeButton,
+      popup.querySelector("menulist"),
       null,
-      "The permission remove button is not visible"
+      "The managed permission cannot be changed"
+    );
+    Assert.equal(
+      popup.querySelector(".permission-popup-permission-remove-button"),
+      null,
+      "The managed permission cannot be removed"
     );
 
     Services.perms.removeAll();

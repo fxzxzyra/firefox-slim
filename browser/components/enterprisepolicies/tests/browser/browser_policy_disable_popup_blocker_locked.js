@@ -201,9 +201,11 @@ add_task(async function test_locked_blocks_url_bar_menulist() {
   gPermissionPanel._identityPermissionBox.click();
   await permissionShown;
 
-  let menulist = document.getElementById("permission-popup-menulist");
+  let menulist = document.querySelector(
+    ".permission-popup-permission-item-popup menulist"
+  );
   ok(
-    menulist && menulist.getAttribute("disabled") == "true",
+    menulist.disabled,
     "Popup permission menulist is disabled when policy is locked"
   );
 

@@ -205,7 +205,7 @@ var gPermissionPanel = {
     // If we are in DOM fullscreen, exit it before showing the permission popup
     // (see bug 1557041)
     if (document.fullscreen) {
-      // Open the identity popup after DOM fullscreen exit
+      // Open the permission popup after DOM fullscreen exit
       // We need to wait for the exit event and after that wait for the fullscreen exit transition to complete
       // If we call openPopup before the fullscreen transition ends it can get cancelled
       // Only waiting for painted is not sufficient because we could still be in the fullscreen enter transition.
@@ -340,7 +340,7 @@ var gPermissionPanel = {
     // so long as we're not sharing any devices.
     // If we are sharing a device, the identity block is prevented by CSS from
     // being focused (and therefore, interacted with) by the user. However, we
-    // want to allow opening the identity popup from the device control menu,
+    // want to allow opening the permission popup from the device control menu,
     // which calls click() on the identity button, so we don't return early.
     // Persisted search terms also produce pageproxystate=invalid, but a real
     // page is loaded underneath, so the permission popup is still meaningful.
@@ -534,12 +534,24 @@ var gPermissionPanel = {
       }
     }
 
-    let totalBlockedPopups =
-      browser.popupAndRedirectBlocker.getBlockedPopupCount();
-    let isRedirectBlocked = browser.popupAndRedirectBlocker.isRedirectBlocked();
-    let showBlockedIndicator = totalBlockedPopups || isRedirectBlocked;
+    const blocker = browser.popupAndRedirectBlocker;
+    const popupCount = blocker.getBlockedPopupCount();
+    const redirectBlocked = blocker.isRedirectBlocked();
+    const popupIndicator =
+      popupCount || redirectBlocked
+        ? this._createBlockedPopupIndicator(popupCount, redirectBlocked)
+        : null;
+    if (
+      popupIndicator &&
+      !permissions.some(permission => permission.id == "popup")
+    ) {
+      permissions.push({
+        id: "popup",
+        state: SitePermissions.getDefault("popup"),
+        scope: SitePermissions.SCOPE_PERSISTENT,
+      });
+    }
 
-    let hasBlockedIndicator = false;
     for (let permission of permissions) {
       let [id, key] = permission.id.split(SitePermissions.PERM_KEY_DELIMITER);
 
@@ -578,6 +590,7 @@ var gPermissionPanel = {
         item = this._createPermissionItem({
           permission,
           idNoSuffix: id,
+          popupIndicator: id == "popup" ? popupIndicator : null,
           isContainer: id == "geo" || id == "xr",
           nowrapLabel: id == "3rdPartyStorage" || id == "3rdPartyFrameStorage",
         });
@@ -597,28 +610,9 @@ var gPermissionPanel = {
         anchor.appendChild(item);
       }
 
-      // Note: The `id` of the permission is "popup", but this may also
-      //       include blocked third-party redirects.
-      if (id == "popup" && showBlockedIndicator) {
-        this._createBlockedPopupIndicator(
-          totalBlockedPopups,
-          isRedirectBlocked
-        );
-        hasBlockedIndicator = true;
-      } else if (id == "geo" && permission.state === SitePermissions.ALLOW) {
+      if (id == "geo" && permission.state === SitePermissions.ALLOW) {
         this._createGeoLocationLastAccessIndicator();
       }
-    }
-
-    if (showBlockedIndicator && !hasBlockedIndicator) {
-      let permission = {
-        id: "popup",
-        state: SitePermissions.getDefault("popup"),
-        scope: SitePermissions.SCOPE_PERSISTENT,
-      };
-      let item = this._createPermissionItem({ permission });
-      this._defaultPermissionAnchor.appendChild(item);
-      this._createBlockedPopupIndicator(totalBlockedPopups, isRedirectBlocked);
     }
   },
 
@@ -628,6 +622,7 @@ var gPermissionPanel = {
    *
    * @param permission - An object containing information representing the
    *                     permission, typically obtained via SitePermissions.sys.mjs
+   * @param popupIndicator - Actions for blocked popups and redirects.
    * @param isContainer - If true, the permission item will be added to a vbox
    *                      and the vbox will be returned.
    * @param permClearButton - Whether to show an "x" button to clear the permission
@@ -643,6 +638,7 @@ var gPermissionPanel = {
    */
   _createPermissionItem({
     permission,
+    popupIndicator = null,
     isContainer = false,
     permClearButton = true,
     showStateLabel = true,
@@ -656,7 +652,6 @@ var gPermissionPanel = {
       `permission-popup-permission-item-${idNoSuffix}`
     );
     container.setAttribute("align", "center");
-    container.setAttribute("role", "group");
 
     let img = document.createXULElement("image");
     img.classList.add("permission-popup-permission-icon", idNoSuffix + "-icon");
@@ -710,10 +705,11 @@ var gPermissionPanel = {
       let menulist = document.createXULElement("menulist");
       let menupopup = document.createXULElement("menupopup");
       let block = document.createXULElement("vbox");
-      block.setAttribute("id", "permission-popup-container");
+      block.setAttribute("role", "group");
+      block.setAttribute("aria-labelledby", nameLabelId);
       block.setAttribute("class", "permission-popup-permission-item-container");
       menulist.setAttribute("sizetopopup", "none");
-      menulist.setAttribute("id", "permission-popup-menulist");
+      menulist.setAttribute("aria-labelledby", nameLabelId);
 
       if (
         idNoSuffix == "popup" &&
@@ -759,9 +755,10 @@ var gPermissionPanel = {
       container.appendChild(img);
       container.appendChild(nameLabel);
       container.appendChild(menulist);
-      container.setAttribute("aria-labelledby", nameLabelId);
       block.appendChild(container);
-
+      if (popupIndicator) {
+        block.appendChild(popupIndicator);
+      }
       return block;
     }
 
@@ -775,6 +772,7 @@ var gPermissionPanel = {
       labelledBy += " " + stateLabel.id;
     }
 
+    container.setAttribute("role", "group");
     container.setAttribute("aria-labelledby", labelledBy);
 
     /* We return the permission item here without a remove button if the permission is a
@@ -981,7 +979,7 @@ var gPermissionPanel = {
     );
 
     // Check whether geoContainer still exists.
-    // We are async, the identity popup could have been closed already.
+    // We are async, the permission popup could have been closed already.
     // Also check if it is already populated with a time label.
     // This can happen if we update the permission panel multiple times in a
     // short timeframe.
@@ -1171,9 +1169,7 @@ var gPermissionPanel = {
       indicator.appendChild(this._createBlockedPopupText(aTotalBlockedPopups));
     }
 
-    document
-      .getElementById("permission-popup-container")
-      .appendChild(indicator);
+    return indicator;
   },
 };
 

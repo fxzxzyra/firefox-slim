@@ -25,7 +25,10 @@ add_setup(async function () {
       ["dom.disable_open_click_delay", 0],
     ],
   });
-  registerCleanupFunction(() => PermissionTestUtils.remove(URI, "popup"));
+  registerCleanupFunction(() => {
+    PermissionTestUtils.remove(URI, "popup");
+    PermissionTestUtils.remove(URI, "autoplay-media");
+  });
 });
 
 async function withPermissionPanel(task) {
@@ -96,11 +99,18 @@ add_task(async function check_blocked_popup_indicator() {
 });
 
 add_task(async function check_popup_showing() {
+  PermissionTestUtils.add(URI, "autoplay-media", Services.perms.ALLOW_ACTION);
   await BrowserTestUtils.withNewTab(URL, async browser => {
     await blockPopup(browser);
     await withPermissionPanel(async panel => {
+      const group = panel.querySelector(MENU).closest('[role="group"]');
+      const link = group.querySelector("#blocked-popup-indicator-item label");
+      Assert.ok(
+        link?.checkVisibility(),
+        "The popup action belongs to the popup permission group"
+      );
       const opened = BrowserTestUtils.waitForNewTab(gBrowser, POPUP_URL, true);
-      panel.querySelector("#blocked-popup-indicator-item label").click();
+      link.click();
       BrowserTestUtils.removeTab(await opened);
     });
     is(
@@ -108,7 +118,13 @@ add_task(async function check_popup_showing() {
       SitePermissions.UNKNOWN,
       "Opening one blocked popup grants no persistent permission"
     );
+    is(
+      PermissionTestUtils.testPermission(URI, "autoplay-media"),
+      SitePermissions.ALLOW,
+      "Opening a popup leaves autoplay permission unchanged"
+    );
   });
+  PermissionTestUtils.remove(URI, "autoplay-media");
 });
 
 add_task(async function check_permission_state_change() {
