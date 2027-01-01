@@ -38,6 +38,7 @@ add_task(async function () {
     "test-file.txt",
     0o600
   );
+  registerCleanupFunction(() => IOUtils.remove(file));
   await IOUtils.writeUTF8(file, "Hello World!");
 
   // Put the data directly onto the native clipboard to make sure
@@ -123,7 +124,5 @@ add_task(async function () {
 
   input.remove();
 
-  BrowserTestUtils.removeTab(tab);
-
-  await IOUtils.remove(file);
+  await BrowserTestUtils.removeTab(tab);
 });
