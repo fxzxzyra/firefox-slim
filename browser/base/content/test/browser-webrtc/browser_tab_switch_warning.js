@@ -16,9 +16,6 @@ const DISABLE_WARNING_FOR_SESSION_CHECKBOX_ID =
   "sharing-warning-disable-for-session";
 const WINDOW_SHARING_HEADER_ID = "sharing-warning-window-panel-header";
 const SCREEN_SHARING_HEADER_ID = "sharing-warning-screen-panel-header";
-// The number of milliseconds we're willing to wait for the
-// warning panel before we decide that it's not coming.
-const WARNING_PANEL_TIMEOUT_MS = 1000;
 const CTRL_TAB_RUO_PREF = "browser.ctrlTab.sortByRecentlyUsed";
 
 /**
@@ -120,45 +117,23 @@ async function resetDisplaySharingState() {
   }
 }
 
-/**
- * Checks to make sure that a tab switch warning doesn't show
- * within WARNING_PANEL_TIMEOUT_MS milliseconds.
- *
- * @returns {Promise<void>}
- *   Resolves once the check is complete.
- */
-async function ensureNoWarning() {
-  let timerExpired = false;
+async function switchWithoutWarning(tab) {
   let sawWarning = false;
-
-  let resolver;
-  let timeoutOrPopupShowingPromise = new Promise(resolve => {
-    resolver = resolve;
-  });
-
-  let onPopupShowing = event => {
+  function onPopupShowing(event) {
     if (event.target.id == WARNING_PANEL_ID) {
       sawWarning = true;
-      resolver();
     }
-  };
-  // The panel might not have been lazily-inserted yet, so we
-  // attach the popupshowing handler to the window instead.
+  }
+
+  // The warning panel is created lazily.
   window.addEventListener("popupshowing", onPopupShowing);
-
-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  let timer = setTimeout(() => {
-    timerExpired = true;
-    resolver();
-  }, WARNING_PANEL_TIMEOUT_MS);
-
-  await timeoutOrPopupShowingPromise;
-
-  clearTimeout(timer);
-  window.removeEventListener("popupshowing", onPopupShowing);
-
-  Assert.ok(timerExpired, "Timer should have expired.");
-  Assert.ok(!sawWarning, "Should not have shown the tab switch warning.");
+  try {
+    let selected = await BrowserTestUtils.switchTab(gBrowser, tab);
+    Assert.equal(selected, tab, "Switched to the requested tab");
+    Assert.ok(!sawWarning, "The tab switch did not show a warning");
+  } finally {
+    window.removeEventListener("popupshowing", onPopupShowing);
+  }
 }
 
 /**
@@ -235,11 +210,23 @@ add_task(async function testFirstTabSwitchAllowed() {
 
   let targetTab = gBrowser.tabs[1];
 
-  let noWarningPromise = ensureNoWarning();
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await noWarningPromise;
+  await switchWithoutWarning(targetTab);
 
   await resetDisplaySharingState();
+});
+
+add_task(async function testTabOpenedWhileSharing() {
+  await pretendToShareWindow(window);
+  let tab = BrowserTestUtils.addTab(gBrowser, "about:blank", {
+    inBackground: true,
+  });
+  try {
+    await switchWithoutWarning(tab);
+    await tryBlockedTabSwitch(gBrowser.tabs[2]);
+  } finally {
+    await resetDisplaySharingState();
+    BrowserTestUtils.removeTab(tab);
+  }
 });
 
 /**
@@ -280,27 +267,11 @@ add_task(async function testWarningOnSecondTabSwitch() {
 
   // We shouldn't see a warning when switching back to that first
   // "freebie" tab.
-  let noWarningPromise = ensureNoWarning();
-  await BrowserTestUtils.switchTab(gBrowser, originalTab);
-  await noWarningPromise;
-
-  Assert.equal(
-    gBrowser.selectedTab,
-    originalTab,
-    "Should have switched tabs back to the original tab."
-  );
+  await switchWithoutWarning(originalTab);
 
   // We shouldn't see a warning when switching back to the tab that
   // we had just allowed.
-  noWarningPromise = ensureNoWarning();
-  await BrowserTestUtils.switchTab(gBrowser, targetTab);
-  await noWarningPromise;
-
-  Assert.equal(
-    gBrowser.selectedTab,
-    targetTab,
-    "Should have switched tabs back to the target tab."
-  );
+  await switchWithoutWarning(targetTab);
 
   // Reset the sharing state, and make sure that warnings can
   // be displayed again.
@@ -356,13 +327,9 @@ add_task(async function testDisableWarningForSession() {
   );
 
   // Switching to the 4th and 5th tabs should now not show warnings.
-  let noWarningPromise = ensureNoWarning();
-  await BrowserTestUtils.switchTab(gBrowser, gBrowser.tabs[3]);
-  await noWarningPromise;
+  await switchWithoutWarning(gBrowser.tabs[3]);
 
-  noWarningPromise = ensureNoWarning();
-  await BrowserTestUtils.switchTab(gBrowser, gBrowser.tabs[4]);
-  await noWarningPromise;
+  await switchWithoutWarning(gBrowser.tabs[4]);
 
   // Reset the sharing state, and make sure that warnings can
   // be displayed again.
@@ -375,6 +342,10 @@ add_task(async function testDisableWarningForSession() {
   // Make sure we get the warning again when switching to the
   // target tab.
   await tryBlockedTabSwitch(targetTab);
+  Assert.ok(
+    !checkbox.checked,
+    "A new sharing session starts without an exemption"
+  );
 
   await resetDisplaySharingState();
 });
@@ -389,13 +360,9 @@ add_task(async function testOtherWindow() {
   await pretendToShareWindow(otherWin);
 
   // Switching to the 4th and 5th tabs should now not show warnings.
-  let noWarningPromise = ensureNoWarning();
-  await BrowserTestUtils.switchTab(gBrowser, gBrowser.tabs[3]);
-  await noWarningPromise;
+  await switchWithoutWarning(gBrowser.tabs[3]);
 
-  noWarningPromise = ensureNoWarning();
-  await BrowserTestUtils.switchTab(gBrowser, gBrowser.tabs[4]);
-  await noWarningPromise;
+  await switchWithoutWarning(gBrowser.tabs[4]);
 
   await BrowserTestUtils.closeWindow(otherWin);
 

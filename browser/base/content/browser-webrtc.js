@@ -31,10 +31,16 @@ var gSharedTabWarning = {
       return false;
     }
 
-    this._createSharedTabWarningIfNeeded();
     let panel = document.getElementById("sharing-tabs-warning-panel");
+    if (!panel) {
+      let template = document.getElementById(
+        "sharing-tabs-warning-panel-template"
+      );
+      panel = template.content.firstElementChild;
+      template.replaceWith(template.content);
+    }
     let type = shareState == webrtcUI.SHARING_SCREEN ? "screen" : "window";
-    panel.firstChild.setAttribute("type", type);
+    panel.firstElementChild.setAttribute("type", type);
     panel.setAttribute(
       "aria-labelledby",
       `sharing-warning-${type}-panel-header`
@@ -71,7 +77,7 @@ var gSharedTabWarning = {
 
     let tab = panel.anchorNode;
     webrtcUI.allowSharedTabSwitch(tab, allowForSession);
-    this._hideSharedTabWarning();
+    panel.hidePopup();
   },
 
   /**
@@ -101,29 +107,5 @@ var gSharedTabWarning = {
       "privacy.webrtc.sharedTabWarning"
     );
     return this._sharedTabWarningEnabled;
-  },
-
-  /**
-   * Internal method for hiding the tab switch warning panel.
-   */
-  _hideSharedTabWarning() {
-    let panel = document.getElementById("sharing-tabs-warning-panel");
-    if (panel) {
-      panel.hidePopup();
-    }
-  },
-
-  /**
-   * Inserts the tab switch warning panel into the DOM
-   * if it hasn't been done already yet.
-   */
-  _createSharedTabWarningIfNeeded() {
-    // Lazy load the panel the first time we need to display it.
-    if (!document.getElementById("sharing-tabs-warning-panel")) {
-      let template = document.getElementById(
-        "sharing-tabs-warning-panel-template"
-      );
-      template.replaceWith(template.content);
-    }
   },
 };
