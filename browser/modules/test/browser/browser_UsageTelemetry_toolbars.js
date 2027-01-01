@@ -79,8 +79,6 @@ function organizeToolbars(state = {}) {
       pageActionsInUrlBar: [],
 
       // Areas to show or hide.
-      titlebarVisible: false,
-      menubarVisible: false,
       personalToolbarVisible: false,
     },
     state
@@ -102,19 +100,13 @@ function organizeToolbars(state = {}) {
     }
   }
 
-  CustomizableUI.setToolbarVisibility(
-    "toolbar-menubar",
-    targetState.menubarVisible
-  );
+  CustomizableUI.setToolbarVisibility("toolbar-menubar", false);
   CustomizableUI.setToolbarVisibility(
     "PersonalToolbar",
     targetState.personalToolbarVisible
   );
 
-  Services.prefs.setIntPref(
-    "browser.tabs.inTitlebar",
-    !targetState.titlebarVisible
-  );
+  Services.prefs.setIntPref("browser.tabs.inTitlebar", 1);
 
   for (let action of PageActions.actions) {
     action.pinnedToUrlbar = targetState.pageActionsInUrlBar.includes(action.id);

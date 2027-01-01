@@ -77,7 +77,8 @@ const click = el => {
   EventUtils.synthesizeMouseAtCenter(el, {}, window);
 };
 
-add_task(async function toolbarButtons() {
+add_setup(async function setupInteractionTelemetry() {
+  GleanPings.prototypeNoCodeEvents.setEnabled(true);
   info("Adding a bookmark to the bookmarks toolbar.");
   let addedBookmark = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.toolbarGuid,
@@ -88,7 +89,9 @@ add_task(async function toolbarButtons() {
   registerCleanupFunction(async () => {
     await PlacesUtils.bookmarks.remove(addedBookmark);
   });
+});
 
+add_task(async function toolbarButtons() {
   await BrowserTestUtils.withNewTab("https://example.com", async () => {
     let customButton = await new Promise(resolve => {
       CustomizableUI.createWidget({
@@ -101,8 +104,6 @@ add_task(async function toolbarButtons() {
     });
 
     resetGleanEvents();
-    // We want to record events into this ping, so it has to be enabled.
-    GleanPings.prototypeNoCodeEvents.setEnabled(true);
 
     let newTab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
     let tabClose = BrowserTestUtils.waitForTabClosing(newTab);
@@ -855,10 +856,6 @@ add_task(async function webextension() {
 
     await extension.unload();
 
-    // Clear the last opened ID so if this test runs again the sidebar won't
-    // automatically open when the extension is installed.
-    window.SidebarController.lastOpenedId = null;
-
     // The second should retain its ID.
     click("random_addon2_example_com-browser-action");
     click("random_addon2_example_com-browser-action");
@@ -1076,153 +1073,115 @@ async function openLinkUsingContextMenu(link) {
   await BrowserTestUtils.closeWindow(win);
 }
 
-async function history_appMenu(useContextClick) {
+async function openPlacesMenuItem(listId, useContextClick) {
+  const item = await TestUtils.waitForCondition(
+    () => elem(listId).querySelector("toolbarbutton.bookmark-item"),
+    "Wait for a Places item in the menu"
+  );
+  if (useContextClick) {
+    await openLinkUsingContextMenu(item);
+  } else {
+    EventUtils.synthesizeMouseAtCenter(item, {});
+  }
+}
+
+async function checkPlacesAppMenu(menu, listId, itemId, useContextClick) {
   await BrowserTestUtils.withNewTab("https://example.com", async () => {
-    let shown = BrowserTestUtils.waitForEvent(
+    resetGleanEvents();
+    const shown = BrowserTestUtils.waitForEvent(
       elem("appMenu-popup"),
       "popupshown"
     );
     click("PanelUI-menu-button");
     await shown;
 
-    click("appMenu-history-button");
-    shown = BrowserTestUtils.waitForEvent(elem("PanelUI-history"), "ViewShown");
-    await shown;
+    const buttonId = `appMenu-${menu}-button`;
+    const view = PanelMultiView.getViewNode(document, `PanelUI-${menu}`);
+    const viewShown = BrowserTestUtils.waitForEvent(view, "ViewShown");
+    click(buttonId);
+    await viewShown;
+    await openPlacesMenuItem(listId, useContextClick);
 
-    let list = document.getElementById("appMenu_historyMenu");
-    let listItem = list.querySelector("toolbarbutton");
-
-    if (useContextClick) {
-      await openLinkUsingContextMenu(listItem);
-    } else {
-      EventUtils.synthesizeMouseAtCenter(listItem, {});
-    }
-
-    let expectedData = {
-      navBar: {
-        "PanelUI-menu-button": 1,
-      },
-
-      appMenu: { "history-item": 1, "appMenu-history-button": 1 },
-    };
-    let events = Glean.browserUsage.interaction
-      .testGetValue()
-      .map(e => [e.extra.source, e.extra.widget_id]);
     Assert.deepEqual(
+      Glean.browserUsage.interaction
+        .testGetValue()
+        .map(e => [e.extra.source, e.extra.widget_id]),
       [
         ["nav-bar", "PanelUI-menu-button"],
-        ["app-menu", "appMenu-history-button"],
-        ["app-menu", "history-item"],
-      ],
-      events
+        ["app-menu", buttonId],
+        ["app-menu", itemId],
+      ]
     );
-    assertInteractionData(expectedData);
+    assertInteractionData({
+      navBar: { "PanelUI-menu-button": 1 },
+      appMenu: { [itemId]: 1, [buttonId]: 1 },
+    });
   });
 }
 
 add_task(async function history_appMenu_click() {
-  await history_appMenu(false);
+  await checkPlacesAppMenu(
+    "history",
+    "appMenu_historyMenu",
+    "history-item",
+    false
+  );
 });
 
 add_task(async function history_appMenu_context_click() {
-  await history_appMenu(true);
+  await checkPlacesAppMenu(
+    "history",
+    "appMenu_historyMenu",
+    "history-item",
+    true
+  );
 });
 
-async function bookmarks_appMenu(useContextClick) {
-  await BrowserTestUtils.withNewTab("https://example.com", async () => {
-    let shown = BrowserTestUtils.waitForEvent(
-      elem("appMenu-popup"),
-      "popupshown"
-    );
-
-    shown = BrowserTestUtils.waitForEvent(elem("appMenu-popup"), "popupshown");
-    click("PanelUI-menu-button");
-    await shown;
-
-    click("appMenu-bookmarks-button");
-    shown = BrowserTestUtils.waitForEvent(
-      elem("PanelUI-bookmarks"),
-      "ViewShown"
-    );
-    await shown;
-
-    let list = document.getElementById("panelMenu_bookmarksMenu");
-    let listItem = list.querySelector("toolbarbutton");
-
-    if (useContextClick) {
-      await openLinkUsingContextMenu(listItem);
-    } else {
-      EventUtils.synthesizeMouseAtCenter(listItem, {});
-    }
-
-    let expectedData = {
-      navBar: {
-        "PanelUI-menu-button": 1,
-      },
-
-      appMenu: { "bookmark-item": 1, "appMenu-bookmarks-button": 1 },
-    };
-    let events = Glean.browserUsage.interaction
-      .testGetValue()
-      .map(e => [e.extra.source, e.extra.widget_id]);
-    Assert.deepEqual(
-      [
-        ["nav-bar", "PanelUI-menu-button"],
-        ["app-menu", "appMenu-bookmarks-button"],
-        ["app-menu", "bookmark-item"],
-      ],
-      events
-    );
-    assertInteractionData(expectedData);
-  });
-}
-
 add_task(async function bookmarks_appMenu_click() {
-  await bookmarks_appMenu(false);
+  await checkPlacesAppMenu(
+    "bookmarks",
+    "panelMenu_bookmarksMenu",
+    "bookmark-item",
+    false
+  );
 });
 
 add_task(async function bookmarks_appMenu_context_click() {
-  await bookmarks_appMenu(true);
+  await checkPlacesAppMenu(
+    "bookmarks",
+    "panelMenu_bookmarksMenu",
+    "bookmark-item",
+    true
+  );
 });
 
 async function history_toolbar_menu(useContextClick) {
   await BrowserTestUtils.withNewTab("https://example.com", async () => {
     CustomizableUI.addWidgetToArea("history-panelmenu", "nav-bar");
-    let button = document.getElementById("history-panelmenu");
-    let view = PanelMultiView.getViewNode(document, "PanelUI-history");
-    let shown = BrowserTestUtils.waitForEvent(view, "ViewShown");
-    button.click();
-    await shown;
+    try {
+      resetGleanEvents();
+      const view = PanelMultiView.getViewNode(document, "PanelUI-history");
+      const shown = BrowserTestUtils.waitForEvent(view, "ViewShown");
+      elem("history-panelmenu").click();
+      await shown;
+      await openPlacesMenuItem("appMenu_historyMenu", useContextClick);
 
-    let list = document.getElementById("appMenu_historyMenu");
-    let listItem = list.querySelector("toolbarbutton");
-
-    if (useContextClick) {
-      await openLinkUsingContextMenu(listItem);
-    } else {
-      EventUtils.synthesizeMouseAtCenter(listItem, {});
+      Assert.deepEqual(
+        Glean.browserUsage.interaction
+          .testGetValue()
+          .map(e => [e.extra.source, e.extra.widget_id]),
+        [
+          ["nav-bar", "history-panelmenu"],
+          ["nav-bar", "history-item"],
+        ]
+      );
+      assertInteractionData({
+        navBar: { "history-panelmenu": 1, "history-item": 1 },
+      });
+    } finally {
+      CustomizableUI.removeWidgetFromArea("history-panelmenu");
     }
-
-    let expectedData = {
-      navBar: {
-        "history-panelmenu": 1,
-        "history-item": 1,
-      },
-    };
-    let events = Glean.browserUsage.interaction
-      .testGetValue()
-      .map(e => [e.extra.source, e.extra.widget_id]);
-    Assert.deepEqual(
-      [
-        ["nav-bar", "history-panelmenu"],
-        ["nav-bar", "history-item"],
-      ],
-      events
-    );
-    assertInteractionData(expectedData);
   });
-
-  CustomizableUI.removeWidgetFromArea("history-panelmenu");
 }
 
 add_task(async function history_toolbar_menu_click() {

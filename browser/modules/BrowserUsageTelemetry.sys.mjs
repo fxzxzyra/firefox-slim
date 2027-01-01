@@ -139,7 +139,6 @@ const ENTRYPOINT_TRACKED_CONTEXT_MENU_IDS = {
 const PREFERENCES_PANES = [
   "paneAbout",
   "paneAccessibility",
-
   "paneAppearance",
   "paneContainers",
   "paneDownloads",
@@ -147,12 +146,10 @@ const PREFERENCES_PANES = [
   "paneGeneral",
   "paneHome",
   "paneLanguages",
-
   "panePermissionsData",
   "panePrivacy",
   "paneSearch",
   "paneSearchResults",
-
   "paneTabsBrowsing",
 ];
 
@@ -579,6 +576,8 @@ export let BrowserUsageTelemetry = {
     if (!this._inited) {
       return;
     }
+    this._inited = false;
+    Services.prefs.removeObserver("browser.tabs.inTitlebar", this);
     Services.obs.removeObserver(this, DOMWINDOW_OPENED_TOPIC);
     Services.obs.removeObserver(this, TELEMETRY_SUBSESSIONSPLIT_TOPIC);
     Services.obs.removeObserver(this, SESSION_STORE_SAVED_TAB_GROUPS_TOPIC);
@@ -702,33 +701,16 @@ export let BrowserUsageTelemetry = {
   _buildWidgetPositions() {
     let widgetMap = new Map();
 
-    const toolbarState = nodeId => {
-      let value;
-      if (nodeId == "PersonalToolbar") {
-        value = Services.prefs.getCharPref(
-          "browser.toolbars.bookmarks.visibility",
-          "newtab"
-        );
-        if (value != "newtab") {
-          return value == "never" ? "off" : "on";
-        }
-        return value;
-      }
-      value = Services.xulStore.getValue(
-        AppConstants.BROWSER_CHROME_URL,
-        nodeId,
-        "collapsed"
-      );
-
-      if (value) {
-        return value == "true" ? "off" : "on";
-      }
-      return "off";
-    };
-
+    let bookmarksVisibility = Services.prefs.getCharPref(
+      "browser.toolbars.bookmarks.visibility",
+      "newtab"
+    );
+    if (bookmarksVisibility != "newtab") {
+      bookmarksVisibility = bookmarksVisibility == "never" ? "off" : "on";
+    }
     widgetMap.set(
       BROWSER_UI_CONTAINER_IDS.PersonalToolbar,
-      toolbarState("PersonalToolbar")
+      bookmarksVisibility
     );
 
     let menuBarHidden =
