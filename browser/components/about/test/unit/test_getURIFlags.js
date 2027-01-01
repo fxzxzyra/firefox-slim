@@ -2,7 +2,12 @@ function run_test() {
   for (const page of ["home", "newtab"]) {
     const contract = `@mozilla.org/network/protocol/about;1?what=${page}`;
     const aboutModule = Cc[contract].getService(Ci.nsIAboutModule);
-    const flags = aboutModule.getURIFlags(Services.io.newURI(`about:${page}`));
+    const uri = Services.io.newURI(
+      `about:${page.toUpperCase()}?source=test#top`
+    );
+    const flags = aboutModule.getURIFlags(uri);
+
+    Assert.equal(aboutModule.getChromeURI(uri).spec, "about:blank");
 
     ok(
       flags & Ci.nsIAboutModule.URI_SAFE_FOR_UNTRUSTED_CONTENT,

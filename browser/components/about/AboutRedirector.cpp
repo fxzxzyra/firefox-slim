@@ -5,13 +5,16 @@
 // See also: docshell/base/nsAboutRedirector.cpp
 
 #include "AboutRedirector.h"
+#include "nsAboutProtocolUtils.h"
 #include "nsNetUtil.h"
 #include "nsIAppStartup.h"
 #include "nsIChannel.h"
 #include "nsIURI.h"
 #include "nsIProtocolHandler.h"
+#include "nsString.h"
 #include "mozilla/Components.h"
 #include "mozilla/Preferences.h"
+#include "mozilla/Try.h"
 
 #define PROFILES_ENABLED_PREF "browser.profiles.enabled"
 
@@ -139,29 +142,30 @@ static const RedirEntry kRedirMap[] = {
          nsIAboutModule::HIDE_FROM_ABOUTABOUT},
 };
 
-static nsAutoCString GetAboutModuleName(nsIURI* aURI) {
-  nsAutoCString path;
-  aURI->GetPathQueryRef(path);
+static nsresult GetRedirEntry(nsIURI* aURI, const RedirEntry*& aEntry) {
+  NS_ENSURE_ARG_POINTER(aURI);
 
-  int32_t f = path.FindChar('#');
-  if (f >= 0) path.SetLength(f);
-
-  f = path.FindChar('?');
-  if (f >= 0) path.SetLength(f);
-
-  ToLowerCase(path);
-  return path;
+  nsAutoCString name;
+  MOZ_TRY(NS_GetAboutModuleName(aURI, name));
+  for (const auto& entry : kRedirMap) {
+    if (name.EqualsASCII(entry.id)) {
+      aEntry = &entry;
+      return NS_OK;
+    }
+  }
+  return NS_ERROR_ILLEGAL_VALUE;
 }
 
 NS_IMETHODIMP
 AboutRedirector::NewChannel(nsIURI* aURI, nsILoadInfo* aLoadInfo,
                             nsIChannel** result) {
-  NS_ENSURE_ARG_POINTER(aURI);
   NS_ENSURE_ARG_POINTER(aLoadInfo);
 
   NS_ASSERTION(result, "must not be null");
 
-  nsAutoCString path = GetAboutModuleName(aURI);
+  const RedirEntry* entry;
+  MOZ_TRY(GetRedirEntry(aURI, entry));
+  const nsDependentCString path(entry->id);
 
   if (path.EqualsASCII("studies") &&
       !mozilla::Preferences::GetBool("nimbus.enabled", true)) {
@@ -184,68 +188,38 @@ AboutRedirector::NewChannel(nsIURI* aURI, nsILoadInfo* aLoadInfo,
     }
   }
 
-  for (const auto& redir : kRedirMap) {
-    if (path.Equals(redir.id)) {
-      nsCOMPtr<nsIChannel> tempChannel;
-      nsCOMPtr<nsIURI> tempURI;
-      nsresult rv = NS_NewURI(getter_AddRefs(tempURI), redir.url);
-      NS_ENSURE_SUCCESS(rv, rv);
+  nsCOMPtr<nsIURI> target;
+  MOZ_TRY(NS_NewURI(getter_AddRefs(target), entry->url));
 
-      // If tempURI links to an external URI (i.e. something other than
-      // chrome:// or resource://) then set the result principal URI on the
-      // load info which forces the channel prncipal to reflect the displayed
-      // URL rather then being the systemPrincipal.
-      bool isUIResource = false;
-      rv = NS_URIChainHasFlags(tempURI, nsIProtocolHandler::URI_IS_UI_RESOURCE,
-                               &isUIResource);
-      NS_ENSURE_SUCCESS(rv, rv);
+  // External targets must use the destination principal instead of inheriting
+  // the system principal from the about page.
+  bool isUIResource = false;
+  MOZ_TRY(NS_URIChainHasFlags(target, nsIProtocolHandler::URI_IS_UI_RESOURCE,
+                              &isUIResource));
 
-      rv = NS_NewChannelInternal(getter_AddRefs(tempChannel), tempURI,
-                                 aLoadInfo);
-      NS_ENSURE_SUCCESS(rv, rv);
-
-      if (!isUIResource) {
-        aLoadInfo->SetResultPrincipalURI(tempURI);
-      }
-      tempChannel->SetOriginalURI(aURI);
-
-      NS_ADDREF(*result = tempChannel);
-      return rv;
-    }
+  nsCOMPtr<nsIChannel> channel;
+  MOZ_TRY(NS_NewChannelInternal(getter_AddRefs(channel), target, aLoadInfo));
+  if (!isUIResource) {
+    aLoadInfo->SetResultPrincipalURI(target);
   }
-
-  return NS_ERROR_ILLEGAL_VALUE;
+  channel->SetOriginalURI(aURI);
+  channel.forget(result);
+  return NS_OK;
 }
 
 NS_IMETHODIMP
 AboutRedirector::GetURIFlags(nsIURI* aURI, uint32_t* result) {
-  NS_ENSURE_ARG_POINTER(aURI);
-
-  nsAutoCString name = GetAboutModuleName(aURI);
-
-  for (const auto& redir : kRedirMap) {
-    if (name.Equals(redir.id)) {
-      *result = redir.flags;
-      return NS_OK;
-    }
-  }
-
-  return NS_ERROR_ILLEGAL_VALUE;
+  const RedirEntry* entry;
+  MOZ_TRY(GetRedirEntry(aURI, entry));
+  *result = entry->flags;
+  return NS_OK;
 }
 
 NS_IMETHODIMP
 AboutRedirector::GetChromeURI(nsIURI* aURI, nsIURI** chromeURI) {
-  NS_ENSURE_ARG_POINTER(aURI);
-
-  nsAutoCString name = GetAboutModuleName(aURI);
-
-  for (const auto& redir : kRedirMap) {
-    if (name.Equals(redir.id)) {
-      return NS_NewURI(chromeURI, redir.url);
-    }
-  }
-
-  return NS_ERROR_ILLEGAL_VALUE;
+  const RedirEntry* entry;
+  MOZ_TRY(GetRedirEntry(aURI, entry));
+  return NS_NewURI(chromeURI, entry->url);
 }
 
 nsresult AboutRedirector::Create(REFNSIID aIID, void** result) {
