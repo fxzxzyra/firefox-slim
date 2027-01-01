@@ -64,10 +64,14 @@ add_task(async function test_smartblock_embed_replaced() {
     "Smartblock section is visible"
   );
 
-  // Check toggle is present and off
-  let blockedEmbedToggle = tab.ownerDocument.querySelector(
-    "#trustpanel-smartblock-toggle-container moz-toggle"
-  );
+  function getEmbedToggle() {
+    const toggles = tab.ownerDocument.querySelectorAll(
+      "#trustpanel-smartblock-toggle-container moz-toggle"
+    );
+    is(toggles.length, 1, "The embed has a single toggle");
+    return toggles[0];
+  }
+  let blockedEmbedToggle = getEmbedToggle();
   await unblockEmbedAndCheckRestoration(tab, blockedEmbedToggle);
 
   // Check toggle telemetry is triggered
@@ -108,9 +112,7 @@ add_task(async function test_smartblock_embed_replaced() {
   });
 
   // Check toggle is still there and is on now
-  blockedEmbedToggle = tab.ownerDocument.querySelector(
-    "#trustpanel-smartblock-toggle-container moz-toggle"
-  );
+  blockedEmbedToggle = getEmbedToggle();
   ok(blockedEmbedToggle, "Toggle exists in container");
   ok(BrowserTestUtils.isVisible(blockedEmbedToggle), "Toggle is visible");
   ok(blockedEmbedToggle.pressed, "Unblock toggle should be on");

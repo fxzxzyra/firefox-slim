@@ -1340,51 +1340,6 @@ var gProtectionsHandler = {
   PREF_CB_CATEGORY: "browser.contentblocking.category",
 
   /**
-   * Contains an array of smartblock compatible sites and information on the corresponding shim
-   * sites is a list of compatible sites
-   * shimId is the id of the shim blocking content from the origin
-   * displayName is the name shown for the toggle used for blocking/unblocking the origin
-   */
-  smartblockEmbedInfo: [
-    {
-      matchPatterns: ["https://itisatracker.org/*"],
-      shimId: "EmbedTestShim",
-      displayName: "Test",
-    },
-    {
-      matchPatterns: [
-        "https://www.instagram.com/*",
-        "https://platform.instagram.com/*",
-      ],
-      shimId: "InstagramEmbed",
-      displayName: "Instagram",
-    },
-    {
-      matchPatterns: ["https://www.tiktok.com/*"],
-      shimId: "TikTokEmbed",
-      displayName: "TikTok",
-    },
-    {
-      matchPatterns: [
-        "https://platform.twitter.com/*",
-        "https://platform.x.com/*",
-      ],
-      shimId: "TwitterEmbed",
-      displayName: "X",
-    },
-    {
-      matchPatterns: ["https://*.disqus.com/*"],
-      shimId: "DisqusEmbed",
-      displayName: "Disqus",
-    },
-    {
-      matchPatterns: ["https://*.sendtonews.com/*"],
-      shimId: "SendToNewsEmbed",
-      displayName: "STN Video",
-    },
-  ],
-
-  /**
    * Keeps track of what was responsible for opening the protections panel popup. Used for
    * telemetry purposes.
    */
@@ -2273,79 +2228,14 @@ var gProtectionsHandler = {
       return false;
     }
 
-    let contentBlockingLog = gBrowser.selectedBrowser.getContentBlockingLog();
-    contentBlockingLog = JSON.parse(contentBlockingLog);
-    let smartBlockEmbedToggleAdded = false;
-
-    // remove all old toggles
-    while (this._protectionsPopupSmartblockToggleContainer.lastChild) {
-      this._protectionsPopupSmartblockToggleContainer.lastChild.remove();
-    }
-
-    // check that there is an allowed or replaced flag present
-    let contentBlockingEvents =
-      gBrowser.selectedBrowser.getContentBlockingEvents();
-
-    // In the future, we should add a flag specifically for smartblock embeds so that
-    // these checks do not trigger when a non-embed-related shim is shimming
-    // a smartblock compatible site, see Bug 1926461
-    let somethingAllowedOrReplaced =
-      contentBlockingEvents &
-        Ci.nsIWebProgressListener.STATE_ALLOWED_TRACKING_CONTENT ||
-      contentBlockingEvents &
-        Ci.nsIWebProgressListener.STATE_REPLACED_TRACKING_CONTENT;
-
-    if (!somethingAllowedOrReplaced) {
-      // return early if there is no content that is allowed or replaced
-      return smartBlockEmbedToggleAdded;
-    }
-
-    // search through content log for compatible blocked origins
-    for (let [origin, actions] of Object.entries(contentBlockingLog)) {
-      let shimAllowed = actions.some(
-        ([flag]) =>
-          (flag & Ci.nsIWebProgressListener.STATE_ALLOWED_TRACKING_CONTENT) != 0
-      );
-
-      let shimDetected = actions.some(
-        ([flag]) =>
-          (flag & Ci.nsIWebProgressListener.STATE_REPLACED_TRACKING_CONTENT) !=
-          0
-      );
-
-      if (!shimAllowed && !shimDetected) {
-        // origin is not being shimmed or allowed
-        continue;
-      }
-
-      let shimInfo = this.smartblockEmbedInfo.find(element => {
-        let matchPatternSet = new MatchPatternSet(element.matchPatterns);
-        return matchPatternSet.matches(origin);
-      });
-      if (!shimInfo) {
-        // origin not relevant to smartblock
-        continue;
-      }
-
-      const { shimId, displayName } = shimInfo;
-      smartBlockEmbedToggleAdded = true;
-
-      // check that a toggle doesn't already exist
-      let existingToggle = document.getElementById(
-        `smartblock-${shimId.toLowerCase()}-toggle`
-      );
-      if (existingToggle) {
-        // make sure toggle state is allowed if ANY of the sites are allowed
-        if (shimAllowed) {
-          existingToggle.setAttribute("pressed", true);
-        }
-        // skip adding a new toggle
-        continue;
-      }
-
-      // create the toggle element
-      let toggle = document.createElement("moz-toggle");
-      toggle.setAttribute("id", `smartblock-${shimId.toLowerCase()}-toggle`);
+    const container = this._protectionsPopupSmartblockToggleContainer;
+    container.replaceChildren();
+    const { SmartBlockEmbeds } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/controlcenter/SmartBlockEmbeds.sys.mjs"
+    );
+    const toggles = SmartBlockEmbeds.getToggles(gBrowser.selectedBrowser);
+    for (const { shimId, displayName, allowed } of toggles) {
+      const toggle = document.createElement("moz-toggle");
       toggle.setAttribute("data-l10n-attrs", "label");
       document.l10n.setAttributes(
         toggle,
@@ -2356,7 +2246,7 @@ var gProtectionsHandler = {
       );
 
       // set toggle to correct position
-      toggle.toggleAttribute("pressed", !!shimAllowed);
+      toggle.toggleAttribute("pressed", allowed);
 
       // add functionality to toggle
       toggle.addEventListener("toggle", event => {
@@ -2369,13 +2259,10 @@ var gProtectionsHandler = {
         }
       });
 
-      this._protectionsPopupSmartblockToggleContainer.insertAdjacentElement(
-        "beforeend",
-        toggle
-      );
+      container.append(toggle);
     }
 
-    return smartBlockEmbedToggleAdded;
+    return !!toggles.length;
   },
 
   disableForCurrentPage(shouldReload = true) {
