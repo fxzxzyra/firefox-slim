@@ -129,6 +129,9 @@ function openInWindow(url, params, sourceWindow) {
   if (forceAllowDataURI) {
     extraOptions.setPropertyAsBool("forceAllowDataURI", true);
   }
+  if (params.isSearchVisit) {
+    extraOptions.setPropertyAsBool("isSearchVisit", true);
+  }
   if (params.fromExternal !== undefined) {
     extraOptions.setPropertyAsBool("fromExternal", params.fromExternal);
   }
@@ -279,7 +282,7 @@ function openInCurrentTab(targetBrowser, url, uriObj, params) {
     userContextId,
     hasValidUserGestureActivation,
     textDirectiveUserActivation,
-    globalHistoryOptions,
+    isSearchVisit,
     triggeringRemoteType,
     schemelessInput,
   } = params;
@@ -293,7 +296,7 @@ function openInCurrentTab(targetBrowser, url, uriObj, params) {
     userContextId,
     hasValidUserGestureActivation,
     textDirectiveUserActivation,
-    globalHistoryOptions,
+    isSearchVisit,
     triggeringRemoteType,
     schemelessInput,
   });
@@ -446,8 +449,8 @@ export const URILoadingHelper = {
    *                   This callback will be called when a new tab is created.
    * @param {Function} [params.resolveOnContentBrowserCreated]
    *                   This callback will be called with the content browser once it's created.
-   * @param {object}   [params.globalHistoryOptions]
-   *                   Used by places to keep track of search related metadata for loads.
+   * @param {boolean}  [params.isSearchVisit]
+   *                   Whether Places should classify this load as a search.
    * @param {number}   [params.frameID]
    *                   Used by webextensions for their loads.
    * @param {boolean}  [params.isContentWindowPrivate]
@@ -479,7 +482,7 @@ export const URILoadingHelper = {
       policyContainer,
       resolveOnNewTabCreated,
       resolveOnContentBrowserCreated,
-      globalHistoryOptions,
+      isSearchVisit,
       hasValidUserGestureActivation,
       textDirectiveUserActivation,
     } = params;
@@ -614,7 +617,7 @@ export const URILoadingHelper = {
           openerBrowser: params.openerBrowser,
           fromExternal: params.fromExternal,
           eventDetail: params.eventDetail,
-          globalHistoryOptions,
+          isSearchVisit,
           schemelessInput: params.schemelessInput,
           hasValidUserGestureActivation,
           textDirectiveUserActivation,

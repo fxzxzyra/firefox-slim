@@ -3706,9 +3706,8 @@ export class Tabbrowser {
    *   `createLazyBrowser`.
    * @param {boolean} [options.insertTab=true]
    *   Insert the tab into the tab strip.
-   * @param {object} [options.globalHistoryOptions]
-   *   Used by :doc:`Places </browser/places/index>` to keep track of search
-   *   related metadata for the load.
+   * @param {boolean} [options.isSearchVisit]
+   *   Whether Places should classify this load as a search.
    * @param {string} [options.triggeringRemoteType]
    *   The remoteType triggering this load.
    * @param {nsILoadInfo.SchemelessInputType} [options.schemelessInput]
@@ -3763,7 +3762,7 @@ export class Tabbrowser {
       policyContainer,
       skipLoad = createLazyBrowser,
       insertTab = true,
-      globalHistoryOptions,
+      isSearchVisit,
       triggeringRemoteType,
       schemelessInput,
       hasValidUserGestureActivation = false,
@@ -3956,7 +3955,7 @@ export class Tabbrowser {
         charset,
         postData,
         policyContainer,
-        globalHistoryOptions,
+        isSearchVisit,
         triggeringRemoteType,
         schemelessInput,
         hasValidUserGestureActivation:
@@ -4789,9 +4788,8 @@ export class Tabbrowser {
    *   Data to post as part of the request.
    * @param {nsIPolicyContainer} [options.policyContainer]
    *   The policy container that should apply to the load.
-   * @param {object} [options.globalHistoryOptions]
-   *   Used by :doc:`Places </browser/places/index>` to keep track of search
-   *   related metadata for the load.
+   * @param {boolean} [options.isSearchVisit]
+   *   Whether Places should classify this load as a search.
    * @param {string} [options.triggeringRemoteType]
    *   The remoteType triggering this load.
    * @param {nsILoadInfo.SchemelessInputType} [options.schemelessInput]
@@ -4822,7 +4820,7 @@ export class Tabbrowser {
       charset,
       postData,
       policyContainer,
-      globalHistoryOptions,
+      isSearchVisit,
       triggeringRemoteType,
       schemelessInput,
       hasValidUserGestureActivation,
@@ -4887,7 +4885,7 @@ export class Tabbrowser {
           charset,
           postData,
           policyContainer,
-          globalHistoryOptions,
+          isSearchVisit,
           triggeringRemoteType,
           schemelessInput,
           hasValidUserGestureActivation,
@@ -10919,19 +10917,6 @@ let URILoadingWrapper = {
     return null;
   },
 
-  _updateTriggerMetadataForLoad(browser, uriString, { globalHistoryOptions }) {
-    if (globalHistoryOptions?.triggeringSearchEngine) {
-      browser.setAttribute(
-        "triggeringSearchEngine",
-        globalHistoryOptions.triggeringSearchEngine
-      );
-      browser.setAttribute("triggeringSearchEngineURL", uriString);
-    } else {
-      browser.removeAttribute("triggeringSearchEngine");
-      browser.removeAttribute("triggeringSearchEngineURL");
-    }
-  },
-
   // Both of these are used to override functions on browser-custom-element.
   fixupAndLoadURIString(browser, uriString, loadURIOptions = {}) {
     this._internalMaybeFixupLoadURI(browser, uriString, null, loadURIOptions);
@@ -10960,11 +10945,11 @@ let URILoadingWrapper = {
       uri = this._fixupURIString(browser, uriString, loadURIOptions);
     }
 
-    this._updateTriggerMetadataForLoad(
-      browser,
-      uriString || uri.spec,
-      loadURIOptions
-    );
+    if (loadURIOptions.isSearchVisit) {
+      browser.setAttribute("searchVisitURL", uriString || uri.spec);
+    } else {
+      browser.removeAttribute("searchVisitURL");
+    }
 
     if (loadURIOptions.isCaptivePortalTab) {
       browser.browsingContext.isCaptivePortalTab = true;

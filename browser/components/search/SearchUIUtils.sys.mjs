@@ -455,9 +455,7 @@ export var SearchUIUtils = {
       policyContainer,
       targetBrowser: tab?.linkedBrowser,
       avoidBrowserFocus,
-      globalHistoryOptions: {
-        triggeringSearchEngine: engine.name,
-      },
+      isSearchVisit: true,
     });
 
     lazy.BrowserSearchTelemetry.recordSearch(

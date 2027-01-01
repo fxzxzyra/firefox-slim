@@ -426,9 +426,7 @@
       // null parameter below specifies HTML response for search
       let params = {
         postData: submission.postData,
-        globalHistoryOptions: {
-          triggeringSearchEngine: engine.name,
-        },
+        isSearchVisit: true,
       };
       if (aParams) {
         for (let key in aParams) {

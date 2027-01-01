@@ -95,7 +95,6 @@ struct VisitData {
         userContextId(0) {
     guid.SetIsVoid(true);
     title.SetIsVoid(true);
-    triggeringSearchEngine.SetIsVoid(true);
   }
 
   explicit VisitData(nsIURI* aURI, nsIURI* aReferrer = nullptr)
@@ -126,7 +125,6 @@ struct VisitData {
     }
     guid.SetIsVoid(true);
     title.SetIsVoid(true);
-    triggeringSearchEngine.SetIsVoid(true);
   }
 
   /**
@@ -177,7 +175,7 @@ struct VisitData {
   bool useFrecencyRedirectBonus;
 
   uint16_t source;
-  nsCString triggeringSearchEngine;
+  bool isSearchVisit = false;
   bool bookmarked;
   uint32_t userContextId;
 };
@@ -1252,7 +1250,7 @@ class InsertVisitedURIs final : public Runnable {
   void UpdateVisitSource(VisitData& aPlace) {
     if (aPlace.bookmarked) {
       aPlace.source = nsINavHistoryService::VISIT_SOURCE_BOOKMARKED;
-    } else if (!aPlace.triggeringSearchEngine.IsEmpty()) {
+    } else if (aPlace.isSearchVisit) {
       aPlace.source = nsINavHistoryService::VISIT_SOURCE_SEARCHED;
     } else {
       aPlace.source = nsINavHistoryService::VISIT_SOURCE_ORGANIC;
@@ -2019,17 +2017,11 @@ History::VisitURI(nsIWidget* aWidget, nsIURI* aURI, nsIURI* aLastVisitedURI,
     if (browser) {
       RefPtr<Element> browserElement = static_cast<Element*>(browser.get());
 
-      nsAutoString triggeringSearchEngineURL;
-      browserElement->GetAttribute(u"triggeringSearchEngineURL"_ns,
-                                   triggeringSearchEngineURL);
-      if (!triggeringSearchEngineURL.IsEmpty() &&
-          place.spec.Equals(NS_ConvertUTF16toUTF8(triggeringSearchEngineURL))) {
-        nsAutoString triggeringSearchEngine;
-        browserElement->GetAttribute(u"triggeringSearchEngine"_ns,
-                                     triggeringSearchEngine);
-        place.triggeringSearchEngine.Assign(
-            NS_ConvertUTF16toUTF8(triggeringSearchEngine));
-      }
+      nsAutoString searchVisitURL;
+      browserElement->GetAttribute(u"searchVisitURL"_ns, searchVisitURL);
+      place.isSearchVisit =
+          !searchVisitURL.IsEmpty() &&
+          place.spec.Equals(NS_ConvertUTF16toUTF8(searchVisitURL));
     }
   }
 

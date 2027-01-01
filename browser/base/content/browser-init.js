@@ -785,6 +785,7 @@ var gBrowserInit = {
 
         let hasValidUserGestureActivation = undefined;
         let textDirectiveUserActivation = undefined;
+        let isSearchVisit = false;
         let fromExternal = undefined;
         let triggeringRemoteType = undefined;
         let forceAllowDataURI = false;
@@ -806,6 +807,9 @@ var gBrowserInit = {
             textDirectiveUserActivation = extraOptions.getPropertyAsBool(
               "textDirectiveUserActivation"
             );
+          }
+          if (extraOptions.hasKey("isSearchVisit")) {
+            isSearchVisit = extraOptions.getPropertyAsBool("isSearchVisit");
           }
           if (extraOptions.hasKey("fromExternal")) {
             fromExternal = extraOptions.getPropertyAsBool("fromExternal");
@@ -844,6 +848,7 @@ var gBrowserInit = {
             forceAllowDataURI,
             hasValidUserGestureActivation,
             textDirectiveUserActivation,
+            isSearchVisit,
             fromExternal,
             triggeringRemoteType,
             schemelessInput,

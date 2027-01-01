@@ -5,11 +5,8 @@
 
 // Test whether a visit information is annotated correctly when picking a result.
 
-const {
-  VISIT_SOURCE_ORGANIC,
-  VISIT_SOURCE_BOOKMARKED,
-  VISIT_SOURCE_SEARCHED,
-} = PlacesUtils.history;
+const { VISIT_SOURCE_ORGANIC, VISIT_SOURCE_BOOKMARKED, VISIT_SOURCE_SEARCHED } =
+  PlacesUtils.history;
 
 /**
  * To be used before checking database contents when they depend on a visit
@@ -205,6 +202,27 @@ add_task(async function search() {
     name: "test engine",
     keyword: "@test",
   });
+
+  const windowURL = "https://example.com/?q=newwindow";
+  await UrlbarTestUtils.promiseAutocompleteResultPopup({
+    window,
+    value: "@test newwindow",
+    fireInputEvent: true,
+  });
+  const visited = waitForVisitNotification(windowURL);
+  const opened = BrowserTestUtils.waitForNewWindow({ url: windowURL });
+  EventUtils.synthesizeMouseAtCenter(gURLBar.goButton, { shiftKey: true });
+  const win = await opened;
+  try {
+    await visited;
+    await assertDatabaseAndGetFrecency({
+      targetURL: windowURL,
+      expected: { source: VISIT_SOURCE_SEARCHED },
+    });
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+    await PlacesUtils.history.clear();
+  }
 
   const testData = [
     {

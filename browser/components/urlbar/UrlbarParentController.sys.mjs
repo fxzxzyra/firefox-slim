@@ -784,9 +784,7 @@ export class UrlbarParentController {
         postData,
         resolveOnContentBrowserCreated: claimBounceForLoad(browser),
         targetBrowser: where == "current" ? browser : null,
-        globalHistoryOptions: {
-          triggeringSearchEngine: searchEngine.name,
-        },
+        isSearchVisit: true,
       },
       { browser, searchData, submission }
     );

@@ -1392,10 +1392,7 @@ ${
       query: searchString,
     });
     openParams.allowInheritPrincipal = false;
-    openParams.globalHistoryOptions = {
-      ...openParams.globalHistoryOptions,
-      triggeringSearchEngine: engine.name,
-    };
+    openParams.isSearchVisit = true;
     this.#loadURL({
       loadRequest: {
         engineSearch: { engineName: engine.name, query: searchString },
@@ -1826,9 +1823,7 @@ ${
     let where;
     let openParams = {
       allowInheritPrincipal: false,
-      globalHistoryOptions: {
-        triggeringSearchEngine: result.payload?.engine,
-      },
+      isSearchVisit: !!result.payload?.engine,
       private: this.isPrivate,
     };
 
