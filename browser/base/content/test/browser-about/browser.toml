@@ -125,10 +125,6 @@ tags = "remote-settings"
 ["browser_aboutSupport_places.js"]
 
 ["browser_aboutSupport_user_namespaces.js"]
-skip-if = [
-  "asan",
-  "tsan",
-]
 
 ["browser_bug435325.js"]
 

@@ -3,154 +3,77 @@
 
 "use strict";
 
-const kNotificationSelector =
-  'notification-message[message-bar-type="infobar"]' +
-  '[value="sandbox-unprivileged-namespaces"]';
+const PREF_WARN = "security.sandbox.warn_unprivileged_namespaces";
 
-function closeExistingNotification() {
-  const notification = document.querySelector(kNotificationSelector);
-  if (notification) {
-    notification.remove();
-  }
-  Assert.equal(
-    null,
-    document.querySelector(kNotificationSelector),
-    "No more notification"
+function getNotification() {
+  return window.gNotificationBox.getNotificationWithValue(
+    "sandbox-unprivileged-namespaces"
   );
-}
-
-function setHasUsernamespaces(isPresent) {
-  Services.sysinfo
-    .QueryInterface(Ci.nsIWritablePropertyBag2)
-    .setPropertyAsBool("hasUserNamespaces", isPresent);
-}
-
-async function getNotification(shouldBeNull = false) {
-  await TestUtils.waitForCondition(() => {
-    if (shouldBeNull) {
-      return document.querySelector(kNotificationSelector) === null;
-    }
-    return document.querySelector(kNotificationSelector) !== null;
-  }, "Trying to get a notification");
-  return document.querySelector(kNotificationSelector);
 }
 
 if (AppConstants.MOZ_SANDBOX) {
-  let { SandboxUtils } = ChromeUtils.importESModule(
+  const { SandboxUtils } = ChromeUtils.importESModule(
     "resource://gre/modules/SandboxUtils.sys.mjs"
   );
-  add_setup(async function setup() {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.sandbox.warn_unprivileged_namespaces", true]],
-    });
-    closeExistingNotification();
-    const sysInfo = Services.sysinfo.QueryInterface(
-      Ci.nsIWritablePropertyBag2
-    );
+
+  add_task(async function test_namespace_warning() {
+    const sysInfo = Services.sysinfo.QueryInterface(Ci.nsIWritablePropertyBag2);
     const packaged = sysInfo.getPropertyAsBool("isPackagedApp");
     const namespaces = sysInfo.getPropertyAsBool("hasUserNamespaces");
-    registerCleanupFunction(() => {
+    const hadPref = Services.prefs.prefHasUserValue(PREF_WARN);
+    const warn = Services.prefs.getBoolPref(PREF_WARN);
+    getNotification()?.remove();
+    try {
+      Services.prefs.setBoolPref(PREF_WARN, true);
+      sysInfo.setPropertyAsBool("isPackagedApp", false);
+      sysInfo.setPropertyAsBool("hasUserNamespaces", false);
+      SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
+      const warning = await TestUtils.waitForCondition(
+        getNotification,
+        "An unpackaged browser without user namespaces warns the user"
+      );
+      const dismiss = warning.querySelector(".notification-button");
+      Assert.ok(dismiss, "The warning can be dismissed permanently");
+      await TestUtils.waitForCondition(
+        () => !dismiss.disabled,
+        "Dismiss enabled"
+      );
+      dismiss.click();
+      Assert.ok(!Services.prefs.getBoolPref(PREF_WARN), "Warnings disabled");
+      await TestUtils.waitForCondition(
+        () => !getNotification(),
+        "Warning closed"
+      );
+      SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
+      Assert.equal(getNotification(), null, "The warning stays dismissed");
+
+      Services.prefs.setBoolPref(PREF_WARN, true);
+      sysInfo.setPropertyAsBool("isPackagedApp", true);
+      SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
+      Assert.equal(getNotification(), null, "Packaged browsers do not warn");
+
+      sysInfo.setPropertyAsBool("isPackagedApp", false);
+      sysInfo.setPropertyAsBool("hasUserNamespaces", true);
+      SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
+      Assert.equal(
+        getNotification(),
+        null,
+        "Available namespaces need no warning"
+      );
+    } finally {
+      getNotification()?.remove();
       sysInfo.setPropertyAsBool("isPackagedApp", packaged);
-      setHasUsernamespaces(namespaces);
-    });
-    sysInfo.setPropertyAsBool("isPackagedApp", false);
-  });
-
-  add_task(async function doNotShowNotificationCorrectly() {
-    Assert.equal(
-      null,
-      document.querySelector(kNotificationSelector),
-      "No existing notification"
-    );
-    setHasUsernamespaces(true);
-    SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
-
-    const notification = await getNotification(/* shouldBeNull */ true);
-    Assert.equal(
-      null,
-      notification,
-      "Notification is not shown when the feature is supported"
-    );
-  });
-
-  add_task(async function showNotificationCorrectly() {
-    Assert.equal(
-      null,
-      document.querySelector(kNotificationSelector),
-      "No existing notification"
-    );
-    setHasUsernamespaces(false);
-    SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
-
-    const notification = await getNotification();
-    Assert.notEqual(
-      null,
-      notification,
-      "Notification is shown when the feature is not supported"
-    );
-    closeExistingNotification();
-  });
-
-  add_task(async function prefDisablesNotification() {
-    Assert.equal(
-      null,
-      document.querySelector(kNotificationSelector),
-      "No existing notification"
-    );
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.sandbox.warn_unprivileged_namespaces", false]],
-    });
-    setHasUsernamespaces(false);
-    SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
-
-    const notification = await getNotification(/* shouldBeNull */ true);
-    Assert.equal(
-      null,
-      notification,
-      "Notification is not shown when the feature is unsupported but pref disabled"
-    );
-  });
-
-  add_task(async function dontShowAgainTogglePref() {
-    Assert.equal(
-      null,
-      document.querySelector(kNotificationSelector),
-      "No existing notification"
-    );
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.sandbox.warn_unprivileged_namespaces", true]],
-    });
-
-    Assert.equal(
-      Services.prefs.getBoolPref(
-        "security.sandbox.warn_unprivileged_namespaces"
-      ),
-      true,
-      "Pref is enabled"
-    );
-    setHasUsernamespaces(false);
-    SandboxUtils.maybeWarnAboutMissingUserNamespaces(window);
-
-    const notification = await getNotification();
-    const dontShowAgain = notification.querySelector(".notification-button");
-    Assert.notEqual(null, dontShowAgain, "Found dismiss for ever button");
-
-    dontShowAgain.click();
-    Assert.equal(
-      Services.prefs.getBoolPref(
-        "security.sandbox.warn_unprivileged_namespaces"
-      ),
-      false,
-      "Pref is disabled"
-    );
+      sysInfo.setPropertyAsBool("hasUserNamespaces", namespaces);
+      if (hadPref) {
+        Services.prefs.setBoolPref(PREF_WARN, warn);
+      } else {
+        Services.prefs.clearUserPref(PREF_WARN);
+      }
+    }
   });
 } else {
-  add_task(async function doNotShowNotificationCorrectly() {
-    Assert.equal(
-      null,
-      document.querySelector(kNotificationSelector),
-      "No existing notification"
-    );
+  add_task(async function test_no_sandbox_notification() {
+    Assert.equal(getNotification(), null, "No sandbox warning");
     await Assert.rejects(
       fetch("resource://gre/modules/SandboxUtils.sys.mjs"),
       /NetworkError when attempting to fetch/,

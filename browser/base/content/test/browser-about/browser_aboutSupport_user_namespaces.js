@@ -4,6 +4,18 @@
 "use strict";
 
 add_task(async function test_user_namespaces() {
+  if (!AppConstants.MOZ_SANDBOX) {
+    await BrowserTestUtils.withNewTab("about:support", async browser => {
+      await SpecialPowers.spawn(browser, [], () => {
+        ok(
+          !content.document.getElementById("sandbox"),
+          "Builds without sandbox support omit the sandbox section"
+        );
+      });
+    });
+    return;
+  }
+
   const sysinfo = Services.sysinfo.QueryInterface(Ci.nsIWritablePropertyBag2);
   const packaged = sysinfo.getPropertyAsBool("isPackagedApp");
   const available = sysinfo.getPropertyAsBool("hasUserNamespaces");
