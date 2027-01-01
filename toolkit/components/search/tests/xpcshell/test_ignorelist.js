@@ -19,25 +19,21 @@ const kSearchEngineURL3 = "https://example.com/?search={searchTerms}";
 const kExtensionID = "searchignore@mozilla.com";
 
 add_setup(async () => {
-  const settings = await RemoteSettings("hijack-blocklists");
+  const settings = RemoteSettings("hijack-blocklists");
   // Set up a couple of items in the ignore list.
-  sinon.stub(settings, "get").returns([
+  const get = sinon.stub(settings, "get").resolves([
     {
       id: "load-paths",
       matches: ["[addon]searchignore@mozilla.com"],
-      _status: "synced",
     },
     {
       id: "submission-urls",
       matches: ["ignore=true", "opensearch=sng"],
-      _status: "synced",
     },
   ]);
 
   SearchTestUtils.setRemoteSettingsConfig([{ identifier: "defaultEngine" }]);
-  registerCleanupFunction(async () => {
-    sinon.restore();
-  });
+  registerCleanupFunction(() => get.restore());
 });
 
 add_task(async function test_ignoreListOnLoadSettings() {

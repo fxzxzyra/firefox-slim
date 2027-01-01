@@ -30,25 +30,16 @@ AddonTestUtils.createAppInfo(
   "42"
 );
 
-async function setupRemoteSettings() {
-  const settings = await RemoteSettings("hijack-blocklists");
-  sinon.stub(settings, "get").returns([
-    {
-      id: "homepage-urls",
-      matches: ["ignore=me"],
-      _status: "synced",
-    },
-  ]);
-}
-
-add_task(async function setup() {
+add_setup(async function setup() {
+  const settings = RemoteSettings("hijack-blocklists");
+  const get = sinon
+    .stub(settings, "get")
+    .resolves([{ id: "homepage-urls", matches: ["ignore=me"] }]);
+  registerCleanupFunction(() => get.restore());
   await AddonTestUtils.promiseStartupManager();
-  await setupRemoteSettings();
 });
 
 add_task(async function test_overriding_with_ignored_url() {
-  // Manually poke into the ignore list a value to be ignored.
-  HomePage._ignoreList.push("ignore=me");
   Services.prefs.setBoolPref(HOMEPAGE_EXTENSION_CONTROLLED, false);
 
   let extension = ExtensionTestUtils.loadExtension({
@@ -68,9 +59,7 @@ add_task(async function test_overriding_with_ignored_url() {
 
   Assert.ok(HomePage.isDefault, "Should still have the default homepage");
   Assert.equal(
-    Services.prefs.getBoolPref(
-      "browser.startup.homepage_override.extensionControlled"
-    ),
+    Services.prefs.getBoolPref(HOMEPAGE_EXTENSION_CONTROLLED),
     false,
     "Should not be extension controlled."
   );
@@ -89,11 +78,9 @@ add_task(async function test_overriding_with_ignored_url() {
   );
 
   await extension.unload();
-  HomePage._ignoreList.pop();
 });
 
 add_task(async function test_overriding_cancelled_after_ignore_update() {
-  const oldHomePageIgnoreList = HomePage._ignoreList;
   let extension = ExtensionTestUtils.loadExtension({
     manifest: {
       browser_specific_settings: {
@@ -111,34 +98,22 @@ add_task(async function test_overriding_cancelled_after_ignore_update() {
 
   await extension.startup();
 
-  Assert.ok(!HomePage.isDefault, "Should have overriden the new homepage");
+  Assert.ok(!HomePage.isDefault, "Should have overridden the new homepage");
   Assert.equal(
-    Services.prefs.getBoolPref(
-      "browser.startup.homepage_override.extensionControlled"
-    ),
+    Services.prefs.getBoolPref(HOMEPAGE_EXTENSION_CONTROLLED),
     true,
     "Should be extension controlled."
   );
 
-  let prefChanged = TestUtils.waitForPrefChange(
-    "browser.startup.homepage_override.extensionControlled"
-  );
-
-  await HomePage._handleIgnoreListUpdated({
+  await RemoteSettings("hijack-blocklists").emit("sync", {
     data: {
       current: [{ id: "homepage-urls", matches: ["ignore1=me"] }],
     },
   });
 
-  await prefChanged;
-
   await TestUtils.waitForCondition(
-    () =>
-      !Services.prefs.getBoolPref(
-        "browser.startup.homepage_override.extensionControlled",
-        false
-      ),
-    "Should not longer be extension controlled"
+    () => !Services.prefs.getBoolPref(HOMEPAGE_EXTENSION_CONTROLLED, false),
+    "Should no longer be extension controlled"
   );
 
   Assert.ok(HomePage.isDefault, "Should have reset the homepage");
@@ -157,7 +132,6 @@ add_task(async function test_overriding_cancelled_after_ignore_update() {
   );
 
   await extension.unload();
-  HomePage._ignoreList = oldHomePageIgnoreList;
 });
 
 add_task(async function test_overriding_homepage_locale() {

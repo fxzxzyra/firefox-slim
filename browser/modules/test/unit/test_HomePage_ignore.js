@@ -13,22 +13,15 @@ ChromeUtils.defineESModuleGetters(this, {
 
 const HOMEPAGE_IGNORELIST = "homepage-urls";
 
-/**
- * Provides a basic set of remote settings for use in tests.
- */
-async function setupRemoteSettings() {
-  const settings = await RemoteSettings("hijack-blocklists");
-  sinon.stub(settings, "get").returns([
+add_setup(function setup() {
+  const settings = RemoteSettings("hijack-blocklists");
+  const get = sinon.stub(settings, "get").resolves([
     {
       id: HOMEPAGE_IGNORELIST,
       matches: ["ignore=me", "ignoreCASE=ME"],
-      _status: "synced",
     },
   ]);
-}
-
-add_task(async function setup() {
-  await setupRemoteSettings();
+  registerCleanupFunction(() => get.restore());
 });
 
 add_task(async function test_initWithIgnoredPageCausesReset() {
@@ -37,7 +30,7 @@ add_task(async function test_initWithIgnoredPageCausesReset() {
     "browser.startup.homepage",
     "http://bad/?ignore=me"
   );
-  Assert.ok(HomePage.overridden, "Should have overriden the homepage");
+  Assert.ok(HomePage.overridden, "Should have overridden the homepage");
 
   await HomePage.delayedStartup();
 
@@ -65,7 +58,7 @@ add_task(async function test_updateIgnoreListCausesReset() {
     "browser.startup.homepage",
     "http://bad/?new=ignore"
   );
-  Assert.ok(HomePage.overridden, "Should have overriden the homepage");
+  Assert.ok(HomePage.overridden, "Should have overridden the homepage");
 
   // Simulate an ignore list update.
   await RemoteSettings("hijack-blocklists").emit("sync", {
@@ -100,16 +93,16 @@ add_task(async function test_updateIgnoreListCausesReset() {
 });
 
 async function testSetIgnoredUrl(url) {
-  Assert.ok(!HomePage.overriden, "Should not be overriding the homepage");
+  Assert.ok(!HomePage.overridden, "Should not be overriding the homepage");
 
-  await HomePage.set(url);
+  Assert.equal(await HomePage.set(url), false, "Reject a blocked homepage");
 
   Assert.equal(
     HomePage.get(),
     HomePage.getDefault(),
     "Should still have the default homepage."
   );
-  Assert.ok(!HomePage.overriden, "Should not be overriding the homepage.");
+  Assert.ok(!HomePage.overridden, "Should not be overriding the homepage.");
   TelemetryTestUtils.assertEvents(
     [{ object: "ignore", value: "set_blocked" }],
     {

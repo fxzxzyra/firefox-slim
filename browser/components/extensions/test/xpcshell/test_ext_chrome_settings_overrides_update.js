@@ -45,26 +45,17 @@ function topicObservable(topic, checkFn) {
   return deferred;
 }
 
-async function setupRemoteSettings() {
-  const settings = await RemoteSettings("hijack-blocklists");
-  sinon.stub(settings, "get").returns([
-    {
-      id: "homepage-urls",
-      matches: ["ignore=me"],
-      _status: "synced",
-    },
-  ]);
-}
-
 function promisePrefChanged(expectedValue) {
   return TestUtils.waitForPrefChange("browser.startup.homepage", value =>
     value.endsWith(expectedValue)
   );
 }
 
-add_task(async function setup() {
+add_setup(async function setup() {
+  const settings = RemoteSettings("hijack-blocklists");
+  const get = sinon.stub(settings, "get").resolves([]);
+  registerCleanupFunction(() => get.restore());
   await AddonTestUtils.promiseStartupManager();
-  await setupRemoteSettings();
 });
 
 add_task(async function test_overrides_update_removal() {
