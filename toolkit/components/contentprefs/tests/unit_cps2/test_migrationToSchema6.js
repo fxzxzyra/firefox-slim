@@ -12,7 +12,7 @@ const schema_queries = [
   "CREATE TABLE groups (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
   `INSERT INTO groups VALUES (1,'foo.com'),
                              (2,'bar.com'),
-                             (3,'blob:resource://pdf.js/ed645567-3eea-4ff1-94fd-efb04812afe0'),
+                             (3,'blob:resource://gre/ed645567-3eea-4ff1-94fd-efb04812afe0'),
                              (4,'blob:https://chat.mozilla.org/35d6a992-6e18-4957-8216-070c53b9bc83')`,
   "CREATE TABLE settings (id INTEGER PRIMARY KEY, name TEXT NOT NULL)",
   `INSERT INTO settings VALUES (1,'zoom-setting'),

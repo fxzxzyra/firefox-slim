@@ -31,11 +31,19 @@ add_task(async function setup_prefs() {
 });
 
 // Click MathML link
-add_task(async function test_mathml_click_download() {
+async function checkClickDownload(useBlob) {
   const { MockFilePicker, promise } = setupMockFilePicker();
 
   try {
     await BrowserTestUtils.withNewTab(TEST_URL, async browser => {
+      if (useBlob) {
+        await SpecialPowers.spawn(browser, [], () => {
+          const blob = new content.Blob(["hello"], { type: "text/plain" });
+          content.document
+            .getElementById("mathml-link")
+            .setAttribute("href", content.URL.createObjectURL(blob));
+        });
+      }
       await BrowserTestUtils.synthesizeMouseAtCenter(
         "#mathml-link",
         {},
@@ -47,6 +55,11 @@ add_task(async function test_mathml_click_download() {
   } finally {
     MockFilePicker.cleanup();
   }
+}
+
+add_task(async function test_mathml_click_download() {
+  await checkClickDownload(false);
+  await checkClickDownload(true);
 });
 
 // Save MathML Link As

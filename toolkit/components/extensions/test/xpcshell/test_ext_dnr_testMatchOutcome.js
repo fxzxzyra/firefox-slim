@@ -220,7 +220,7 @@ add_task(async function url_validation() {
         // Unprivileged about:-URL:
         "about:mozilla",
         "chrome://extensions/content/dummy.xhtml",
-        "resource://pdf.js/web/viewer.html",
+        "resource://gre/modules/AppConstants.sys.mjs",
         // Extensions cannot see "view-source", only the result: bug 1683646.
         "view-source:http://example.com/",
         "view-source:about:config",

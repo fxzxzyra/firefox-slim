@@ -276,7 +276,7 @@ add_task(async function test_DownloadHistory_original_url() {
   const targetFile = getTempFile(TEST_TARGET_FILE_NAME + "-original-url");
   const download = await Downloads.createDownload({
     source: {
-      url: "blob:resource://pdf.js/test",
+      url: "blob:https://example.org/35d6a992-6e18-4957-8216-070c53b9bc83",
       originalUrl,
     },
     target: { path: targetFile.path },

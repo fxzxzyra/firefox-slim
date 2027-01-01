@@ -44,7 +44,7 @@ let privateLoadContext = Cu.createPrivateLoadContext();
 var observer = {
   QueryInterface: ChromeUtils.generateQI(["nsIObserver"]),
 
-  observe(aSubject, aTopic) {
+  observe(_subject, aTopic) {
     switch (aTopic) {
       case "last-pb-context-exited":
         gDownloadLastDirFile = null;
@@ -57,15 +57,7 @@ var observer = {
         // Ensure that purging session history causes both the session-only PB
         // cache and persistent prefs to be cleared. Passing loadContext=null to
         // cps will clear both.
-        let promise = new Promise(resolve =>
-          lazy.cps2.removeByName(LAST_DIR_PREF, null, {
-            handleCompletion: resolve,
-          })
-        );
-        // This is for testing purposes.
-        if (aSubject && typeof subject == "object") {
-          aSubject.promise = promise;
-        }
+        lazy.cps2.removeByName(LAST_DIR_PREF, null);
         break;
       }
     }

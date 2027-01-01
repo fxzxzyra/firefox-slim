@@ -7,9 +7,6 @@
 const SAVE_PER_SITE_PREF_BRANCH = "browser.download.lastDir";
 const SAVE_PER_SITE_PREF = SAVE_PER_SITE_PREF_BRANCH + ".savePerSite";
 
-let { FileUtils } = ChromeUtils.importESModule(
-  "resource://gre/modules/FileUtils.sys.mjs"
-);
 let { DownloadLastDir } = ChromeUtils.importESModule(
   "resource://gre/modules/DownloadLastDir.sys.mjs"
 );
@@ -28,16 +25,16 @@ add_task(
       "Untracked URI, no pref set"
     );
 
-    let dir1 = FileUtils.getDir("TmpD", ["dir1"]);
-    dir1.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
+    const [dir1, dir2, dir3, dir4] = Array.from({ length: 4 }, () => {
+      const dir = FileTestUtils.getTempFile("download");
+      dir.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
+      return dir;
+    });
+
     let uri1 = Services.io.newURI("https://test1.moz.org");
     downloadLastDir.setFile(uri1, dir1);
-    let dir2 = FileUtils.getDir("TmpD", ["dir2"]);
-    dir2.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
     let uri2 = Services.io.newURI("https://test2.moz.org");
     downloadLastDir.setFile(uri2, dir2);
-    let dir3 = FileUtils.getDir("TmpD", ["dir3"]);
-    dir3.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
     downloadLastDir.setFile(null, dir3);
     Assert.equal(
       (await downloadLastDir.getFileAsync(uri1)).path,
@@ -57,9 +54,18 @@ add_task(
     );
 
     info("Check clearHistory removes all data");
-    let subject = {};
-    Services.obs.notifyObservers(subject, "browser:purge-session-history");
-    await subject.promise;
+    const cps = Cc["@mozilla.org/content-pref/service;1"].getService(
+      Ci.nsIContentPrefService2
+    );
+    const { promise, resolve } = Promise.withResolvers();
+    const observer = { onContentPrefRemoved: resolve };
+    cps.addObserverForName(SAVE_PER_SITE_PREF_BRANCH, observer);
+    try {
+      Services.obs.notifyObservers(null, "browser:purge-session-history");
+      await promise;
+    } finally {
+      cps.removeObserverForName(SAVE_PER_SITE_PREF_BRANCH, observer);
+    }
     Assert.deepEqual(
       await downloadLastDir.getFileAsync(uri1),
       null,
@@ -77,27 +83,12 @@ add_task(
     );
 
     // file: URIs should all point to the same folder.
-    let fileUri1 = Services.io.newURI("file:///c:/test.txt");
-    downloadLastDir.setFile(uri1, dir3);
-    let dir4 = FileUtils.getDir("TmpD", ["dir4"]);
-    dir4.create(Ci.nsIFile.DIRECTORY_TYPE, FileUtils.PERMS_DIRECTORY);
-    let fileUri2 = Services.io.newURI("file:///d:/test.png");
-    downloadLastDir.setFile(uri1, dir4);
+    downloadLastDir.setFile("file:///home/user/test.txt", dir4);
+    downloadLastDir.setFile(null, dir3);
     Assert.equal(
-      (await downloadLastDir.getFileAsync(fileUri1)).path,
+      (await downloadLastDir.getFileAsync("file:///tmp/image.png")).path,
       dir4.path,
-      "Check file URI"
-    );
-    Assert.equal(
-      (await downloadLastDir.getFileAsync(fileUri2)).path,
-      dir4.path,
-      "Check file URI"
-    );
-    let unknownFileUri = Services.io.newURI("file:///e:/test.mkv");
-    Assert.equal(
-      (await downloadLastDir.getFileAsync(unknownFileUri)).path,
-      dir4.path,
-      "Untracked File URI, pref set"
+      "Files in different directories share a download folder"
     );
 
     // data: URIs should point to a folder per mime-type.
@@ -112,6 +103,7 @@ add_task(
     );
     let dataUri3 = Services.io.newURI("data:image/png,5678");
     downloadLastDir.setFile(dataUri3, dir2);
+    downloadLastDir.setFile(null, dir3);
     Assert.equal(
       (await downloadLastDir.getFileAsync(dataUri2)).path,
       dir2.path,
@@ -142,36 +134,37 @@ add_task(
     );
 
     info("blob: URIs should point to a folder based on their origin.");
-    let blobUri1 = Services.io.newURI(
-      "blob:https://chat.mozilla.org/35d6a992-6e18-4957-8216-070c53b9bc83"
+    const webBlob = Services.io.newURI(
+      "blob:https://example.org/35d6a992-6e18-4957-8216-070c53b9bc83"
     );
-    let blobOriginUri1 = Services.io.newURI("https://chat.mozilla.org/");
-    downloadLastDir.setFile(blobUri1, dir1);
+    const resourceBlob = Services.io.newURI(
+      "blob:resource://gre/ed645567-3eea-4ff1-94fd-efb04812afe0"
+    );
+    downloadLastDir.setFile(webBlob, dir1);
+    downloadLastDir.setFile(resourceBlob, dir2);
+    downloadLastDir.setFile(null, dir3);
     Assert.equal(
-      (await downloadLastDir.getFileAsync(blobUri1)).path,
-      (await downloadLastDir.getFileAsync(blobOriginUri1)).path,
-      "Check blob URI"
+      (await downloadLastDir.getFileAsync("https://example.org/")).path,
+      dir1.path,
+      "A web blob shares its origin's directory"
     );
-    // While we are no longer supposed to store pdf.js URLs like this, this
-    // test remains to cover resource origins.
-    info("Test blob: URIs to local resouce.");
-    let blobUri2 = Services.io.newURI(
-      "blob:resource://pdf.js/ed645567-3eea-4ff1-94fd-efb04812afe0"
+    const otherBlob = Services.io.newURI(
+      "blob:resource://gre/35d6a992-6e18-4957-8216-070c53b9bc83"
     );
-    let blobOriginUri2 = Services.io.newURI("resource://pdf.js/");
-    downloadLastDir.setFile(blobUri2, dir2);
     Assert.equal(
-      (await downloadLastDir.getFileAsync(blobUri2)).path,
-      (await downloadLastDir.getFileAsync(blobOriginUri2)).path,
-      "Check blob URI"
+      (await downloadLastDir.getFileAsync(otherBlob)).path,
+      dir2.path,
+      "Resource blobs with different identifiers share their origin's directory"
     );
-    info("Test an empty blob:");
-    let noOriginBlobUri = Services.io.newURI("blob:");
-    downloadLastDir.setFile(blobUri2, dir3);
     Assert.equal(
-      (await downloadLastDir.getFileAsync(noOriginBlobUri)).path,
+      (await downloadLastDir.getFileAsync("https://gre/")).path,
       dir3.path,
-      "Check blob URI"
+      "A web host with the same name does not share the resource directory"
+    );
+    Assert.equal(
+      (await downloadLastDir.getFileAsync("blob:")).path,
+      dir3.path,
+      "An empty blob URL falls back to the last directory"
     );
   }
 );
