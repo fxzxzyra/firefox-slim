@@ -106,7 +106,7 @@ StartupRecorder.prototype = {
   },
 
   observe(subject, topic, data) {
-    if (topic == "app-startup" || topic == "content-process-ready-for-script") {
+    if (topic == "app-startup") {
       // Don't do anything in xpcshell.
       if (Services.appinfo.ID != "{ec8030f7-c20a-464f-9b0e-13a3a9e97384}") {
         return;
