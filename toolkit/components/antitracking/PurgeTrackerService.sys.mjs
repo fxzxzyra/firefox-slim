@@ -306,12 +306,12 @@ PurgeTrackerService.prototype = {
     );
 
     let clearHistoryOnShutdown = Services.prefs.getBoolPref(
-      "privacy.clearOnShutdown.history",
+      "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
       false
     );
 
     let clearSiteSettingsOnShutdown = Services.prefs.getBoolPref(
-      "privacy.clearOnShutdown.siteSettings",
+      "privacy.clearOnShutdown_v2.siteSettings",
       false
     );
 

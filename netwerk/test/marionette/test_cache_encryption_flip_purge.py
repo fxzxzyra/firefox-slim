@@ -74,7 +74,7 @@ class CacheEncryptionFlipPurgeTestCase(MarionetteTestCase):
             "browser.cache.disk.index.min_dump_interval_ms": 0,
             # Keep anything else from clearing the cache on shutdown.
             "privacy.sanitize.sanitizeOnShutdown": False,
-            "privacy.clearOnShutdown.cache": False,
+            "privacy.clearOnShutdown_v2.cache": False,
         })
         self.index_path = Path(self.marionette.profile_path).joinpath("cache2", "index")
         self.marionette.set_context("chrome")

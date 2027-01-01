@@ -622,21 +622,6 @@ pref("dom.disable_window_flip",                   true);
 
 pref("privacy.popups.showBrowserMessage",   true);
 
-pref("privacy.clearOnShutdown.history",     true);
-pref("privacy.clearOnShutdown.formdata",    true);
-pref("privacy.clearOnShutdown.downloads",   true);
-pref("privacy.clearOnShutdown.cookies",     true);
-pref("privacy.clearOnShutdown.cache",       true);
-pref("privacy.clearOnShutdown.sessions",    true);
-pref("privacy.clearOnShutdown.offlineApps", false);
-pref("privacy.clearOnShutdown.siteSettings", false);
-pref("privacy.clearOnShutdown.openWindows", false);
-// Clear on shutdown prefs used in the new dialog
-
-// We can't remove the old pref yet since we need to use it to migrate the old
-// pref values to the new pref values.
-pref("privacy.clearOnShutdown_v2.historyFormDataAndDownloads", true);
-
 pref("privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", true);
 pref("privacy.clearOnShutdown_v2.cookiesAndStorage", true);
 pref("privacy.clearOnShutdown_v2.cache", true);
@@ -667,9 +652,6 @@ pref("privacy.history.custom",              false);
 // 5 - Last 5 minutes
 // 6 - Last 24 hours
 pref("privacy.sanitize.timeSpan", 1);
-
-pref("privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs2", false);
-pref("privacy.sanitize.clearOnShutdown.hasMigratedToNewPrefs3", false);
 
 pref("privacy.panicButton.enabled",         true);
 
@@ -1977,11 +1959,6 @@ pref("toolkit.rust-components.logging.crates", "");
 // Gates the in-progress Notifications sub-page and its entry card in
 // Permissions and data.
 pref("browser.preferences.notifications-section.enabled", false);
-
-// A preference that will be locked to reflect whether this build has support
-// for XDG Config Home handling. Mostly used to be able to keep tests around
-// in case of a backout of the feature
-
 
 // When enabled, Firefox ignores the distribution.ini file if global.id is MozillaOnline.
 pref("distribution.mozillaonline.ignore", true);

@@ -13,7 +13,7 @@ class PurgeHTTPCacheAtShutdownTestCase(MarionetteTestCase):
         super().setUp()
         self.marionette.enforce_gecko_prefs({
             "privacy.sanitize.sanitizeOnShutdown": True,
-            "privacy.clearOnShutdown.cache": True,
+            "privacy.clearOnShutdown_v2.cache": True,
             "network.cache.shutdown_purge_in_background_task": True,
         })
 

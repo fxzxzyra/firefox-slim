@@ -217,7 +217,7 @@ for (let itemsToClear of prefs) {
     await SpecialPowers.pushPrefEnv({
       set: [
         ["browser.sanitizer.loglevel", "All"],
-        ["privacy.clearOnShutdown.offlineApps", true],
+        ["privacy.clearOnShutdown_v2.cookiesAndStorage", true],
         ["privacy.sanitize.sanitizeOnShutdown", true],
       ],
     });

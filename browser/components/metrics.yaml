@@ -84,8 +84,7 @@ datasanitization:
   privacy_clear_on_shutdown_cookies:
     type: boolean
     description: >
-      A boolean reporting the value of the privacy.clearOnShutdown.cookies
-      pref.
+      A boolean reporting the value of the privacy.clearOnShutdown_v2.cookiesAndStorage pref.
       This metric was generated to correspond to the Legacy Telemetry
       scalar datasanitization.privacy_clearOnShutdown_cookies.
     bugs:
@@ -107,8 +106,7 @@ datasanitization:
   privacy_clear_on_shutdown_history:
     type: boolean
     description: >
-      A boolean reporting the value of the privacy.clearOnShutdown.history
-      pref.
+      A boolean reporting the value of the privacy.clearOnShutdown_v2.browsingHistoryAndDownloads pref.
       This metric was generated to correspond to the Legacy Telemetry
       scalar datasanitization.privacy_clearOnShutdown_history.
     bugs:
@@ -131,7 +129,7 @@ datasanitization:
     type: boolean
     description: >
       A boolean reporting the value of the
-      privacy.clearOnShutdown.formdata pref.
+      privacy.clearOnShutdown_v2.formdata pref.
       This metric was generated to correspond to the Legacy Telemetry
       scalar datasanitization.privacy_clearOnShutdown_formdata.
     bugs:
@@ -150,34 +148,10 @@ datasanitization:
     expires: never
     telemetry_mirror: DATASANITIZATION_PRIVACY_CLEARONSHUTDOWN_FORMDATA
 
-  privacy_clear_on_shutdown_downloads:
-    type: boolean
-    description: >
-      A boolean reporting the value of the
-      privacy.clearOnShutdown.downloads pref.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar datasanitization.privacy_clearOnShutdown_downloads.
-    bugs:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    data_reviews:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    notification_emails:
-      - ewright@mozilla.com
-      - seceng-telemetry@mozilla.com
-    expires: never
-    telemetry_mirror: DATASANITIZATION_PRIVACY_CLEARONSHUTDOWN_DOWNLOADS
-
   privacy_clear_on_shutdown_cache:
     type: boolean
     description: >
-      A boolean reporting the value of the privacy.clearOnShutdown.cache
-      pref.
+      A boolean reporting the value of the privacy.clearOnShutdown_v2.cache pref.
       This metric was generated to correspond to the Legacy Telemetry
       scalar datasanitization.privacy_clearOnShutdown_cache.
     bugs:
@@ -196,57 +170,11 @@ datasanitization:
     expires: never
     telemetry_mirror: DATASANITIZATION_PRIVACY_CLEARONSHUTDOWN_CACHE
 
-  privacy_clear_on_shutdown_sessions:
-    type: boolean
-    description: >
-      A boolean reporting the value of the
-      privacy.clearOnShutdown.sessions pref.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar datasanitization.privacy_clearOnShutdown_sessions.
-    bugs:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    data_reviews:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    notification_emails:
-      - ewright@mozilla.com
-      - seceng-telemetry@mozilla.com
-    expires: never
-    telemetry_mirror: DATASANITIZATION_PRIVACY_CLEARONSHUTDOWN_SESSIONS
-
-  privacy_clear_on_shutdown_offline_apps:
-    type: boolean
-    description: >
-      A boolean reporting the value of the
-      privacy.clearOnShutdown.offlineApps pref.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar datasanitization.privacy_clearOnShutdown_offlineApps.
-    bugs:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    data_reviews:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    notification_emails:
-      - ewright@mozilla.com
-      - seceng-telemetry@mozilla.com
-    expires: never
-    telemetry_mirror: DATASANITIZATION_PRIVACY_CLEARONSHUTDOWN_OFFLINEAPPS
-
   privacy_clear_on_shutdown_site_settings:
     type: boolean
     description: >
       A boolean reporting the value of the
-      privacy.clearOnShutdown.siteSettings pref.
+      privacy.clearOnShutdown_v2.siteSettings pref.
       This metric was generated to correspond to the Legacy Telemetry
       scalar datasanitization.privacy_clearOnShutdown_siteSettings.
     bugs:
@@ -264,29 +192,6 @@ datasanitization:
       - seceng-telemetry@mozilla.com
     expires: never
     telemetry_mirror: DATASANITIZATION_PRIVACY_CLEARONSHUTDOWN_SITESETTINGS
-
-  privacy_clear_on_shutdown_open_windows:
-    type: boolean
-    description: >
-      A boolean reporting the value of the
-      privacy.clearOnShutdown.openWindows pref.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar datasanitization.privacy_clearOnShutdown_openWindows.
-    bugs:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    data_reviews:
-      - https://bugzil.la/1589753
-      - https://bugzil.la/1617241
-      - https://bugzil.la/1645089
-      - https://bugzil.la/1678210
-    notification_emails:
-      - ewright@mozilla.com
-      - seceng-telemetry@mozilla.com
-    expires: never
-    telemetry_mirror: DATASANITIZATION_PRIVACY_CLEARONSHUTDOWN_OPENWINDOWS
 
   session_permission_exceptions:
     type: quantity

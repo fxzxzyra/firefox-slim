@@ -15938,11 +15938,6 @@
   value: false
   mirror: always
 
-- name: privacy.clearOnShutdown.cache
-  type: RelaxedAtomicBool
-  value: false
-  mirror: always
-
 - name: privacy.clearOnShutdown_v2.cache
   type: RelaxedAtomicBool
   value: false

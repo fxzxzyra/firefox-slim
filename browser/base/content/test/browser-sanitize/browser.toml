@@ -14,8 +14,6 @@ support-files = [
 
 ["browser_cookiePermission_subDomains.js"]
 
-["browser_cookiePermission_subDomains_v2.js"]
-
 ["browser_purgehistory_clears_sh.js"]
 
 ["browser_sanitize-cookie-exceptions.js"]
@@ -37,5 +35,3 @@ support-files = [
 ["browser_sanitizeDialog_v2.js"]
 
 ["browser_sanitizeDialog_v2_dataSizes.js"]
-
-["browser_sanitizeOnShutdown_migration.js"]

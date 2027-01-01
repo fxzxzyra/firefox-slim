@@ -252,7 +252,7 @@ class ProviderContextualSearch extends ActionsProvider {
       if (
         (matches(searchStr, engineName) ||
           engineAliases.some(alias => matches(searchStr, alias))) &&
-        ((await this.#shouldskipRecentVisitCheck(searchStr)) ||
+        (this.#shouldSkipRecentVisitCheck(searchStr) ||
           (await this.#engineDomainHasRecentVisits(engine.searchUrlDomain)))
       ) {
         if (engine.name == defaultEngine.name) {
@@ -305,7 +305,7 @@ class ProviderContextualSearch extends ActionsProvider {
     return visited;
   }
 
-  async #shouldskipRecentVisitCheck(query) {
+  #shouldSkipRecentVisitCheck(query) {
     // If the user has entered enough characters they are very likely looking for
     // the engine, this avoids confusion for users searching for engines they have
     // not visited.
@@ -315,11 +315,12 @@ class ProviderContextualSearch extends ActionsProvider {
     // If we do not store history we cannot check whether an engine has been
     // visited, in that case we show the engines when matching.
     return (
-      Services.prefs.getBoolPref("places.history.enabled", true) &&
-      !(
-        Services.prefs.getBoolPref("privacy.clearOnShutdown.history") ||
-        lazy.PrivateBrowsingUtils.permanentPrivateBrowsing
-      )
+      !Services.prefs.getBoolPref("places.history.enabled", true) ||
+      lazy.PrivateBrowsingUtils.permanentPrivateBrowsing ||
+      (Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown") &&
+        Services.prefs.getBoolPref(
+          "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
+        ))
     );
   }
 

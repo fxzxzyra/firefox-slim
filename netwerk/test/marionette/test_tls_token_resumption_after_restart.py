@@ -70,7 +70,7 @@ _BASE_PREFS = {
     "network.http.http3.enable": False,
     "network.http.speculative-parallel-limit": 0,
     "privacy.sanitize.sanitizeOnShutdown": False,
-    "privacy.clearOnShutdown.cache": False,
+    "privacy.clearOnShutdown_v2.cache": False,
 }
 
 

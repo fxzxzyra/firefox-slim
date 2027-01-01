@@ -28,7 +28,7 @@ class ServiceWorkerAtShutdownTestCase(MarionetteTestCase):
 
     def set_pref_to_delete_site_data_on_shutdown(self):
         self.marionette.set_pref("privacy.sanitize.sanitizeOnShutdown", True)
-        self.marionette.set_pref("privacy.clearOnShutdown.offlineApps", True)
+        self.marionette.set_pref("privacy.clearOnShutdown_v2.cookiesAndStorage", True)
 
     def test_unregistering_service_worker_when_clearing_data(self):
         self.marionette.restart(clean=False, in_app=True)

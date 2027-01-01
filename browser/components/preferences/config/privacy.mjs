@@ -36,8 +36,9 @@ const lazy = XPCOMUtils.declareLazy({
   },
 });
 
-const SANITIZE_ON_SHUTDOWN_PREFS_ONLY_V2 = [
+const NON_STORAGE_SHUTDOWN_PREFS = [
   "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
+  "privacy.clearOnShutdown_v2.formdata",
   "privacy.clearOnShutdown_v2.siteSettings",
 ];
 
@@ -65,16 +66,14 @@ export class PrivacySettingHelpers {
    * Checks if the user set cleaning prefs that do not belong to DeleteOnClose.
    */
   static _isCustomCleaningPrefPresent() {
-    return SANITIZE_ON_SHUTDOWN_PREFS_ONLY_V2.some(
-      pref => Preferences.get(pref).value
-    );
+    return NON_STORAGE_SHUTDOWN_PREFS.some(pref => Preferences.get(pref).value);
   }
 
   /*
    * Unsets cleaning prefs that do not belong to DeleteOnClose
    */
   static resetCleaningPrefs() {
-    return SANITIZE_ON_SHUTDOWN_PREFS_ONLY_V2.forEach(
+    NON_STORAGE_SHUTDOWN_PREFS.forEach(
       pref => (Preferences.get(pref).value = false)
     );
   }
@@ -268,20 +267,13 @@ Preferences.addAll([
   // Clear Private Data
   { id: "privacy.sanitize.sanitizeOnShutdown", type: "bool" },
 
-  { id: "privacy.clearOnShutdown.cookies", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.cookiesAndStorage", type: "bool" },
-  { id: "privacy.clearOnShutdown.cache", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.cache", type: "bool" },
-  { id: "privacy.clearOnShutdown.offlineApps", type: "bool" },
-  { id: "privacy.clearOnShutdown.history", type: "bool" },
   {
     id: "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
     type: "bool",
   },
-  { id: "privacy.clearOnShutdown.downloads", type: "bool" },
-  { id: "privacy.clearOnShutdown.sessions", type: "bool" },
-  { id: "privacy.clearOnShutdown.formdata", type: "bool" },
-  { id: "privacy.clearOnShutdown.siteSettings", type: "bool" },
+  { id: "privacy.clearOnShutdown_v2.formdata", type: "bool" },
   { id: "privacy.clearOnShutdown_v2.siteSettings", type: "bool" },
 
   // Do not track and Global Privacy Control
@@ -1874,16 +1866,12 @@ function isCookiesAndStorageClearingOnShutdown() {
 }
 
 Preferences.addSetting({
-  id: "clearOnCloseCookies",
+  id: "clearOnCloseCookiesAndStorage",
   pref: "privacy.clearOnShutdown_v2.cookiesAndStorage",
 });
 Preferences.addSetting({
   id: "clearOnCloseCache",
   pref: "privacy.clearOnShutdown_v2.cache",
-});
-Preferences.addSetting({
-  id: "clearOnCloseStorage",
-  pref: "privacy.clearOnShutdown_v2.cookiesAndStorage",
 });
 Preferences.addSetting({
   id: "sanitizeOnShutdown",
@@ -1900,20 +1888,13 @@ Preferences.addSetting({
 Preferences.addSetting({
   id: "deleteOnClose",
   deps: [
-    "clearOnCloseCookies",
+    "clearOnCloseCookiesAndStorage",
     "clearOnCloseCache",
-    "clearOnCloseStorage",
     "sanitizeOnShutdown",
     "privateBrowsingAutoStart",
     "cookieBehavior",
     "alwaysClear",
   ],
-  setup() {
-    // Make sure to do the migration for the clear history dialog before implementing logic for delete on close
-    // This needs to be done to make sure the migration is done before any pref changes are made to avoid unintentionally
-    // overwriting prefs
-    lazy.Sanitizer.maybeMigrateShutdownPrefs();
-  },
   disabled({ privateBrowsingAutoStart, cookieBehavior }) {
     return (
       privateBrowsingAutoStart.value ||
@@ -1927,16 +1908,10 @@ Preferences.addSetting({
   },
   set(
     value,
-    {
-      clearOnCloseCookies,
-      clearOnCloseCache,
-      clearOnCloseStorage,
-      sanitizeOnShutdown,
-    }
+    { clearOnCloseCookiesAndStorage, clearOnCloseCache, sanitizeOnShutdown }
   ) {
-    clearOnCloseCookies.value = value;
+    clearOnCloseCookiesAndStorage.value = value;
     clearOnCloseCache.value = value;
-    clearOnCloseStorage.value = value;
 
     // Sync the cleaning prefs with the deleteOnClose box.
 

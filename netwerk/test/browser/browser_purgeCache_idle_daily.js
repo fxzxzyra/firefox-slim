@@ -10,7 +10,7 @@ add_task(async function test_idle_cleanup() {
     "network.cache.shutdown_purge_in_background_task",
     true
   );
-  Services.prefs.setBoolPref("privacy.clearOnShutdown.cache", true);
+  Services.prefs.setBoolPref("privacy.clearOnShutdown_v2.cache", true);
   Services.prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", true);
   let dir = Services.dirsvc.get("ProfD", Ci.nsIFile);
   dir.append("cache2.2021-11-25-08-47-04.purge.bg_rm");
@@ -49,6 +49,6 @@ add_task(async function test_idle_cleanup() {
   Services.prefs.clearUserPref(
     "network.cache.shutdown_purge_in_background_task"
   );
-  Services.prefs.clearUserPref("privacy.clearOnShutdown.cache");
+  Services.prefs.clearUserPref("privacy.clearOnShutdown_v2.cache");
   Services.prefs.clearUserPref("privacy.sanitize.sanitizeOnShutdown");
 });

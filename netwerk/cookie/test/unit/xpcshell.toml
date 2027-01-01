@@ -18,8 +18,6 @@ prefs = ["dom.security.https_first=false"]
 
 ["test_maybeCapExpiry.js"]
 
-["test_migrateCookieLifetimePref.js"]
-
 ["test_parser_0001.js"]
 
 ["test_parser_0019.js"]

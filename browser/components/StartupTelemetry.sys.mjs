@@ -186,31 +186,21 @@ export let StartupTelemetry = {
       Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown")
     );
     Glean.datasanitization.privacyClearOnShutdownCookies.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.cookies")
+      Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.cookiesAndStorage")
     );
     Glean.datasanitization.privacyClearOnShutdownHistory.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.history")
+      Services.prefs.getBoolPref(
+        "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
+      )
     );
     Glean.datasanitization.privacyClearOnShutdownFormdata.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.formdata")
-    );
-    Glean.datasanitization.privacyClearOnShutdownDownloads.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.downloads")
+      Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.formdata")
     );
     Glean.datasanitization.privacyClearOnShutdownCache.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.cache")
-    );
-    Glean.datasanitization.privacyClearOnShutdownSessions.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.sessions")
-    );
-    Glean.datasanitization.privacyClearOnShutdownOfflineApps.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.offlineApps")
+      Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.cache")
     );
     Glean.datasanitization.privacyClearOnShutdownSiteSettings.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.siteSettings")
-    );
-    Glean.datasanitization.privacyClearOnShutdownOpenWindows.set(
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.openWindows")
+      Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.siteSettings")
     );
 
     let exceptions = 0;

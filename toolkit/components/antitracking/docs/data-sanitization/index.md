@@ -67,7 +67,7 @@ Important outstanding bugs:
 | Pref | Description |
 | ---- | ----------- |
 | privacy.sanitize.sanitizeOnShutdown | Whether to clear data on Firefox shutdown. |
-| privacy.clearOnShutdown.* | Categories of data to be cleared on shutdown. True = clear category. Data is only cleared if privacy.sanitize.sanitizeOnShutdown is enabled.|
+| privacy.clearOnShutdown_v2.* | Categories of data to be cleared on shutdown. True = clear category. Data is only cleared if privacy.sanitize.sanitizeOnShutdown is enabled.|
 | privacy.clearHistory.* | Categories of data to be cleared in the clear history or browser context. True = clear category.|
 | privacy.clearSiteData.* | Categories of data to be cleared in the clear site data context. True = clear category.|
 

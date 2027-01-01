@@ -310,7 +310,7 @@ class _SessionSaver {
     }
     let sanitizeCookies =
       Services.prefs.getBoolPref("privacy.sanitize.sanitizeOnShutdown") &&
-      Services.prefs.getBoolPref("privacy.clearOnShutdown.cookies");
+      Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.cookiesAndStorage");
 
     if (sanitizeCookies) {
       // Remove cookies.

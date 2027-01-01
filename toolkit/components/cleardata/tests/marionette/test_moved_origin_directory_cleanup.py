@@ -14,7 +14,7 @@ class MovedOriginDirectoryCleanupTestCase(MarionetteTestCase):
         super().setUp()
         self.marionette.enforce_gecko_prefs({
             "privacy.sanitize.sanitizeOnShutdown": True,
-            "privacy.clearOnShutdown.offlineApps": True,
+            "privacy.clearOnShutdown_v2.cookiesAndStorage": True,
             "dom.quotaManager.backgroundTask.enabled": False,
             "browser.sanitizer.loglevel": "All",
         })

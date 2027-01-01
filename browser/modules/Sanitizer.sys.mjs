@@ -405,42 +405,6 @@ export var Sanitizer = {
     });
   },
 
-  maybeMigrateShutdownPrefs() {
-    const migration = Services.prefs.getBranch(
-      "privacy.sanitize.clearOnShutdown."
-    );
-    if (migration.getBoolPref("hasMigratedToNewPrefs3")) {
-      return;
-    }
-
-    const current = Services.prefs.getBranch(this.PREF_SHUTDOWN_BRANCH);
-    if (migration.getBoolPref("hasMigratedToNewPrefs2")) {
-      const history = current.getBoolPref("historyFormDataAndDownloads");
-      current.setBoolPref("browsingHistoryAndDownloads", history);
-      current.setBoolPref("formdata", history);
-    } else {
-      const previous = Services.prefs.getBranch("privacy.clearOnShutdown.");
-      // Cookies take precedence over sessions and offline apps, and history
-      // determines the combined history and downloads selection.
-      current.setBoolPref("cookiesAndStorage", previous.getBoolPref("cookies"));
-      current.setBoolPref(
-        "browsingHistoryAndDownloads",
-        previous.getBoolPref("history")
-      );
-      for (const item of ["cache", "siteSettings", "formdata"]) {
-        current.setBoolPref(item, previous.getBoolPref(item));
-      }
-    }
-
-    migration.clearUserPref("hasMigratedToNewPrefs");
-    migration.clearUserPref("hasMigratedToNewPrefs2");
-    migration.setBoolPref("hasMigratedToNewPrefs3", true);
-  },
-
-  // When making any changes to the sanitize implementations here,
-  // please check whether the changes are applicable to Android
-  // (mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs) as well.
-
   items: {
     cache: {
       async clear(range) {
@@ -1071,10 +1035,6 @@ async function sanitizeInternal(items, aItemsToClear, options) {
 
 async function sanitizeOnShutdown(progress) {
   log("Sanitizing on shutdown");
-  // Perform a migration if this is the first time sanitizeOnShutdown is
-  // running for the user with the new dialog
-  Sanitizer.maybeMigrateShutdownPrefs();
-
   progress.sanitizationPrefs = {
     privacy_sanitize_sanitizeOnShutdown: Services.prefs.getBoolPref(
       "privacy.sanitize.sanitizeOnShutdown"

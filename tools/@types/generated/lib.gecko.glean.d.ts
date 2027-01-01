@@ -399,12 +399,8 @@ interface GleanImpl {
   datasanitization: {
     privacyClearOnShutdownCache: GleanBoolean;
     privacyClearOnShutdownCookies: GleanBoolean;
-    privacyClearOnShutdownDownloads: GleanBoolean;
     privacyClearOnShutdownFormdata: GleanBoolean;
     privacyClearOnShutdownHistory: GleanBoolean;
-    privacyClearOnShutdownOfflineApps: GleanBoolean;
-    privacyClearOnShutdownOpenWindows: GleanBoolean;
-    privacyClearOnShutdownSessions: GleanBoolean;
     privacyClearOnShutdownSiteSettings: GleanBoolean;
     privacySanitizeSanitizeOnShutdown: GleanBoolean;
     sessionPermissionExceptions: GleanQuantity;

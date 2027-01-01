@@ -79,14 +79,29 @@ add_task(async function testNotPurging() {
   Services.prefs.setBoolPref("privacy.purge_trackers.enabled", true);
 
   Services.prefs.setBoolPref("privacy.sanitize.sanitizeOnShutdown", true);
-  Services.prefs.setBoolPref("privacy.clearOnShutdown.history", true);
-  await PurgeTrackerService.purgeTrackingCookieJars();
-  ok(SiteDataTestUtils.hasCookies(TRACKING_PAGE), "cookie remains.");
-  Services.prefs.clearUserPref("privacy.sanitize.sanitizeOnShutdown");
-  Services.prefs.clearUserPref("privacy.clearOnShutdown.history");
-
-  await PurgeTrackerService.purgeTrackingCookieJars();
-  ok(!SiteDataTestUtils.hasCookies(TRACKING_PAGE), "cookie cleared.");
+  const history = "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads";
+  const settings = "privacy.clearOnShutdown_v2.siteSettings";
+  try {
+    for (let pref of [history, settings]) {
+      Services.prefs.setBoolPref(history, pref === history);
+      Services.prefs.setBoolPref(settings, pref === settings);
+      await PurgeTrackerService.purgeTrackingCookieJars();
+      ok(
+        SiteDataTestUtils.hasCookies(TRACKING_PAGE),
+        "Skip purging when interaction permissions are cleared on shutdown"
+      );
+    }
+    Services.prefs.setBoolPref(settings, false);
+    await PurgeTrackerService.purgeTrackingCookieJars();
+    ok(
+      !SiteDataTestUtils.hasCookies(TRACKING_PAGE),
+      "Unrelated shutdown selections do not prevent purging"
+    );
+  } finally {
+    Services.prefs.clearUserPref("privacy.sanitize.sanitizeOnShutdown");
+    Services.prefs.clearUserPref(history);
+    Services.prefs.clearUserPref(settings);
+  }
 
   UrlClassifierTestUtils.cleanupTestTrackers();
 });

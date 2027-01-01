@@ -6,14 +6,11 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["privacy.sanitize.sanitizeOnShutdown", true],
-      ["privacy.clearOnShutdown.cookies", true],
-      ["privacy.clearOnShutdown.offlineApps", true],
-      ["privacy.clearOnShutdown.cache", false],
-      ["privacy.clearOnShutdown.sessions", false],
-      ["privacy.clearOnShutdown.history", false],
-      ["privacy.clearOnShutdown.formdata", false],
-      ["privacy.clearOnShutdown.downloads", false],
-      ["privacy.clearOnShutdown.siteSettings", false],
+      ["privacy.clearOnShutdown_v2.cookiesAndStorage", true],
+      ["privacy.clearOnShutdown_v2.cache", false],
+      ["privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false],
+      ["privacy.clearOnShutdown_v2.formdata", false],
+      ["privacy.clearOnShutdown_v2.siteSettings", false],
       ["browser.sanitizer.loglevel", "All"],
     ],
   });
@@ -44,6 +41,15 @@ add_task(async function subDomains1() {
     originB,
     "persist-data-on-shutdown",
     Services.perms.ALLOW_ACTION
+  );
+  // Also set a cookie ALLOW. After Bug 1767271 the cookie permission has
+  // no role in the sanitizer's preserve/clear decision, so this is a
+  // regression check: a stray cookie ALLOW must not accidentally affect
+  // shutdown clearing again.
+  PermissionTestUtils.add(
+    originB,
+    "cookie",
+    Ci.nsICookiePermission.ACCESS_ALLOW
   );
 
   SiteDataTestUtils.addToCookies({ origin: originB });
@@ -81,6 +87,7 @@ add_task(async function subDomains1() {
 
   // Cleaning up permissions
   PermissionTestUtils.remove(originA, "cookie");
+  PermissionTestUtils.remove(originB, "cookie");
   PermissionTestUtils.remove(originB, "persist-data-on-shutdown");
 });
 

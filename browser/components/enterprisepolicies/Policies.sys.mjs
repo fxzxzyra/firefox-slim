@@ -2142,235 +2142,53 @@ export var Policies = {
 
   SanitizeOnShutdown: {
     onBeforeUIStartup(manager, param) {
-      if (manager.getActivePolicies().ClearOnShutdown) {
+      if ("ClearOnShutdown" in manager.getActivePolicies()) {
         lazy.log.error(
           "SanitizeOnShutdown is ignored when ClearOnShutdown is also set."
         );
         return;
       }
       if (typeof param === "boolean") {
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.sanitize.sanitizeOnShutdown",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.cache",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.cookies",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.downloads",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.formdata",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.history",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.sessions",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.siteSettings",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown.offlineApps",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown_v2.cookiesAndStorage",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown_v2.cache",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown_v2.siteSettings",
-          param
-        );
-        lazy.PoliciesUtils.setAndLockPref(
-          "privacy.clearOnShutdown_v2.formdata",
-          param
-        );
-      } else {
-        let locked = true;
-        // Needed to preserve original behavior in perpetuity.
-        let lockDefaultPrefs = true;
-        if ("Locked" in param) {
-          locked = param.Locked;
-          lockDefaultPrefs = false;
-        }
-        lazy.PoliciesUtils.setDefaultPref(
-          "privacy.sanitize.sanitizeOnShutdown",
-          true,
-          locked
-        );
-        if ("Cache" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.cache",
-            param.Cache,
-            locked
-          );
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.cache",
-            param.Cache,
-            locked
-          );
-        } else {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.cache",
-            false,
-            lockDefaultPrefs
-          );
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.cache",
-            false,
-            lockDefaultPrefs
-          );
-        }
-        if ("Cookies" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.cookies",
-            param.Cookies,
-            locked
-          );
+        Policies.ClearOnShutdown.onBeforeUIStartup(manager, param);
+        return;
+      }
 
-          // We set cookiesAndStorage to follow lock and pref
-          // settings for cookies, and deprecate offlineApps
-          // and sessions in the new clear on shutdown dialog - Bug 1853996
+      const locked = param.Locked ?? true;
+      lazy.PoliciesUtils.setDefaultPref(
+        "privacy.sanitize.sanitizeOnShutdown",
+        true,
+        locked
+      );
+      // History includes downloads and Cookies includes offline storage.
+      // Omitted categories other than SiteSettings default to false and are
+      // locked only when the policy omits Locked.
+      const categories = {
+        Cache: "Cache",
+        Cookies: "CookiesAndStorage",
+        FormData: "FormData",
+        History: "BrowsingHistoryAndDownloads",
+        SiteSettings: "SiteSettings",
+      };
+      for (const [key, category] of Object.entries(categories)) {
+        if (key in param) {
           lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.cookiesAndStorage",
-            param.Cookies,
+            CLEAR_ON_SHUTDOWN_PREFS[category],
+            param[key],
             locked
           );
-        } else {
+        } else if (key != "SiteSettings") {
           lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.cookies",
+            CLEAR_ON_SHUTDOWN_PREFS[category],
             false,
-            lockDefaultPrefs
-          );
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.cookiesAndStorage",
-            false,
-            lockDefaultPrefs
+            !("Locked" in param)
           );
         }
-        if ("Downloads" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.downloads",
-            param.Downloads,
-            locked
-          );
-        } else {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.downloads",
-            false,
-            lockDefaultPrefs
-          );
-        }
-        if ("FormData" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.formdata",
-            param.FormData,
-            locked
-          );
-
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.formdata",
-            param.FormData,
-            locked
-          );
-        } else {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.formdata",
-            false,
-            lockDefaultPrefs
-          );
-
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.formdata",
-            false,
-            lockDefaultPrefs
-          );
-        }
-        if ("History" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.history",
-            param.History,
-            locked
-          );
-
-          // We set browsingHistoryAndDownloads to follow lock and pref
-          // settings for history, and deprecate downloads
-          // in the new clear on shutdown dialog - Bug 1853996
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
-            param.History,
-            locked
-          );
-        } else {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.history",
-            false,
-            lockDefaultPrefs
-          );
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads",
-            false,
-            lockDefaultPrefs
-          );
-        }
-        if ("Sessions" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.sessions",
-            param.Sessions,
-            locked
-          );
-        } else {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.sessions",
-            false,
-            lockDefaultPrefs
-          );
-        }
-        if ("SiteSettings" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.siteSettings",
-            param.SiteSettings,
-            locked
-          );
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown_v2.siteSettings",
-            param.SiteSettings,
-            locked
-          );
-        }
-        if ("OfflineApps" in param) {
-          lazy.PoliciesUtils.setDefaultPref(
-            "privacy.clearOnShutdown.offlineApps",
-            param.OfflineApps,
-            locked
-          );
-        }
-        if (param.Exceptions) {
-          lazy.addAllowDenyPermissions(
-            "persist-data-on-shutdown",
-            param.Exceptions
-          );
-        }
+      }
+      if (param.Exceptions) {
+        lazy.addAllowDenyPermissions(
+          "persist-data-on-shutdown",
+          param.Exceptions
+        );
       }
     },
   },

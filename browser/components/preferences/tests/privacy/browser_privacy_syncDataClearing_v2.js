@@ -6,12 +6,6 @@
  * the checkboxes "alwaysClear" and "deleteOnClose" should share the same state.
  * The state of the cleaning categories cookiesAndStorage and cache should be in the state of the "deleteOnClose" box.
  */
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["privacy.clearOnShutdown.cookies", true]],
-  });
-});
-
 add_task(async function test_syncWithoutCustomPrefs() {
   await openPreferencesViaOpenPreferencesAPI("panePrivacy", {
     leaveOpen: true,
@@ -44,10 +38,6 @@ add_task(async function test_syncWithoutCustomPrefs() {
     "Cache cleaning pref is set"
   );
   ok(
-    Services.prefs.getBoolPref("privacy.clearOnShutdown.cookies"),
-    "Old cookie cleaning pref is not changed"
-  );
-  ok(
     !Services.prefs.getBoolPref(
       "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
     ),
@@ -56,10 +46,6 @@ add_task(async function test_syncWithoutCustomPrefs() {
   ok(
     !Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.siteSettings"),
     "Site settings cleaning pref is not set"
-  );
-  ok(
-    !Services.prefs.getBoolPref("privacy.clearOnShutdown.siteSettings"),
-    "Old Site settings cleaning pref is not set"
   );
 
   deleteOnCloseBox.click();
@@ -83,10 +69,6 @@ add_task(async function test_syncWithoutCustomPrefs() {
     "Cache cleaning pref is reset"
   );
   ok(
-    Services.prefs.getBoolPref("privacy.clearOnShutdown.cookies"),
-    "Old cookie cleaning pref is not changed"
-  );
-  ok(
     !Services.prefs.getBoolPref(
       "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
     ),
@@ -101,6 +83,7 @@ add_task(async function test_syncWithoutCustomPrefs() {
   Services.prefs.clearUserPref(
     "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
   );
+  Services.prefs.clearUserPref("privacy.clearOnShutdown_v2.formdata");
   Services.prefs.clearUserPref("privacy.clearOnShutdown_v2.siteSettings");
   Services.prefs.clearUserPref("privacy.clearOnShutdown_v2.cache");
   Services.prefs.clearUserPref("privacy.clearOnShutdown_v2.cookiesAndStorage");
@@ -116,7 +99,6 @@ add_task(async function test_syncWithCustomPrefs() {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", true],
-      ["privacy.clearOnShutdown.history", false],
       ["privacy.clearOnShutdown_v2.siteSettings", true],
       ["privacy.sanitize.sanitizeOnShutdown", true],
     ],
@@ -143,10 +125,6 @@ add_task(async function test_syncWithCustomPrefs() {
       "privacy.clearOnShutdown_v2.browsingHistoryAndDownloads"
     ),
     "History cleaning pref is still set"
-  );
-  ok(
-    !Services.prefs.getBoolPref("privacy.clearOnShutdown.history"),
-    "Old history cleaning pref is not changed"
   );
   ok(
     Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.siteSettings"),
@@ -244,6 +222,44 @@ add_task(async function test_syncWithCustomPrefs() {
 
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
   await SpecialPowers.popPrefEnv();
+});
+
+add_task(async function test_keepFormDataSelection() {
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["privacy.sanitize.sanitizeOnShutdown", true],
+      ["privacy.clearOnShutdown_v2.cookiesAndStorage", true],
+      ["privacy.clearOnShutdown_v2.cache", true],
+      ["privacy.clearOnShutdown_v2.browsingHistoryAndDownloads", false],
+      ["privacy.clearOnShutdown_v2.siteSettings", false],
+      ["privacy.clearOnShutdown_v2.formdata", true],
+    ],
+  });
+  await openPreferencesViaOpenPreferencesAPI("panePrivacy", {
+    leaveOpen: true,
+  });
+  try {
+    const doc = gBrowser.contentDocument;
+    doc.getElementById("deleteOnClose").click();
+    await TestUtils.waitForCondition(
+      () =>
+        !Services.prefs.getBoolPref(
+          "privacy.clearOnShutdown_v2.cookiesAndStorage"
+        ),
+      "Cookie clearing is disabled"
+    );
+    ok(
+      doc.getElementById("alwaysClear").checked,
+      "Shutdown clearing stays enabled"
+    );
+    ok(
+      Services.prefs.getBoolPref("privacy.clearOnShutdown_v2.formdata"),
+      "Form data will still be cleared"
+    );
+  } finally {
+    BrowserTestUtils.removeTab(gBrowser.selectedTab);
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 /*

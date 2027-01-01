@@ -117,8 +117,7 @@ async function deleteOnShutdown(opt) {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["privacy.sanitize.sanitizeOnShutdown", opt.sanitize],
-      ["privacy.clearOnShutdown.cookies", opt.sanitize],
-      ["privacy.clearOnShutdown.offlineApps", opt.sanitize],
+      ["privacy.clearOnShutdown_v2.cookiesAndStorage", opt.sanitize],
       ["browser.sanitizer.loglevel", "All"],
     ],
   });

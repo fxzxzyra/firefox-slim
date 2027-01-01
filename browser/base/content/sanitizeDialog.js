@@ -125,9 +125,6 @@ var gSanitizePromptDialog = {
       // the dialog is opened in
       clearPrivateDataGroupbox.remove();
       clearSiteDataGroupbox.remove();
-      // If this is the first time the user is opening the new clear on shutdown
-      // dialog, migrate their prefs
-      Sanitizer.maybeMigrateShutdownPrefs();
     } else {
       okButtonl10nID = "sanitize-button-delete";
       document.l10n.setAttributes(
