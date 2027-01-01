@@ -8,9 +8,6 @@
 const PREF_RESTORE_DEFAULT_BOOKMARKS =
   "browser.bookmarks.restore_default_bookmarks";
 
-const TOPIC_BROWSERGLUE_TEST = "browser-glue-test";
-const TOPICDATA_FORCE_PLACES_INIT = "test-force-places-init";
-
 async function fetchMenuTree() {
   function nodeToInfo({ uri, children }) {
     return {
@@ -23,24 +20,27 @@ async function fetchMenuTree() {
   );
 }
 
-async function simulatePlacesInit() {
+function simulatePlacesInit() {
   info("Simulate Places init");
   let { PlacesBrowserStartup } = ChromeUtils.importESModule(
     "moz-src:///browser/components/places/PlacesBrowserStartup.sys.mjs"
   );
+  let complete = TestUtils.topicObserved("places-browser-init-complete");
   PlacesBrowserStartup._placesInitialized = false;
   PlacesBrowserStartup.initPlaces();
-  return TestUtils.topicObserved("places-browser-init-complete");
+  return complete;
 }
 
 add_task(async function checkDefaultBookmarks() {
   await PlacesUtils.bookmarks.eraseEverything();
 
-  Services.prefs.setBoolPref(PREF_RESTORE_DEFAULT_BOOKMARKS, true);
+  await SpecialPowers.pushPrefEnv({
+    set: [[PREF_RESTORE_DEFAULT_BOOKMARKS, true]],
+  });
 
   await simulatePlacesInit();
 
-  Assert.ok(!Services.prefs.setBoolPref(PREF_RESTORE_DEFAULT_BOOKMARKS, false));
+  Assert.ok(!Services.prefs.getBoolPref(PREF_RESTORE_DEFAULT_BOOKMARKS));
 
   if (AppConstants.NIGHTLY_BUILD) {
     Assert.deepEqual(await fetchMenuTree(), {
@@ -72,29 +72,7 @@ add_task(async function checkDefaultBookmarks() {
         },
       ],
     });
-  } else if (AppConstants.EARLY_BETA_OR_EARLIER) {
-    Assert.deepEqual(await fetchMenuTree(), {
-      children: [
-        {
-          children: [
-            {
-              uri: "https://support.mozilla.org/products/firefox",
-            },
-            {
-              uri: "https://support.mozilla.org/kb/customize-firefox-controls-buttons-and-toolbars?utm_source=firefox-browser&utm_medium=default-bookmarks&utm_campaign=customize",
-            },
-            {
-              uri: "https://www.mozilla.org/contribute/?utm_medium=firefox-desktop&utm_source=bookmarks-toolbar&utm_campaign=new-users-beta&utm_content=-global",
-            },
-            {
-              uri: "https://www.mozilla.org/about/",
-            },
-          ],
-        },
-      ],
-    });
   } else {
-    // Release
     Assert.deepEqual(await fetchMenuTree(), {
       children: [
         {
