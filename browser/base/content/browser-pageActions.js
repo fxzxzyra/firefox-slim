@@ -174,7 +174,7 @@ var BrowserPageActions = {
     });
     this._updateActionDisabledInPanel(action, node);
     action.onPlacedInPanel(node);
-    this._addOrRemoveSeparatorsInPanel();
+    this._updatePanelSeparator();
   },
 
   _removeActionFromPanel(action) {
@@ -196,25 +196,16 @@ var BrowserPageActions = {
         panelViewNode.remove();
       }
     }
-    this._addOrRemoveSeparatorsInPanel();
+    this._updatePanelSeparator();
   },
 
-  _addOrRemoveSeparatorsInPanel() {
-    let actions = PageActions.actionsInPanel(window);
-    let ids = [
-      PageActions.ACTION_ID_BUILT_IN_SEPARATOR,
-      PageActions.ACTION_ID_TRANSIENT_SEPARATOR,
-    ];
-    for (let id of ids) {
-      let sep = actions.find(a => a.id == id);
-      if (sep) {
-        this._addActionToPanel(sep);
-      } else {
-        let node = this.panelButtonNodeForActionID(id);
-        if (node) {
-          node.remove();
-        }
-      }
+  _updatePanelSeparator() {
+    let id = PageActions.ACTION_ID_BUILT_IN_SEPARATOR;
+    let separator = PageActions.actionsInPanel(window).find(a => a.id == id);
+    if (separator) {
+      this._addActionToPanel(separator);
+    } else {
+      this.panelButtonNodeForActionID(id)?.remove();
     }
   },
 
@@ -615,17 +606,7 @@ var BrowserPageActions = {
     urlbarNode,
     disabled = action.getDisabled(window)
   ) {
-    // Extension page actions should behave like a transient action,
-    // and be hidden from the urlbar overflow menu if they
-    // are disabled (as in the urlbar when the overflow menu isn't available)
-    //
-    // TODO(Bug 1704139): as a follow up we may look into just set on all
-    // extension pageActions `_transient: true`, at least once we sunset
-    // the proton preference and we don't need the pre-Proton behavior anymore,
-    // and remove this special case.
-    const isProtonExtensionAction = action.extensionID;
-
-    if (action.__transient || isProtonExtensionAction) {
+    if (action.extensionID) {
       this.placeActionInPanel(action);
     } else {
       this._updateActionDisabledInPanel(action, panelNode, disabled);

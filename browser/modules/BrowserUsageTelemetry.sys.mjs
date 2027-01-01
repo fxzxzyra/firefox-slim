@@ -160,20 +160,6 @@ const IGNORABLE_EVENTS = new WeakMap();
 
 const KNOWN_ADDONS = [];
 
-// Buttons that, when clicked, increase a counter. The convention
-// is that the preference is named:
-//
-// browser.engagement.<button id>.used-count
-//
-// and doesn't have a default value.
-const SET_USAGECOUNT_PREF_BUTTONS = [
-  "pageAction-panel-copyURL",
-  "pageAction-panel-emailLink",
-  "pageAction-panel-pinTab",
-  "pageAction-panel-screenshots_mozilla_org",
-  "pageAction-panel-shareURL",
-];
-
 // Places context menu IDs.
 const PLACES_CONTEXT_MENU_ID = "placesContext";
 const PLACES_OPEN_IN_CONTAINER_TAB_MENU_ID =
@@ -227,7 +213,7 @@ function telemetryId(widgetId, obscureAddons = true) {
 
     if (actionId) {
       let action = lazy.PageActions.actionForID(actionId);
-      widgetId = action?._isMozillaAction ? actionId : addonId(actionId);
+      widgetId = action?._isBuiltIn ? actionId : addonId(actionId);
     }
   } else if (widgetId.startsWith("ext-keyset-id-")) {
     // Webextension command shortcuts don't have an id on their key element so
@@ -1058,16 +1044,6 @@ export let BrowserUsageTelemetry = {
         .replace(/-/g, "_")
         .replace(/_([a-z])/g, (m, p) => p.toUpperCase());
       Glean.browserUiInteraction[name]?.[telemetryId(item)].add(1);
-      if (SET_USAGECOUNT_PREF_BUTTONS.includes(item)) {
-        let pref = `browser.engagement.${item}.used-count`;
-        Services.prefs.setIntPref(pref, Services.prefs.getIntPref(pref, 0) + 1);
-      }
-      if (item === "downloads-button") {
-        Services.prefs.setBoolPref(
-          "browser.engagement.downloads-button.has-used",
-          true
-        );
-      }
     }
 
     if (ENTRYPOINT_TRACKED_CONTEXT_MENU_IDS[source]) {

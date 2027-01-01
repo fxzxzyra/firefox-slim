@@ -22,161 +22,62 @@ add_task(async function urlbarOrderNewWindow() {
     );
   });
 
-  // Make sure PageActions knows they're inserted before the bookmark action in
-  // the urlbar.
-  Assert.deepEqual(
-    PageActions._persistedActions.idsInUrlbar.slice(
-      PageActions._persistedActions.idsInUrlbar.length - (actions.length + 1)
-    ),
-    actions.map(a => a.id).concat([PageActions.ACTION_ID_BOOKMARK]),
-    "PageActions._persistedActions.idsInUrlbar has new actions inserted"
-  );
-  Assert.deepEqual(
-    PageActions.actionsInUrlbar(window)
-      .slice(PageActions.actionsInUrlbar(window).length - (actions.length + 1))
-      .map(a => a.id),
-    actions.map(a => a.id).concat([PageActions.ACTION_ID_BOOKMARK]),
-    "PageActions.actionsInUrlbar has new actions inserted"
-  );
+  let currentOrder = () =>
+    PageActions.actionsInUrlbar(window).map(action => action.id);
+  let win;
+  try {
+    actions[0].pinnedToUrlbar = false;
+    actions[0].pinnedToUrlbar = true;
+    let ids = [
+      actions[1].id,
+      actions[2].id,
+      actions[0].id,
+      PageActions.ACTION_ID_BOOKMARK,
+    ];
+    Assert.deepEqual(
+      currentOrder(),
+      ids,
+      "Re-pinned actions precede the bookmark"
+    );
+    let saved = Services.prefs.getStringPref(
+      PageActions.PREF_PERSISTED_ACTIONS
+    );
 
-  // Reach into _persistedActions to move the new actions to the front of the
-  // urlbar, same as if the user moved them.  That way we can test that insert-
-  // before IDs are correctly non-null when the urlbar nodes are inserted in the
-  // new window below.
-  PageActions._persistedActions.idsInUrlbar.splice(
-    PageActions._persistedActions.idsInUrlbar.length - (actions.length + 1),
-    actions.length
-  );
-  for (let i = 0; i < actions.length; i++) {
-    PageActions._persistedActions.idsInUrlbar.splice(i, 0, actions[i].id);
+    actions[1].pinnedToUrlbar = false;
+    actions[1].pinnedToUrlbar = true;
+    Assert.notDeepEqual(currentOrder(), ids, "Re-pinning changes the order");
+
+    Services.prefs.setStringPref(PageActions.PREF_PERSISTED_ACTIONS, saved);
+    PageActions._loadPersistedActions();
+    Assert.deepEqual(currentOrder(), ids, "Reloading restores the saved order");
+
+    win = await BrowserTestUtils.openNewBrowserWindow();
+    await BrowserTestUtils.openNewForegroundTab(
+      win.gBrowser,
+      "https://example.com/"
+    );
+    let actual = [];
+    for (
+      let node = win.BrowserPageActions.mainButtonNode.nextElementSibling;
+      node;
+      node = node.nextElementSibling
+    ) {
+      actual.push(node.id);
+    }
+    Assert.deepEqual(
+      actual,
+      ids.map(id => win.BrowserPageActions.urlbarButtonNodeIDForActionID(id)),
+      "New windows use the saved address bar order"
+    );
+  } finally {
+    if (win) {
+      await BrowserTestUtils.closeWindow(win);
+    }
+    for (let action of actions) {
+      action.remove();
+    }
+    PageActions._purgeUnregisteredPersistedActions();
   }
-
-  // Save the right-ordered IDs to use below, just in case they somehow get
-  // changed when the new window opens, which shouldn't happen, but maybe
-  // there's bugs.
-  let ids = PageActions._persistedActions.idsInUrlbar.slice();
-
-  // Make sure that worked.
-  Assert.deepEqual(
-    ids.slice(0, actions.length),
-    actions.map(a => a.id),
-    "PageActions._persistedActions.idsInUrlbar now has new actions at front"
-  );
-
-  // _persistedActions will contain the IDs of test actions added and removed
-  // above (unless PageActions._purgeUnregisteredPersistedActions() was called
-  // for all of them, which it wasn't).  Filter them out because they should
-  // not appear in the new window (or any window at this point).
-  ids = ids.filter(id => PageActions.actionForID(id));
-
-  // Open the new window.
-  let win = await BrowserTestUtils.openNewBrowserWindow();
-
-  // Collect its urlbar nodes.
-  let actualUrlbarNodeIDs = [];
-  for (
-    let node = win.BrowserPageActions.mainButtonNode.nextElementSibling;
-    node;
-    node = node.nextElementSibling
-  ) {
-    actualUrlbarNodeIDs.push(node.id);
-  }
-
-  // Now check that they're in the right order.
-  Assert.deepEqual(
-    actualUrlbarNodeIDs,
-    ids.map(id => win.BrowserPageActions.urlbarButtonNodeIDForActionID(id)),
-    "Expected actions in new window's urlbar"
-  );
-
-  // Done, clean up.
-  await BrowserTestUtils.closeWindow(win);
-  for (let action of actions) {
-    action.remove();
-  }
-});
-
-// Stores version-0 (unversioned actually) persisted actions and makes sure that
-// migrating to version 1 works.
-add_task(async function migrate1() {
-  // Add a test action so we can test a non-built-in action below.
-  let actionId = "test-migrate1";
-  PageActions.addAction(
-    new PageActions.Action({
-      id: actionId,
-      title: "Test migrate1",
-      pinnedToUrlbar: true,
-    })
-  );
-
-  // Add the bookmark action first to make sure it ends up last after migration.
-  // Also include a non-default action to make sure we're not accidentally
-  // testing default behavior.
-  let ids = [PageActions.ACTION_ID_BOOKMARK, actionId];
-  let persisted = ids.reduce(
-    (memo, id) => {
-      memo.ids[id] = true;
-      memo.idsInUrlbar.push(id);
-      return memo;
-    },
-    { ids: {}, idsInUrlbar: [] }
-  );
-
-  Services.prefs.setStringPref(
-    PageActions.PREF_PERSISTED_ACTIONS,
-    JSON.stringify(persisted)
-  );
-
-  // Migrate.
-  PageActions._loadPersistedActions();
-
-  Assert.equal(PageActions._persistedActions.version, 1, "Correct version");
-
-  // expected order
-  let orderedIDs = [actionId, PageActions.ACTION_ID_BOOKMARK];
-
-  // Check the ordering.
-  Assert.deepEqual(
-    PageActions._persistedActions.idsInUrlbar,
-    orderedIDs,
-    "PageActions._persistedActions.idsInUrlbar has right order"
-  );
-  Assert.deepEqual(
-    PageActions.actionsInUrlbar(window).map(a => a.id),
-    orderedIDs,
-    "PageActions.actionsInUrlbar has right order"
-  );
-
-  // Open a new window.
-  let win = await BrowserTestUtils.openNewBrowserWindow();
-  await BrowserTestUtils.openNewForegroundTab({
-    gBrowser: win.gBrowser,
-    url: "http://example.com/",
-  });
-
-  // Collect its urlbar nodes.
-  let actualUrlbarNodeIDs = [];
-  for (
-    let node = win.BrowserPageActions.mainButtonNode.nextElementSibling;
-    node;
-    node = node.nextElementSibling
-  ) {
-    actualUrlbarNodeIDs.push(node.id);
-  }
-
-  // Now check that they're in the right order.
-  Assert.deepEqual(
-    actualUrlbarNodeIDs,
-    orderedIDs.map(id =>
-      win.BrowserPageActions.urlbarButtonNodeIDForActionID(id)
-    ),
-    "Expected actions in new window's urlbar"
-  );
-
-  // Done, clean up.
-  await BrowserTestUtils.closeWindow(win);
-  Services.prefs.clearUserPref(PageActions.PREF_PERSISTED_ACTIONS);
-  PageActions.actionForID(actionId).remove();
 });
 
 // Opens a new browser window and makes sure per-window state works right.

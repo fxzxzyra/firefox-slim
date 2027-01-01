@@ -572,6 +572,44 @@ add_task(async function devtools() {
   });
 });
 
+add_task(async function pageActionIdentifiers() {
+  BrowserUsageTelemetry._resetAddonIds();
+  resetGleanEvents();
+
+  let actions = [];
+  try {
+    for (let id of [
+      "screenshots_mozilla_org",
+      "webcompat-reporter_mozilla_org",
+    ]) {
+      actions.push(
+        PageActions.addAction(new PageActions.Action({ id, title: id }))
+      );
+      BrowserUsageTelemetry.recordInteractionEvent(
+        "pageAction-urlbar-" + id,
+        "pageaction-urlbar"
+      );
+      BrowserUsageTelemetry.recordInteractionEvent(
+        "pageAction-panel-" + id,
+        "pageaction-panel"
+      );
+    }
+    Assert.deepEqual(
+      Glean.browserUsage.interaction
+        .testGetValue()
+        .map(event => event.extra.widget_id),
+      ["addon0", "addon0", "addon1", "addon1"],
+      "Former bundled action IDs are anonymized consistently across both surfaces"
+    );
+  } finally {
+    for (let action of actions) {
+      action.remove();
+    }
+    BrowserUsageTelemetry._resetAddonIds();
+    resetGleanEvents();
+  }
+});
+
 add_task(async function webextension() {
   BrowserUsageTelemetry._resetAddonIds();
 

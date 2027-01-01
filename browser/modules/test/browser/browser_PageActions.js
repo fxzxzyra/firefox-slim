@@ -91,11 +91,6 @@ add_task(async function simple() {
   Assert.equal(action.urlbarIDOverride, null, "urlbarIDOverride");
   Assert.equal(action.wantsIframe, false, "wantsIframe");
 
-  Assert.ok(!("__insertBeforeActionID" in action), "__insertBeforeActionID");
-  Assert.ok(!("__isSeparator" in action), "__isSeparator");
-  Assert.ok(!("__urlbarNodeInMarkup" in action), "__urlbarNodeInMarkup");
-  Assert.ok(!("__transient" in action), "__transient");
-
   // The action shouldn't be placed in the panel until it opens for the first
   // time.
   Assert.equal(
@@ -195,11 +190,6 @@ add_task(async function simple() {
     "actionForID should be action"
   );
 
-  Assert.ok(
-    PageActions._persistedActions.ids.includes(action.id),
-    "PageActions should record action in its list of seen actions"
-  );
-
   // The action's panel button should have been created.
   let panelButtonNode =
     BrowserPageActions.mainViewBodyNode.children[indexInPanel];
@@ -296,38 +286,6 @@ add_task(async function simple() {
     "New label"
   );
 
-  // Now that pinnedToUrlbar has been toggled, make sure that it sticks across
-  // app restarts.  Simulate that by "unregistering" the action (not by removing
-  // it, which is more permanent) and then registering it again.
-
-  // unregister
-  PageActions._actionsByID.delete(action.id);
-  let index = PageActions._nonBuiltInActions.findIndex(a => a.id == action.id);
-  Assert.greaterOrEqual(
-    index,
-    0,
-    "Action should be in _nonBuiltInActions to begin with"
-  );
-  PageActions._nonBuiltInActions.splice(index, 1);
-
-  // register again
-  PageActions._registerAction(action);
-
-  // check relevant properties
-  Assert.ok(
-    PageActions._persistedActions.ids.includes(action.id),
-    "PageActions should have 'seen' the action"
-  );
-  Assert.ok(
-    PageActions._persistedActions.idsInUrlbar.includes(action.id),
-    "idsInUrlbar should still include the action"
-  );
-  Assert.ok(action.pinnedToUrlbar, "pinnedToUrlbar should still be true");
-  Assert.ok(
-    action._pinnedToUrlbar,
-    "_pinnedToUrlbar should still be true, for good measure"
-  );
-
   // Remove the action.
   action.remove();
   panelButtonNode = document.getElementById(panelButtonID);
@@ -376,15 +334,7 @@ add_task(async function simple() {
     "actionForID should be null"
   );
 
-  Assert.ok(
-    PageActions._persistedActions.ids.includes(action.id),
-    "Action ID should remain in cache until purged"
-  );
   PageActions._purgeUnregisteredPersistedActions();
-  Assert.ok(
-    !PageActions._persistedActions.ids.includes(action.id),
-    "Action ID should be removed from cache after being purged"
-  );
 });
 
 // Tests a non-built-in action with a subview.
@@ -725,71 +675,6 @@ add_task(async function withIframe() {
   Assert.equal(urlbarButtonNode, null, "urlbarButtonNode");
 });
 
-// Tests an action with the _insertBeforeActionID option set.
-add_task(async function insertBeforeActionID() {
-  let id = "test-insertBeforeActionID";
-  let panelButtonID = BrowserPageActions.panelButtonNodeIDForActionID(id);
-
-  let initialActions = PageActions.actionsInPanel(window);
-  let initialBuiltInActions = PageActions._builtInActions.slice();
-  let initialNonBuiltInActions = PageActions._nonBuiltInActions.slice();
-
-  let action = PageActions.addAction(
-    new PageActions.Action({
-      id,
-      title: "Test insertBeforeActionID",
-      _insertBeforeActionID: PageActions.ACTION_ID_BOOKMARK_SEPARATOR,
-    })
-  );
-
-  Assert.equal(action.id, id, "id");
-  Assert.ok("__insertBeforeActionID" in action, "__insertBeforeActionID");
-  Assert.equal(
-    action.__insertBeforeActionID,
-    PageActions.ACTION_ID_BOOKMARK_SEPARATOR,
-    "action.__insertBeforeActionID"
-  );
-
-  await promiseOpenPageActionPanel();
-  EventUtils.synthesizeMouseAtCenter(BrowserPageActions.mainButtonNode, {});
-  await promisePageActionPanelHidden();
-
-  let newActions = PageActions.actionsInPanel(window);
-  Assert.equal(
-    newActions.length,
-    initialActions.length + 1,
-    "PageActions.actions.length should be updated"
-  );
-  Assert.equal(
-    PageActions._builtInActions.length,
-    initialBuiltInActions.length + 1,
-    "PageActions._builtInActions.length should be updated"
-  );
-  Assert.equal(
-    PageActions._nonBuiltInActions.length,
-    initialNonBuiltInActions.length,
-    "PageActions._nonBuiltInActions.length should remain the same"
-  );
-
-  // The action's panel button should have been created.
-  let panelButtonNode = document.getElementById(panelButtonID);
-  Assert.notEqual(panelButtonNode, null, "panelButtonNode");
-
-  // The separator between the built-in and non-built-in actions should not have
-  // been created.
-  Assert.equal(
-    document.getElementById(
-      BrowserPageActions.panelButtonNodeIDForActionID(
-        PageActions.ACTION_ID_BUILT_IN_SEPARATOR
-      )
-    ),
-    null,
-    "Separator should be gone"
-  );
-
-  action.remove();
-});
-
 // Tests that the ordering in the panel of multiple non-built-in actions is
 // alphabetical.
 add_task(async function multipleNonBuiltInOrdering() {
@@ -974,7 +859,7 @@ add_task(async function nonBuiltFirst() {
   );
   Assert.deepEqual(
     PageActions._builtInActions.map(a => a.id),
-    initialActions.filter(a => !a.__transient).map(a => a.id),
+    initialActions.map(a => a.id),
     "PageActions._builtInActions should be initial actions"
   );
   Assert.deepEqual(
@@ -1014,7 +899,7 @@ add_task(async function nonBuiltFirst() {
   );
   Assert.deepEqual(
     PageActions._builtInActions.map(a => a.id),
-    initialActions.filter(a => !a.__transient).map(a => a.id),
+    initialActions.map(a => a.id),
     "PageActions._builtInActions should be initial actions"
   );
   Assert.deepEqual(
@@ -1163,244 +1048,49 @@ add_task(async function removeRetainState() {
   testAction.remove();
 });
 
-// Tests transient actions.
-add_task(async function transient() {
-  let initialActionsInPanel = PageActions.actionsInPanel(window);
-
-  let onPlacedInPanelCount = 0;
-  let onBeforePlacedInWindowCount = 0;
-
-  let action = PageActions.addAction(
-    new PageActions.Action({
-      id: "test-transient",
-      title: "Test transient",
-      _transient: true,
-      onPlacedInPanel() {
-        onPlacedInPanelCount++;
-      },
-      onBeforePlacedInWindow() {
-        onBeforePlacedInWindowCount++;
-      },
-    })
-  );
-
-  Assert.equal(action.__transient, true, "__transient");
-
-  Assert.equal(onPlacedInPanelCount, 0, "onPlacedInPanelCount should remain 0");
-  Assert.equal(
-    onBeforePlacedInWindowCount,
-    1,
-    "onBeforePlacedInWindowCount after adding transient action"
-  );
-
-  Assert.deepEqual(
-    PageActions.actionsInPanel(window).map(a => a.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([PageActions.ACTION_ID_TRANSIENT_SEPARATOR, action.id]),
-    "PageActions.actionsInPanel() should be updated"
-  );
-
-  // Check the panel.
-  await promiseOpenPageActionPanel();
-  EventUtils.synthesizeMouseAtCenter(BrowserPageActions.mainButtonNode, {});
-  await promisePageActionPanelHidden();
-  Assert.deepEqual(
-    Array.from(BrowserPageActions.mainViewBodyNode.children, n => n.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([PageActions.ACTION_ID_TRANSIENT_SEPARATOR, action.id])
-      .map(id => BrowserPageActions.panelButtonNodeIDForActionID(id)),
-    "Actions in panel should be correct"
-  );
-
-  Assert.equal(
-    onPlacedInPanelCount,
-    1,
-    "onPlacedInPanelCount should be inc'ed"
-  );
-  Assert.equal(
-    onBeforePlacedInWindowCount,
-    1,
-    "onBeforePlacedInWindowCount should be inc'ed"
-  );
-
-  // Disable the action.  It should be removed from the panel.
-  action.setDisabled(true, window);
-
-  Assert.deepEqual(
-    PageActions.actionsInPanel(window).map(a => a.id),
-    initialActionsInPanel.map(a => a.id),
-    "PageActions.actionsInPanel() should revert to initial"
-  );
-
-  // Check the panel.
-  await promiseOpenPageActionPanel();
-  EventUtils.synthesizeMouseAtCenter(BrowserPageActions.mainButtonNode, {});
-  await promisePageActionPanelHidden();
-  Assert.deepEqual(
-    Array.from(BrowserPageActions.mainViewBodyNode.children, n => n.id),
-    initialActionsInPanel.map(a =>
-      BrowserPageActions.panelButtonNodeIDForActionID(a.id)
-    ),
-    "Actions in panel should be correct"
-  );
-
-  // Enable the action.  It should be added back to the panel.
-  action.setDisabled(false, window);
-
-  Assert.deepEqual(
-    PageActions.actionsInPanel(window).map(a => a.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([PageActions.ACTION_ID_TRANSIENT_SEPARATOR, action.id]),
-    "PageActions.actionsInPanel() should be updated"
-  );
-
-  // Check the panel.
-  await promiseOpenPageActionPanel();
-  EventUtils.synthesizeMouseAtCenter(BrowserPageActions.mainButtonNode, {});
-  await promisePageActionPanelHidden();
-  Assert.deepEqual(
-    Array.from(BrowserPageActions.mainViewBodyNode.children, n => n.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([PageActions.ACTION_ID_TRANSIENT_SEPARATOR, action.id])
-      .map(id => BrowserPageActions.panelButtonNodeIDForActionID(id)),
-    "Actions in panel should be correct"
-  );
-
-  Assert.equal(
-    onPlacedInPanelCount,
-    2,
-    "onPlacedInPanelCount should be inc'ed"
-  );
-  Assert.equal(
-    onBeforePlacedInWindowCount,
-    2,
-    "onBeforePlacedInWindowCount should be inc'ed"
-  );
-
-  // Add another non-built in but non-transient action.
-  let otherAction = PageActions.addAction(
-    new PageActions.Action({
-      id: "test-transient2",
-      title: "Test transient 2",
-    })
-  );
-
-  Assert.deepEqual(
-    PageActions.actionsInPanel(window).map(a => a.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([
-        PageActions.ACTION_ID_BUILT_IN_SEPARATOR,
-        otherAction.id,
-        PageActions.ACTION_ID_TRANSIENT_SEPARATOR,
-        action.id,
-      ]),
-    "PageActions.actionsInPanel() should be updated"
-  );
-
-  // Check the panel.
-  await promiseOpenPageActionPanel();
-  EventUtils.synthesizeMouseAtCenter(BrowserPageActions.mainButtonNode, {});
-  await promisePageActionPanelHidden();
-  Assert.deepEqual(
-    Array.from(BrowserPageActions.mainViewBodyNode.children, n => n.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([
-        PageActions.ACTION_ID_BUILT_IN_SEPARATOR,
-        otherAction.id,
-        PageActions.ACTION_ID_TRANSIENT_SEPARATOR,
-        action.id,
-      ])
-      .map(id => BrowserPageActions.panelButtonNodeIDForActionID(id)),
-    "Actions in panel should be correct"
-  );
-
-  Assert.equal(
-    onPlacedInPanelCount,
-    2,
-    "onPlacedInPanelCount should remain the same"
-  );
-  Assert.equal(
-    onBeforePlacedInWindowCount,
-    2,
-    "onBeforePlacedInWindowCount should remain the same"
-  );
-
-  // Disable the action again.  It should be removed from the panel.
-  action.setDisabled(true, window);
-
-  Assert.deepEqual(
-    PageActions.actionsInPanel(window).map(a => a.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([PageActions.ACTION_ID_BUILT_IN_SEPARATOR, otherAction.id]),
-    "PageActions.actionsInPanel() should be updated"
-  );
-
-  // Check the panel.
-  await promiseOpenPageActionPanel();
-  EventUtils.synthesizeMouseAtCenter(BrowserPageActions.mainButtonNode, {});
-  await promisePageActionPanelHidden();
-  Assert.deepEqual(
-    Array.from(BrowserPageActions.mainViewBodyNode.children, n => n.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([PageActions.ACTION_ID_BUILT_IN_SEPARATOR, otherAction.id])
-      .map(id => BrowserPageActions.panelButtonNodeIDForActionID(id)),
-    "Actions in panel should be correct"
-  );
-
-  // Enable the action again.  It should be added back to the panel.
-  action.setDisabled(false, window);
-
-  Assert.deepEqual(
-    PageActions.actionsInPanel(window).map(a => a.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([
-        PageActions.ACTION_ID_BUILT_IN_SEPARATOR,
-        otherAction.id,
-        PageActions.ACTION_ID_TRANSIENT_SEPARATOR,
-        action.id,
-      ]),
-    "PageActions.actionsInPanel() should be updated"
-  );
-
-  // Check the panel.
-  await promiseOpenPageActionPanel();
-  EventUtils.synthesizeMouseAtCenter(BrowserPageActions.mainButtonNode, {});
-  await promisePageActionPanelHidden();
-  Assert.deepEqual(
-    Array.from(BrowserPageActions.mainViewBodyNode.children, n => n.id),
-    initialActionsInPanel
-      .map(a => a.id)
-      .concat([
-        PageActions.ACTION_ID_BUILT_IN_SEPARATOR,
-        otherAction.id,
-        PageActions.ACTION_ID_TRANSIENT_SEPARATOR,
-        action.id,
-      ])
-      .map(id => BrowserPageActions.panelButtonNodeIDForActionID(id)),
-    "Actions in panel should be correct"
-  );
-
-  Assert.equal(
-    onPlacedInPanelCount,
-    3,
-    "onPlacedInPanelCount should be inc'ed"
-  );
-  Assert.equal(
-    onBeforePlacedInWindowCount,
-    3,
-    "onBeforePlacedInWindowCount should be inc'ed"
-  );
-
-  // Done, clean up.
-  action.remove();
-  otherAction.remove();
+add_task(async function extensionActionVisibility() {
+  let extension = ExtensionTestUtils.loadExtension({
+    manifest: { page_action: {} },
+    async background() {
+      const { browser } = globalThis;
+      let [tab] = await browser.tabs.query({
+        active: true,
+        currentWindow: true,
+      });
+      browser.test.onMessage.addListener(async (message, visible) => {
+        if (visible) {
+          await browser.pageAction.show(tab.id);
+        } else {
+          await browser.pageAction.hide(tab.id);
+        }
+        browser.test.sendMessage("updated");
+      });
+      browser.test.sendMessage("ready");
+    },
+  });
+  await extension.startup();
+  try {
+    await extension.awaitMessage("ready");
+    let action = PageActions.actions.find(a => a.extensionID == extension.id);
+    await promiseOpenPageActionPanel();
+    for (let visible of [true, false, true]) {
+      extension.sendMessage("set-visible", visible);
+      await extension.awaitMessage("updated");
+      await TestUtils.waitForCondition(
+        () =>
+          !!BrowserPageActions.panelButtonNodeForActionID(action.id) ==
+            visible &&
+          !!BrowserPageActions.urlbarButtonNodeForActionID(action.id) ==
+            visible,
+        "The panel and address bar follow the extension's visibility request"
+      );
+    }
+  } finally {
+    if (BrowserPageActions.panelNode.state == "open") {
+      let hidden = promisePageActionPanelHidden();
+      BrowserPageActions.panelNode.hidePopup();
+      await hidden;
+    }
+    await extension.unload();
+  }
 });

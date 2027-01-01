@@ -136,10 +136,6 @@
       switch (action) {
         case ShortcutUtils.CYCLE_TABS:
           Glean.browserUiInteraction.keyboard["ctrl-tab"].add(1);
-          Services.prefs.setBoolPref(
-            "browser.engagement.ctrlTab.has-used",
-            true
-          );
           if (this.tabs && this.handleCtrlTab) {
             this.tabs.advanceSelectedTab(
               event.shiftKey ? DIRECTION_BACKWARD : DIRECTION_FORWARD,

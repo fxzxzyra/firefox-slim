@@ -13,7 +13,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 const ACTION_ID_BOOKMARK = "bookmark";
 const ACTION_ID_BUILT_IN_SEPARATOR = "builtInSeparator";
-const ACTION_ID_TRANSIENT_SEPARATOR = "transientSeparator";
 
 const PREF_PERSISTED_ACTIONS = "browser.pageActions.persistedActions";
 const PERSISTED_ACTIONS_CURRENT_VERSION = 1;
@@ -33,15 +32,13 @@ export var PageActions = {
    *   must be used.
    */
   init(addShutdownBlocker = true) {
-    this._initBuiltInActions();
-
     let callbacks = this._deferredAddActionCalls;
     delete this._deferredAddActionCalls;
 
     this._loadPersistedActions();
 
     // Register the built-in actions, which are defined below in this file.
-    for (let options of gBuiltInActions) {
+    for (let options of BUILT_IN_ACTIONS) {
       if (!this.actionForID(options.id)) {
         this._registerAction(new Action(options));
       }
@@ -82,12 +79,7 @@ export var PageActions = {
    * (array of Action objects)
    */
   get actions() {
-    let lists = [
-      this._builtInActions,
-      this._nonBuiltInActions,
-      this._transientActions,
-    ];
-    return lists.reduce((memo, list) => memo.concat(list), []);
+    return this._builtInActions.concat(this._nonBuiltInActions);
   },
 
   /**
@@ -117,18 +109,6 @@ export var PageActions = {
         );
       }
       actions.push(...nonBuiltInActions);
-    }
-    let transientActions = this._transientActions.filter(filter);
-    if (transientActions.length) {
-      if (actions.length) {
-        actions.push(
-          new Action({
-            id: ACTION_ID_TRANSIENT_SEPARATOR,
-            _isSeparator: true,
-          })
-        );
-      }
-      actions.push(...transientActions);
     }
     return actions;
   },
@@ -200,32 +180,7 @@ export var PageActions = {
     }
     this._actionsByID.set(action.id, action);
 
-    // Insert the action into the appropriate list, either _builtInActions or
-    // _nonBuiltInActions.
-
-    // Keep in mind that _insertBeforeActionID may be present but null, which
-    // means the action should be appended to the built-ins.
-    if ("__insertBeforeActionID" in action) {
-      // A "semi-built-in" action, probably an action from an extension
-      // bundled with the browser.  Right now we simply assume that no other
-      // consumers will use _insertBeforeActionID.
-      let index = !action.__insertBeforeActionID
-        ? -1
-        : this._builtInActions.findIndex(a => {
-            return a.id == action.__insertBeforeActionID;
-          });
-      if (index < 0) {
-        // Append the action (excluding transient actions).
-        index = this._builtInActions.filter(a => !a.__transient).length;
-      }
-      this._builtInActions.splice(index, 0, action);
-    } else if (action.__transient) {
-      // A transient action.
-      this._transientActions.push(action);
-    } else if (action._isBuiltIn) {
-      // A built-in action. These are mostly added on init before all other
-      // actions, one after the other. Extension actions load later and should
-      // be at the end, so just push onto the array.
+    if (action._isBuiltIn) {
       this._builtInActions.push(action);
     } else {
       // A non-built-in action, like a non-bundled extension potentially.
@@ -238,12 +193,6 @@ export var PageActions = {
         action
       );
       this._nonBuiltInActions.splice(index, 0, action);
-    }
-
-    let isNew = !this._persistedActions.ids.includes(action.id);
-    if (isNew) {
-      // The action is new.  Store it in the persisted actions.
-      this._persistedActions.ids.push(action.id);
     }
 
     // Actions are always pinned to the urlbar, except for panel separators.
@@ -273,7 +222,6 @@ export var PageActions = {
   // These keep track of currently registered actions.
   _builtInActions: [],
   _nonBuiltInActions: [],
-  _transientActions: [],
   _actionsByID: new Map(),
 
   /**
@@ -289,17 +237,12 @@ export var PageActions = {
     }
 
     this._actionsByID.delete(action.id);
-    let lists = [
-      this._builtInActions,
-      this._nonBuiltInActions,
-      this._transientActions,
-    ];
-    for (let list of lists) {
-      let index = list.findIndex(a => a.id == action.id);
-      if (index >= 0) {
-        list.splice(index, 1);
-        break;
-      }
+    let actions = action._isBuiltIn
+      ? this._builtInActions
+      : this._nonBuiltInActions;
+    let index = actions.findIndex(a => a.id == action.id);
+    if (index >= 0) {
+      actions.splice(index, 1);
     }
 
     for (let bpa of allBrowserPageActions()) {
@@ -329,7 +272,6 @@ export var PageActions = {
     PageActions._purgeUnregisteredPersistedActions();
     PageActions._builtInActions = [];
     PageActions._nonBuiltInActions = [];
-    PageActions._transientActions = [];
     PageActions._actionsByID = new Map();
   },
 
@@ -339,93 +281,24 @@ export var PageActions = {
   },
 
   _loadPersistedActions() {
-    let actions;
     try {
-      let json = Services.prefs.getStringPref(PREF_PERSISTED_ACTIONS);
-      actions = this._migratePersistedActions(JSON.parse(json));
+      let { version, idsInUrlbar } = JSON.parse(
+        Services.prefs.getStringPref(PREF_PERSISTED_ACTIONS, "{}")
+      );
+      if (
+        version === PERSISTED_ACTIONS_CURRENT_VERSION &&
+        Array.isArray(idsInUrlbar) &&
+        idsInUrlbar.every(id => typeof id == "string")
+      ) {
+        this._persistedActions = { version, idsInUrlbar };
+      }
     } catch (ex) {}
-
-    // Handle migrating to and from Proton.  We want to gracefully handle
-    // downgrades from Proton, and since Proton is controlled by a pref, we also
-    // don't want to assume that a downgrade is possible only by downgrading the
-    // app.  That makes it hard to use the normal migration approach of creating
-    // a new persisted actions version, so we handle Proton migration specially.
-    // We try-catch it separately from the earlier _migratePersistedActions call
-    // because it should not be short-circuited when the pref load or usual
-    // migration fails.
-    try {
-      actions = this._migratePersistedActionsProton(actions);
-    } catch (ex) {}
-
-    // If `actions` is still not defined, then this._persistedActions will
-    // remain its default value.
-    if (actions) {
-      this._persistedActions = actions;
-    }
   },
 
   _purgeUnregisteredPersistedActions() {
-    // Remove all action IDs from persisted state that do not correspond to
-    // currently registered actions.
-    for (let name of ["ids", "idsInUrlbar"]) {
-      this._persistedActions[name] = this._persistedActions[name].filter(id => {
-        return this.actionForID(id);
-      });
-    }
+    this._persistedActions.idsInUrlbar =
+      this._persistedActions.idsInUrlbar.filter(id => this.actionForID(id));
     this._storePersistedActions();
-  },
-
-  _migratePersistedActions(actions) {
-    // Start with actions.version and migrate one version at a time, all the way
-    // up to the current version.
-    for (
-      let version = actions.version || 0;
-      version < PERSISTED_ACTIONS_CURRENT_VERSION;
-      version++
-    ) {
-      let methodName = `_migratePersistedActionsTo${version + 1}`;
-      actions = this[methodName](actions);
-      actions.version = version + 1;
-    }
-    return actions;
-  },
-
-  _migratePersistedActionsTo1(actions) {
-    // The `ids` object is a mapping: action ID => true.  Convert it to an array
-    // to save space in the prefs.
-    let ids = [];
-    for (let id in actions.ids) {
-      ids.push(id);
-    }
-    // Move the bookmark ID to the end of idsInUrlbar.  The bookmark action
-    // should always remain at the end of the urlbar, if present.
-    let bookmarkIndex = actions.idsInUrlbar.indexOf(ACTION_ID_BOOKMARK);
-    if (bookmarkIndex >= 0) {
-      actions.idsInUrlbar.splice(bookmarkIndex, 1);
-      actions.idsInUrlbar.push(ACTION_ID_BOOKMARK);
-    }
-    return {
-      ids,
-      idsInUrlbar: actions.idsInUrlbar,
-    };
-  },
-
-  _migratePersistedActionsProton(actions) {
-    if (actions?.idsInUrlbarPreProton) {
-      // continue with Proton
-    } else if (actions) {
-      // upgrade to Proton
-      actions.idsInUrlbarPreProton = [...(actions.idsInUrlbar || [])];
-    } else {
-      // new profile with Proton
-      actions = {
-        ids: [],
-        idsInUrlbar: [],
-        idsInUrlbarPreProton: [],
-        version: PERSISTED_ACTIONS_CURRENT_VERSION,
-      };
-    }
-    return actions;
   },
 
   // This keeps track of all actions, even those that are not currently
@@ -433,8 +306,6 @@ export var PageActions = {
   // _purgeUnregisteredPersistedActions has not been called.
   _persistedActions: {
     version: PERSISTED_ACTIONS_CURRENT_VERSION,
-    // action IDs that have ever been seen and not removed, order not important
-    ids: [],
     // action IDs ordered by position in urlbar
     idsInUrlbar: [],
   },
@@ -559,7 +430,6 @@ function Action(options) {
     extensionID: false,
     iconURL: false,
     isBadged: false,
-    labelForHistogram: false,
     onBeforePlacedInWindow: false,
     onCommand: false,
     onIframeHiding: false,
@@ -582,21 +452,10 @@ function Action(options) {
 
     // private
 
-    // (string, optional)
-    // The ID of another action before which to insert this new action in the
-    // panel.
-    _insertBeforeActionID: false,
-
     // (bool, optional)
     // True if this isn't really an action but a separator to be shown in the
     // page action panel.
     _isSeparator: false,
-
-    // (bool, optional)
-    // Transient actions have a couple of special properties: (1) They stick to
-    // the bottom of the panel, and (2) they're hidden in the panel when they're
-    // disabled.  Other than that they behave like other actions.
-    _transient: false,
 
     // (bool, optional)
     // True if the action's urlbar button is defined in markup.  In that case, a
@@ -847,16 +706,6 @@ Action.prototype = {
     return this._isBadged || false;
   },
 
-  get labelForHistogram() {
-    // The histogram label value has a length limit of 20 and restricted to a
-    // pattern. See MAX_LABEL_LENGTH and CPP_IDENTIFIER_PATTERN in
-    // toolkit/components/telemetry/parse_histograms.py
-    return (
-      this._labelForHistogram ||
-      this._id.replace(/_\w{1}/g, match => match[1].toUpperCase()).substr(0, 20)
-    );
-  },
-
   /**
    * Selects the best matching icon from the given URLs object for the
    * given preferred size.
@@ -1083,24 +932,11 @@ Action.prototype = {
    *
    * @param  browserWindow (DOM window, required)
    *         The window.
-   * @return True if the action should be shown and false otherwise.  Actions
-   *         are always shown in the panel unless they're both transient and
-   *         disabled.
+   * @return Disabled extension actions are hidden in the panel.
    */
   shouldShowInPanel(browserWindow) {
-    // When Proton is enabled, the extension page actions should behave similarly
-    // to a transient action, and be hidden from the urlbar overflow menu if they
-    // are disabled (as in the urlbar when the overflow menu isn't available)
-    //
-    // TODO(Bug 1704139): as a follow up we may look into just set on all
-    // extensions pageActions `_transient: true`, at least once we sunset
-    // the proton preference and we don't need the pre-Proton behavior anymore,
-    // and remove this special case.
-    const isProtonExtensionAction = this.extensionID;
-
     return (
-      (!(this.__transient || isProtonExtensionAction) ||
-        !this.getDisabled(browserWindow)) &&
+      (!this.extensionID || !this.getDisabled(browserWindow)) &&
       this.canShowInWindow(browserWindow)
     );
   },
@@ -1122,51 +958,33 @@ Action.prototype = {
   },
 
   get _isBuiltIn() {
-    let builtInIDs = ["screenshots_mozilla_org"].concat(
-      gBuiltInActions.filter(a => !a.__isSeparator).map(a => a.id)
-    );
-    return builtInIDs.includes(this.id);
-  },
-
-  get _isMozillaAction() {
-    return this._isBuiltIn || this.id == "webcompat-reporter_mozilla_org";
+    return BUILT_IN_ACTIONS.some(action => action.id == this.id);
   },
 };
 
 PageActions.Action = Action;
 
 PageActions.ACTION_ID_BUILT_IN_SEPARATOR = ACTION_ID_BUILT_IN_SEPARATOR;
-PageActions.ACTION_ID_TRANSIENT_SEPARATOR = ACTION_ID_TRANSIENT_SEPARATOR;
 
 // These are only necessary so that the test can use them.
 PageActions.ACTION_ID_BOOKMARK = ACTION_ID_BOOKMARK;
 PageActions.PREF_PERSISTED_ACTIONS = PREF_PERSISTED_ACTIONS;
 
-// Sorted in the order in which they should appear in the page action panel.
-// Does not include the page actions of extensions bundled with the browser.
-// They're added by the relevant extension code.
-// NOTE: If you add items to this list (or system add-on actions that we
-// want to keep track of), make sure to also update Histograms.json for the
-// new actions.
-var gBuiltInActions;
-
-PageActions._initBuiltInActions = function () {
-  gBuiltInActions = [
-    // bookmark
-    {
-      id: ACTION_ID_BOOKMARK,
-      urlbarIDOverride: "star-button-box",
-      _urlbarNodeInMarkup: true,
-      pinnedToUrlbar: true,
-      onShowingInPanel(buttonNode) {
-        browserPageActions(buttonNode).bookmark.onShowingInPanel(buttonNode);
-      },
-      onCommand(event, buttonNode) {
-        browserPageActions(buttonNode).bookmark.onCommand(event);
-      },
+const BUILT_IN_ACTIONS = [
+  // bookmark
+  {
+    id: ACTION_ID_BOOKMARK,
+    urlbarIDOverride: "star-button-box",
+    _urlbarNodeInMarkup: true,
+    pinnedToUrlbar: true,
+    onShowingInPanel(buttonNode) {
+      browserPageActions(buttonNode).bookmark.onShowingInPanel(buttonNode);
     },
-  ];
-};
+    onCommand(event, buttonNode) {
+      browserPageActions(buttonNode).bookmark.onCommand(event);
+    },
+  },
+];
 
 /**
  * Gets a BrowserPageActions object in a browser window.
