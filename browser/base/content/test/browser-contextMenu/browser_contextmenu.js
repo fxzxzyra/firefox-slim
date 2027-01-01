@@ -6,38 +6,6 @@ const { SearchService } = ChromeUtils.importESModule(
 
 let contextMenu;
 
-let NAVIGATION_ITEMS =
-  AppConstants.platform == "macosx"
-    ? [
-        "context-back",
-        false,
-        "context-forward",
-        false,
-        "context-reload",
-        true,
-        "---",
-        null,
-        "context-bookmarkpage",
-        true,
-      ]
-    : [
-        "context-navigation",
-        null,
-        [
-          "context-back",
-          false,
-          "context-forward",
-          false,
-          "context-reload",
-          true,
-          "context-bookmarkpage",
-          true,
-        ],
-        null,
-        "---",
-        null,
-      ];
-
 let hasStripOnShare = Services.prefs.getBoolPref(
   "privacy.query_stripping.strip_on_share.enabled"
 );
@@ -55,8 +23,6 @@ const example_base =
 const about_preferences_base = "about:preferences";
 const chrome_base =
   "chrome://mochitests/content/browser/browser/base/content/test/browser-contextMenu/";
-const head_base =
-  "chrome://mochitests/content/browser/browser/base/content/test/browser-contextMenu/";
 
 /* import-globals-from contextmenu_common.js */
 Services.scriptloader.loadSubScript(
@@ -73,13 +39,8 @@ function getThisFrameSubMenu(base_menu) {
 }
 
 add_setup(async function () {
-  // Right-clicking text selects the word under the cursor on macOS, which adds
-  // a selection to the context menu this test checks.
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.search.separatePrivateDefault.featureGate", true],
-      ["ui.mouse.right_click.select_under_cursor", false],
-    ],
+    set: [["browser.search.separatePrivateDefault.featureGate", true]],
   });
 });
 
@@ -179,8 +140,6 @@ add_task(async function test_plaintext() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
     "---",
     null,
     "context-viewsource",
@@ -291,8 +250,6 @@ add_task(async function test_image() {
         true,
         "context-use-mini-window",
         true,
-        "---",
-        null,
       ],
       {
         onContextMenuShown() {
@@ -330,8 +287,6 @@ add_task(async function test_canvas() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 });
 
@@ -388,8 +343,6 @@ add_task(async function test_video_ok() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 
   await SpecialPowers.popPrefEnv();
@@ -444,8 +397,6 @@ add_task(async function test_video_ok() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 
   await SpecialPowers.popPrefEnv();
@@ -507,8 +458,6 @@ add_task(async function test_video_with_overlay() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 
   await SpecialPowers.popPrefEnv();
@@ -547,8 +496,6 @@ add_task(async function test_audio_in_video() {
     true,
     "context-sendaudio",
     true,
-    "---",
-    null,
   ]);
 });
 
@@ -603,8 +550,6 @@ add_task(async function test_video_bad() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 
   await SpecialPowers.popPrefEnv();
@@ -715,8 +660,6 @@ add_task(async function test_video_bad2() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 
   await SpecialPowers.popPrefEnv();
@@ -771,8 +714,6 @@ add_task(async function test_video_bad2() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 
   await SpecialPowers.popPrefEnv();
@@ -1175,7 +1116,7 @@ add_task(async function test_copylinkcommand() {
 add_task(async function test_dom_full_screen() {
   let exited = BrowserTestUtils.waitForEvent(window, "MozDOMFullscreen:Exited");
 
-  let fullscreenItems = NAVIGATION_ITEMS.concat([
+  const fullscreenItems = NAVIGATION_ITEMS.concat([
     "context-leave-dom-fullscreen",
     true,
     "---",
@@ -1192,21 +1133,9 @@ add_task(async function test_dom_full_screen() {
     true,
     "---",
     null,
-    "---",
-    null,
     "context-viewsource",
     true,
   ]);
-  if (AppConstants.platform == "macosx") {
-    // Put the bookmarks item next to save page:
-    const bmPageIndex = fullscreenItems.indexOf("context-bookmarkpage");
-    let bmPageItems = fullscreenItems.splice(bmPageIndex, 2);
-    fullscreenItems.splice(
-      fullscreenItems.indexOf("context-savepage"),
-      0,
-      ...bmPageItems
-    );
-  }
   await test_contextmenu("#test-dom-full-screen", fullscreenItems, {
     shiftkey: true,
     async preCheckContextMenuFn() {
@@ -1260,16 +1189,6 @@ add_task(async function test_dom_full_screen() {
     ).timerId;
   });
 
-  if (AppConstants.platform == "macosx") {
-    // On macOS, the fullscreen transition takes some extra time
-    // to complete, and we don't receive events for it. We need to
-    // wait for it to complete or else input events in the next test
-    // might get eaten up. This is the best we can currently do.
-
-    // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-    await new Promise(resolve => setTimeout(resolve, 2000));
-  }
-
   await SimpleTest.promiseFocus(window);
 });
 
@@ -1288,8 +1207,6 @@ add_task(async function test_pagemenu2() {
       true,
       "context-use-mini-window",
       true,
-      "---",
-      null,
       "---",
       null,
       "context-viewsource",
@@ -1497,8 +1414,6 @@ add_task(async function test_imagelink() {
     ...(Services.prefs.getBoolPref("browser.search.visualSearch.featureGate")
       ? ["context-visual-search", true]
       : []),
-    "---",
-    null,
   ]);
 });
 
@@ -1529,8 +1444,6 @@ add_task(async function test_longdesc() {
     true,
     "context-use-mini-window",
     true,
-    "---",
-    null,
   ]);
 });
 
@@ -1769,7 +1682,8 @@ add_task(async function test_mathml_link() {
 });
 
 add_task(async function test_background_image() {
-  let bgImageItems = [
+  const bgImageItems = [
+    ...NAVIGATION_ITEMS,
     "context-viewimage",
     true,
     "context-copyimage",
@@ -1790,24 +1704,9 @@ add_task(async function test_background_image() {
     true,
     "---",
     null,
-    "---",
-    null,
     "context-viewsource",
     true,
   ];
-  if (AppConstants.platform == "macosx") {
-    // Back/fwd/(stop|reload) and their separator go before the image items,
-    // followed by the bookmark item which goes with save page - so we need
-    // to split up NAVIGATION_ITEMS and bgImageItems:
-    bgImageItems = [
-      ...NAVIGATION_ITEMS.slice(0, 8),
-      ...bgImageItems.slice(0, 8),
-      ...NAVIGATION_ITEMS.slice(8),
-      ...bgImageItems.slice(8),
-    ];
-  } else {
-    bgImageItems = NAVIGATION_ITEMS.concat(bgImageItems);
-  }
   await test_contextmenu("#test-background-image", bgImageItems);
 
   // Don't show image related context menu commands for links with background images.

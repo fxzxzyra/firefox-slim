@@ -45,12 +45,9 @@ async function openMenuAndPaste(browser, useFormatting) {
       false,
       "context-selectall",
       true,
-      "---",
-      null,
     ],
     {
       keepMenuOpen: true,
-
     }
   );
   let popupHidden = BrowserTestUtils.waitForPopupEvent(contextMenu, "hidden");

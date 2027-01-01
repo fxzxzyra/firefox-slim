@@ -750,7 +750,6 @@ export class ContextMenuChild extends JSWindowActorChild {
     context.imageDescURL = "";
     context.imageInfo = null;
     context.mediaURL = "";
-    context.webExtBrowserType = "";
 
     context.canSpellCheck = false;
     context.hasBGImage = false;
@@ -759,8 +758,6 @@ export class ContextMenuChild extends JSWindowActorChild {
     context.inFrame = false;
     context.inSrcdocFrame = false;
     context.inSyntheticDoc = false;
-    context.inTabBrowser = true;
-    context.inWebExtBrowser = false;
 
     context.link = null;
     context.linkDownload = "";
@@ -823,7 +820,6 @@ export class ContextMenuChild extends JSWindowActorChild {
       // Setup the menu items on text input in about:devtools-toolbox.
       context.inAboutDevtoolsToolbox = true;
       context.canSpellCheck = false;
-      context.inTabBrowser = false;
       context.inFrame = false;
       context.inSrcdocFrame = false;
       context.onSpellcheckable = false;

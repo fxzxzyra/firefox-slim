@@ -3,10 +3,25 @@
 
 "use strict";
 
+const NAVIGATION_ITEMS = [
+  "context-navigation",
+  null,
+  [
+    "context-back",
+    false,
+    "context-forward",
+    false,
+    "context-reload",
+    true,
+    "context-bookmarkpage",
+    true,
+  ],
+  null,
+  "---",
+  null,
+];
+
 function triggerClickOn(target, options) {
-  if (AppConstants.platform == "macosx") {
-    options = { metaKey: options.ctrlKey, shiftKey: options.shiftKey };
-  }
   let promise = BrowserTestUtils.waitForEvent(target, "click");
   EventUtils.synthesizeMouseAtCenter(target, options);
   return promise;

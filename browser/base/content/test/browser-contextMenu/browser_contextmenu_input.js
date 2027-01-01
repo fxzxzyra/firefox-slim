@@ -2,38 +2,6 @@
 
 let contextMenu;
 
-const NAVIGATION_ITEMS =
-  AppConstants.platform == "macosx"
-    ? [
-        "context-back",
-        false,
-        "context-forward",
-        false,
-        "context-reload",
-        true,
-        "---",
-        null,
-        "context-bookmarkpage",
-        true,
-      ]
-    : [
-        "context-navigation",
-        null,
-        [
-          "context-back",
-          false,
-          "context-forward",
-          false,
-          "context-reload",
-          true,
-          "context-bookmarkpage",
-          true,
-        ],
-        null,
-        "---",
-        null,
-      ];
-
 add_task(async function test_setup() {
   const example_base =
     // eslint-disable-next-line sdl/no-insecure-url
@@ -70,8 +38,6 @@ add_task(async function test_text_input() {
       false,
       "---",
       null,
-      "---",
-      null,
       "spell-check-enabled",
       true,
     ],
@@ -101,8 +67,6 @@ add_task(async function test_text_input_disabled() {
       false,
       "---",
       null,
-      "---",
-      null,
       "spell-check-enabled",
       true,
     ],
@@ -113,11 +77,6 @@ add_task(async function test_text_input_disabled() {
 });
 
 add_task(async function test_password_input() {
-  todo(
-    false,
-    "context-selectall is enabled on osx-e10s, and windows when" +
-      " it should be disabled"
-  );
   await test_contextmenu(
     "#input_password",
     [
@@ -139,8 +98,6 @@ add_task(async function test_password_input() {
       null,
       "context-reveal-password",
       null,
-      "---",
-      null,
     ],
     {
       skipFocusChange: true,
@@ -149,11 +106,6 @@ add_task(async function test_password_input() {
 });
 
 add_task(async function test_tel_email_url_number_input() {
-  todo(
-    false,
-    "context-selectall is enabled on osx-e10s, and windows when" +
-      " it should be disabled"
-  );
   for (let selector of [
     "#input_email",
     "#input_url",
@@ -178,8 +130,6 @@ add_task(async function test_tel_email_url_number_input() {
         "context-delete",
         false,
         "context-selectall",
-        null,
-        "---",
         null,
       ],
       {
@@ -216,8 +166,6 @@ add_task(
           true,
           "---",
           null,
-          "---",
-          null,
           "context-viewsource",
           true,
         ],
@@ -230,11 +178,6 @@ add_task(
 );
 
 add_task(async function test_search_input() {
-  todo(
-    false,
-    "context-selectall is enabled on osx-e10s, and windows when" +
-      " it should be disabled"
-  );
   await test_contextmenu(
     "#input_search",
     [
@@ -256,8 +199,6 @@ add_task(async function test_search_input() {
       null,
       "---",
       null,
-      "---",
-      null,
       "spell-check-enabled",
       true,
     ],
@@ -268,11 +209,6 @@ add_task(async function test_search_input() {
 });
 
 add_task(async function test_text_input_readonly() {
-  todo(
-    false,
-    "context-selectall is enabled on osx-e10s, and windows when" +
-      " it should be disabled"
-  );
   todo(
     false,
     "spell-check should not be enabled for input[readonly]. see bug 1246296"
@@ -295,8 +231,6 @@ add_task(async function test_text_input_readonly() {
       "context-delete",
       false,
       "context-selectall",
-      null,
-      "---",
       null,
     ],
     {

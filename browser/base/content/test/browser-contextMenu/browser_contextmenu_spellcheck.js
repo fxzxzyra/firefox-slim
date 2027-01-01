@@ -47,8 +47,6 @@ add_task(async function test_text_input_spellcheck() {
       null,
       "---",
       null,
-      "---",
-      null,
       "spell-check-enabled",
       true,
       "spell-dictionaries",
@@ -77,7 +75,6 @@ add_task(async function test_text_input_spellcheck() {
           }
         );
       },
-
     }
   );
 });
@@ -110,8 +107,6 @@ add_task(async function test_text_input_spellcheckwrong() {
       null,
       "---",
       null,
-      "---",
-      null,
       "spell-check-enabled",
       true,
       "spell-dictionaries",
@@ -129,7 +124,6 @@ add_task(async function test_text_input_spellcheckwrong() {
     {
       waitForSpellCheck: true,
       keepMenuOpen: true,
-
     }
   );
   is(
@@ -161,8 +155,6 @@ const kCorrectItems = [
   null,
   "---",
   null,
-  "---",
-  null,
   "spell-check-enabled",
   true,
   "spell-dictionaries",
@@ -181,7 +173,6 @@ const kCorrectItems = [
 add_task(async function test_text_input_spellcheckcorrect() {
   await test_contextmenu("#input_spellcheck_correct", kCorrectItems, {
     waitForSpellCheck: true,
-
   });
 });
 
@@ -189,7 +180,6 @@ add_task(async function test_text_input_spellcheck_deadactor() {
   await test_contextmenu("#input_spellcheck_correct", kCorrectItems, {
     waitForSpellCheck: true,
     keepMenuOpen: true,
-
   });
   let wgp = gBrowser.selectedBrowser.browsingContext.currentWindowGlobal;
 
@@ -217,7 +207,6 @@ add_task(async function test_text_input_spellcheck_deadactor() {
   await test_contextmenu("#input_spellcheck_correct", kCorrectItems, {
     waitForSpellCheck: true,
     keepMenuOpen: true,
-
   });
 
   // Now navigate the tab, after ensuring there's an unload listener, so
@@ -245,7 +234,6 @@ add_task(async function test_text_input_spellcheck_deadactor() {
   await test_contextmenu("#input_spellcheck_correct", kCorrectItems, {
     waitForSpellCheck: true,
     keepMenuOpen: true,
-
   });
 
   // Check what happens if the actor stays alive by loading the same page
@@ -263,24 +251,14 @@ add_task(async function test_text_input_spellcheck_deadactor() {
   // Check the menu still looks the same:
   await test_contextmenu("#input_spellcheck_correct", kCorrectItems, {
     waitForSpellCheck: true,
-
   });
   // And test it a last time without any navigation:
   await test_contextmenu("#input_spellcheck_correct", kCorrectItems, {
     waitForSpellCheck: true,
-
   });
 });
 
 add_task(async function test_text_input_spellcheck_multilingual() {
-  if (AppConstants.platform == "macosx") {
-    todo(
-      false,
-      "Need macOS support for closemenu attributes in order to " +
-        "stop the spellcheck menu closing, see bug 1796007."
-    );
-    return;
-  }
   let sandbox = sinon.createSandbox();
   registerCleanupFunction(() => sandbox.restore());
 
@@ -291,7 +269,6 @@ add_task(async function test_text_input_spellcheck_multilingual() {
   await test_contextmenu("#input_spellcheck_correct", kCorrectItems, {
     waitForSpellCheck: true,
     keepMenuOpen: true,
-
   });
   sandbox
     .stub(InlineSpellCheckerUI.mRemote, "dictionaryList")

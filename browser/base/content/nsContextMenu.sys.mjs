@@ -13,7 +13,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
   DevToolsShim: "chrome://devtools-startup/content/DevToolsShim.sys.mjs",
   E10SUtils: "resource://gre/modules/E10SUtils.sys.mjs",
-
   NetUtil: "resource://gre/modules/NetUtil.sys.mjs",
   NimbusFeatures: "resource://nimbus/ExperimentAPI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -102,18 +101,11 @@ export class nsContextMenu {
       return;
     }
 
-    const { gBrowser } = this.window;
-
     this.isContentSelected = !this.selectionInfo.docSelectionIsCollapsed;
     if (!aIsShift) {
-      let tab =
-        gBrowser && gBrowser.getTabForBrowser
-          ? gBrowser.getTabForBrowser(this.browser)
-          : undefined;
-
       let subject = {
         menu: aXulMenu,
-        tab,
+        tab: this.tab,
         timeStamp: this.timeStamp,
         isContentSelected: this.isContentSelected,
         inFrame: this.inFrame,
@@ -129,8 +121,8 @@ export class nsContextMenu {
         onPassword: this.onPassword,
         passwordRevealed: this.passwordRevealed,
         srcUrl: this.originalMediaURL,
-        frameUrl: this.contentData ? this.contentData.docLocation : undefined,
-        pageUrl: this.browser ? this.browser.currentURI.spec : undefined,
+        frameUrl: this.contentData.docLocation,
+        pageUrl: this.browser.currentURI.spec,
         linkText: this.linkTextStr,
         linkUrl: this.linkURL,
         linkURI: this.linkURI,
@@ -139,9 +131,7 @@ export class nsContextMenu {
           : undefined,
         frameId: this.frameID,
         webExtBrowserType: this.webExtBrowserType,
-        webExtContextData: this.contentData
-          ? this.contentData.webExtContextData
-          : undefined,
+        webExtContextData: this.contentData.webExtContextData,
       };
       subject.wrappedJSObject = subject;
       Services.obs.notifyObservers(subject, "on-build-contextmenu");
@@ -161,14 +151,14 @@ export class nsContextMenu {
   }
 
   setContext() {
-    let context = Object.create(null);
-
-    if (nsContextMenu.contentData) {
-      this.contentData = nsContextMenu.contentData;
-      context = this.contentData.context;
-      nsContextMenu.contentData = null;
+    this.contentData = nsContextMenu.contentData;
+    nsContextMenu.contentData = null;
+    if (!this.contentData) {
+      this.shouldDisplay = false;
+      return;
     }
 
+    const { context } = this.contentData;
     const { gBrowser } = this.window;
 
     this.shouldDisplay = context.shouldDisplay;
@@ -180,7 +170,6 @@ export class nsContextMenu {
     this.imageInfo = context.imageInfo;
     this.mediaURL = context.mediaURL || context.bgImageURL;
     this.originalMediaURL = context.originalMediaURL || this.mediaURL;
-    this.webExtBrowserType = context.webExtBrowserType;
 
     this.canSpellCheck = context.canSpellCheck;
     this.hasBGImage = context.hasBGImage;
@@ -189,8 +178,6 @@ export class nsContextMenu {
     this.inFrame = context.inFrame;
     this.inSrcdocFrame = context.inSrcdocFrame;
     this.inSyntheticDoc = context.inSyntheticDoc;
-    this.inTabBrowser = context.inTabBrowser;
-    this.inWebExtBrowser = context.inWebExtBrowser;
 
     this.link = context.link;
     this.linkDownload = context.linkDownload;
@@ -231,7 +218,6 @@ export class nsContextMenu {
       context.frameBrowsingContextID
     );
 
-    this.inSyntheticDoc = context.inSyntheticDoc;
     this.inAboutDevtoolsToolbox = context.inAboutDevtoolsToolbox;
 
     // Everything after this isn't sent directly from ContextMenu
@@ -243,25 +229,9 @@ export class nsContextMenu {
       context.policyContainer
     );
 
-    if (this.contentData) {
-      this.browser = this.contentData.browser;
-      this.selectionInfo = this.contentData.selectionInfo;
-      this.actor = this.contentData.actor;
-    } else {
-      const { SelectionUtils } = ChromeUtils.importESModule(
-        "resource://gre/modules/SelectionUtils.sys.mjs"
-      );
-
-      this.browser = this.ownerDoc.defaultView.docShell.chromeEventHandler;
-      this.selectionInfo = SelectionUtils.getSelectionDetails(
-        this.browser.documentGlobal
-      );
-      this.actor =
-        this.browser.browsingContext.currentWindowGlobal.getActor(
-          "ContextMenu"
-        );
-    }
-
+    this.browser = this.contentData.browser;
+    this.selectionInfo = this.contentData.selectionInfo;
+    this.actor = this.contentData.actor;
     this.remoteType = this.actor.manager.domProcess.remoteType;
 
     this.screenXDevPx = context.screenXDevPx;
@@ -273,10 +243,7 @@ export class nsContextMenu {
       "webextension-view-type"
     );
     this.inWebExtBrowser = !!this.webExtBrowserType;
-    this.inTabBrowser =
-      gBrowser && gBrowser.getTabForBrowser
-        ? !!gBrowser.getTabForBrowser(this.browser)
-        : false;
+    this.tab = gBrowser?.getTabForBrowser?.(this.browser);
 
     let { InlineSpellCheckerUI } = this.window;
     if (context.shouldInitInlineSpellCheckerUINoChildren) {
@@ -456,7 +423,6 @@ export class nsContextMenu {
     let showSplitViews = Services.prefs.getBoolPref(
       "browser.tabs.splitView.enabled"
     );
-    let currentTabInSplitView = !!window.gBrowser?.selectedTab?.splitview;
     this.showItem("context-openlink", shouldShow && !isWindowPrivate);
     this.showItem(
       "context-openlinkprivate",
@@ -469,15 +435,14 @@ export class nsContextMenu {
       shouldShow && !isWindowPrivate && showContainers
     );
     this.showItem("context-openlinkincurrent", this.onPlainTextLink);
-    let isHiddenTab = !!window.gBrowser?.getTabForBrowser(this.browser)?.hidden;
-    let isPinnedTab = !!window.gBrowser?.getTabForBrowser(this.browser)?.pinned;
     this.showItem(
       "context-openlinkinsplitview",
       shouldShow &&
         showSplitViews &&
-        !currentTabInSplitView &&
-        !isHiddenTab &&
-        !isPinnedTab
+        this.tab &&
+        !this.tab.splitview &&
+        !this.tab.hidden &&
+        !this.tab.pinned
     );
   }
 
@@ -492,7 +457,7 @@ export class nsContextMenu {
         this.onAudio ||
         this.onTextInput ||
         this.window.browsingContext.isDocumentPiP
-      ) && this.inTabBrowser;
+      ) && !!this.tab;
     this.showItem("context-navigation", shouldShow);
 
     let stopped =
@@ -726,7 +691,7 @@ export class nsContextMenu {
     );
 
     var showInspect =
-      this.inTabBrowser &&
+      !!this.tab &&
       !this.inAboutDevtoolsToolbox &&
       !inMiniWindow &&
       Services.prefs.getBoolPref("devtools.inspector.enabled", true) &&
@@ -1123,7 +1088,7 @@ export class nsContextMenu {
   shouldShowTakeScreenshot() {
     let shouldShow =
       lazy.ScreenshotsUtils.screenshotsEnabled &&
-      this.inTabBrowser &&
+      !!this.tab &&
       !this.onTextInput &&
       !this.onLink &&
       !this.onPlainTextLink &&
@@ -1252,15 +1217,17 @@ export class nsContextMenu {
 
   // Open linked-to URL in a new split view
   openLinkInSplitView() {
-    let win = this.window;
-    let currentTab = win.gBrowser.getTabForBrowser(this.browser);
-    let userContextId = currentTab ? currentTab.userContextId : 0;
+    const { browser, window: win } = this;
+    const currentTab = win.gBrowser?.getTabForBrowser?.(browser);
+    if (!currentTab) {
+      return;
+    }
     let params = {
-      userContextId,
+      userContextId: currentTab.userContextId,
       inBackground: false,
-      resolveOnNewTabCreated: browser => {
-        let linkTab = win.gBrowser.getTabForBrowser(browser);
-        if (linkTab && currentTab) {
+      resolveOnNewTabCreated: newBrowser => {
+        const linkTab = win.gBrowser.getTabForBrowser(newBrowser);
+        if (linkTab && win.gBrowser.getTabForBrowser(browser) === currentTab) {
           win.gBrowser.addTabSplitView([currentTab, linkTab], {
             insertBefore: currentTab,
           });
