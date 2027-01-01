@@ -1,29 +1,33 @@
 "use strict";
 
-add_task(async () => {
-  // Open a new browser window to make sure there is no navigation history.
-  const newBrowser = await BrowserTestUtils.openNewBrowserWindow({});
+async function withSwipeWindow(animate, task) {
+  await SpecialPowers.pushPrefEnv({
+    set: [["ui.swipeAnimationEnabled", animate ? 1 : 0]],
+  });
+  let win;
+  try {
+    win = await BrowserTestUtils.openNewBrowserWindow();
+    await win.gBrowserInit.idleTasksFinished.promise;
+    await task(win);
+  } finally {
+    if (win) {
+      await BrowserTestUtils.closeWindow(win);
+    }
+    await SpecialPowers.popPrefEnv();
+  }
+}
 
-  let event = {
-    direction: SimpleGestureEvent.DIRECTION_LEFT,
-  };
-  ok(!newBrowser.gGestureSupport._shouldDoSwipeGesture(event));
+const backward = Services.locale.isAppLocaleRTL
+  ? SimpleGestureEvent.DIRECTION_RIGHT
+  : SimpleGestureEvent.DIRECTION_LEFT;
 
-  event = {
-    direction: SimpleGestureEvent.DIRECTION_RIGHT,
-  };
-  ok(!newBrowser.gGestureSupport._shouldDoSwipeGesture(event));
-
-  await BrowserTestUtils.closeWindow(newBrowser);
-});
-
-function createSimpleGestureEvent(type, direction) {
-  let event = document.createEvent("SimpleGestureEvent");
+function sendSwipe(win, type, direction = backward) {
+  const event = win.document.createEvent("SimpleGestureEvent");
   event.initSimpleGestureEvent(
     type,
     false /* canBubble */,
-    false /* cancelableArg */,
-    window,
+    true /* cancelableArg */,
+    win,
     0 /* detail */,
     0 /* screenX */,
     0 /* screenY */,
@@ -37,141 +41,83 @@ function createSimpleGestureEvent(type, direction) {
     null /* relatedTarget */,
     0 /* allowedDirections */,
     direction,
-    1 /* delta */
+    direction == SimpleGestureEvent.DIRECTION_LEFT ? 1 : -1 /* delta */
   );
+  win.gGestureSupport.handleEvent(event);
   return event;
 }
 
-async function openWindowWithHistory(animate) {
-  await SpecialPowers.pushPrefEnv({
-    set: [["ui.swipeAnimationEnabled", animate ? 1 : 0]],
-  });
-  const newWindow = await BrowserTestUtils.openNewBrowserWindow({});
-  const animation = newWindow.gHistorySwipeAnimation;
-  // init() sets this flag during the window's idle tasks, even when disabled.
-  await TestUtils.waitForCondition(
-    () => animation._isStoppingAnimation === false
-  );
-  is(
-    animation._isSupported(),
-    animate,
-    "The swipe media query follows the preference"
-  );
-  is(animation.active, animate, "Swipe animation initializes only when enabled");
-
+async function buildHistory(win) {
+  const browser = win.gBrowser.selectedBrowser;
   for (const url of ["about:mozilla", "about:about"]) {
-    const browser = newWindow.gBrowser.selectedBrowser;
     const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
     BrowserTestUtils.startLoadingURIString(browser, url);
     await loaded;
   }
-  return newWindow;
+  await TestUtils.waitForCondition(() => win.gBrowser.webNavigation.canGoBack);
+}
+
+const directions = [
+  SimpleGestureEvent.DIRECTION_LEFT,
+  SimpleGestureEvent.DIRECTION_RIGHT,
+];
+
+add_task(async function test_swipe_without_history() {
+  await withSwipeWindow(true, win => {
+    for (const direction of directions) {
+      const event = sendSwipe(win, "MozSwipeGestureMayStart", direction);
+      ok(!event.defaultPrevented, "The browser declines the swipe");
+      is(event.allowedDirections, 0, "No navigation without history");
+    }
+  });
+});
+
+function startSwipe(win) {
+  sendSwipe(win, "MozSwipeGestureMayStart");
+  sendSwipe(win, "MozSwipeGestureStart");
+  sendSwipe(win, "MozSwipeGestureUpdate");
+  return win.document.getElementById("historySwipeAnimationPreviousArrow");
 }
 
 add_task(async function test_swipe_without_animation() {
-  const newWindow = await openWindowWithHistory(false);
-  let event = createSimpleGestureEvent(
-    "MozSwipeGestureMayStart",
-    SimpleGestureEvent.DIRECTION_LEFT
-  );
-  newWindow.gGestureSupport._shouldDoSwipeGesture(event);
-
-  // Assuming we are on LTR environment.
-  is(
-    event.allowedDirections,
-    SimpleGestureEvent.DIRECTION_LEFT,
-    "Allows only swiping to left, i.e. backward"
-  );
-
-  event = createSimpleGestureEvent(
-    "MozSwipeGestureMayStart",
-    SimpleGestureEvent.DIRECTION_RIGHT
-  );
-  newWindow.gGestureSupport._shouldDoSwipeGesture(event);
-  is(
-    event.allowedDirections,
-    SimpleGestureEvent.DIRECTION_LEFT,
-    "Allows only swiping to left, i.e. backward"
-  );
-
-  await BrowserTestUtils.closeWindow(newWindow);
+  await withSwipeWindow(false, async win => {
+    await buildHistory(win);
+    for (const direction of directions) {
+      const event = sendSwipe(win, "MozSwipeGestureMayStart", direction);
+      ok(event.defaultPrevented, "The browser accepts the swipe");
+      is(
+        event.allowedDirections,
+        backward,
+        "Only backward navigation is available"
+      );
+    }
+    ok(!startSwipe(win), "Disabled animation shows no arrow");
+    sendSwipe(win, "MozSwipeGestureEnd");
+  });
 });
 
 add_task(async function test_swipe_with_animation() {
-  const newWindow = await openWindowWithHistory(true);
+  await withSwipeWindow(true, async win => {
+    await buildHistory(win);
+    const first = startSwipe(win);
+    ok(BrowserTestUtils.isVisible(first), "The back arrow is visible");
+    sendSwipe(win, "MozSwipeGestureEnd");
 
-  function sendSwipeSequence(sendEnd) {
-    let event = createSimpleGestureEvent(
-      "MozSwipeGestureMayStart",
-      SimpleGestureEvent.DIRECTION_LEFT
+    const second = startSwipe(win);
+    ok(!first.isConnected, "A new swipe removes the fading arrow");
+    ok(BrowserTestUtils.isVisible(second), "The new arrow is visible");
+    sendSwipe(win, "MozSwipeGestureEnd");
+    await TestUtils.waitForCondition(
+      () => !second.isConnected,
+      "The arrow is removed when the transition ends"
     );
-    newWindow.gGestureSupport.handleEvent(event);
 
-    event = createSimpleGestureEvent(
-      "MozSwipeGestureStart",
-      SimpleGestureEvent.DIRECTION_LEFT
-    );
-    newWindow.gGestureSupport.handleEvent(event);
-
-    event = createSimpleGestureEvent(
-      "MozSwipeGestureUpdate",
-      SimpleGestureEvent.DIRECTION_LEFT
-    );
-    newWindow.gGestureSupport.handleEvent(event);
-
-    event = createSimpleGestureEvent(
-      "MozSwipeGestureUpdate",
-      SimpleGestureEvent.DIRECTION_LEFT
-    );
-    newWindow.gGestureSupport.handleEvent(event);
-
-    if (sendEnd) {
-      sendSwipeEnd();
-    }
-  }
-  function sendSwipeEnd() {
-    let event = createSimpleGestureEvent(
-      "MozSwipeGestureEnd",
-      SimpleGestureEvent.DIRECTION_LEFT
-    );
-    newWindow.gGestureSupport.handleEvent(event);
-  }
-
-  // Start a swipe that's not enough to navigate
-  sendSwipeSequence(/* sendEnd = */ true);
-
-  // Wait two frames
-  await new Promise(r =>
-    window.requestAnimationFrame(() => window.requestAnimationFrame(r))
-  );
-
-  // The transition to fully stopped shouldn't have had enough time yet to
-  // become fully stopped.
-  ok(
-    newWindow.gHistorySwipeAnimation._isStoppingAnimation,
-    "should be stopping anim"
-  );
-
-  // Start another swipe.
-  sendSwipeSequence(/* sendEnd = */ false);
-
-  // Wait two frames
-  await new Promise(r =>
-    window.requestAnimationFrame(() => window.requestAnimationFrame(r))
-  );
-
-  // We should have started a new swipe, ie we shouldn't be stopping.
-  ok(
-    !newWindow.gHistorySwipeAnimation._isStoppingAnimation,
-    "should not be stopping anim"
-  );
-
-  sendSwipeEnd();
-
-  const animation = newWindow.gHistorySwipeAnimation;
-  animation.uninit();
-  ok(!animation.active, "Swipe animation is inactive after uninit");
-  animation.init();
-  ok(animation.active, "Swipe animation can be initialized again");
-  await BrowserTestUtils.closeWindow(newWindow);
+    const animation = win.gHistorySwipeAnimation;
+    const third = startSwipe(win);
+    animation.uninit();
+    ok(!third.isConnected, "Unloading removes an active arrow");
+    animation.init();
+    ok(BrowserTestUtils.isVisible(startSwipe(win)), "Swiping works after init");
+    sendSwipe(win, "MozSwipeGestureEnd");
+  });
 });
