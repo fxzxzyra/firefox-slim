@@ -2,162 +2,84 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Various parts here are run in the content process.
-/* global content */
-
 import { BrowserTestUtils } from "resource://testing-common/BrowserTestUtils.sys.mjs";
+import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
 
 export var Preferences = {
-  init() {
-    let panes = [
-      ["paneGeneral"],
-      ["paneSearch"],
-      ["panePrivacy"],
-      ["panePrivacy", cacheGroup],
-      ["panePrivacy", clearRecentHistoryDialog],
-      ["paneConnectionSecurity", certManager],
-      ["paneConnectionSecurity", deviceManager],
-      ["paneTabsBrowsing", tabsGroup],
-    ];
-
-    for (let [primary, customFn] of panes) {
-      let configName = primary.replace(/^pane/, "prefs");
-      if (customFn) {
-        configName += "-" + customFn.name;
+  configurations: {
+    prefsGeneral: preferencePane("paneGeneral"),
+    prefsSearch: preferencePane("paneSearch"),
+    prefsPrivacy: preferencePane("panePrivacy"),
+    "prefsPrivacy-siteData": preferencePane("panePrivacy", {
+      group: "cookiesAndSiteData2",
+    }),
+    "prefsPrivacy-clearSiteData": preferencePane("panePrivacy", {
+      button: "clearSiteDataButton",
+    }),
+    "prefsConnectionSecurity-certManager": preferencePane(
+      "paneConnectionSecurity",
+      {
+        button: "viewCertificatesButton",
       }
-      this.configurations[configName] = {};
-      this.configurations[configName].selectors = ["#browser"];
-      if (primary == "panePrivacy" && customFn) {
-        this.configurations[configName].applyConfig = async () => {
-          return { todo: `${configName} times out on the try server` };
-        };
-      } else {
-        this.configurations[configName].applyConfig = prefHelper.bind(
-          null,
-          primary,
-          customFn
-        );
+    ),
+    "prefsConnectionSecurity-deviceManager": preferencePane(
+      "paneConnectionSecurity",
+      {
+        button: "viewSecurityDevicesButton",
       }
-    }
+    ),
+    "prefsTabsBrowsing-tabsGroup": preferencePane("paneTabsBrowsing", {
+      group: "tabs",
+    }),
   },
-
-  configurations: {},
 };
 
-let prefHelper = async function (primary, customFn = null) {
-  let browserWindow = Services.wm.getMostRecentWindow("navigator:browser");
-  let selectedBrowser = browserWindow.gBrowser.selectedBrowser;
-
-  // close any dialog that might still be open
-  await selectedBrowser.documentGlobal.SpecialPowers.spawn(
-    selectedBrowser,
-    [],
-    async function () {
-      // Check that gSubDialog is defined on the content window
-      // and that there is an open dialog to close
-      if (!content.window.gSubDialog || !content.window.gSubDialog._topDialog) {
-        return;
+function preferencePane(pane, { group, button } = {}) {
+  return {
+    selectors: ["#browser"],
+    async applyConfig() {
+      const { selectedBrowser } =
+        Services.wm.getMostRecentWindow("navigator:browser").gBrowser;
+      if (
+        !["about:preferences", "about:settings"].includes(
+          selectedBrowser.currentURI.specIgnoringRef
+        )
+      ) {
+        const initialized = BrowserTestUtils.waitForEvent(
+          selectedBrowser,
+          "Initialized",
+          true
+        );
+        BrowserTestUtils.startLoadingURIString(
+          selectedBrowser,
+          "about:preferences"
+        );
+        await initialized;
       }
-      content.window.gSubDialog.close();
-    }
-  );
 
-  if (
-    !["about:preferences", "about:settings"].includes(
-      selectedBrowser.currentURI.specIgnoringRef
-    )
-  ) {
-    let initialized = BrowserTestUtils.waitForEvent(
-      selectedBrowser,
-      "Initialized",
-      true
-    );
-    BrowserTestUtils.startLoadingURIString(
-      selectedBrowser,
-      "about:preferences"
-    );
-    await initialized;
-  }
+      const win = selectedBrowser.contentWindow;
+      const dialogs = win.gSubDialog;
+      if (dialogs._topDialog) {
+        dialogs.close();
+      }
+      await win.gotoPref(pane);
 
-  await selectedBrowser.documentGlobal.SpecialPowers.spawn(
-    selectedBrowser,
-    [primary],
-    async category => {
-      await content.window.gotoPref(category);
-    }
-  );
-
-  if (customFn) {
-    let customPaintPromise = paintPromise(browserWindow);
-    let result = await customFn(selectedBrowser);
-    await customPaintPromise;
-    return result;
-  }
-  return undefined;
-};
-
-function paintPromise(browserWindow) {
-  return new Promise(resolve => {
-    browserWindow.addEventListener(
-      "MozAfterPaint",
-      function () {
-        resolve();
-      },
-      { once: true }
-    );
-  });
-}
-
-async function tabsGroup(aBrowser) {
-  await aBrowser.documentGlobal.SpecialPowers.spawn(
-    aBrowser,
-    [],
-    async function () {
-      content.document
-        .querySelector('setting-group[groupid="tabs"]')
-        .scrollIntoView();
-    }
-  );
-}
-
-async function cacheGroup(aBrowser) {
-  await aBrowser.documentGlobal.SpecialPowers.spawn(
-    aBrowser,
-    [],
-    async function () {
-      content.document
-        .querySelector('setting-group[groupid="cookiesAndSiteData2"]')
-        .scrollIntoView();
-    }
-  );
-}
-
-async function clearRecentHistoryDialog(aBrowser) {
-  await aBrowser.documentGlobal.SpecialPowers.spawn(
-    aBrowser,
-    [],
-    async function () {
-      content.document.getElementById("clearSiteDataButton").click();
-    }
-  );
-}
-
-async function certManager(aBrowser) {
-  await aBrowser.documentGlobal.SpecialPowers.spawn(
-    aBrowser,
-    [],
-    async function () {
-      content.document.getElementById("viewCertificatesButton").click();
-    }
-  );
-}
-
-async function deviceManager(aBrowser) {
-  await aBrowser.documentGlobal.SpecialPowers.spawn(
-    aBrowser,
-    [],
-    async function () {
-      content.document.getElementById("viewSecurityDevicesButton").click();
-    }
-  );
+      if (group) {
+        win.document
+          .querySelector(`setting-group[groupid="${group}"]`)
+          .scrollIntoView();
+      } else if (button) {
+        const control = await TestUtils.waitForCondition(() => {
+          const element = win.document.getElementById(button);
+          return element?.disabled ? null : element;
+        }, `Waiting for ${button} to be enabled`);
+        const opened = BrowserTestUtils.waitForEvent(
+          dialogs._dialogStack,
+          "dialogopen"
+        );
+        control.click();
+        await opened;
+      }
+    },
+  };
 }
