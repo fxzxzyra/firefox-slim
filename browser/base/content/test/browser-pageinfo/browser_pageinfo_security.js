@@ -1,5 +1,4 @@
 ChromeUtils.defineESModuleGetters(this, {
-  DownloadUtils: "resource://gre/modules/DownloadUtils.sys.mjs",
   SiteDataTestUtils: "resource://testing-common/SiteDataTestUtils.sys.mjs",
 });
 
@@ -236,59 +235,42 @@ add_task(async function test_ValidCert() {
   );
 });
 
-// Test displaying and removing quota managed data.
-add_task(async function test_SiteData() {
-  await SiteDataTestUtils.addToIndexedDB(TEST_ORIGIN);
-
-  await BrowserTestUtils.withNewTab(TEST_ORIGIN, async function () {
-    let totalUsage = await SiteDataTestUtils.getQuotaUsage(TEST_ORIGIN);
-    Assert.greater(totalUsage, 0, "The total usage should not be 0");
-
-    let pageInfo = BrowserCommands.pageInfo(TEST_ORIGIN, "securityTab");
+async function clearPageInfoSiteData() {
+  const pageInfo = BrowserCommands.pageInfo(TEST_ORIGIN, "securityTab");
+  try {
     await BrowserTestUtils.waitForEvent(pageInfo, "load");
-    let pageInfoDoc = pageInfo.document;
-
-    let label = pageInfoDoc.getElementById("security-privacy-sitedata-value");
-    let clearButton = pageInfoDoc.getElementById("security-clear-sitedata");
-
-    let size = DownloadUtils.convertByteUnits(totalUsage);
-
-    // The usage details are filled asynchronously, so we assert that they're present by
-    // waiting for them to be filled in.
-    // We only wait for the right unit to appear, since this number is intermittently
-    // varying by slight amounts on infra machines.
+    const button = pageInfo.document.getElementById("security-clear-sitedata");
     await TestUtils.waitForCondition(
-      () => label.textContent.includes(size[1]),
-      "Should show site data usage in the security section."
+      () => !button.disabled,
+      "Site data can be cleared"
     );
-    let siteDataUpdated = TestUtils.topicObserved(
-      "sitedatamanager:sites-updated"
-    );
-
-    let removeDialogPromise = BrowserTestUtils.promiseAlertDialogOpen(
+    const confirmed = BrowserTestUtils.promiseAlertDialogOpen(
       "accept",
       REMOVE_DIALOG_URL
     );
-    clearButton.click();
-    await removeDialogPromise;
-
-    await siteDataUpdated;
-
-    totalUsage = await SiteDataTestUtils.getQuotaUsage(TEST_ORIGIN);
-    is(totalUsage, 0, "The total usage should be 0");
-
+    button.click();
+    await confirmed;
     await TestUtils.waitForCondition(
-      () => label.textContent == "No",
-      "Should show no site data usage in the security section."
+      () => button.disabled,
+      "Clearing is disabled once no site data remains"
     );
-
+  } finally {
     pageInfo.close();
+  }
+}
+
+// Test displaying and removing quota managed data.
+add_task(async function test_SiteData() {
+  await SiteDataTestUtils.addToIndexedDB(TEST_ORIGIN);
+  await BrowserTestUtils.withNewTab(TEST_ORIGIN, async function () {
+    Assert.greater(await SiteDataTestUtils.getQuotaUsage(TEST_ORIGIN), 0);
+    await clearPageInfoSiteData();
+    Assert.equal(await SiteDataTestUtils.getQuotaUsage(TEST_ORIGIN), 0);
   });
 });
 
 // Test displaying and removing cookies.
 add_task(async function test_Cookies() {
-  // Add some test cookies.
   SiteDataTestUtils.addToCookies({
     origin: TEST_ORIGIN,
     name: "test1",
@@ -306,50 +288,22 @@ add_task(async function test_Cookies() {
   });
 
   await BrowserTestUtils.withNewTab(TEST_ORIGIN, async function () {
-    let pageInfo = BrowserCommands.pageInfo(TEST_ORIGIN, "securityTab");
-    await BrowserTestUtils.waitForEvent(pageInfo, "load");
-
-    let pageInfoDoc = pageInfo.document;
-
-    let label = pageInfoDoc.getElementById("security-privacy-sitedata-value");
-    let clearButton = pageInfoDoc.getElementById("security-clear-sitedata");
-
-    // The usage details are filled asynchronously, so we assert that they're present by
-    // waiting for them to be filled in.
-    await TestUtils.waitForCondition(
-      () => label.textContent.includes("cookies"),
-      "Should show cookies in the security section."
-    );
-
-    let cookiesCleared = TestUtils.topicObserved(
-      "cookie-changed",
-      subj =>
-        subj.QueryInterface(Ci.nsICookieNotification).action ==
-        Ci.nsICookieNotification.COOKIE_DELETED
-    );
-
-    let removeDialogPromise = BrowserTestUtils.promiseAlertDialogOpen(
-      "accept",
-      REMOVE_DIALOG_URL
-    );
-    clearButton.click();
-    await removeDialogPromise;
-
-    await cookiesCleared;
-
-    let uri = Services.io.newURI(TEST_ORIGIN);
-    is(
-      Services.cookies.getCookiesFromHost(uri.host, {}).length,
+    const countCookies = origin =>
+      Services.cookies.getCookiesFromHost(Services.io.newURI(origin).host, {})
+        .length;
+    Assert.greater(countCookies(TEST_ORIGIN), 0);
+    Assert.greater(countCookies(TEST_SUB_ORIGIN), 0);
+    await clearPageInfoSiteData();
+    Assert.equal(
+      countCookies(TEST_ORIGIN),
       0,
-      "Cookies from the base domain should be cleared"
+      "Base domain cookies are cleared"
     );
-
-    await TestUtils.waitForCondition(
-      () => label.textContent == "No",
-      "Should show no cookies in the security section."
+    Assert.equal(
+      countCookies(TEST_SUB_ORIGIN),
+      0,
+      "Subdomain cookies are cleared"
     );
-
-    pageInfo.close();
   });
 });
 

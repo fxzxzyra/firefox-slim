@@ -55,7 +55,7 @@ let gSiteDataSettings = {
     addColumnItem(hostData, "4");
 
     // Add "Cookies" column.
-    addColumnItem({ raw: site.cookies.length }, "1");
+    addColumnItem({ raw: site.cookieCount }, "1");
 
     // Add "Storage" column
     if (site.usage > 0 || site.persisted) {
@@ -174,7 +174,7 @@ let gSiteDataSettings = {
         break;
 
       case "cookiesCol":
-        sortFunc = (a, b) => a.cookies.length - b.cookies.length;
+        sortFunc = (a, b) => a.cookieCount - b.cookieCount;
         break;
 
       case "usageCol":

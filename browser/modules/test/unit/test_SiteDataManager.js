@@ -80,7 +80,7 @@ add_task(async function testGetSites() {
   Assert.greater(site1.usage, 4096 * 2, "Has correct usage for example.com");
   Assert.equal(site1.persisted, false, "example.com is not persisted");
   Assert.equal(
-    site1.cookies.length,
+    site1.cookieCount,
     3, // 2 top level, 1 partitioned.
     "Has correct number of cookies for example.com"
   );
@@ -105,7 +105,7 @@ add_task(async function testGetSites() {
   Assert.greater(site2.usage, 2048, "Has correct usage for example.org");
   Assert.equal(site2.persisted, true, "example.org is persisted");
   Assert.equal(
-    site2.cookies.length,
+    site2.cookieCount,
     1,
     "Has correct number of cookies for example.org"
   );

@@ -17,7 +17,7 @@ add_task(function setup() {
   do_get_profile();
 });
 
-add_task(async function testGetSitesByContainers() {
+add_task(async function testSiteDataAcrossContainers() {
   SiteDataTestUtils.addToCookies({
     origin: EXAMPLE_ORIGIN,
     name: "foo1",
@@ -54,96 +54,28 @@ add_task(async function testGetSitesByContainers() {
 
   await SiteDataManager.updateSites();
 
-  let sites = await SiteDataManager.getSites();
-
-  let site1Container1 = sites
-    .find(site => site.baseDomain == "example.com")
-    .containersData.get(1);
-
-  let site1Container2 = sites
-    .find(site => site.baseDomain == "example.com")
-    .containersData.get(2);
-
-  let site2Container3 = sites
-    .find(site => site.baseDomain == "example.org")
-    .containersData.get(3);
-
-  Assert.equal(
-    sites.reduce(
-      (accumulator, site) => accumulator + site.containersData.size,
-      0
-    ),
-    3,
-    "Has the correct number of sites by containers"
+  const sites = await SiteDataManager.getSites();
+  const site = await SiteDataManager.getSite("www.example.com");
+  Assert.equal(sites.length, 2, "Containers are grouped by site");
+  Assert.deepEqual(
+    site,
+    sites.find(entry => entry.baseDomain == "example.com"),
+    "Page info and settings report the same site data"
   );
-
-  Assert.equal(
-    site1Container1.cookiesBlocked,
-    1,
-    "Has the correct number of cookiesBlocked by containers"
-  );
-
+  Assert.equal(site.cookieCount, 3, "Cookies from both containers are counted");
+  Assert.greater(site.usage, 4096, "Container storage contributes to usage");
   Assert.greater(
-    site1Container1.quotaUsage,
-    4096,
-    "Has correct usage for example.com^userContextId=1"
-  );
-
-  Assert.equal(
-    typeof site1Container1.lastAccessed.getDate,
-    "function",
-    "lastAccessed for example.com^userContextId=1 is a Date"
-  );
-  // Note: this is comparing a date and a number, and Assert.greater requires
-  // inputs to be the same type. bug 1973910 covers fixing this.
-  // eslint-disable-next-line mozilla/no-comparison-or-assignment-inside-ok
-  Assert.ok(
-    site1Container1.lastAccessed > Date.now() - 60 * 1000,
-    "lastAccessed for example.com^userContextId=1 happened recently"
-  );
-
-  Assert.equal(
-    site1Container2.cookiesBlocked,
-    2,
-    "Has the correct number of cookiesBlocked by containers"
-  );
-
-  Assert.equal(
-    site1Container2.quotaUsage,
+    site.lastAccessed.getTime(),
     0,
-    "Has correct usage for example.org^userContextId=2"
+    "Container access is recorded"
   );
 
-  Assert.equal(
-    typeof site1Container2.lastAccessed.getDate,
-    "function",
-    "lastAccessed for example.com^userContextId=2 is a Date"
-  );
-
-  Assert.equal(
-    site2Container3.cookiesBlocked,
-    1,
-    "Has the correct number of cookiesBlocked by containers"
-  );
-
-  Assert.greater(
-    site2Container3.quotaUsage,
-    2048,
-    "Has correct usage for example.org^userContextId=3"
-  );
-
-  Assert.equal(
-    typeof site2Container3.lastAccessed.getDate,
-    "function",
-    "lastAccessed for example.org^userContextId=3 is a Date"
-  );
-  // Note: this is comparing a date and a number, and Assert.greater requires
-  // inputs to be the same type. bug 1973910 covers fixing this.
-  // eslint-disable-next-line mozilla/no-comparison-or-assignment-inside-ok
-  Assert.ok(
-    site2Container3.lastAccessed > Date.now() - 60 * 1000,
-    "lastAccessed for example.org^userContextId=3 happened recently"
-  );
+  await SiteDataManager.remove(site.baseDomain);
+  Assert.equal(await SiteDataManager.getSite("example.com"), null);
+  Assert.ok(!(await SiteDataManager.hasSiteData("www.example.com")));
+  const otherSite = await SiteDataManager.getSite("example.org");
+  Assert.equal(otherSite.cookieCount, 1, "Other sites keep their cookies");
+  Assert.greater(otherSite.usage, 2048, "Other sites keep their storage");
 
   await SiteDataTestUtils.clear();
 });

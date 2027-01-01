@@ -24,11 +24,10 @@ export var SiteDataManager = {
   // origin attributes) or host if the entry does not have a base domain.
   // Value is one object holding:
   //   - baseDomainOrHost: Same as key.
-  //   - principals: instances of nsIPrincipal (only when the site has
-  //     quota storage).
+  //   - cookieCount: number of cookies across all containers.
   //   - persisted: the persistent-storage status.
   //   - quotaUsage: the usage of indexedDB and localStorage.
-  //   - containersData: a map containing cookiesBlocked,lastAccessed and quotaUsage by userContextID.
+  //   - lastAccessed: most recent access in microseconds.
   _sites: new Map(),
 
   _getCacheSizeObserver: null,
@@ -47,20 +46,16 @@ export var SiteDataManager = {
    *  will not trigger updates automatically.
    *
    *  It is *highly discouraged* to await on this function to finish before showing UI.
-   *  Either trigger the update some time before the data is needed or use the
-   *  entryUpdatedCallback parameter to update the UI async.
+   *  Trigger the update before the data is needed.
    *
-   * @param {entryUpdatedCallback} a function to be called whenever a site is added or
-   *        updated. This can be used to e.g. fill a UI that lists sites without
-   *        blocking on the entire update to finish.
    * @returns a Promise that resolves when updating is done.
    */
-  async updateSites(entryUpdatedCallback) {
+  async updateSites() {
     Services.obs.notifyObservers(null, "sitedatamanager:updating-sites");
     // Clear old data and requests first
     this._sites.clear();
-    this._getAllCookies(entryUpdatedCallback);
-    await this._getQuotaUsage(entryUpdatedCallback);
+    this._getAllCookies();
+    await this._getQuotaUsage();
     Services.obs.notifyObservers(null, "sitedatamanager:sites-updated");
   },
 
@@ -99,11 +94,10 @@ export var SiteDataManager = {
     if (!site) {
       site = {
         baseDomainOrHost,
-        cookies: [],
+        cookieCount: 0,
         persisted: false,
         quotaUsage: 0,
         lastAccessed: 0,
-        principals: [],
       };
       this._sites.set(baseDomainOrHost, site);
     }
@@ -118,44 +112,11 @@ export var SiteDataManager = {
    * @param {object} Site info params
    * @returns {object} site object
    */
-  _testInsertSite(
-    baseDomainOrHost,
-    {
-      cookies = [],
-      persisted = false,
-      quotaUsage = 0,
-      lastAccessed = 0,
-      principals = [],
-    }
-  ) {
-    let site = {
-      baseDomainOrHost,
-      cookies,
-      persisted,
-      quotaUsage,
-      lastAccessed,
-      principals,
-    };
-    this._sites.set(baseDomainOrHost, site);
-
+  _testInsertSite(baseDomainOrHost, { quotaUsage, lastAccessed }) {
+    const site = this._getOrInsertSite(baseDomainOrHost);
+    site.quotaUsage = quotaUsage;
+    site.lastAccessed = lastAccessed;
     return site;
-  },
-
-  _getOrInsertContainersData(site, userContextId) {
-    if (!site.containersData) {
-      site.containersData = new Map();
-    }
-
-    let containerData = site.containersData.get(userContextId);
-    if (!containerData) {
-      containerData = {
-        cookiesBlocked: 0,
-        lastAccessed: new Date(0),
-        quotaUsage: 0,
-      };
-      site.containersData.set(userContextId, containerData);
-    }
-    return containerData;
   },
 
   /**
@@ -198,7 +159,7 @@ export var SiteDataManager = {
     return this._getCacheSizePromise;
   },
 
-  _getQuotaUsage(entryUpdatedCallback) {
+  _getQuotaUsage() {
     this._cancelGetQuotaUsage();
     this._getQuotaUsagePromise = new Promise(resolve => {
       let onUsageResult = request => {
@@ -241,22 +202,7 @@ export var SiteDataManager = {
               if (site.lastAccessed < item.lastAccessed) {
                 site.lastAccessed = item.lastAccessed;
               }
-              if (Number.isInteger(principal.userContextId)) {
-                let containerData = this._getOrInsertContainersData(
-                  site,
-                  principal.userContextId
-                );
-                containerData.quotaUsage = item.usage;
-                let itemTime = item.lastAccessed / 1000;
-                if (containerData.lastAccessed.getTime() < itemTime) {
-                  containerData.lastAccessed.setTime(itemTime);
-                }
-              }
-              site.principals.push(principal);
               site.quotaUsage += item.usage;
-              if (entryUpdatedCallback) {
-                entryUpdatedCallback(principal.baseDomain, site);
-              }
             }
           }
         }
@@ -270,7 +216,7 @@ export var SiteDataManager = {
     return this._getQuotaUsagePromise;
   },
 
-  _getAllCookies(entryUpdatedCallback) {
+  _getAllCookies() {
     for (let cookie of Services.cookies.cookies) {
       // Group cookies by first party. If a cookie is partitioned the
       // partitionKey will contain the first party site, instead of the host
@@ -286,21 +232,7 @@ export var SiteDataManager = {
       let baseDomainOrHost =
         pkBaseDomain || this.getBaseDomainFromHost(cookie.rawHost);
       let site = this._getOrInsertSite(baseDomainOrHost);
-      if (entryUpdatedCallback) {
-        entryUpdatedCallback(baseDomainOrHost, site);
-      }
-      site.cookies.push(cookie);
-      if (Number.isInteger(cookie.originAttributes.userContextId)) {
-        let containerData = this._getOrInsertContainersData(
-          site,
-          cookie.originAttributes.userContextId
-        );
-        containerData.cookiesBlocked += 1;
-        let cookieTime = cookie.lastAccessed / 1000;
-        if (containerData.lastAccessed.getTime() < cookieTime) {
-          containerData.lastAccessed.setTime(cookieTime);
-        }
-      }
+      site.cookieCount++;
       if (site.lastAccessed < cookie.lastAccessed) {
         site.lastAccessed = cookie.lastAccessed;
       }
@@ -337,7 +269,7 @@ export var SiteDataManager = {
       return true;
     }
 
-    let hasQuota = await new Promise(resolve => {
+    return new Promise(resolve => {
       Services.qms.getUsage(request => {
         if (request.resultCode != Cr.NS_OK) {
           resolve(false);
@@ -362,12 +294,6 @@ export var SiteDataManager = {
         resolve(false);
       });
     });
-
-    if (hasQuota) {
-      return true;
-    }
-
-    return false;
   },
 
   /**
@@ -443,14 +369,7 @@ export var SiteDataManager = {
   async getSites() {
     await this._getQuotaUsagePromise;
 
-    return Array.from(this._sites.values()).map(site => ({
-      baseDomain: site.baseDomainOrHost,
-      cookies: site.cookies,
-      usage: site.quotaUsage,
-      containersData: site.containersData,
-      persisted: site.persisted,
-      lastAccessed: new Date(site.lastAccessed / 1000),
-    }));
+    return Array.from(this._sites.values(), getSiteSummary);
   },
 
   /**
@@ -468,46 +387,8 @@ export var SiteDataManager = {
   async getSite(baseDomainOrHost) {
     let baseDomain = this.getBaseDomainFromHost(baseDomainOrHost);
 
-    let site = this._sites.get(baseDomain);
-    if (!site) {
-      return null;
-    }
-    return {
-      baseDomain: site.baseDomainOrHost,
-      cookies: site.cookies,
-      usage: site.quotaUsage,
-      containersData: site.containersData,
-      persisted: site.persisted,
-      lastAccessed: new Date(site.lastAccessed / 1000),
-    };
-  },
-
-  _removePermission(site) {
-    let removals = new Set();
-    for (let principal of site.principals) {
-      let { originNoSuffix } = principal;
-      if (removals.has(originNoSuffix)) {
-        // In case of encountering
-        //   - https://www.foo.com
-        //   - https://www.foo.com^userContextId=2
-        // because setting/removing permission is across OAs already so skip the same origin without suffix
-        continue;
-      }
-      removals.add(originNoSuffix);
-      Services.perms.removeFromPrincipal(principal, "persistent-storage");
-    }
-  },
-
-  _removeCookies(site) {
-    for (let cookie of site.cookies) {
-      Services.cookies.remove(
-        cookie.host,
-        cookie.name,
-        cookie.path,
-        cookie.originAttributes
-      );
-    }
-    site.cookies = [];
+    const site = this._sites.get(baseDomain);
+    return site ? getSiteSummary(site) : null;
   },
 
   /**
@@ -656,3 +537,13 @@ export var SiteDataManager = {
     return this.updateSites();
   },
 };
+
+function getSiteSummary(site) {
+  return {
+    baseDomain: site.baseDomainOrHost,
+    cookieCount: site.cookieCount,
+    usage: site.quotaUsage,
+    persisted: site.persisted,
+    lastAccessed: new Date(site.lastAccessed / 1000),
+  };
+}

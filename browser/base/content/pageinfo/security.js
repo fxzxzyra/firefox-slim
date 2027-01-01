@@ -191,7 +191,7 @@ var security = {
     let { usage } = this.siteData;
     if (usage > 0) {
       let size = DownloadUtils.convertByteUnits(usage);
-      if (this.siteData.cookies.length) {
+      if (this.siteData.cookieCount) {
         document.l10n.setAttributes(
           siteDataLabel,
           "security-site-data-cookies",
