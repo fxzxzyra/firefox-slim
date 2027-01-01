@@ -115,26 +115,6 @@ var gIdentityHandler = {
     );
   },
 
-  get _isContentHttpsOnlyModeUpgraded() {
-    return (
-      this._state & Ci.nsIWebProgressListener.STATE_HTTPS_ONLY_MODE_UPGRADED
-    );
-  },
-
-  get _isContentHttpsOnlyModeUpgradeFailed() {
-    return (
-      this._state &
-      Ci.nsIWebProgressListener.STATE_HTTPS_ONLY_MODE_UPGRADE_FAILED
-    );
-  },
-
-  get _isContentHttpsFirstModeUpgraded() {
-    return (
-      this._state &
-      Ci.nsIWebProgressListener.STATE_HTTPS_ONLY_MODE_UPGRADED_FIRST
-    );
-  },
-
   get _isCertUserOverridden() {
     return this._state & Ci.nsIWebProgressListener.STATE_CERT_USER_OVERRIDDEN;
   },
@@ -212,9 +192,6 @@ var gIdentityHandler = {
       "identity-popup-security-button": () => {
         this.showSecuritySubView();
       },
-      "identity-popup-security-httpsonlymode-menulist": () => {
-        this.changeHttpsOnlyPermission();
-      },
       "identity-popup-remove-cert-exception": () => {
         this.removeCertException();
       },
@@ -274,23 +251,6 @@ var gIdentityHandler = {
     return (this._identityPopupSecurityView = document.getElementById(
       "identity-popup-securityView"
     ));
-  },
-  get _identityPopupHttpsOnlyMode() {
-    delete this._identityPopupHttpsOnlyMode;
-    return (this._identityPopupHttpsOnlyMode = document.getElementById(
-      "identity-popup-security-httpsonlymode"
-    ));
-  },
-  get _identityPopupHttpsOnlyModeMenuList() {
-    delete this._identityPopupHttpsOnlyModeMenuList;
-    return (this._identityPopupHttpsOnlyModeMenuList = document.getElementById(
-      "identity-popup-security-httpsonlymode-menulist"
-    ));
-  },
-  get _identityPopupHttpsOnlyModeMenuListOffItem() {
-    delete this._identityPopupHttpsOnlyModeMenuListOffItem;
-    return (this._identityPopupHttpsOnlyModeMenuListOffItem =
-      document.getElementById("identity-popup-security-menulist-off-item"));
   },
   get _identityPopupSecurityEVContentOwner() {
     delete this._identityPopupSecurityEVContentOwner;
@@ -363,78 +323,6 @@ var gIdentityHandler = {
     );
     return this._insecureConnectionTextPBModeEnabled;
   },
-  get _httpsOnlyModeEnabled() {
-    delete this._httpsOnlyModeEnabled;
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "_httpsOnlyModeEnabled",
-      "dom.security.https_only_mode"
-    );
-    return this._httpsOnlyModeEnabled;
-  },
-  get _httpsOnlyModeEnabledPBM() {
-    delete this._httpsOnlyModeEnabledPBM;
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "_httpsOnlyModeEnabledPBM",
-      "dom.security.https_only_mode_pbm"
-    );
-    return this._httpsOnlyModeEnabledPBM;
-  },
-  get _httpsFirstModeEnabled() {
-    delete this._httpsFirstModeEnabled;
-    // [pref-trie-audit] "dom.security.https_first" is an ambiguous prefix of
-    // "dom.security.https_first_add_exception_on_failure", "dom.security.https_first_exception_lifetime",
-    // "dom.security.https_first_for_custom_ports", "dom.security.https_first_for_local_addresses",
-    // "dom.security.https_first_for_unknown_suffixes", "dom.security.https_first_schemeless";
-    // triggers only for the exact pref (all siblings have their own registrations).
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "_httpsFirstModeEnabled",
-      "dom.security.https_first"
-    );
-    return this._httpsFirstModeEnabled;
-  },
-  get _httpsFirstModeEnabledPBM() {
-    delete this._httpsFirstModeEnabledPBM;
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "_httpsFirstModeEnabledPBM",
-      "dom.security.https_first_pbm"
-    );
-    return this._httpsFirstModeEnabledPBM;
-  },
-  get _schemelessHttpsFirstModeEnabled() {
-    delete this._schemelessHttpsFirstModeEnabled;
-    XPCOMUtils.defineLazyPreferenceGetter(
-      this,
-      "_schemelessHttpsFirstModeEnabled",
-      "dom.security.https_first_schemeless"
-    );
-    return this._schemelessHttpsFirstModeEnabled;
-  },
-
-  _isHttpsOnlyModeActive(isWindowPrivate) {
-    return (
-      this._httpsOnlyModeEnabled ||
-      (isWindowPrivate && this._httpsOnlyModeEnabledPBM)
-    );
-  },
-  _isHttpsFirstModeActive(isWindowPrivate) {
-    return (
-      !this._isHttpsOnlyModeActive(isWindowPrivate) &&
-      (this._httpsFirstModeEnabled ||
-        (isWindowPrivate && this._httpsFirstModeEnabledPBM))
-    );
-  },
-  _isSchemelessHttpsFirstModeActive(isWindowPrivate) {
-    return (
-      !this._isHttpsOnlyModeActive(isWindowPrivate) &&
-      !this._isHttpsFirstModeActive(isWindowPrivate) &&
-      this._schemelessHttpsFirstModeEnabled
-    );
-  },
-
   /**
    * Handler for mouseclicks on the "More Information" button in the
    * "identity-popup" panel.
@@ -474,128 +362,6 @@ var gIdentityHandler = {
     if (this._popupInitialized) {
       PanelMultiView.hidePopup(this._identityPopup);
     }
-  },
-
-  /**
-   * Gets the current HTTPS-Only mode permission for the current page.
-   * Values are the same as in #identity-popup-security-httpsonlymode-menulist,
-   * -1 indicates a incompatible scheme on the current URI.
-   */
-  _getHttpsOnlyPermission() {
-    let uri = gBrowser.currentURI;
-    if (uri instanceof Ci.nsINestedURI) {
-      uri = uri.QueryInterface(Ci.nsINestedURI).innermostURI;
-    }
-    if (!uri.schemeIs("http") && !uri.schemeIs("https")) {
-      return -1;
-    }
-    uri = uri.mutate().setScheme("http").finalize();
-    const principal = Services.scriptSecurityManager.createContentPrincipal(
-      uri,
-      gBrowser.contentPrincipal.originAttributes
-    );
-    const { state } = SitePermissions.getForPrincipal(
-      principal,
-      "https-only-load-insecure"
-    );
-    switch (state) {
-      case Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW_SESSION:
-        return 2; // Off temporarily
-      case Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW:
-        return 1; // Off
-      default:
-        return 0; // On
-    }
-  },
-
-  /**
-   * Sets/removes HTTPS-Only Mode exception and possibly reloads the page.
-   */
-  changeHttpsOnlyPermission() {
-    // Get the new value from the menulist and the current value
-    // Note: value and permission association is laid out
-    //       in _getHttpsOnlyPermission
-    const oldValue = this._getHttpsOnlyPermission();
-    if (oldValue < 0) {
-      console.error(
-        "Did not update HTTPS-Only permission since scheme is incompatible"
-      );
-      return;
-    }
-
-    let newValue = parseInt(
-      this._identityPopupHttpsOnlyModeMenuList.selectedItem.value,
-      10
-    );
-
-    // If nothing changed, just return here
-    if (newValue === oldValue) {
-      return;
-    }
-
-    // We always want to set the exception for the HTTP version of the current URI,
-    // since when we check wether we should upgrade a request, we are checking permissons
-    // for the HTTP principal (Bug 1757297).
-    let newURI = gBrowser.currentURI;
-    if (newURI instanceof Ci.nsINestedURI) {
-      newURI = newURI.QueryInterface(Ci.nsINestedURI).innermostURI;
-    }
-    newURI = newURI.mutate().setScheme("http").finalize();
-    const principal = Services.scriptSecurityManager.createContentPrincipal(
-      newURI,
-      gBrowser.contentPrincipal.originAttributes
-    );
-
-    // Set or remove the permission
-    if (newValue === 0) {
-      SitePermissions.removeFromPrincipal(
-        principal,
-        "https-only-load-insecure"
-      );
-    } else if (newValue === 1) {
-      SitePermissions.setForPrincipal(
-        principal,
-        "https-only-load-insecure",
-        Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW,
-        SitePermissions.SCOPE_PERSISTENT
-      );
-    } else {
-      SitePermissions.setForPrincipal(
-        principal,
-        "https-only-load-insecure",
-        Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW_SESSION,
-        SitePermissions.SCOPE_SESSION
-      );
-    }
-
-    // If we're on the error-page, we have to redirect the user
-    // from HTTPS to HTTP. Otherwise we can just reload the page.
-    if (this._isAboutHttpsOnlyErrorPage) {
-      gBrowser.loadURI(newURI, {
-        triggeringPrincipal:
-          Services.scriptSecurityManager.getSystemPrincipal(),
-        loadFlags: Ci.nsIWebNavigation.LOAD_FLAGS_REPLACE_HISTORY,
-      });
-      if (this._popupInitialized) {
-        PanelMultiView.hidePopup(this._identityPopup);
-      }
-      return;
-    }
-    // The page only needs to reload if we switch between allow and block
-    // Because "off" is 1 and "off temporarily" is 2, we can just check if the
-    // sum of newValue and oldValue is 3.
-    if (newValue + oldValue !== 3) {
-      BrowserCommands.reloadSkipCache();
-      if (this._popupInitialized) {
-        PanelMultiView.hidePopup(this._identityPopup);
-      }
-      // Ensure the browser is focused again, otherwise we may not trigger the
-      // security delay on a potential error page following this reload.
-      gBrowser.selectedBrowser.focus();
-      return;
-    }
-    // Otherwise we just refresh the interface
-    this.refreshIdentityPopup();
   },
 
   /**
@@ -988,53 +754,6 @@ var gIdentityHandler = {
       ciphers = "weak";
     }
 
-    // If HTTPS-Only Mode is enabled, check the permission status
-    const privateBrowsingWindow = PrivateBrowsingUtils.isWindowPrivate(window);
-    const isHttpsOnlyModeActive = this._isHttpsOnlyModeActive(
-      privateBrowsingWindow
-    );
-    const isHttpsFirstModeActive = this._isHttpsFirstModeActive(
-      privateBrowsingWindow
-    );
-    const isSchemelessHttpsFirstModeActive =
-      this._isSchemelessHttpsFirstModeActive(privateBrowsingWindow);
-    let httpsOnlyStatus = "";
-    if (
-      isHttpsFirstModeActive ||
-      isHttpsOnlyModeActive ||
-      isSchemelessHttpsFirstModeActive
-    ) {
-      // Note: value and permission association is laid out
-      //       in _getHttpsOnlyPermission
-      let value = this._getHttpsOnlyPermission();
-
-      // We do not want to display the exception ui for schemeless
-      // HTTPS-First, but we still want the "Upgraded to HTTPS" label.
-      this._identityPopupHttpsOnlyMode.hidden =
-        isSchemelessHttpsFirstModeActive;
-
-      this._identityPopupHttpsOnlyModeMenuListOffItem.hidden =
-        privateBrowsingWindow && value != 1;
-
-      this._identityPopupHttpsOnlyModeMenuList.value = value;
-
-      if (value > 0) {
-        httpsOnlyStatus = "exception";
-      } else if (
-        this._isAboutHttpsOnlyErrorPage ||
-        (isHttpsFirstModeActive && this._isContentHttpsOnlyModeUpgradeFailed)
-      ) {
-        httpsOnlyStatus = "failed-top";
-      } else if (this._isContentHttpsOnlyModeUpgradeFailed) {
-        httpsOnlyStatus = "failed-sub";
-      } else if (
-        this._isContentHttpsOnlyModeUpgraded ||
-        this._isContentHttpsFirstModeUpgraded
-      ) {
-        httpsOnlyStatus = "upgraded";
-      }
-    }
-
     // Update all elements.
     let elementIDs = [
       "identity-popup",
@@ -1048,7 +767,6 @@ var gIdentityHandler = {
       this._updateAttribute(element, "mixedcontent", mixedcontent);
       this._updateAttribute(element, "isbroken", this._isBrokenConnection);
       element.toggleAttribute("customroot", this._hasCustomRoot());
-      this._updateAttribute(element, "httpsonlystatus", httpsOnlyStatus);
     }
 
     // Initialize the optional strings to empty values

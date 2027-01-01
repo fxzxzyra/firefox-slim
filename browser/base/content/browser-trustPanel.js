@@ -1554,9 +1554,11 @@ class TrustPanel {
       isHttpsOnlyModeActive ||
       isSchemelessHttpsFirstModeActive
     ) {
-      // Note: value and permission association is laid out
-      //       in _getHttpsOnlyPermission
-      let value = this.#getHttpsOnlyPermission();
+      const permission = this.#getHttpsOnlyPermission();
+      if (!permission) {
+        return "";
+      }
+      const { value } = permission;
 
       // We do not want to display the exception ui for schemeless
       // HTTPS-First, but we still want the "Upgraded to HTTPS" label.
@@ -1590,19 +1592,15 @@ class TrustPanel {
     return httpsOnlyStatus;
   }
 
-  /**
-   * Gets the current HTTPS-Only mode permission for the current page.
-   * Values are the same as in #identity-popup-security-httpsonlymode-menulist,
-   * -1 indicates a incompatible scheme on the current URI.
-   */
   #getHttpsOnlyPermission() {
     let uri = gBrowser.currentURI;
     if (uri instanceof Ci.nsINestedURI) {
       uri = uri.QueryInterface(Ci.nsINestedURI).innermostURI;
     }
     if (!uri.schemeIs("http") && !uri.schemeIs("https")) {
-      return -1;
+      return null;
     }
+    // Upgrades are checked against the HTTP principal, even on HTTPS pages.
     uri = uri.mutate().setScheme("http").finalize();
     const principal = Services.scriptSecurityManager.createContentPrincipal(
       uri,
@@ -1612,30 +1610,24 @@ class TrustPanel {
       principal,
       "https-only-load-insecure"
     );
-    switch (state) {
-      case Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW_SESSION:
-        return 2; // Off temporarily
-      case Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW:
-        return 1; // Off
-      default:
-        return 0; // On
+    let value = 0;
+    if (state === Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW_SESSION) {
+      value = 2;
+    } else if (state === Ci.nsIHttpsOnlyModePermission.LOAD_INSECURE_ALLOW) {
+      value = 1;
     }
+    return { uri, principal, value };
   }
 
   /**
    * Sets/removes HTTPS-Only Mode exception and possibly reloads the page.
    */
   #changeHttpsOnlyPermission() {
-    // Get the new value from the menulist and the current value
-    // Note: value and permission association is laid out
-    //       in _getHttpsOnlyPermission
-    const oldValue = this.#getHttpsOnlyPermission();
-    if (oldValue < 0) {
-      console.error(
-        "Did not update HTTPS-Only permission since scheme is incompatible"
-      );
+    const permission = this.#getHttpsOnlyPermission();
+    if (!permission) {
       return;
     }
+    const { uri, principal, value: oldValue } = permission;
 
     let menulist = document.getElementById(
       "trustpanel-popup-security-httpsonlymode-menulist"
@@ -1646,19 +1638,6 @@ class TrustPanel {
     if (newValue === oldValue) {
       return;
     }
-
-    // We always want to set the exception for the HTTP version of the current URI,
-    // since when we check wether we should upgrade a request, we are checking permissons
-    // for the HTTP principal (Bug 1757297).
-    let newURI = gBrowser.currentURI;
-    if (newURI instanceof Ci.nsINestedURI) {
-      newURI = newURI.QueryInterface(Ci.nsINestedURI).innermostURI;
-    }
-    newURI = newURI.mutate().setScheme("http").finalize();
-    const principal = Services.scriptSecurityManager.createContentPrincipal(
-      newURI,
-      gBrowser.contentPrincipal.originAttributes
-    );
 
     // Set or remove the permission
     if (newValue === 0) {
@@ -1694,7 +1673,7 @@ class TrustPanel {
     // If we're on the error-page, we have to redirect the user
     // from HTTPS to HTTP. Otherwise we can just reload the page.
     if (this.#isAboutHttpsOnlyErrorPage) {
-      gBrowser.loadURI(newURI, {
+      gBrowser.loadURI(uri, {
         triggeringPrincipal:
           Services.scriptSecurityManager.getSystemPrincipal(),
         loadFlags: Ci.nsIWebNavigation.LOAD_FLAGS_REPLACE_HISTORY,

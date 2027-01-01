@@ -128,26 +128,6 @@
   margin-top: 0.5em;
 }
 
-#identity-popup-security-httpsonlymode {
-  margin-top: 1em;
-}
-
-#identity-popup-security-httpsonlymode-menulist {
-  width: 11em;
-  margin: 0.5em 0;
-}
-
-#identity-popup-security-httpsonlymode-info {
-  /* Relative to menu font; no matching font-size token. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  font-size: 0.85em;
-  color: var(--text-color-deemphasized);
-}
-
-#identity-popup-security-httpsonlymode-info > description {
-  margin-bottom: 0.5em;
-}
-
 #permission-popup-permissions-content {
   padding-inline: 1.25em;
   min-width: 0;
