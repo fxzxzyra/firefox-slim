@@ -4,6 +4,7 @@
 
 // Imported for side-effects.
 import { html } from "lit.all.mjs";
+import progressMask from "browser/themes/shared/migration/progress-mask.svg";
 import "chrome://global/content/elements/panel-list.mjs";
 import "browser/components/migration/content/migration-wizard.mjs";
 import { MigrationWizardConstants } from "chrome://browser/content/migration/migration-wizard-constants.mjs";
@@ -128,7 +129,7 @@ const Template = ({
   <style>
     @media (prefers-reduced-motion: no-preference) {
       migration-wizard::part(progress-spinner) {
-        mask: url(./migration/progress-mask.svg);
+        mask: url("${progressMask}");
       }
     }
   </style>
