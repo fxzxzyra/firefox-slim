@@ -176,6 +176,17 @@ document.addEventListener(
     navigatorToolbox.addEventListener("mouseup", onMouseUp);
     widgetOverflow.addEventListener("mouseup", onMouseUp);
 
+    function onIdentityButton(event) {
+      if (UrlbarPrefs.get("trustPanel.featureGate")) {
+        gTrustPanelHandler.handleProtectionsButtonEvent(event);
+      } else {
+        gIdentityHandler.handleIdentityButtonEvent(event);
+        if (event.type == "click") {
+          PageProxyClickHandler(event);
+        }
+      }
+    }
+
     function onClick(event) {
       const isLeftClick = event.button === 0;
 
@@ -272,12 +283,7 @@ document.addEventListener(
           break;
 
         case "identity-icon-box":
-          if (UrlbarPrefs.get("trustPanel.featureGate")) {
-            gTrustPanelHandler.handleProtectionsButtonEvent(event);
-            break;
-          }
-          gIdentityHandler.handleIdentityButtonEvent(event);
-          PageProxyClickHandler(event);
+          onIdentityButton(event);
           break;
 
         case "identity-permission-box":
@@ -376,7 +382,7 @@ document.addEventListener(
           break;
 
         case "identity-icon-box":
-          gIdentityHandler.handleIdentityButtonEvent(event);
+          onIdentityButton(event);
           break;
 
         case "identity-permission-box":

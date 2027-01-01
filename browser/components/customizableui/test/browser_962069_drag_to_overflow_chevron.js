@@ -8,7 +8,7 @@ var originalWindowWidth;
 
 // Drag to overflow chevron should open the overflow panel.
 add_task(async function () {
-  // Load a page so the identity box can be dragged.
+  // Load a page so the site icon can be dragged.
   BrowserTestUtils.startLoadingURIString(gBrowser, "http://mochi.test:8888/");
   await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
 
@@ -25,7 +25,7 @@ add_task(async function () {
 
   let widgetOverflowPanel = document.getElementById("widget-overflow");
   let panelShownPromise = promisePanelElementShown(window, widgetOverflowPanel);
-  let identityBox = document.getElementById("identity-icon-box");
+  let trustIcon = document.getElementById("trust-icon-container");
   let overflowChevron = document.getElementById("nav-bar-overflow-button");
 
   // Listen for hiding immediately so we don't miss the event because of the
@@ -47,7 +47,7 @@ add_task(async function () {
   );
   try {
     var [result, dataTransfer] = EventUtils.synthesizeDragOver(
-      identityBox,
+      trustIcon,
       overflowChevron
     );
 

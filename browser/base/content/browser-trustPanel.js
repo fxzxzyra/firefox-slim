@@ -229,6 +229,10 @@ class TrustPanel {
       return; // Left click, space or enter only
     }
 
+    if (gURLBar.getAttribute("pageproxystate") != "valid") {
+      return;
+    }
+
     this.showPopup({
       event,
       reason: OPENING_REASONS.SHIELD_BUTTON_CLICKED,
@@ -583,9 +587,13 @@ class TrustPanel {
 
     const browser = gBrowser.selectedBrowser;
 
+    if (this.#isInternalSecurePage || this.#pageExtensionPolicy) {
+      targetClasses.add("chickletShown");
+    }
+
     // Remove any class currently on the icon that's no longer wanted, then apply
     // the target set — keeping targetClasses the single source of truth with no
-    // separate member to maintain. (chickletShown is re-toggled below.)
+    // separate member to maintain.
     let appliedIconClasses = [...icon.classList];
 
     if (
@@ -609,7 +617,6 @@ class TrustPanel {
     icon.classList.add(...targetClasses);
 
     icon.setAttribute("tooltiptext", this.#tooltipText());
-    icon.classList.toggle("chickletShown", this.#isInternalSecurePage);
   }
 
   async #updatePopup() {

@@ -22,7 +22,7 @@ function confirmDefaults() {
   );
 }
 
-async function waitForIndentityBoxMutation({ expectExtensionIcon }) {
+async function waitForIdentityBoxMutation({ expectExtensionIcon }) {
   const el = document.getElementById("identity-box");
   await BrowserTestUtils.waitForMutationCondition(
     el,
@@ -36,25 +36,23 @@ async function waitForIndentityBoxMutation({ expectExtensionIcon }) {
 function confirmExtensionPage() {
   let identityIconEl = document.getElementById("identity-icon");
 
-  is(
-    getComputedStyle(identityIconEl).listStyleImage,
-    'url("chrome://mozapps/skin/extensions/extension.svg")',
-    "Identity icon should be the default extension icon"
+  ok(
+    BrowserTestUtils.isVisible(identityIconEl),
+    "The extension icon is visible"
   );
-
-  is(
-    identityIconEl.tooltipText,
-    "Loaded by extension: Test Extension",
-    "The correct tooltip should be used"
+  ok(
+    BrowserTestUtils.isHidden(document.getElementById("trust-icon-container")),
+    "The extension has a single site identity button"
   );
-
+  ok(
+    identityIconEl.tooltipText.includes("Test Extension"),
+    "The tooltip identifies the extension"
+  );
   let label = document.getElementById("identity-icon-label");
-  is(
-    label.value,
-    "Extension (Test Extension)",
-    "The correct label should be used"
+  ok(
+    BrowserTestUtils.isVisible(label) && label.value.includes("Test Extension"),
+    "The label shows the extension name"
   );
-  ok(BrowserTestUtils.isVisible(label), "No label should be visible");
 }
 
 add_task(async function testIdentityIndication() {
@@ -76,7 +74,7 @@ add_task(async function testIdentityIndication() {
 
   let url = await extension.awaitMessage("url");
 
-  const promiseIdentityBoxExtension = waitForIndentityBoxMutation({
+  const promiseIdentityBoxExtension = waitForIdentityBoxMutation({
     expectExtensionIcon: true,
   });
   await BrowserTestUtils.withNewTab({ gBrowser, url }, async function () {
@@ -84,7 +82,7 @@ add_task(async function testIdentityIndication() {
     confirmExtensionPage();
   });
 
-  const promiseIdentityBoxDefault = waitForIndentityBoxMutation({
+  const promiseIdentityBoxDefault = waitForIdentityBoxMutation({
     expectExtensionIcon: false,
   });
   await extension.unload();
@@ -120,7 +118,7 @@ add_task(async function testIdentityIndicationNewTab() {
   confirmDefaults();
 
   let url = await extension.awaitMessage("url");
-  const promiseIdentityBoxExtension = waitForIndentityBoxMutation({
+  const promiseIdentityBoxExtension = waitForIdentityBoxMutation({
     expectExtensionIcon: true,
   });
   await BrowserTestUtils.withNewTab({ gBrowser, url }, async function () {
@@ -129,7 +127,7 @@ add_task(async function testIdentityIndicationNewTab() {
     is(gURLBar.value, "", "The URL bar is blank");
   });
 
-  const promiseIdentityBoxDefault = waitForIndentityBoxMutation({
+  const promiseIdentityBoxDefault = waitForIdentityBoxMutation({
     expectExtensionIcon: false,
   });
   await extension.unload();

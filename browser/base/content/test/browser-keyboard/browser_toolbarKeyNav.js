@@ -96,7 +96,6 @@ add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [
       ["test.wait300msAfterTabSwitch", true],
-      ["browser.urlbar.trustPanel.featureGate", true],
       ["browser.toolbars.keyboard_navigation", true],
       ["accessibility.tabfocus", 7],
       // Taskbar Tabs' page action is controlled by a pref that differs across

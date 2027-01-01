@@ -53,7 +53,6 @@ async function waitForTrustIconClass(className, message) {
 add_setup(async function setup() {
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["browser.urlbar.trustPanel.featureGate", true],
       [
         "urlclassifier.features.cryptomining.blacklistHosts",
         "cryptomining.example.com",
