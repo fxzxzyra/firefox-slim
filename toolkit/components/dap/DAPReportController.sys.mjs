@@ -193,14 +193,14 @@ export class DAPReportController {
   /* Shutdowns DAPReportCollector, sends any pending reports
    * and deletes any pending report or freq cap data from DB
    */
-  async cleanup(timeout, reason) {
+  async cleanup(timeout) {
     lazy.clearTimeout(this._timerId);
-    await this.submit(timeout, reason);
+    await this.submit(timeout);
     await this.deleteState();
   }
 
   async startTimedSubmission() {
-    await this.submit(30 * 1000, "periodic");
+    await this.submit(30 * 1000);
     this._timerId = lazy.setTimeout(
       () => this.startTimedSubmission(),
       this.#timeoutValue()
@@ -217,7 +217,7 @@ export class DAPReportController {
     return report;
   }
 
-  async submit(timeout, reason) {
+  async submit(timeout) {
     let sendPromises = [];
 
     for (const [taskId, metadata] of Object.entries(this._tasks)) {
@@ -236,10 +236,7 @@ export class DAPReportController {
       }
 
       sendPromises.push(
-        DAPTelemetrySender.sendDAPMeasurement(task, measurement, {
-          timeout,
-          reason,
-        })
+        DAPTelemetrySender.sendDAPMeasurement(task, measurement, { timeout })
       );
     }
     try {

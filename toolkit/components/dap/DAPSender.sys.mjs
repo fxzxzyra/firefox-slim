@@ -15,7 +15,6 @@ ChromeUtils.defineLazyGetter(lazy, "logConsole", function () {
 });
 ChromeUtils.defineESModuleGetters(lazy, {
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
-  ObliviousHTTP: "resource://gre/modules/ObliviousHTTP.sys.mjs",
 });
 
 XPCOMUtils.defineLazyPreferenceGetter(
@@ -151,12 +150,6 @@ export const DAPSender = new (class {
    * @param {object} options
    * @param {number} options.timeout
    *   The timeout for request in milliseconds. Defaults to 30s.
-   * @param {string} options.reason
-   *   A string to indicate the reason for triggering a submission. This is
-   *   currently ignored and not recorded.
-   * @param {string} options.ohttp_relay
-   * @param {Uint8Array} options.ohttp_hpke
-   *   If an OHTTP relay is specified, the reports are uploaded over OHTTP.
    */
   async sendDAPMeasurement(task, measurement, options = {}) {
     try {
@@ -174,8 +167,7 @@ export const DAPSender = new (class {
         lazy.gDapEndpoint,
         task.id,
         report,
-        controller.signal,
-        options
+        controller.signal
       );
     } catch (e) {
       if (e.name === "AbortError") {
@@ -268,35 +260,18 @@ export const DAPSender = new (class {
    *   Raw bytes of the TLS encoded report.
    * @param {AbortSignal} abortSignal
    *   Can be used to cancel network requests. Does not cancel computation.
-   * @param {object} options
-   * @param {string} options.ohttp_relay
-   * @param {Uint8Array} options.ohttp_hpke
-   *   If an OHTTP relay is specified, the reports are uploaded over OHTTP. In
-   *   this case, the OHTTP and DAP keys must be provided and this code will not
-   *   attempt to fetch them.
    *
    * @returns {Promise<undefined>} Once the attempt to send the report completes, whether or not it was successful.
    */
-  async sendReport(leader_endpoint, task_id, report, abortSignal, options) {
+  async sendReport(leader_endpoint, task_id, report, abortSignal) {
     const upload_path = leader_endpoint + "/tasks/" + task_id + "/reports";
     try {
-      let requestOptions = {
+      const response = await fetch(upload_path, {
         method: "PUT",
         headers: { "Content-Type": "application/dap-report" },
         body: report,
         signal: abortSignal,
-      };
-      let response;
-      if (options.ohttp_relay) {
-        response = await lazy.ObliviousHTTP.ohttpRequest(
-          options.ohttp_relay,
-          options.ohttp_hpke,
-          upload_path,
-          requestOptions
-        );
-      } else {
-        response = await fetch(upload_path, requestOptions);
-      }
+      });
 
       if (response.status != 200) {
         const content_type = response.headers.get("content-type");

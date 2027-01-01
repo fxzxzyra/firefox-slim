@@ -187,7 +187,7 @@ add_task(async function testSupportedVdafs() {
   );
 
   // Submit the measurement
-  await dapReportContoller.submit(1000, "unit-test");
+  await dapReportContoller.submit(1000);
 
   // State validation
   numRecords = await getReportCount(db);
@@ -243,7 +243,7 @@ add_task(async function testSupportedVdafs() {
   );
 
   // Submit the measurement
-  await dapReportContoller.submit(1000, "unit-test");
+  await dapReportContoller.submit(1000);
 
   numRecords = await getReportCount(db);
   Assert.equal(
@@ -267,7 +267,7 @@ add_task(async function testSupportedVdafs() {
   );
 
   // Stop submission timer and cleanup.
-  await dapReportContoller.cleanup(30 * 1000, "stop collector");
+  await dapReportContoller.cleanup(30 * 1000);
 
   //Verify IndexDB Cleanup after unenrollment
   numRecords = await getFreqCapCount(db);

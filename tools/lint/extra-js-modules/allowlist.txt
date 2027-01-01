@@ -58,7 +58,6 @@ netwerk/base/NetUtil.sys.mjs
 netwerk/base/SimpleURIUnknownSchemesRemoteObserver.sys.mjs
 netwerk/protocol/http/HPKEConfigManager.sys.mjs
 netwerk/protocol/http/NetworkErrorLogging.sys.mjs
-netwerk/protocol/http/ObliviousHTTP.sys.mjs
 netwerk/protocol/http/WellKnownOpportunisticUtils.sys.mjs
 security/sandbox/common/SandboxUtils.sys.mjs
 services/common/async.sys.mjs

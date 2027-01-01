@@ -5326,9 +5326,6 @@
       "resource://gre/modules/ObjectUtils.sys.mjs": [
         "../../../toolkit/modules/ObjectUtils.sys.mjs"
       ],
-      "resource://gre/modules/ObliviousHTTP.sys.mjs": [
-        "../../../netwerk/protocol/http/ObliviousHTTP.sys.mjs"
-      ],
       "resource://gre/modules/PageThumbUtils.sys.mjs": [
         "../../../toolkit/components/thumbnails/PageThumbUtils.sys.mjs"
       ],

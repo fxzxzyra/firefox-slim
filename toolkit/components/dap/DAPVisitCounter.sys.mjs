@@ -66,7 +66,7 @@ export const DAPVisitCounter = new (class {
 
     lazy.NimbusFeatures.dapTelemetry.onUpdate(async () => {
       if (this.counters !== null) {
-        await this.dapReportController.cleanup(30 * 1000, "nimbus-update");
+        await this.dapReportController.cleanup(30 * 1000);
         this.counters = null;
         this.dapReportController = null;
       }

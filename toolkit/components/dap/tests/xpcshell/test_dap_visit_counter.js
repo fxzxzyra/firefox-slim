@@ -175,7 +175,7 @@ add_task(
     Assert.equal(numRecords, 1, "Should be 1 pending report");
 
     // Trigger submission of the report
-    await lazy.DAPVisitCounter.dapReportController.submit(1000, "unit-test");
+    await lazy.DAPVisitCounter.dapReportController.submit(1000);
 
     // Verify there are 0 pending reports
     numRecords = await getReportCount(db);

@@ -94,7 +94,7 @@ export const DAPTelemetrySender = new (class {
 
         lazy.NimbusFeatures.dapTelemetry.onUpdate(async () => {
           if (typeof this.counters !== "undefined") {
-            await DAPSender.sendTestReports(tasks, { reason: "nimbus-update" });
+            await DAPSender.sendTestReports(tasks);
           }
         });
       }
@@ -102,10 +102,7 @@ export const DAPTelemetrySender = new (class {
       this._asyncShutdownBlocker = async () => {
         lazy.logConsole.debug(`Sending on shutdown.`);
         // Shorter timeout to prevent crashing due to blocking shutdown
-        await DAPSender.sendTestReports(tasks, {
-          timeout: 2_000,
-          reason: "shutdown",
-        });
+        await DAPSender.sendTestReports(tasks, { timeout: 2_000 });
       };
 
       lazy.AsyncShutdown.appShutdownConfirmed.addBlocker(
@@ -125,12 +122,6 @@ export const DAPTelemetrySender = new (class {
    * @param {object} options
    * @param {number} options.timeout
    *   The timeout for request in milliseconds. Defaults to 30s.
-   * @param {string} options.reason
-   *   A string to indicate the reason for triggering a submission. This is
-   *   currently ignored and not recorded.
-   * @param {string} options.ohttp_relay
-   * @param {Uint8Array} options.ohttp_hpke
-   *   If an OHTTP relay is specified, the reports are uploaded over OHTTP.
    */
   async sendDAPMeasurement(task, measurement, options = {}) {
     if (!lazy.gTelemetryEnabled) {

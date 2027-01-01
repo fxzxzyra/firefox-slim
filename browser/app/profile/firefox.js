@@ -322,12 +322,6 @@ pref("browser.urlbar.keepPanelOpenDuringImeComposition", false);
 // Whether result group labels are shown in the urlbar view.
 pref("browser.urlbar.groupLabels.enabled", true);
 
-// OHTTP hpke for DAP
-pref("dap.ohttp.hpke", "gAAgJSO22Y3HKzRSese15JtQVuuFfOIcTrZ56lQ5kDQwS0oABAABAAE");
-
-// OHTTP relay URL for DAP
-pref("dap.ohttp.relayURL", "https://mozilla-ohttp-dap.mozilla.fastly-edge.com/");
-
 // Enable site specific search result.
 pref("browser.urlbar.contextualSearch.enabled", true);
 
