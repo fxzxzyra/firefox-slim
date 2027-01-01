@@ -1020,6 +1020,7 @@ pref("messaging-system.rsexperimentloader.collection_id", "nimbus-desktop-experi
 pref("nimbus.debug", false);
 pref("nimbus.validation.enabled", true);
 pref("nimbus.firstUpdateComplete", false);
+pref("nimbus.recipeUpdateIntervalSeconds", 21600); // 6 hours
 
 // Enable the targeting context telemetry by default, but allow it to be
 // disabled, e.g., for artifact builds.
@@ -1434,7 +1435,6 @@ pref("browser.mini-window.toolbar.edge-zone-px", 12);
 pref("browser.mini-window.toolbar.hover-reveal-delay-ms", 50);
 
 // Experiment study preferences
-pref("app.normandy.run_interval_seconds", 21600); // 6 hours
 #ifdef MOZ_DATA_REPORTING
   pref("app.shield.optoutstudies.enabled", true);
 #else

@@ -15,7 +15,7 @@ add_setup(async function setup() {
 });
 
 add_task(async function testTimerTriggersUpdate() {
-  Services.prefs.setIntPref("app.normandy.run_interval_seconds", 1);
+  Services.prefs.setIntPref("nimbus.recipeUpdateIntervalSeconds", 1);
   const { sandbox, loader, cleanup } = await NimbusTestUtils.setupTest({
     init: false,
   });
@@ -34,7 +34,7 @@ add_task(async function testTimerTriggersUpdate() {
     "should call updateRecipes() with timer trigger"
   );
 
-  Services.prefs.setIntPref("app.normandy.run_interval_seconds", 0);
+  Services.prefs.setIntPref("nimbus.recipeUpdateIntervalSeconds", 0);
 
   await cleanup();
 });

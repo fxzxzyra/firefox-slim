@@ -28,7 +28,7 @@ add_task(async function test() {
 
   // When we update this pref, setTimer will be called and the update will be
   // queued.
-  Services.prefs.setIntPref("app.normandy.run_interval_seconds", 1);
+  Services.prefs.setIntPref("nimbus.recipeUpdateIntervalSeconds", 1);
 
   // Advance updateRecipes to getRecipesFromCollection, which will now block.
   await blocker;

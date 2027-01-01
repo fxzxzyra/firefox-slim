@@ -18,7 +18,7 @@ async function setupLabsTest() {
   NimbusTestUtils.init({ Assert });
   await SpecialPowers.pushPrefEnv({
     set: [
-      ["app.normandy.run_interval_seconds", 0],
+      ["nimbus.recipeUpdateIntervalSeconds", 0],
       ["app.shield.optoutstudies.enabled", true],
       ["datareporting.healthreport.uploadEnabled", true],
     ],
