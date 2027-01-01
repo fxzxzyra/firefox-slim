@@ -14169,20 +14169,6 @@ interface nsIObliviousHttp extends nsISupports {
   decodeConfigList(encodedConfigList: u8[]): u8[][];
 }
 
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIObliviousHttpService) --> */
-interface nsIObliviousHttpService extends nsISupports {
-  /** <!-- binding_to(idl, method, XPIDL_nsIObliviousHttpService_newChannel) --> */
-  newChannel(relayURI: nsIURI, targetURI: nsIURI, encodedConfig: u8[]): nsIChannel;
-}
-
-// https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIObliviousHttpChannel.idl
-
-/** <!-- binding_to(idl, interface_name, XPIDL_nsIObliviousHttpChannel) --> */
-interface nsIObliviousHttpChannel extends nsIHttpChannel {
-  /** <!-- binding_to(idl, attribute, XPIDL_nsIObliviousHttpChannel_relayChannel) --> */
-  readonly relayChannel: nsIHttpChannel;
-}
-
 // https://searchfox.org/firefox-main/source/netwerk/protocol/http/nsIReplacedHttpResponse.idl
 
 /** <!-- binding_to(idl, interface_name, XPIDL_nsIReplacedHttpResponse) --> */
@@ -24884,8 +24870,6 @@ interface nsIXPCComponents_Interfaces {
   nsIObliviousHttpServerResponse: nsJSIID<nsIObliviousHttpServerResponse>;
   nsIObliviousHttpServer: nsJSIID<nsIObliviousHttpServer>;
   nsIObliviousHttp: nsJSIID<nsIObliviousHttp>;
-  nsIObliviousHttpService: nsJSIID<nsIObliviousHttpService>;
-  nsIObliviousHttpChannel: nsJSIID<nsIObliviousHttpChannel>;
   nsIReplacedHttpResponse: nsJSIID<nsIReplacedHttpResponse>;
   nsIWellKnownOpportunisticUtils: nsJSIID<nsIWellKnownOpportunisticUtils>;
   nsICompressConvStats: nsJSIID<nsICompressConvStats>;

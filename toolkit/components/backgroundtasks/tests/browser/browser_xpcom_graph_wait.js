@@ -62,7 +62,6 @@ const backgroundtaskPhases = {
         "@mozilla.org/mixedcontentblocker;1",
         "@mozilla.org/network/captive-portal-service;1",
         "@mozilla.org/network/dns-service;1",
-        "@mozilla.org/network/oblivious-http-service;1",
         "@mozilla.org/network/effective-tld-service;1",
         "@mozilla.org/network/idn-service;1",
         "@mozilla.org/network/io-service;1",

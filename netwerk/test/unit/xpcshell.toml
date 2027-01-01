@@ -1104,8 +1104,6 @@ prefs = ["network.auth.force-generic-ntlm=true"]
 
 ["test_ntlm_web_auth.js"]
 
-["test_oblivious_http.js"]
-
 ["test_obs-fold.js"]
 
 ["test_offline_status.js"]
