@@ -218,7 +218,6 @@ XPCOMUtils.defineLazyScriptGetter(
   this,
   [
     "DownloadsPanel",
-    "DownloadsOverlayLoader",
     "DownloadsView",
     "DownloadsViewUI",
     "DownloadsViewController",

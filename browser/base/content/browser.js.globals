@@ -162,7 +162,6 @@
   "gSafeBrowsing",
   "nsContextMenu",
   "DownloadsPanel",
-  "DownloadsOverlayLoader",
   "DownloadsView",
   "DownloadsViewUI",
   "DownloadsViewController",

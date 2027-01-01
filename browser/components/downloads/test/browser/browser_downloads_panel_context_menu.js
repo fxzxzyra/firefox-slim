@@ -33,7 +33,6 @@ const MENU_ITEMS = {
   deleteFile: ".downloadDeleteFileMenuItem",
   delete: '[command="cmd_delete"]',
   clearList: '[command="downloadsCmd_clearList"]',
-  clearDownloads: '[command="downloadsCmd_clearDownloads"]',
 };
 
 const TestCasesNewMimetypes = [
