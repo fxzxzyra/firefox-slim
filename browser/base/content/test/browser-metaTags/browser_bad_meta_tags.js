@@ -9,16 +9,16 @@ const TEST_PATH =
   ) + "bad_meta_tags.html";
 
 add_task(async function test_bad_meta_tags() {
-  const pageInfo = await collectPageInfo(TEST_PATH);
-  is(
-    pageInfo.description,
-    "description",
-    "Empty descriptions do not replace a valid description"
-  );
-  is(
-    pageInfo.previewImageURL.href,
-    // eslint-disable-next-line sdl/no-insecure-url
-    "http://test.com/twitter-image.jpg",
-    "Unsupported image schemes do not replace a valid preview"
-  );
+  await BrowserTestUtils.withNewTab(TEST_PATH, async () => {
+    let pageInfo = await waitForPageInfo(
+      TEST_PATH,
+      // eslint-disable-next-line sdl/no-insecure-url
+      "http://test.com/twitter-image.jpg"
+    );
+    is(
+      pageInfo.description,
+      "description",
+      "Empty descriptions do not replace a valid description"
+    );
+  });
 });

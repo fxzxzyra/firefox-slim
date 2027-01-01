@@ -53,12 +53,14 @@ function checkLoadURIStr(aURL) {
 // Coalesce metadata by page URL before notifying the parent.
 export class ContentMetaChild extends JSWindowActorChild {
   #pending = new Map();
+  #lastSent = null;
 
   didDestroy() {
     for (const entry of this.#pending.values()) {
       entry.timer.cancel();
     }
     this.#pending.clear();
+    this.#lastSent = null;
   }
 
   handleEvent(event) {
@@ -113,9 +115,15 @@ export class ContentMetaChild extends JSWindowActorChild {
       () => {
         this.#pending.delete(url);
         if (this.manager && !this.manager.isClosed) {
+          // Places treats null as an explicit request to clear a field.
+          let previous = this.#lastSent?.url == url ? this.#lastSent : null;
+          let description = entry.description ?? previous?.description ?? null;
+          let previewImageURL =
+            entry.previewImageURL ?? previous?.previewImageURL ?? null;
+          this.#lastSent = { url, description, previewImageURL };
           this.sendAsyncMessage("Meta:SetPageInfo", {
-            description: entry.description,
-            previewImageURL: entry.previewImageURL,
+            description,
+            previewImageURL,
           });
         }
       },

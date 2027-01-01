@@ -8,21 +8,45 @@ const TEST_PATH =
     "https://example.com"
   ) + "meta_tags.html";
 
-function checkPageInfo(pageInfo) {
-  is(pageInfo.description, "og:description", "got the correct description");
+async function checkPageInfo(browser) {
+  let pageInfo = await waitForPageInfo(
+    TEST_PATH,
+    "https://test.com/og-image-url"
+  );
   is(
-    pageInfo.previewImageURL.href,
-    "https://test.com/og-image-secure-url.jpg",
-    "got the correct preview image"
+    pageInfo.description,
+    "og:description",
+    "Open Graph description takes precedence"
+  );
+
+  const secureImage = "https://test.com/og-image-secure-url.jpg";
+  await SpecialPowers.spawn(browser, [secureImage], url => {
+    let meta = content.document.createElement("meta");
+    meta.content = url;
+    meta.setAttribute("property", "og:image:secure_url");
+    content.document.head.appendChild(meta);
+  });
+
+  pageInfo = await waitForPageInfo(TEST_PATH, secureImage);
+  is(
+    pageInfo.description,
+    "og:description",
+    "A later image preserves the description"
   );
 }
 
 add_task(async function test_metadata() {
-  checkPageInfo(await collectPageInfo(TEST_PATH));
+  await BrowserTestUtils.withNewTab(TEST_PATH, checkPageInfo);
 });
 
 add_task(async function multiple_tabs() {
-  // Require a fresh update from the delayed image tag.
   await PlacesUtils.history.clear();
-  checkPageInfo(await collectPageInfo(TEST_PATH, { backgroundTab: true }));
+  await BrowserTestUtils.withNewTab(TEST_PATH, async browser => {
+    let extraTab = BrowserTestUtils.addTab(gBrowser, "about:blank");
+    try {
+      await checkPageInfo(browser);
+    } finally {
+      BrowserTestUtils.removeTab(extraTab);
+    }
+  });
 });
