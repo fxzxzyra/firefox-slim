@@ -626,11 +626,6 @@ document.addEventListener(
           event.target.querySelector(
             "#open-tab-group-context-menu_moveToNewWindow"
           ).disabled = groupAloneInWindow;
-
-          // Only show "Share Group" when content sharing is enabled.
-          event.target.querySelector(
-            "#open-tab-group-context-menu_share"
-          ).hidden = true;
         }
       });
 
