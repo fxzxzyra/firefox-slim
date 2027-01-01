@@ -16,15 +16,11 @@ function getPref(path) {
   return "";
 }
 
-/*
- * This provides a visual list of configuration settings given an array of
- * configuration paths. To change the list one can call setPrefPaths.
- */
 class ConfigurationList {
-  constructor(aPreferencePaths) {
+  constructor(prefPaths) {
     this.list = document.createElement("list");
     this.list.classList.add("prefList");
-    this.setPrefPaths(aPreferencePaths);
+    this.update(prefPaths);
   }
 
   /** @return {Element} */
@@ -32,86 +28,41 @@ class ConfigurationList {
     return this.list;
   }
 
-  /**
-   * @return {Element[]}
-   */
-  getPrefListItems() {
-    return [...this.list.children].flatMap(e =>
-      e.dataset.prefPath !== undefined ? [e] : []
-    );
-  }
+  #setPrefPaths(prefPaths) {
+    const added = new Set(prefPaths);
+    for (const item of [...this.list.children]) {
+      if (!added.delete(item.dataset.prefPath)) {
+        item.remove();
+      }
+    }
 
-  /**
-   * @return {string[]}
-   */
-  getPrefPaths() {
-    return [...this.getPrefListItems()].map(e => e.dataset.prefPath);
-  }
-
-  //     setPrefPaths adds and removes list items from the list and updates
-  //     existing elements
-
-  setPrefPaths(aPreferencePaths) {
-    const currentPaths = this.getPrefPaths();
-    // Take the difference of the two arrays of preferences. There are three
-    // groups of paths: those removed from the current list, those to remain
-    // in the current list, and those to be added.
-    const { kept: keptPaths, removed: removedPaths } = currentPaths.reduce(
-      (acc, p) => {
-        if (aPreferencePaths.includes(p)) {
-          acc.kept.push(p);
-        } else {
-          acc.removed.push(p);
-        }
-        return acc;
-      },
-      { removed: [], kept: [] }
-    );
-
-    const addedPaths = aPreferencePaths.filter(p => !keptPaths.includes(p));
-
-    // Remove items
-    this.getPrefListItems()
-      .filter(e => removedPaths.includes(e.dataset.prefPath))
-      .forEach(e => e.remove() /* Remove from DOM*/);
-
-    const addItemForPath = path => {
+    for (const path of added) {
       const item = document.createElement("li");
       item.dataset.prefPath = path;
 
-      item.appendChild(new CopyButton(() => path).element);
-
       const pathSpan = document.createElement("span");
       pathSpan.textContent = path;
-      pathSpan.classList.add(["pathDisplay"]);
-      item.appendChild(pathSpan);
+      pathSpan.classList.add("pathDisplay");
 
       const valueSpan = document.createElement("span");
-      valueSpan.classList.add(["valueDisplay"]);
-      item.appendChild(valueSpan);
+      valueSpan.classList.add("valueDisplay");
 
+      item.append(new CopyButton(() => path).element, pathSpan, valueSpan);
       this.list.appendChild(item);
-    };
-
-    // Add items
-    addedPaths.forEach(addItemForPath);
-
-    // Update all pref values
-    this.updatePrefValues();
-  }
-
-  updatePrefValues() {
-    for (const e of this.getPrefListItems()) {
-      const value = getPref(e.dataset.prefPath);
-      const valueSpan = e.getElementsByClassName("valueDisplay").item(0);
-      if ("prefPath" in e.dataset) {
-        valueSpan.textContent = value;
-      }
     }
   }
 
-  update() {
-    this.updatePrefValues();
+  update(prefPaths) {
+    if (prefPaths) {
+      this.#setPrefPaths(prefPaths);
+    }
+    for (const item of this.list.children) {
+      const span = item.querySelector(".valueDisplay");
+      const value = String(getPref(item.dataset.prefPath));
+      if (span.textContent !== value) {
+        span.textContent = value;
+      }
+    }
   }
 }
 

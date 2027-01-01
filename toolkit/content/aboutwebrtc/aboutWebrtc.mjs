@@ -1705,6 +1705,7 @@ const PREFERENCES = {
   branches: [
     "media.aboutwebrtc",
     "media.peerconnection",
+    "media.webrtc.codec.",
     "media.navigator",
     "media.getusermedia",
     "media.gmp-gmpopenh264.enabled",
@@ -1732,10 +1733,7 @@ async function renderUserPrefSection() {
     autoRefreshPref:
       "media.aboutwebrtc.auto_refresh.user_modified_config_section",
     renderFn: () => prefList.view(),
-    updateFn: () => {
-      prefList.setPrefPaths(getConfigPaths());
-      prefList.update();
-    },
+    updateFn: () => prefList.update(getConfigPaths()),
   });
 }
 
@@ -1915,12 +1913,12 @@ class PrimarySection {
 }
 
 async function renderMediaCtx(rndr) {
-  const ctx = WGI.getMediaContext();
+  let ctx = WGI.getMediaContext();
   const prefs = [
     "media.peerconnection.video.vp9_enabled",
     "media.peerconnection.video.vp9_preferred",
     "media.navigator.video.h264.level",
-    "media.navigator.video.h264.max_mbps",
+    "media.navigator.video.h264.max_br",
     "media.navigator.video.h264.max_mbps",
     "media.navigator.video.max_fs",
     "media.navigator.video.max_fr",
@@ -1937,9 +1935,7 @@ async function renderMediaCtx(rndr) {
   const hasH264Hardware = rndr.text_p(
     `hasH264Hardware: ${ctx.hasH264Hardware}`
   );
-  hasH264Hardware.dataset.value = ctx.hasH264Hardware;
   const hasAv1 = rndr.text_p(`hasAv1: ${ctx.hasAv1}`);
-  hasAv1.dataset.value = ctx.hasAv1;
   const renderFn = async () =>
     rndr.elems_div({}, [
       hasH264Hardware,
@@ -1949,14 +1945,13 @@ async function renderMediaCtx(rndr) {
     ]);
   const updateFn = async () => {
     const newCtx = WGI.getMediaContext();
-    if (hasH264Hardware.dataset.value != newCtx.hasH264Hardware) {
-      hasH264Hardware.dataset.value = newCtx.hasH264Hardware;
+    if (ctx.hasH264Hardware !== newCtx.hasH264Hardware) {
       hasH264Hardware.textContent = `hasH264Hardware: ${newCtx.hasH264Hardware}`;
     }
-    if (hasAv1.dataset.value != newCtx.hasAv1) {
-      hasAv1.dataset.value = newCtx.hasAv1;
+    if (ctx.hasAv1 !== newCtx.hasAv1) {
       hasAv1.textContent = `hasAv1: ${newCtx.hasAv1}`;
     }
+    ctx = newCtx;
     confList.update();
   };
 
