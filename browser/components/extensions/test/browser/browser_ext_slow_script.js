@@ -1,6 +1,8 @@
 "use strict";
 
-/* globals ProcessHangMonitor */
+const { ProcessHangMonitor } = ChromeUtils.importESModule(
+  "resource:///modules/ProcessHangMonitor.sys.mjs"
+);
 
 const DEFAULT_PROCESS_COUNT = Services.prefs
   .getDefaultBranch(null)

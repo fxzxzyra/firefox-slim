@@ -56,14 +56,8 @@ ChromeUtils.defineESModuleGetters(this, {
   PopupAndRedirectBlockerObserver:
     "resource:///modules/PopupAndRedirectBlockerObserver.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-  ProcessHangMonitor: "resource:///modules/ProcessHangMonitor.sys.mjs",
-  ProfilesDatastoreService:
-    "moz-src:///toolkit/profile/ProfilesDatastoreService.sys.mjs",
   PromptUtils: "resource://gre/modules/PromptUtils.sys.mjs",
   ReaderMode: "moz-src:///toolkit/components/reader/ReaderMode.sys.mjs",
-
-  ResetPBMPanel:
-    "moz-src:///browser/components/privatebrowsing/ResetPBMPanel.sys.mjs",
   SafeBrowsing: "resource://gre/modules/SafeBrowsing.sys.mjs",
   Sanitizer: "resource:///modules/Sanitizer.sys.mjs",
   ScreenshotsUtils:
@@ -82,9 +76,7 @@ ChromeUtils.defineESModuleGetters(this, {
   SitePermissions: "resource:///modules/SitePermissions.sys.mjs",
   SubDialog: "resource://gre/modules/SubDialog.sys.mjs",
   SubDialogManager: "resource://gre/modules/SubDialog.sys.mjs",
-  TabCrashHandler: "resource:///modules/ContentCrashHandlers.sys.mjs",
   Tabbrowser: "moz-src:///browser/components/tabbrowser/Tabbrowser.sys.mjs",
-  TelemetryEnvironment: "resource://gre/modules/TelemetryEnvironment.sys.mjs",
   ToolbarContextMenu:
     "moz-src:///browser/components/customizableui/ToolbarContextMenu.sys.mjs",
   ToolbarDropHandler:
@@ -264,11 +256,6 @@ XPCOMUtils.defineLazyServiceGetters(this, {
     "@mozilla.org/content-pref/service;1",
     Ci.nsIContentPrefService2,
   ],
-  classifierService: [
-    "@mozilla.org/url-classifier/dbservice;1",
-    Ci.nsIURIClassifier,
-  ],
-  Favicons: ["@mozilla.org/browser/favicon-service;1", Ci.nsIFaviconService],
   BrowserHandler: ["@mozilla.org/browser/clh;1", Ci.nsIBrowserHandler],
 });
 
@@ -298,12 +285,6 @@ function gLocaleChangeObserver() {
   delete window.RTL_UI;
   window.RTL_UI = Services.locale.isAppLocaleRTL;
 }
-
-ChromeUtils.defineLazyGetter(this, "gBrandBundle", () => {
-  return Services.strings.createBundle(
-    "chrome://branding/locale/brand.properties"
-  );
-});
 
 ChromeUtils.defineLazyGetter(this, "gBrowserBundle", () => {
   return Services.strings.createBundle(
@@ -2790,10 +2771,6 @@ function updateToggleControlLabel(control) {
   }
   let prefix = control.hasAttribute("checked") ? "" : "un";
   control.setAttribute("label", control.getAttribute(`label-${prefix}checked`));
-}
-
-function displaySecurityInfo() {
-  BrowserCommands.pageInfo(null, "securityTab");
 }
 
 // Updates the UI density (for touch and compact mode) based on the uidensity pref.

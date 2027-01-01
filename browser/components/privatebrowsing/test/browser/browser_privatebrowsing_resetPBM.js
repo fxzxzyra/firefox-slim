@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { ResetPBMPanel } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/privatebrowsing/ResetPBMPanel.sys.mjs"
+);
+
 const { SessionStoreTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/SessionStoreTestUtils.sys.mjs"
 );

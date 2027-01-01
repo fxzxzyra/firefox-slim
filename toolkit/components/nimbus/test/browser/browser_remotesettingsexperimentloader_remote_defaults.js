@@ -3,6 +3,10 @@
 
 "use strict";
 
+const { TelemetryEnvironment } = ChromeUtils.importESModule(
+  "resource://gre/modules/TelemetryEnvironment.sys.mjs"
+);
+
 const FOO_FAKE_FEATURE_MANIFEST = {
   isEarlyStartup: true,
   variables: {

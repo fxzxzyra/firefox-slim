@@ -1,4 +1,6 @@
-/* globals ProcessHangMonitor */
+const { ProcessHangMonitor } = ChromeUtils.importESModule(
+  "resource:///modules/ProcessHangMonitor.sys.mjs"
+);
 
 const { WebExtensionPolicy } = Cu.getGlobalForObject(Services);
 
