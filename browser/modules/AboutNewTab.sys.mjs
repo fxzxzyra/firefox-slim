@@ -38,6 +38,12 @@ export const AboutNewTab = {
     this.notifyChange();
   },
 
+  notifyOpened(win, url) {
+    if (this.willNotifyUser && url === this.newTabURL) {
+      Services.obs.notifyObservers(win, "browser-newtab-opened");
+    }
+  },
+
   notifyChange() {
     Services.obs.notifyObservers(null, "newtab-url-changed", this._newTabURL);
   },

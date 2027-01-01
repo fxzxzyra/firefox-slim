@@ -54,9 +54,7 @@ export class ExtensionControlledPopup {
    *                 The type to use for storing a user's confirmation in
    *                 ExtensionSettingsStore.
    * @param {string} opts.observerTopic
-   *                 An observer topic to trigger the popup on with Services.obs. If the
-   *                 doorhanger should appear on a specific window include it as the
-   *                 subject in the observer event.
+   *                 The topic that supplies the browser window for the popup.
    * @param {string} opts.popupnotificationId
    *                 The id for the popupnotification element in the markup. This
    *                 element should be defined in panelUI.inc.xhtml.
@@ -162,19 +160,11 @@ export class ExtensionControlledPopup {
     );
   }
 
-  observe(subject) {
+  observe(win) {
     // Remove the observer here so we don't get multiple open() calls if we get
     // multiple observer events in quick succession.
     this.removeObserver();
-
-    let targetWindow;
-    // Some notifications (e.g. browser-open-newtab-start) do not have a window subject.
-    if (subject && subject.document) {
-      targetWindow = subject;
-    }
-
-    // Do this work in an idle callback to avoid interfering with new tab performance tracking.
-    this.topWindow.requestIdleCallback(() => this.open(targetWindow));
+    win.requestIdleCallback(() => this.open(win));
   }
 
   removeObserver() {

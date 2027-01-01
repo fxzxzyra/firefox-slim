@@ -25,7 +25,7 @@ const NEW_TAB_EXTENSION_CONTROLLED = "browser.newtab.extensionControlled";
 ChromeUtils.defineLazyGetter(this, "newTabPopup", () => {
   return new ExtensionControlledPopup({
     confirmedType: NEW_TAB_CONFIRMED_TYPE,
-    observerTopic: "browser-open-newtab-start",
+    observerTopic: "browser-newtab-opened",
     popupnotificationId: "extension-new-tab-notification",
     settingType: STORE_TYPE,
     settingKey: NEW_TAB_SETTING_NAME,

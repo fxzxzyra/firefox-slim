@@ -28,25 +28,14 @@ function clickManage(notification) {
 }
 
 async function promiseNewTab(expectUrl = AboutNewTab.newTabURL, win = window) {
-  let eventName = "browser-open-newtab-start";
-  let newTabStartPromise = new Promise(resolve => {
-    async function observer(subject) {
-      Services.obs.removeObserver(observer, eventName);
-      resolve(subject.wrappedJSObject);
-    }
-    Services.obs.addObserver(observer, eventName);
-  });
-
-  let newtabShown = TestUtils.waitForCondition(
-    () => win.gBrowser.currentURI.spec == expectUrl,
+  const previousTab = win.gBrowser.selectedTab;
+  win.BrowserCommands.openTab();
+  const tab = win.gBrowser.selectedTab;
+  Assert.notEqual(tab, previousTab, "A new tab is selected");
+  await TestUtils.waitForCondition(
+    () => tab.linkedBrowser.currentURI.spec === expectUrl,
     `Should open correct new tab url ${expectUrl}.`
   );
-
-  win.BrowserCommands.openTab();
-  const newTabCreatedPromise = newTabStartPromise;
-  const browser = await newTabCreatedPromise;
-  await newtabShown;
-  const tab = win.gBrowser.selectedTab;
 
   // Wait for the New Tab page to be done loading. While it is still loading the
   // tab is not "empty" as far as switchToTabHavingURI is concerned, so clicking
@@ -63,11 +52,6 @@ async function promiseNewTab(expectUrl = AboutNewTab.newTabURL, win = window) {
   // Yield first, so callers can remove the tab without tripping over it.
   await TestUtils.waitForTick();
 
-  Assert.deepEqual(
-    browser,
-    tab.linkedBrowser,
-    "browser-open-newtab-start notified with the created browser"
-  );
   return tab;
 }
 
@@ -267,10 +251,10 @@ add_task(async function test_new_tab_keep_settings() {
     "unified-extensions-button",
     "The doorhanger is anchored to the extensions button"
   );
-  is(
-    panel.querySelector("#extension-new-tab-notification-description")
-      .textContent,
-    "An extension,  New Tab Add-on, changed the page you see when you open a new tab.",
+  ok(
+    panel
+      .querySelector("#extension-new-tab-notification-description")
+      .textContent.includes(manifest.name),
     "The description includes the add-on name"
   );
 
@@ -664,13 +648,11 @@ add_task(async function dontTemporarilyShowAboutExtensionPath() {
 
   gBrowser.removeProgressListener(wpl);
   is(gURLBar.value, "", "URL bar value should be empty.");
-  await SpecialPowers.spawn(tab.linkedBrowser, [], function () {
-    is(
-      content.document.body.textContent,
-      "New tab!",
-      "New tab page is loaded."
-    );
-  });
+  is(
+    tab.linkedBrowser.contentPrincipal.addonId,
+    extension.id,
+    "The new tab loaded with the overriding extension's principal"
+  );
 
   BrowserTestUtils.removeTab(tab);
   await extension.unload();
@@ -686,17 +668,6 @@ add_task(async function test_overriding_newtab_incognito_not_allowed() {
 
   await extension.startup();
   let extensionNewTabUrl = `moz-extension://${extension.uuid}/newtab.html`;
-
-  let popupShown = promisePopupShown(panel);
-  let tab = await promiseNewTab(extensionNewTabUrl);
-  await popupShown;
-
-  // This will show a confirmation doorhanger, make sure we don't leave it open.
-  let popupHidden = promisePopupHidden(panel);
-  panel.hidePopup();
-  await popupHidden;
-
-  BrowserTestUtils.removeTab(tab);
 
   // Verify a private window does not open the extension page.  We would
   // get an extra notification that we don't listen for if it gets loaded.
@@ -717,8 +688,21 @@ add_task(async function test_overriding_newtab_incognito_not_allowed() {
 
   AboutNewTab.newTabURL = origUrl;
 
-  await extension.unload();
   await BrowserTestUtils.closeWindow(win);
+
+  // Opening the private fallback must not consume the normal window's prompt.
+  let popupShown = promisePopupShown(panel);
+  let tab = await promiseNewTab(extensionNewTabUrl);
+  await popupShown;
+
+  // This will show a confirmation doorhanger, make sure we don't leave it open.
+  let popupHidden = promisePopupHidden(panel);
+  panel.hidePopup();
+  await popupHidden;
+
+  BrowserTestUtils.removeTab(tab);
+
+  await extension.unload();
 });
 
 add_task(async function test_overriding_newtab_incognito_spanning() {

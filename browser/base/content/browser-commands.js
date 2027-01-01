@@ -220,68 +220,41 @@ var BrowserCommands = {
       // to display a doorhanger explaining that an extension has modified the
       // homepage, if necessary. Observers are only notified if the homepage
       // becomes the active page.
-      Services.obs.notifyObservers(null, "browser-open-homepage-start");
+      Services.obs.notifyObservers(window, "browser-open-homepage-start");
     }
   },
 
   openTab({ event, url } = {}) {
-    let werePassedURL = !!url;
-    url ??= BROWSER_NEW_TAB_URL;
-    let searchClipboard =
+    let where = BrowserUtils.whereToOpenLink(event, false, true);
+    let options = {
+      relatedToCurrent: where == "tab" || where == "tabshifted",
+    };
+    if (where == "current") {
+      where = "tab";
+    }
+
+    if (
+      !url &&
       event?.button == 1 &&
       Services.prefs.getBoolPref("middlemouse.paste") &&
-      gMiddleClickNewTabUsesPasteboard;
-
-    let relatedToCurrent = false;
-    let where = "tab";
-
-    if (event) {
-      where = BrowserUtils.whereToOpenLink(event, false, true);
-
-      switch (where) {
-        case "tab":
-        case "tabshifted":
-          // When accel-click or middle-click are used, open the new tab as
-          // related to the current tab.
-          relatedToCurrent = true;
-          break;
-        case "current":
-          where = "tab";
-          break;
+      gMiddleClickNewTabUsesPasteboard
+    ) {
+      let clipboard =
+        UrlbarShared.stripUnsafeProtocolOnPaste(readFromClipboard()).trim();
+      if (clipboard) {
+        url = clipboard;
+        options.allowThirdPartyFixup = true;
       }
     }
 
-    // A notification intended to be useful for modular peformance tracking
-    // starting as close as is reasonably possible to the time when the user
-    // expressed the intent to open a new tab.  Since there are a lot of
-    // entry points, this won't catch every single tab created, but most
-    // initiated by the user should go through here.
-    //
-    // Note 1: This notification gets notified with a promise that resolves
-    //         with the linked browser when the tab gets created
-    // Note 2: This is also used to notify a user that an extension has changed
-    //         the New Tab page.
-    Services.obs.notifyObservers(
-      {
-        wrappedJSObject: new Promise(resolve => {
-          let options = {
-            relatedToCurrent,
-            resolveOnNewTabCreated: resolve,
-          };
-          if (!werePassedURL && searchClipboard) {
-            let clipboard = readFromClipboard();
-            clipboard =
-              UrlbarShared.stripUnsafeProtocolOnPaste(clipboard).trim();
-            if (clipboard) {
-              url = clipboard;
-              options.allowThirdPartyFixup = true;
-            }
-          }
-          openTrustedLinkIn(url, where, options);
-        }),
-      },
-      "browser-open-newtab-start"
-    );
+    if (url == null) {
+      url = BROWSER_NEW_TAB_URL;
+      if (AboutNewTab.willNotifyUser) {
+        options.resolveOnContentBrowserCreated = browser =>
+          AboutNewTab.notifyOpened(browser.ownerGlobal, url);
+      }
+    }
+    openTrustedLinkIn(url, where, options);
   },
 
   openLocation(event) {

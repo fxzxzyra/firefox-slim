@@ -3545,30 +3545,16 @@ export class Tabbrowser {
     return this.addTab(aURI, params);
   }
 
-  /**
-   * @param {MozTabbrowserTab} tab
-   * @returns {void}
-   *   New tab will be the `Tabbrowser.selectedTab` or the subject of a
-   *   notification on the `browser-open-newtab-start` topic.
-   */
   addAdjacentNewTab(tab) {
-    Services.obs.notifyObservers(
-      {
-        wrappedJSObject: new Promise(resolve => {
-          this.selectedTab = this.addTrustedTab(
-            this.documentGlobal.BROWSER_NEW_TAB_URL,
-            {
-              tabIndex: tab.index + 1,
-              userContextId: tab.userContextId,
-              tabGroup: tab.group,
-              focusUrlBar: true,
-            }
-          );
-          resolve(this.selectedBrowser);
-        }),
-      },
-      "browser-open-newtab-start"
-    );
+    const win = this.documentGlobal;
+    const url = win.BROWSER_NEW_TAB_URL;
+    this.selectedTab = this.addTrustedTab(url, {
+      tabIndex: tab.index + 1,
+      userContextId: tab.userContextId,
+      tabGroup: tab.group,
+      focusUrlBar: true,
+    });
+    win.AboutNewTab.notifyOpened(win, url);
   }
 
   /**
