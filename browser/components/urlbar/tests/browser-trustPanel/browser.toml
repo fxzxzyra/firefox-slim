@@ -66,6 +66,15 @@ support-files = [
   "2-qwac.html^headers^",
 ]
 
+["browser_trust_panel_shims.js"]
+tags = "trackingprotection"
+https_first_disabled = true
+support-files = [
+  "!/browser/base/content/test/browser-protectionsUI/cookieServer.sjs",
+  "!/browser/base/content/test/browser-protectionsUI/trackingAPI.js",
+  "!/browser/base/content/test/browser-protectionsUI/trackingPage.html",
+]
+
 ["browser_trust_panel_site_data.js"]
 
 ["browser_trust_panel_telemetry.js"]

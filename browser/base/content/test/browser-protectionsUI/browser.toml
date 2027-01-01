@@ -56,9 +56,6 @@ https_first_disabled = true
 ["browser_protectionsUI_state_reset.js"]
 https_first_disabled = true
 
-["browser_protectionsUI_subview_shim.js"]
-https_first_disabled = true
-
 ["browser_protectionsUI_telemetry.js"]
 https_first_disabled = true
 

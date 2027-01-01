@@ -27,9 +27,6 @@ class ProtectionCategory {
    * omitted, we will never match a isAllowing check for this category.
    * @param {number} [flags.block] - Block flag for this protection category. If
    * omitted, we will never match a isBlocking check for this category.
-   * @param {number} [flags.shim] - Shim flag for this protection category. This
-   * flag is set if we replaced tracking content with a non-tracking shim
-   * script.
    * @param {number} [flags.allow] - Allow flag for this protection category.
    * This flag is set if we explicitly allow normally blocked tracking content.
    * The webcompat extension can do this if it needs to unblock content on user
@@ -41,14 +38,13 @@ class ProtectionCategory {
     {
       load,
       block,
-      shim = Ci.nsIWebProgressListener.STATE_REPLACED_TRACKING_CONTENT,
       allow = Ci.nsIWebProgressListener.STATE_ALLOWED_TRACKING_CONTENT,
     }
   ) {
     this._id = id;
     this.prefEnabled = prefEnabled;
 
-    this._flags = { load, block, shim, allow };
+    this._flags = { load, block, allow };
 
     if (
       Services.prefs.getPrefType(this.prefEnabled) == Services.prefs.PREF_BOOL
@@ -273,11 +269,7 @@ class ProtectionCategory {
    * @returns {boolean}
    */
   _isListed(actions) {
-    return (
-      actions.some(
-        ([state]) => this.isAllowing(state) && !this.isShimming(state)
-      ) || actions.some(([state]) => this.isBlocking(state))
-    );
+    return actions.some(([state]) => this.isDetected(state));
   }
 
   /**
@@ -294,9 +286,7 @@ class ProtectionCategory {
    * tracking origin was allowed by a shim script.
    */
   _createListItem(origin, actions, count = 1) {
-    let isAllowed = actions.some(
-      ([state]) => this.isAllowing(state) && !this.isShimming(state)
-    );
+    const isAllowed = actions.some(([state]) => this.isAllowing(state));
 
     // Create an item to hold the origin label and shim allow indicator. Using
     // an html element here, so we can use CSS flex, which handles the label
@@ -388,15 +378,6 @@ class ProtectionCategory {
   isDetected(state) {
     return this.isBlocking(state) || this.isAllowing(state);
   }
-
-  /**
-   * @param {number} state - Content blocking event flags.
-   * @returns {boolean} - Whether the protections has allowed a tracker that
-   * would have normally been blocked.
-   */
-  isShimming(state) {
-    return (state & this._flags.shim) != 0 && this.isAllowing(state);
-  }
 }
 
 let Fingerprinting =
@@ -420,7 +401,6 @@ let Fingerprinting =
         {
           load: Ci.nsIWebProgressListener.STATE_LOADED_FINGERPRINTING_CONTENT,
           block: Ci.nsIWebProgressListener.STATE_BLOCKED_FINGERPRINTING_CONTENT,
-          shim: Ci.nsIWebProgressListener.STATE_REPLACED_FINGERPRINTING_CONTENT,
           allow: Ci.nsIWebProgressListener.STATE_ALLOWED_FINGERPRINTING_CONTENT,
         }
       );
@@ -719,7 +699,6 @@ let ThirdPartyCookies =
         {
           // ThirdPartyCookies implements custom flag processing.
           allow: null,
-          shim: null,
           load: null,
           block: null,
         }
