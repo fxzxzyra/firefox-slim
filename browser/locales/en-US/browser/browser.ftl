@@ -388,27 +388,13 @@ bookmark-panel-save-button2 =
 bookmark-panel =
     .style = min-width: 23em
 
-## Identity Panel
+## Site security
 
-# Variables
-#  $host (String): the hostname of the site that is being displayed.
-identity-site-information = Site information for { $host }
-# Variables
-#  $host (String): the hostname of the site that is being displayed.
-identity-header-security-with-host =
-    .title = Connection security for { $host }
-identity-connection-not-secure = Connection not secure
-identity-connection-secure = Connection secure
 identity-connection-failure = Connection failure
 identity-connection-internal = This is a secure { -brand-short-name } page.
 identity-connection-file = This page is stored on your computer.
 identity-connection-associated = This page is loaded from another page.
 identity-extension-page = This page is loaded from an extension.
-identity-active-blocked = { -brand-short-name } has blocked parts of this page that are not secure.
-identity-custom-root = Connection verified by a certificate issuer that is not recognized by Mozilla.
-identity-passive-loaded = Parts of this page are not secure (such as images).
-identity-active-loaded = You have disabled protection on this page.
-identity-weak-encryption = This page uses weak encryption.
 
 identity-https-only-connection-upgraded = (upgraded to HTTPS)
 identity-https-only-label2 = Automatically upgrade this site to a secure connection
@@ -449,8 +435,6 @@ identity-description-active-loaded = This website contains content that is not s
 identity-description-active-loaded-insecure = Information you share with this site could be viewed by others (like passwords, messages, credit cards, etc.).
 identity-description-tls-key-logging-heading = Your connection may not be private
 identity-description-tls-key-logging-message = An app or service may see your encrypted traffic from this site.
-identity-more-info-link-text =
-    .label = More information
 
 ## Window controls
 

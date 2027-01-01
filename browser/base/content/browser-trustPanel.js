@@ -488,10 +488,6 @@ class TrustPanel {
   }
 
   updateIdentity(state, uri) {
-    if (!this.#enabled) {
-      return;
-    }
-
     let previousTrackerCountWidth = this.#shownTrackerCountWidth();
 
     try {

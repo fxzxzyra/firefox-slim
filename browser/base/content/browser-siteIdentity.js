@@ -82,17 +82,6 @@ var gIdentityHandler = {
     );
   },
 
-  get _isEV() {
-    // If a <browser> is included within a chrome document, then this._state
-    // will refer to the security state for the <browser> and not the top level
-    // document. In this case, don't upgrade the security state in the UI
-    // with the EV state of the embedded <browser>.
-    return (
-      !this._isURILoadedFromFile &&
-      this._state & Ci.nsIWebProgressListener.STATE_IDENTITY_EV_TOPLEVEL
-    );
-  },
-
   get _isAssociatedIdentity() {
     return this._state & Ci.nsIWebProgressListener.STATE_IDENTITY_ASSOCIATED;
   },
@@ -132,18 +121,6 @@ var gIdentityHandler = {
     );
   },
 
-  get _isSecurelyConnectedAboutNetErrorPage() {
-    let { documentURI } = gBrowser.selectedBrowser;
-    if (documentURI?.scheme != "about" || documentURI.filePath != "neterror") {
-      return false;
-    }
-
-    let error = new URLSearchParams(documentURI.query).get("e");
-
-    // Bug 1944993 - A list of neterrors without connection issues
-    return error === "httpErrorPage" || error === "serverError";
-  },
-
   get _isAboutNetErrorPage() {
     let { documentURI } = gBrowser.selectedBrowser;
     return documentURI?.scheme == "about" && documentURI.filePath == "neterror";
@@ -169,56 +146,6 @@ var gIdentityHandler = {
     return documentURI?.scheme == "about" && documentURI.filePath == "blocked";
   },
 
-  _popupInitialized: false,
-  _initializePopup() {
-    if (!this._popupInitialized) {
-      let wrapper = document.getElementById("template-identity-popup");
-      wrapper.replaceWith(wrapper.content);
-      this._popupInitialized = true;
-      this._initializePopupListeners();
-    }
-  },
-
-  _initializePopupListeners() {
-    let popup = this._identityPopup;
-    popup.addEventListener("popupshown", event => {
-      this.onPopupShown(event);
-    });
-    popup.addEventListener("popuphidden", event => {
-      this.onPopupHidden(event);
-    });
-
-    const COMMANDS = {
-      "identity-popup-security-button": () => {
-        this.showSecuritySubView();
-      },
-      "identity-popup-remove-cert-exception": () => {
-        this.removeCertException();
-      },
-      "identity-popup-more-info": event => {
-        this.handleMoreInfoClick(event);
-      },
-    };
-
-    for (let [id, handler] of Object.entries(COMMANDS)) {
-      document.getElementById(id).addEventListener("command", handler);
-    }
-  },
-
-  hidePopup() {
-    if (this._popupInitialized) {
-      PanelMultiView.hidePopup(this._identityPopup);
-    }
-  },
-
-  // smart getters
-  get _identityPopup() {
-    if (!this._popupInitialized) {
-      return null;
-    }
-    delete this._identityPopup;
-    return (this._identityPopup = document.getElementById("identity-popup"));
-  },
   get _identityBox() {
     delete this._identityBox;
     return (this._identityBox = document.getElementById("identity-box"));
@@ -228,78 +155,11 @@ var gIdentityHandler = {
     return (this._identityIconBox =
       document.getElementById("identity-icon-box"));
   },
-  get _identityPopupMultiView() {
-    delete this._identityPopupMultiView;
-    return (this._identityPopupMultiView = document.getElementById(
-      "identity-popup-multiView"
-    ));
-  },
-  get _identityPopupMainView() {
-    delete this._identityPopupMainView;
-    return (this._identityPopupMainView = document.getElementById(
-      "identity-popup-mainView"
-    ));
-  },
-  get _identityPopupMainViewHeaderLabel() {
-    delete this._identityPopupMainViewHeaderLabel;
-    return (this._identityPopupMainViewHeaderLabel = document.getElementById(
-      "identity-popup-mainView-panel-header-span"
-    ));
-  },
-  get _identityPopupSecurityView() {
-    delete this._identityPopupSecurityView;
-    return (this._identityPopupSecurityView = document.getElementById(
-      "identity-popup-securityView"
-    ));
-  },
-  get _identityPopupSecurityEVContentOwner() {
-    delete this._identityPopupSecurityEVContentOwner;
-    return (this._identityPopupSecurityEVContentOwner = document.getElementById(
-      "identity-popup-security-ev-content-owner"
-    ));
-  },
-  get _identityPopupContentOwner() {
-    delete this._identityPopupContentOwner;
-    return (this._identityPopupContentOwner = document.getElementById(
-      "identity-popup-content-owner"
-    ));
-  },
-  get _identityPopupContentSupp() {
-    delete this._identityPopupContentSupp;
-    return (this._identityPopupContentSupp = document.getElementById(
-      "identity-popup-content-supplemental"
-    ));
-  },
-  get _identityPopupContentVerif() {
-    delete this._identityPopupContentVerif;
-    return (this._identityPopupContentVerif = document.getElementById(
-      "identity-popup-content-verifier"
-    ));
-  },
-  get _identityPopupCustomRootLearnMore() {
-    delete this._identityPopupCustomRootLearnMore;
-    return (this._identityPopupCustomRootLearnMore = document.getElementById(
-      "identity-popup-custom-root-learn-more"
-    ));
-  },
-  get _identityPopupMixedContentLearnMore() {
-    delete this._identityPopupMixedContentLearnMore;
-    return (this._identityPopupMixedContentLearnMore = [
-      ...document.querySelectorAll(".identity-popup-mcb-learn-more"),
-    ]);
-  },
-
   get _identityIconLabel() {
     delete this._identityIconLabel;
     return (this._identityIconLabel = document.getElementById(
       "identity-icon-label"
     ));
-  },
-  get _overrideService() {
-    delete this._overrideService;
-    return (this._overrideService = Cc[
-      "@mozilla.org/security/certoverride;1"
-    ].getService(Ci.nsICertOverrideService));
   },
   get _identityIcon() {
     delete this._identityIcon;
@@ -324,79 +184,6 @@ var gIdentityHandler = {
     return this._insecureConnectionTextPBModeEnabled;
   },
   /**
-   * Handler for mouseclicks on the "More Information" button in the
-   * "identity-popup" panel.
-   */
-  handleMoreInfoClick(event) {
-    displaySecurityInfo();
-    event.stopPropagation();
-    PanelMultiView.hidePopup(this._identityPopup);
-  },
-
-  showSecuritySubView() {
-    this._identityPopupMultiView.showSubView(
-      "identity-popup-securityView",
-      document.getElementById("identity-popup-security-button")
-    );
-
-    // Elements of hidden views have -moz-user-focus:ignore but setting that
-    // per CSS selector doesn't blur a focused element in those hidden views.
-    Services.focus.clearFocus(window);
-  },
-
-  removeCertException() {
-    if (!this._uriHasHost) {
-      console.error(
-        "Trying to revoke a cert exception on a URI without a host?"
-      );
-      return;
-    }
-    let host = this._uri.host;
-    let port = this._uri.port > 0 ? this._uri.port : 443;
-    this._overrideService.clearValidityOverride(
-      host,
-      port,
-      gBrowser.contentPrincipal.originAttributes
-    );
-    BrowserCommands.reloadSkipCache();
-    if (this._popupInitialized) {
-      PanelMultiView.hidePopup(this._identityPopup);
-    }
-  },
-
-  /**
-   * Helper to parse out the important parts of the given certificate for use
-   * in constructing identity UI strings.
-   */
-  getIdentityData() {
-    const cert = this._secInfo.serverCert;
-    var result = {};
-
-    // Human readable name of Subject
-    result.subjectOrg = cert.organization;
-
-    // SubjectName fields, broken up for individual access
-    if (cert.subjectName) {
-      result.subjectNameFields = {};
-      cert.subjectName.split(",").forEach(function (v) {
-        var field = v.split("=");
-        this[field[0]] = field[1];
-      }, result.subjectNameFields);
-
-      // Call out city, state, and country specifically
-      result.city = result.subjectNameFields.L;
-      result.state = result.subjectNameFields.ST;
-      result.country = result.subjectNameFields.C;
-    }
-
-    // Human readable name of Certificate Authority
-    result.caOrg = cert.issuerOrganization || cert.issuerCommonName;
-    result.cert = cert;
-
-    return result;
-  },
-
-  /**
    * Update the identity user interface for the page currently being displayed.
    *
    * This examines the SSL certificate metadata, if available, as well as the
@@ -419,17 +206,9 @@ var gIdentityHandler = {
     this._isSecureContext = gBrowser.securityUI.isSecureContext;
     // Then, update the user interface with the available data.
     this.refreshIdentityBlock();
-    // Handle a location change while the Control Center is focused
-    // by closing the popup (bug 1207542)
     if (locationChanged) {
-      this.hidePopup();
       gPermissionPanel.hidePopup();
     }
-
-    // NOTE: We do NOT update the identity popup (the control center) when
-    // we receive a new security state on the existing page (i.e. from a
-    // subframe). If the user opened the popup and looks at the provided
-    // information we don't want to suddenly change the panel contents.
   },
 
   getHostForDisplay() {
@@ -494,21 +273,6 @@ var gIdentityHandler = {
   },
 
   /**
-   * Returns whether the issuer of the current certificate chain is
-   * built-in (returns false) or imported (returns true).
-   * Can only be true for secure connections and where there isn't a
-   * user-added error override.
-   */
-  _hasCustomRoot() {
-    return (
-      this._isSecureConnection &&
-      !this._isCertUserOverridden &&
-      this._secInfo &&
-      !this._secInfo.isBuiltCertChainRootBuiltInRoot
-    );
-  },
-
-  /**
    * Returns whether the current URI results in an "invalid"
    * URL bar state, which effectively means hidden security
    * indicators.
@@ -555,9 +319,10 @@ var gIdentityHandler = {
       }
       if (!this._isCertUserOverridden) {
         // It's a normal cert, verifier is the CA Org.
+        const cert = this._secInfo.serverCert;
         tooltip = gNavigatorBundle.getFormattedString(
           "identity.identified.verifier",
-          [this.getIdentityData().caOrg]
+          [cert.issuerOrganization || cert.issuerCommonName]
         );
       }
     } else if (this._isBrokenConnection) {
@@ -665,170 +430,6 @@ var gIdentityHandler = {
     );
   },
 
-  /**
-   * Determines the string used to describe the connection security
-   * information.
-   */
-  getConnectionSecurityInformation() {
-    if (this._isSecureInternalUI) {
-      return "chrome";
-    } else if (this._pageExtensionPolicy) {
-      return "extension";
-    } else if (this._isURILoadedFromFile) {
-      return "file";
-    } else if (this._isEV) {
-      return "secure-ev";
-    } else if (this._isCertUserOverridden) {
-      return "secure-cert-user-overridden";
-    } else if (this._isSecureConnection) {
-      return "secure";
-    } else if (this._isCertErrorPage) {
-      return "cert-error-page";
-    } else if (this._isAboutHttpsOnlyErrorPage) {
-      return "https-only-error-page";
-    } else if (this._isAboutBlockedPage) {
-      return "not-secure";
-    } else if (this._isSecurelyConnectedAboutNetErrorPage) {
-      return "secure";
-    } else if (this._isAboutNetErrorPage) {
-      return "net-error-page";
-    } else if (this._isAssociatedIdentity) {
-      return "associated";
-    } else if (this._isPotentiallyTrustworthy) {
-      return "file";
-    }
-    return "not-secure";
-  },
-
-  /**
-   * Set up the title and content messages for the identity message popup,
-   * based on the specified mode, and the details of the SSL cert, where
-   * applicable
-   */
-  refreshIdentityPopup() {
-    // Determine connection security information.
-    let connection = this.getConnectionSecurityInformation();
-
-    let securityButtonNode = document.getElementById(
-      "identity-popup-security-button"
-    );
-
-    let disableSecurityButton = ![
-      "not-secure",
-      "secure",
-      "secure-ev",
-      "secure-cert-user-overridden",
-      "cert-error-page",
-      "net-error-page",
-      "https-only-error-page",
-    ].includes(connection);
-    if (disableSecurityButton) {
-      securityButtonNode.disabled = true;
-      securityButtonNode.classList.remove("subviewbutton-nav");
-    } else {
-      securityButtonNode.disabled = false;
-      securityButtonNode.classList.add("subviewbutton-nav");
-    }
-
-    // Determine the mixed content state.
-    let mixedcontent = [];
-    if (this._isMixedPassiveContentLoaded) {
-      mixedcontent.push("passive-loaded");
-    }
-    if (this._isMixedActiveContentLoaded) {
-      mixedcontent.push("active-loaded");
-    } else if (this._isMixedActiveContentBlocked) {
-      mixedcontent.push("active-blocked");
-    }
-    mixedcontent = mixedcontent.join(" ");
-
-    // We have no specific flags for weak ciphers (yet). If a connection is
-    // broken and we can't detect any mixed content loaded then it's a weak
-    // cipher.
-    let ciphers = "";
-    if (
-      this._isBrokenConnection &&
-      !this._isMixedActiveContentLoaded &&
-      !this._isMixedPassiveContentLoaded
-    ) {
-      ciphers = "weak";
-    }
-
-    // Update all elements.
-    let elementIDs = [
-      "identity-popup",
-      "identity-popup-securityView-extended-info",
-    ];
-
-    for (let id of elementIDs) {
-      let element = document.getElementById(id);
-      this._updateAttribute(element, "connection", connection);
-      this._updateAttribute(element, "ciphers", ciphers);
-      this._updateAttribute(element, "mixedcontent", mixedcontent);
-      this._updateAttribute(element, "isbroken", this._isBrokenConnection);
-      element.toggleAttribute("customroot", this._hasCustomRoot());
-    }
-
-    // Initialize the optional strings to empty values
-    let supplemental = "";
-    let verifier = "";
-    let host = this.getHostForDisplay();
-    let owner = "";
-
-    // Fill in the CA name if we have a valid TLS certificate.
-    if (this._isSecureConnection || this._isCertUserOverridden) {
-      verifier = this._identityIconLabel.tooltipText;
-    }
-
-    // Fill in organization information if we have a valid EV certificate.
-    if (this._isEV) {
-      let iData = this.getIdentityData();
-      owner = iData.subjectOrg;
-      verifier = this._identityIconLabel.tooltipText;
-
-      // Build an appropriate supplemental block out of whatever location data we have
-      if (iData.city) {
-        supplemental += iData.city + "\n";
-      }
-      if (iData.state && iData.country) {
-        supplemental += gNavigatorBundle.getFormattedString(
-          "identity.identified.state_and_country",
-          [iData.state, iData.country]
-        );
-      } else if (iData.state) {
-        // State only
-        supplemental += iData.state;
-      } else if (iData.country) {
-        // Country only
-        supplemental += iData.country;
-      }
-    }
-
-    // Push the appropriate strings out to the UI.
-    document.l10n.setAttributes(
-      this._identityPopupSecurityView,
-      "identity-header-security-with-host",
-      {
-        host,
-      }
-    );
-
-    document.l10n.setAttributes(
-      this._identityPopupMainViewHeaderLabel,
-      "identity-site-information",
-      {
-        host,
-      }
-    );
-
-    this._identityPopupSecurityEVContentOwner.textContent =
-      gNavigatorBundle.getFormattedString("identity.ev.contentOwner2", [owner]);
-
-    this._identityPopupContentOwner.textContent = owner;
-    this._identityPopupContentSupp.textContent = supplemental;
-    this._identityPopupContentVerif.textContent = verifier;
-  },
-
   setURI(uri) {
     // Unnest the URI, turning "view-source:https://example.com" into
     // "https://example.com" for example. "about:" URIs are a special exception
@@ -846,93 +447,12 @@ var gIdentityHandler = {
       this._uriHasHost = false;
     }
 
-    if (uri.schemeIs("about")) {
-      let module = E10SUtils.getAboutModule(uri);
-      if (module) {
-        let flags = module.getURIFlags(uri);
-        this._isSecureInternalUI = !!(
-          flags & Ci.nsIAboutModule.IS_SECURE_CHROME_UI
-        );
-      }
-    } else {
-      this._isSecureInternalUI = false;
-    }
+    const module = uri.schemeIs("about") && E10SUtils.getAboutModule(uri);
+    this._isSecureInternalUI = !!(
+      module && module.getURIFlags(uri) & Ci.nsIAboutModule.IS_SECURE_CHROME_UI
+    );
     this._pageExtensionPolicy = WebExtensionPolicy.getByURI(uri);
     this._isURILoadedFromFile = uri.schemeIs("file");
-  },
-
-  /**
-   * Click handler for the identity-box element in primary chrome.
-   */
-  handleIdentityButtonEvent(event) {
-    event.stopPropagation();
-
-    if (
-      (event.type == "click" && event.button != 0) ||
-      (event.type == "keypress" &&
-        event.charCode != KeyEvent.DOM_VK_SPACE &&
-        event.keyCode != KeyEvent.DOM_VK_RETURN)
-    ) {
-      return; // Left click, space or enter only
-    }
-
-    // Don't allow left click, space or enter if the location has been modified.
-    if (gURLBar.getAttribute("pageproxystate") != "valid") {
-      return;
-    }
-
-    this._openPopup(event);
-  },
-
-  _openPopup(event) {
-    // Make the popup available.
-    this._initializePopup();
-
-    // Update the popup strings
-    this.refreshIdentityPopup();
-
-    // Check the panel state of other panels. Hide them if needed.
-    let openPanels = Array.from(document.querySelectorAll("panel[openpanel]"));
-    for (let panel of openPanels) {
-      PanelMultiView.hidePopup(panel);
-    }
-
-    // Now open the popup, anchored off the primary chrome element
-    PanelMultiView.openPopup(this._identityPopup, this._identityIconBox, {
-      position: "bottomleft topleft",
-      triggerEvent: event,
-    }).catch(console.error);
-  },
-
-  onPopupShown(event) {
-    if (event.target == this._identityPopup) {
-      PopupNotifications.suppressWhileOpen(this._identityPopup);
-      window.addEventListener("focus", this, true);
-    }
-  },
-
-  onPopupHidden(event) {
-    if (event.target == this._identityPopup) {
-      window.removeEventListener("focus", this, true);
-    }
-  },
-
-  handleEvent() {
-    let elem = document.activeElement;
-    let position = elem.compareDocumentPosition(this._identityPopup);
-
-    if (
-      !(
-        position &
-        (Node.DOCUMENT_POSITION_CONTAINS | Node.DOCUMENT_POSITION_CONTAINED_BY)
-      ) &&
-      !this._identityPopup.hasAttribute("noautohide")
-    ) {
-      // Hide the panel when focusing an element that is
-      // neither an ancestor nor descendant unless the panel has
-      // @noautohide (e.g. for a tour).
-      PanelMultiView.hidePopup(this._identityPopup);
-    }
   },
 
   observe(subject, topic) {
@@ -1022,13 +542,5 @@ var gIdentityHandler = {
 
     // Don't cover potential drop targets on the toolbars or in content.
     gURLBar.view.close();
-  },
-
-  _updateAttribute(elem, attr, value) {
-    if (value) {
-      elem.setAttribute(attr, value);
-    } else {
-      elem.removeAttribute(attr);
-    }
   },
 };

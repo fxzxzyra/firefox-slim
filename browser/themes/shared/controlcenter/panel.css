@@ -32,7 +32,6 @@
   display: none;
 }
 
-#identity-popup,
 #permission-popup,
 #trustpanel-popup,
 #protections-popup {
@@ -98,13 +97,6 @@
   display: none;
 }
 
-/* Make sure hidden elements don't accidentally become visible from one of the
-   above selectors (see Bug 1194258) */
-#identity-popup [hidden] {
-  display: none !important;
-}
-
-#identity-popup-mainView,
 #permission-popup-mainView,
 #trustpanel-popup-mainView,
 #trustpanel-blockerView,
@@ -123,11 +115,6 @@
   min-height: unset; /* revert panelUI-shared.css */
 }
 
-#identity-popup-security-description > description {
-  font-weight: var(--font-weight-semibold);
-  margin-top: 0.5em;
-}
-
 #permission-popup-permissions-content {
   padding-inline: 1.25em;
   min-width: 0;
@@ -135,13 +122,12 @@
 
 /* CONTENT */
 
-:where(#trustpanel-popup, #protections-popup, #identity-popup) :is(description, label) {
+:where(#trustpanel-popup, #protections-popup) :is(description, label) {
   margin: 0;
 }
 
 #protections-popup .panel-header > h1 > span,
-#permission-popup .panel-header > h1 > span,
-#identity-popup .panel-header > h1 > span {
+#permission-popup .panel-header > h1 > span {
   /* This is needed for the overflow-wrap to work correctly when the domain name is really long. */
   max-width: calc(var(--controlcenter-popup-content-width) - 2 * var(--panel-menuitem-margin-inline));
   overflow-wrap: break-word;
@@ -149,14 +135,6 @@
 
 #protections-popup .panel-header > h1 > span {
   max-width: calc(var(--controlcenter-popup-content-width) - var(--panel-menuitem-margin-inline) * 2);
-}
-
-#identity-popup .panel-header > .subviewbutton-back + h1 > span {
-  /* Same idea as above, but in the identity popup when there's a back button. */
-  /* prettier-ignore */
-  max-width: calc(var(--controlcenter-popup-content-width)
-                  - var(--panel-menuitem-margin-inline) * 2
-                  - var(--panel-header-back-icon-full-width) * 2);
 }
 
 #permission-popup-permissions-content > description,
@@ -176,21 +154,9 @@
   font-weight: var(--font-weight-bold);
 }
 
-#identity-popup-mainView > .panel-subview-body {
-  /* Shared panel chrome var; keep in sync with panelUI-shared. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
-  padding-bottom: var(--panel-subview-body-padding-block);
-}
-
 .identity-popup-section {
   margin-inline: var(--panel-menuitem-margin-inline);
   padding-inline: var(--panel-menuitem-padding-inline);
-}
-
-.identity-popup-section.indented {
-  /* Align with the text displayed following the lock icon, in the connection status button above
-     (icon size plus the inline-start padding of the text). */
-  padding-inline: calc(var(--panel-menuitem-padding-inline) + var(--icon-size) + 8px);
 }
 
 .identity-popup-security-connection {
@@ -662,13 +628,11 @@
   margin: var(--panel-menuitem-margin);
 }
 
-.identity-popup-expander:focus-visible,
 .permission-popup-permission-remove-button:focus-visible {
   outline: var(--focus-outline);
 }
 
-.identity-popup-expander > .button-box,
-  .permission-popup-permission-remove-button > .button-box {
+.permission-popup-permission-remove-button > .button-box {
   appearance: none;
 }
 
@@ -828,14 +792,6 @@
 
   .trustpanel-card-divided {
     border-top: var(--border-width) solid var(--trustpanel-card-divider-color);
-  }
-}
-
-.only-trustpanel {
-  visibility: hidden;
-
-  #trustpanel-popup & {
-    visibility: visible;
   }
 }
 
