@@ -312,14 +312,6 @@ export const FeatureManifest: {
                 };
                 description: string;
             };
-            temporalFeatureGate: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
             trackerCountFeatureGate: {
                 type: string;
                 fallbackPref: string;
@@ -526,22 +518,6 @@ export const FeatureManifest: {
         exposureDescription: string;
         variables: {
             pbwRedesignGate: {
-                type: string;
-                setPref: {
-                    branch: string;
-                    pref: string;
-                };
-                description: string;
-            };
-        };
-    };
-    protectionsPanelRedesign: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        exposureDescription: string;
-        variables: {
-            protectionsPanelRedesignGate: {
                 type: string;
                 setPref: {
                     branch: string;

@@ -206,15 +206,6 @@ export class UrlbarQueryContext {
   maxResults;
 
   /**
-   * The maximum result span that will be displayed for this query. The muxer
-   * sets this based on the final result composition, so it's undefined until
-   * then.
-   *
-   * @type {number|undefined}
-   */
-  maxResultsActual;
-
-  /**
    * Whether search suggestions should be shown before general results.
    *
    * @type {boolean}

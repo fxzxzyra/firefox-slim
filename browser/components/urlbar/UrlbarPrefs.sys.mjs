@@ -258,12 +258,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   // Whether results will include search suggestions.
   ["suggest.searches", false],
 
-  // If `browser.urlbar.temporal.featureGate` is true, this controls whether
-  // temporal search suggestions are turned on.
-  ["suggest.temporal", true],
-  // If `browser.urlbar.suggest.temporal` is true, this controls whether
-  // seasonal temporal search suggestions are shown.
-  ["suggest.temporal.seasonal", true],
   // Whether results will include top sites and the view will open on focus.
   ["suggest.topsites", true],
   // If `browser.urlbar.trending.featureGate` is true, this controls whether
@@ -279,14 +273,6 @@ const PREF_URLBAR_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["switchTabs.adoptIntoActiveWindow", false],
   // The minimum number of characters needed to match a tab group name.
   ["tabGroups.minSearchLength", 1],
-  // Feature gate pref for temporal search suggestions in the zero prefix view.
-  ["temporal.featureGate", false],
-  // The maximum number of temporal search suggestions to show.
-  ["temporal.rowCount", 5],
-  // The maximum number of results in the zero prefix view when temporal search
-  // suggestions are enabled (see `TemporalSuggestions.isEnabled`). A user-set
-  // `maxRichResults` takes precedence.
-  ["temporal.zeroPrefixMaxRichResults", 13],
   // Whether to show the tracker count pill in the urlbar.
   ["trackerCount.enabled", true],
 
@@ -398,15 +384,8 @@ let inParent =
  * @param {object} options
  * @param {boolean} options.showSearchSuggestionsFirst
  *   If true, the suggestions group will come before the general group.
- * @param {boolean} [options.showTemporalSuggestions]
- *   If true, the groups are flexed for the zero prefix view with temporal
- *   search suggestions.
  */
-function makeDefaultResultGroups({
-  showSearchSuggestionsFirst,
-
-  showTemporalSuggestions = false,
-}) {
+function makeDefaultResultGroups({ showSearchSuggestionsFirst }) {
   /**
    * @type {ResultGroup}
    */
@@ -468,10 +447,6 @@ function makeDefaultResultGroups({
                 group: lazy.UrlbarShared.RESULT_GROUP.RECENT_SEARCH,
               },
               {
-                flex: 99,
-                group: lazy.UrlbarShared.RESULT_GROUP.TEMPORAL_SUGGESTION,
-              },
-              {
                 flex: 4,
                 group: lazy.UrlbarShared.RESULT_GROUP.REMOTE_SUGGESTION,
               },
@@ -516,14 +491,8 @@ function makeDefaultResultGroups({
   if (!showSearchSuggestionsFirst) {
     mainGroup.children.reverse();
   }
-  if (showTemporalSuggestions) {
-    // Top sites, then recent searches and temporal suggestions split 7:3:3.
-    mainGroup.children[0].flex = 7;
-    mainGroup.children[1].flex = 6;
-  } else {
-    mainGroup.children[0].flex = 2;
-    mainGroup.children[1].flex = 1;
-  }
+  mainGroup.children[0].flex = 2;
+  mainGroup.children[1].flex = 1;
   rootGroup.children.push(mainGroup);
 
   return rootGroup;
@@ -653,15 +622,9 @@ class Preferences {
    *   The query context.
    * @param {boolean} [options.showSearchSuggestionsFirst]
    *   Whether search suggestions should be shown before general results.
-   * @param {boolean} [options.showTemporalSuggestions]
-   *   Whether to use the zero prefix layout for temporal search suggestions.
    * @returns {ResultGroup}
    */
-  getResultGroups({
-    context,
-    showSearchSuggestionsFirst = false,
-    showTemporalSuggestions = false,
-  }) {
+  getResultGroups({ context, showSearchSuggestionsFirst = false }) {
     // We try to cache result groups so we don't have to rebuild them each time.
     // This key may be modified per each SAP, and will track the cached groups,
     // any additionally used condition must be added to the key.
@@ -670,13 +633,8 @@ class Preferences {
     switch (context.sapName) {
       case "urlbar": {
         key += showSearchSuggestionsFirst;
-        key += showTemporalSuggestions;
         return this.#getOrCacheResultGroups(key, () =>
-          makeDefaultResultGroups({
-            showSearchSuggestionsFirst,
-
-            showTemporalSuggestions,
-          })
+          makeDefaultResultGroups({ showSearchSuggestionsFirst })
         );
       }
       case "searchbar": {

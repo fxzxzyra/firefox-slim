@@ -241,7 +241,6 @@ export const UrlbarShared = {
 
     SUGGESTED_INDEX: "suggestedIndex",
     TAIL_SUGGESTION: "tailSuggestion",
-    TEMPORAL_SUGGESTION: "temporalSuggestion",
   }),
   // Defines provider types.
   PROVIDER_TYPE: Object.freeze({
@@ -1064,12 +1063,8 @@ export const UrlbarShared = {
       case UrlbarShared.RESULT_GROUP.GENERAL: {
         return "general";
       }
-      // GENERAL_PARENT is the group for typical Suggest results.
       case UrlbarShared.RESULT_GROUP.GENERAL_PARENT: {
         return "suggest";
-      }
-      case UrlbarShared.RESULT_GROUP.TEMPORAL_SUGGESTION: {
-        return "temporal";
       }
       case UrlbarShared.RESULT_GROUP.ABOUT_PAGES: {
         return "about_page";

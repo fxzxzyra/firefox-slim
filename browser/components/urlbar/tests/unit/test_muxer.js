@@ -194,7 +194,7 @@ add_task(async function test_preselectedHeuristic_multiProviders() {
 });
 
 add_task(async function test_suggestions() {
-  Services.prefs.setIntPref("browser.urlbar.maxHistoricalSearchSuggestions", 1);
+  UrlbarPrefs.set("maxHistoricalSearchSuggestions", 1);
 
   let matches = [
     new UrlbarResult({
@@ -244,27 +244,28 @@ add_task(async function test_suggestions() {
     }),
   ];
 
-  let provider = registerBasicTestProvider(matches);
+  const provider = registerBasicTestProvider(matches);
+  const suggestions = [matches[2], matches[3]];
+  const general = [matches[0], matches[1], matches[4], matches[5]];
+  async function checkOrder(expected) {
+    const context = createContext("moz", { providers: [provider.name] });
+    await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+      context,
+      UrlbarTestUtils.mockChildController().parentController
+    );
+    Assert.deepEqual(context.results, expected);
+  }
 
-  let context = createContext(undefined, {
-    providers: [provider.name],
-  });
-
-  info("Check results, the order should be: mozzarella, moz, a, b, @moz, c");
-  await ProvidersManager.getInstanceForSap("urlbar").startQuery(
-    context,
-    UrlbarTestUtils.mockChildController().parentController
-  );
-  Assert.deepEqual(context.results, [
-    matches[2],
-    matches[3],
-    matches[0],
-    matches[1],
-    matches[4],
-    matches[5],
-  ]);
-
-  Services.prefs.clearUserPref("browser.urlbar.maxHistoricalSearchSuggestions");
+  try {
+    await checkOrder([...suggestions, ...general]);
+    UrlbarPrefs.set("showSearchSuggestionsFirst", false);
+    await checkOrder([...general, ...suggestions]);
+    UrlbarPrefs.clear("showSearchSuggestionsFirst");
+    await checkOrder([...suggestions, ...general]);
+  } finally {
+    UrlbarPrefs.clear("showSearchSuggestionsFirst");
+    UrlbarPrefs.clear("maxHistoricalSearchSuggestions");
+  }
 });
 
 add_task(async function test_deduplicate_for_unitConversion() {
@@ -764,98 +765,32 @@ add_task(async function test_orderBy() {
   });
 });
 
-/**
- * Does a zero prefix query with history results and, optionally, 3 temporal
- * search suggestions. The default of 15 history results is more than any max
- * result count the tests expect, so the number of results is limited by
- * `maxResultsActual` and not by the number of available results. Any number of
- * temporal suggestions makes the muxer use `temporal.zeroPrefixMaxRichResults`.
- * 3 matches the temporal row count of the 7:3:3 zero prefix layout.
- *
- * @param {object} options
- * @param {boolean} options.temporal
- *   Whether temporal search suggestions are included.
- * @param {number} [options.historyCount]
- *   The number of history results.
- * @returns {Promise<UrlbarQueryContext>}
- */
-async function doMaxResultsActualQuery({ temporal, historyCount = 15 }) {
-  let results = Array.from(
-    { length: historyCount },
-    (_, i) =>
-      new UrlbarResult({
-        type: UrlbarShared.RESULT_TYPE.URL,
-        source: UrlbarShared.RESULT_SOURCE.HISTORY,
-        payload: { url: `https://example.com/${i}`, title: "Page" },
-      })
-  );
-  if (temporal) {
-    for (let query of ["q1", "q2", "q3"]) {
-      results.push(
+add_task(async function test_zeroPrefixResultLimit() {
+  async function checkCount(historyCount, expected) {
+    const results = Array.from(
+      { length: historyCount },
+      (_, i) =>
         new UrlbarResult({
-          type: UrlbarShared.RESULT_TYPE.SEARCH,
-          source: UrlbarShared.RESULT_SOURCE.SEARCH,
-          group: UrlbarShared.RESULT_GROUP.TEMPORAL_SUGGESTION,
-          payload: {
-            engine: "Test",
-            suggestion: query,
-            lowerCaseSuggestion: query,
-            title: query,
-          },
+          type: UrlbarShared.RESULT_TYPE.URL,
+          source: UrlbarShared.RESULT_SOURCE.HISTORY,
+          payload: { url: `https://example.com/${i}`, title: "Page" },
         })
-      );
-    }
+    );
+    const provider = registerBasicTestProvider(results);
+    const context = createContext("", { providers: [provider.name] });
+    await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+      context,
+      UrlbarTestUtils.mockChildController().parentController
+    );
+    Assert.equal(context.results.length, expected);
   }
 
-  let provider = registerBasicTestProvider(results);
-  let context = createContext("", { providers: [provider.name] });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
-  await providersManager.startQuery(
-    context,
-    UrlbarTestUtils.mockChildController().parentController
-  );
-  providersManager.unregisterProvider(provider);
-  return context;
-}
-
-// Without temporal suggestions, maxResultsActual is maxResults.
-add_task(async function test_maxResultsActual_noTemporalSuggestions() {
-  let context = await doMaxResultsActualQuery({ temporal: false });
-  Assert.equal(context.maxResultsActual, 10);
-  Assert.equal(context.results.length, 10);
-});
-
-// With temporal suggestions, temporal.zeroPrefixMaxRichResults is used.
-add_task(async function test_maxResultsActual_temporalSuggestions() {
-  let context = await doMaxResultsActualQuery({ temporal: true });
-  Assert.equal(context.maxResultsActual, 13);
-  Assert.equal(context.results.length, 13);
-});
-
-// maxResultsActual follows a modified temporal.zeroPrefixMaxRichResults.
-add_task(async function test_maxResultsActual_zeroPrefixMaxRichResults() {
-  UrlbarPrefs.set("temporal.zeroPrefixMaxRichResults", 8);
-  let context = await doMaxResultsActualQuery({ temporal: true });
-  Assert.equal(context.maxResultsActual, 8);
-  Assert.equal(context.results.length, 8);
-  UrlbarPrefs.clear("temporal.zeroPrefixMaxRichResults");
-});
-
-// A user-set maxRichResults takes precedence over temporal suggestions.
-add_task(async function test_maxResultsActual_userMaxRichResults() {
-  UrlbarPrefs.set("maxRichResults", 5);
-  let context = await doMaxResultsActualQuery({ temporal: true });
-  Assert.equal(context.maxResultsActual, 5);
-  Assert.equal(context.results.length, 5);
-  UrlbarPrefs.clear("maxRichResults");
-});
-
-// maxResultsActual is a max, so there can be fewer results than it.
-add_task(async function test_maxResultsActual_fewerResults() {
-  let context = await doMaxResultsActualQuery({
-    temporal: true,
-    historyCount: 5,
-  });
-  Assert.equal(context.maxResultsActual, 13);
-  Assert.equal(context.results.length, 8);
+  await checkCount(15, 10);
+  try {
+    UrlbarPrefs.set("maxRichResults", 5);
+    await checkCount(15, 5);
+    await checkCount(3, 3);
+  } finally {
+    UrlbarPrefs.clear("maxRichResults");
+  }
 });

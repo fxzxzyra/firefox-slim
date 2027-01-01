@@ -247,17 +247,6 @@ pref("browser.urlbar.contextMenu.featureGate", false);
 // trending suggestions are turned on.
 pref("browser.urlbar.suggest.trending", true);
 
-// Feature gate pref for temporal search suggestions in the urlbar.
-pref("browser.urlbar.temporal.featureGate", false);
-
-// If `browser.urlbar.temporal.featureGate` is true, this controls whether
-// temporal search suggestions are turned on.
-pref("browser.urlbar.suggest.temporal", true);
-
-// If `browser.urlbar.suggest.temporal` is true, this controls whether seasonal
-// temporal search suggestions are shown.
-pref("browser.urlbar.suggest.temporal.seasonal", true);
-
 // Whether unit conversion is enabled.
 pref("browser.urlbar.unitConversion.enabled", true);
 

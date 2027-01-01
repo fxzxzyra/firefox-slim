@@ -103,12 +103,14 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       hasUnitConversionResult: false,
       maxHeuristicResultSpan: 0,
       maxTabToSearchResultSpan: 0,
-      hasTemporalSuggestions: false,
       // When you add state, update _copyState() as necessary.
     };
 
     // Determine the result groups to use for this sort.
-    let rootGroup = lazy.UrlbarPrefs.getResultGroups({ context });
+    const rootGroup = lazy.UrlbarPrefs.getResultGroups({
+      context,
+      showSearchSuggestionsFirst: context.showSearchSuggestionsFirst,
+    });
     lazy.logger.debug("Root groups", rootGroup);
 
     // We must do a first pass over the result to reorder some groups.
@@ -156,19 +158,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
       this._updateStatePreAdd(result, state);
     }
 
-    // Now that the first pass is done, set the context's actual max results and
-    // adjust the muxer state's available result span.
-    context.maxResultsActual = context.maxResults;
-    if (
-      state.hasTemporalSuggestions &&
-      !lazy.UrlbarPrefs.hasUserValue("maxRichResults")
-    ) {
-      context.maxResultsActual = lazy.UrlbarPrefs.get(
-        "temporal.zeroPrefixMaxRichResults"
-      );
-    }
-    state.availableResultSpan = context.maxResultsActual;
-
     // More than one tab-to-search result may be present but only one will be
     // shown; add the max TTS span to the total span of global suggestedIndex
     // results.
@@ -199,14 +188,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
         );
       }
     }
-
-    let showSearchSuggestionsFirst =
-      context.showSearchSuggestionsFirst && !state.hasTemporalSuggestions;
-    rootGroup = lazy.UrlbarPrefs.getResultGroups({
-      context,
-      showSearchSuggestionsFirst,
-      showTemporalSuggestions: state.hasTemporalSuggestions,
-    });
 
     // Fill the root group.
     let [sortedResults] = this._fillGroup(
@@ -1058,10 +1039,6 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
         state.maxHeuristicResultSpan,
         lazy.UrlbarShared.getSpanForResult(result)
       );
-    }
-
-    if (result.group == lazy.UrlbarShared.RESULT_GROUP.TEMPORAL_SUGGESTION) {
-      state.hasTemporalSuggestions = true;
     }
 
     // The search result UrlbarProviderHeuristicFallback adds alongside a visit
