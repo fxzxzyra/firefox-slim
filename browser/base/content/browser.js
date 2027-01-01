@@ -4520,7 +4520,7 @@ var FirefoxViewHandler = {
   },
   onWidgetAdded(aWidgetId) {
     if (aWidgetId === this.BUTTON_ID) {
-      this.button.removeAttribute("open");
+      this._updateButton();
     }
   },
   openTab(section) {
@@ -4547,7 +4547,6 @@ var FirefoxViewHandler = {
       gBrowser.tabContainer.addEventListener("TabSelect", this);
 
       gBrowser.hideTab(this.tab);
-      this.button?.setAttribute("aria-controls", this.tab.linkedPanel);
     } else if (section && this.tab.linkedBrowser.currentURI.spec != viewURL) {
       this.tab.linkedBrowser.loadURI(Services.io.newURI(viewURL), {
         triggeringPrincipal:
@@ -4613,31 +4612,46 @@ var FirefoxViewHandler = {
     }
     this.openTab(section);
   },
-  handleEvent(e) {
-    switch (e.type) {
-      case "TabSelect": {
-        const selected = e.target == this.tab;
-        this.button?.toggleAttribute("open", selected);
-        this.button?.setAttribute("aria-pressed", selected);
-        this._recordViewIfTabSelected();
-
-        // If Fx View is opened, add temporary style to make first available tab focusable
-        // When Fx View is closed, remove temporary -moz-user-focus style from first available tab
-        gBrowser.visibleTabs[0].style.MozUserFocus =
-          e.target == this.tab ? "normal" : "";
-        break;
-      }
-      case "TabClose":
-        this.tab = null;
-        gBrowser.tabContainer.removeEventListener("TabSelect", this);
-        this.button?.removeAttribute("aria-controls");
-        break;
+  _updateButton() {
+    const button = this.button;
+    if (!button) {
+      return;
+    }
+    const selected = this.tab?.selected ?? false;
+    button.toggleAttribute("open", selected);
+    button.setAttribute("aria-pressed", selected);
+    if (this.tab) {
+      button.setAttribute("aria-controls", this.tab.linkedPanel);
+    } else {
+      button.removeAttribute("aria-controls");
     }
   },
+  handleEvent(event) {
+    if (event.type == "TabClose") {
+      this.tab = null;
+      gBrowser.tabContainer.removeEventListener("TabSelect", this);
+    } else if (
+      event.target != this.tab &&
+      event.detail.previousTab != this.tab
+    ) {
+      return;
+    }
+    this._updateButton();
 
-  _recordViewIfTabSelected() {
+    const previous = this._focusableTab?.deref();
+    if (previous) {
+      previous.style.MozUserFocus = "";
+    }
+    this._focusableTab = null;
+
     if (this.tab?.selected) {
       Glean.firefoxviewNext.tabSelectedToolbarbutton.record();
+      // Allow Tab to move from the Firefox View button into the tab strip.
+      const first = gBrowser.visibleTabs[0];
+      if (first) {
+        first.style.MozUserFocus = "normal";
+        this._focusableTab = new WeakRef(first);
+      }
     }
   },
 };

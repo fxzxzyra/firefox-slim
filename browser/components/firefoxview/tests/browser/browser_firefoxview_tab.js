@@ -105,7 +105,16 @@ add_task(async function accel_w_behavior() {
   await openFirefoxViewTab(win);
   EventUtils.synthesizeKey("w", { accelKey: true }, win);
   ok(!win.FirefoxViewHandler.tab, "Accel+w closed the Firefox View tab");
+  const button = win.FirefoxViewHandler.button;
+  is(button.getAttribute("aria-pressed"), "false", "The button is released");
+  ok(!button.hasAttribute("aria-controls"), "The closed panel is detached");
+
   await openFirefoxViewTab(win);
+  is(
+    button.getAttribute("aria-controls"),
+    win.FirefoxViewHandler.tab.linkedPanel,
+    "The button controls the new panel"
+  );
   win.gBrowser.selectedTab = win.gBrowser.visibleTabs[0];
   info(
     "Waiting for Accel+W in the only visible tab to close the window, ignoring the presence of the hidden Firefox View tab"
