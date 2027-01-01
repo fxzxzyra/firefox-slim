@@ -29,7 +29,6 @@ browser.jar:
    content/browser/preferences/config/notification-permissions.mjs      (config/notification-permissions.mjs)
    content/browser/preferences/config/tabs-browsing.mjs                 (config/tabs-browsing.mjs)
    content/browser/preferences/config/privacy.mjs                       (config/privacy.mjs)
-   content/browser/preferences/config/LegacyPaneMappings.mjs            (config/LegacyPaneMappings.mjs)
    content/browser/preferences/config/search.mjs                        (config/search.mjs)
    content/browser/preferences/config/SettingGroupManager.mjs           (config/SettingGroupManager.mjs)
    content/browser/preferences/config/SettingPaneManager.mjs            (config/SettingPaneManager.mjs)

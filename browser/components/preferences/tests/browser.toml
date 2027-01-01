@@ -40,11 +40,11 @@ skip-if = [
   "os == 'linux' && os_version == '24.04' && arch == 'x86_64' && display == 'x11' && ccov", # Linux: bug 1613530
 ]
 
-["browser_legacy_pane_mappings.js"]
-
 ["browser_no_id_collision_between_categories_and_mainPane.js"]
 
 ["browser_open_migration_wizard.js"]
+
+["browser_pane_navigation.js"]
 
 ["browser_reorderable_list_accessible_names_containers.js"]
 

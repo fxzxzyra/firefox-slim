@@ -167,13 +167,6 @@ var SettingGroupManager = ChromeUtils.importESModule(
   }
 ).SettingGroupManager;
 
-let resolveLegacyCategory = ChromeUtils.importESModule(
-  "chrome://browser/content/preferences/config/LegacyPaneMappings.mjs",
-  {
-    global: "current",
-  }
-).resolveLegacyCategory;
-
 var { ScrollOffsets } = ChromeUtils.importESModule(
   "chrome://global/content/ScrollOffsets.mjs",
   {
@@ -546,11 +539,6 @@ async function gotoPref(
   if (subcategory) {
     category = category.substring(0, breakIndex);
   }
-
-  // Resolve existing deep links before normalizing the category name.
-  let resolved = resolveLegacyCategory(category, subcategory);
-  category = resolved.category;
-  subcategory = resolved.subcategory;
 
   category = friendlyPrefCategoryNameToInternalName(category);
   if (category != "paneSearchResults") {

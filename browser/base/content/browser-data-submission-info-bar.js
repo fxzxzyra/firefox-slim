@@ -52,7 +52,7 @@ var gDataNotificationInfoBar = {
         "l10n-id": "data-reporting-notification-button",
         popup: null,
         callback: () => {
-          window.openPreferences("privacy-reports");
+          window.openPreferences("permissionsData-reports");
         },
       },
     ];

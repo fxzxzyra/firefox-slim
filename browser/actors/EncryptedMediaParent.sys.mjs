@@ -218,7 +218,7 @@ export class EncryptedMediaParent extends JSWindowActorParent {
       label: manageLabel,
       accessKey: manageAccessKey,
       callback() {
-        aBrowser.documentGlobal.openPreferences("general-drm");
+        aBrowser.documentGlobal.openPreferences("tabsBrowsing-drm");
       },
       dismiss: true,
     };

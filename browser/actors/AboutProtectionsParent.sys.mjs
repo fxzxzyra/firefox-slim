@@ -37,7 +37,7 @@ export class AboutProtectionsParent extends JSWindowActorParent {
     let win = this.browsingContext.top.embedderElement.documentGlobal;
     switch (aMessage.name) {
       case "OpenContentBlockingPreferences":
-        win.openPreferences("privacy-trackingprotection", {
+        win.openPreferences("privacy-etpStatus", {
           origin: "about-protections",
         });
         break;

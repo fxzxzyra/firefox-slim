@@ -2,9 +2,6 @@
 
 var notificationURL =
   "https://example.org/browser/browser/base/content/test/browser-alerts/file_dom_notifications.html";
-// BrowserGlue passes "privacy-permissions" to openPreferences when the
-// notifications-open-settings observer fires; the Settings Redesign
-// LegacyPaneMappings shim routes that to the permissionsData pane.
 var expectedURL = "about:preferences#permissionsData";
 
 add_task(async function test_settingsOpen_observer() {

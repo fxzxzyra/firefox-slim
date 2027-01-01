@@ -168,7 +168,7 @@ var Settings = {
         if (event.target.localName === "a") {
           // Show the data choices preferences on desktop.
           let mainWindow = getMainWindowWithPreferencesPane();
-          mainWindow.openPreferences("privacy-reports");
+          mainWindow.openPreferences("permissionsData-reports");
         }
       });
     }

@@ -395,7 +395,7 @@ export var PopupAndRedirectBlockerObserver = {
     const window = aEvent.originalTarget.documentGlobal;
     const { openPreferences } = window;
 
-    openPreferences("privacy-permissions-block-popups");
+    openPreferences("permissionsData-permissions-block-popups");
   },
 
   dontShowMessage(aEvent) {

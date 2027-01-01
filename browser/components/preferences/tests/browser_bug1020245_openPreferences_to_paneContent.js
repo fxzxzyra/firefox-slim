@@ -5,8 +5,8 @@
 
 const kDefaultPane = "paneGeneral";
 const kDefaultHash = "#general";
-const kPrivacyPane = "panePermissionsData";
-const kPrivacyHash = "#permissionsData";
+const kPermissionsDataPane = "panePermissionsData";
+const kPermissionsDataHash = "#permissionsData";
 
 add_task(async function () {
   let prefs = await openPreferencesViaOpenPreferencesAPI("panePrivacy");
@@ -31,14 +31,21 @@ add_task(async function () {
   );
   prefs = await openPreferencesViaHash();
   is(prefs.selectedPane, kDefaultPane, "Default pane is selected by default");
-  prefs = await openPreferencesViaOpenPreferencesAPI("privacy-reports", {
-    leaveOpen: true,
-  });
-  is(prefs.selectedPane, kPrivacyPane, "Privacy pane is selected by default");
+  prefs = await openPreferencesViaOpenPreferencesAPI(
+    "permissionsData-reports",
+    {
+      leaveOpen: true,
+    }
+  );
+  is(
+    prefs.selectedPane,
+    kPermissionsDataPane,
+    "The reports section opens in Permissions and Data"
+  );
   let doc = gBrowser.contentDocument;
   is(
     doc.location.hash,
-    kPrivacyHash,
+    kPermissionsDataHash,
     "The subcategory should be removed from the URI"
   );
   await TestUtils.waitForCondition(
@@ -64,12 +71,16 @@ add_task(async function () {
   //   - already opened one about:preferences tab up there and
   //   - the goal is to test on the existing tab and
   //   - using `openPreferencesViaOpenPreferencesAPI` would introduce more handling of additional about:blank and unneccessary event
-  await openPreferences("privacy-reports");
+  await openPreferences("permissionsData-reports");
   let selectedPane = gBrowser.contentWindow.gLastCategory?.category;
-  is(selectedPane, kPrivacyPane, "Privacy pane should be selected");
+  is(
+    selectedPane,
+    kPermissionsDataPane,
+    "The reused tab shows Permissions and Data"
+  );
   is(
     doc.location.hash,
-    kPrivacyHash,
+    kPermissionsDataHash,
     "The subcategory should be removed from the URI"
   );
   await TestUtils.waitForCondition(
@@ -89,7 +100,7 @@ add_task(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.crashReports.unsubmittedCheck.autoSubmit2", true]],
   });
-  await openPreferencesViaOpenPreferencesAPI("privacy-reports", {
+  await openPreferencesViaOpenPreferencesAPI("permissionsData-reports", {
     leaveOpen: true,
   });
 
@@ -112,7 +123,7 @@ add_task(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.crashReports.unsubmittedCheck.autoSubmit2", false]],
   });
-  await openPreferencesViaOpenPreferencesAPI("privacy-reports", {
+  await openPreferencesViaOpenPreferencesAPI("permissionsData-reports", {
     leaveOpen: true,
   });
 

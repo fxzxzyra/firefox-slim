@@ -113,7 +113,7 @@ ChromeUtils.defineLazyGetter(
       openDataPreferences() {
         const browserWindow =
           Services.wm.getMostRecentWindow("navigator:browser");
-        browserWindow.openPreferences("privacy-reports");
+        browserWindow.openPreferences("permissionsData-reports");
       }
     })()
 );
