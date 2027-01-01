@@ -7,20 +7,30 @@
  * opened one time when in private browsing.
  */
 
-add_task(async function test() {
+add_task(async function test_private_addons_tab_reuse() {
   let win = await BrowserTestUtils.openNewBrowserWindow({ private: true });
+  try {
+    let { gBrowser } = win;
+    let original = gBrowser.selectedTab;
+    let addons = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      "about:addons"
+    );
+    let count = gBrowser.tabs.length;
+    await BrowserTestUtils.switchTab(gBrowser, original);
+    await promiseWaitForFocus(win);
 
-  let tab = (win.gBrowser.selectedTab = BrowserTestUtils.addTab(
-    win.gBrowser,
-    "about:addons"
-  ));
-  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-  await promiseWaitForFocus(win);
+    await BrowserTestUtils.switchTab(gBrowser, () => {
+      EventUtils.synthesizeKey("f", { shiftKey: true, accelKey: true }, win);
+    });
 
-  EventUtils.synthesizeKey("f", { shiftKey: true, accelKey: true }, win);
-
-  is(win.gBrowser.tabs.length, 2, "about:addons tab was re-focused.");
-  is(win.gBrowser.currentURI.spec, "about:addons", "Addons tab was opened.");
-
-  await BrowserTestUtils.closeWindow(win);
+    is(
+      gBrowser.selectedTab,
+      addons,
+      "The shortcut returns to the existing add-ons tab"
+    );
+    is(gBrowser.tabs.length, count, "No duplicate tab opened");
+  } finally {
+    await BrowserTestUtils.closeWindow(win);
+  }
 });

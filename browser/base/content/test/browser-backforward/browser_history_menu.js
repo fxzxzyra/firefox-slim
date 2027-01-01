@@ -34,11 +34,7 @@ async function openHistoryMenu(useContextMenu) {
   EventUtils.synthesizeMouse(backButton, rect.width / 2, rect.height, {
     type: "mouseup",
   });
-  let popupEvent = await popupShownPromise;
-
-  ok(true, "history menu opened");
-
-  return popupEvent;
+  return popupShownPromise;
 }
 
 async function testBackForwardMenu(useContextMenu) {
@@ -153,27 +149,31 @@ async function testBackForwardMenu(useContextMenu) {
 
 // Make sure that the history popup appears after navigating around in a preferences page.
 add_task(async function test_preferences_page() {
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "about:preferences"
-  );
+  await BrowserTestUtils.withNewTab("about:preferences", async browser => {
+    let initialURI = browser.currentURI.spec;
+    await openPreferences("search");
+    await TestUtils.waitForCondition(
+      () => browser.currentURI.ref == "search",
+      "Wait for navigation to the search settings"
+    );
 
-  openPreferences("search");
-  let popupEvent = await openHistoryMenu(true);
-
-  // Wait for the session data to be flushed before continuing the test
-  await new Promise(resolve =>
-    SessionStore.getSessionHistory(gBrowser.selectedTab, resolve)
-  );
-
-  is(popupEvent.target.children.length, 2, "Correct number of history items");
-
-  let popupHiddenPromise = BrowserTestUtils.waitForEvent(
-    popupEvent.target,
-    "popuphidden"
-  );
-  popupEvent.target.hidePopup();
-  await popupHiddenPromise;
-
-  gBrowser.removeTab(tab);
+    let { target: popup } = await openHistoryMenu(true);
+    try {
+      is(popup.children.length, 2, "The settings navigation added one entry");
+      is(
+        popup.firstElementChild.getAttribute("uri"),
+        browser.currentURI.spec,
+        "The current entry points to search settings"
+      );
+      is(
+        popup.lastElementChild.getAttribute("uri"),
+        initialURI,
+        "The previous entry points to the original settings page"
+      );
+    } finally {
+      let hidden = BrowserTestUtils.waitForEvent(popup, "popuphidden");
+      popup.hidePopup();
+      await hidden;
+    }
+  });
 });
