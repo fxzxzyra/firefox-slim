@@ -217,7 +217,6 @@ interface GleanImpl {
     clickFingerprinters: GleanEventNoExtras;
     clickSocial: GleanEventNoExtras;
     clickTrackers: GleanEventNoExtras;
-    openProtectionsPopup: GleanEventWithExtras<{ openingReason?: string }>;
   }
 
   browserBackup: {
