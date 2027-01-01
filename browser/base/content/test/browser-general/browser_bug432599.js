@@ -1,37 +1,6 @@
 /* Any copyright is dedicated to the Public Domain.
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
-function invokeUsingCtrlD(phase) {
-  switch (phase) {
-    case 1:
-      EventUtils.synthesizeKey("d", { accelKey: true });
-      break;
-    case 2:
-    case 4:
-      EventUtils.synthesizeKey("KEY_Escape");
-      break;
-    case 3:
-      EventUtils.synthesizeKey("d", { accelKey: true });
-      EventUtils.synthesizeKey("d", { accelKey: true });
-      break;
-  }
-}
-
-function invokeUsingStarButton(phase) {
-  switch (phase) {
-    case 1:
-      EventUtils.synthesizeMouseAtCenter(BookmarkingUI.star, {});
-      break;
-    case 2:
-    case 4:
-      EventUtils.synthesizeKey("KEY_Escape");
-      break;
-    case 3:
-      EventUtils.synthesizeMouseAtCenter(BookmarkingUI.star, { clickCount: 2 });
-      break;
-  }
-}
-
 add_task(async function () {
   const TEST_URL = "data:text/plain,Content";
 
@@ -47,7 +16,7 @@ add_task(async function () {
     () => BookmarkingUI.status == BookmarkingUI.STATUS_UNSTARRED
   );
 
-  await PlacesUtils.bookmarks.insert({
+  const bookmark = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     url: TEST_URL,
     title: "Bug 432599 Test",
@@ -58,52 +27,47 @@ add_task(async function () {
     "The star state should be starred"
   );
 
-  for (let invoker of [invokeUsingStarButton, invokeUsingCtrlD]) {
-    for (let phase = 1; phase < 5; ++phase) {
-      let promise = checkBookmarksPanel(phase);
-      invoker(phase);
-      await promise;
-      Assert.equal(
-        BookmarkingUI.status,
-        BookmarkingUI.STATUS_STARRED,
-        "The star state shouldn't change"
-      );
-    }
+  const panel = StarUI.panel;
+  const pressShortcut = () => EventUtils.synthesizeKey("d", { accelKey: true });
+  for (const openPanel of [
+    () => EventUtils.synthesizeMouseAtCenter(BookmarkingUI.star, {}),
+    () =>
+      EventUtils.synthesizeMouseAtCenter(BookmarkingUI.star, { clickCount: 2 }),
+    pressShortcut,
+    () => {
+      pressShortcut();
+      pressShortcut();
+    },
+  ]) {
+    const shown = promisePopupShown(panel);
+    openPanel();
+    await shown;
+
+    Assert.equal(
+      document.getElementById("editBMPanel_namePicker").value,
+      bookmark.title,
+      "The editor loads the existing bookmark"
+    );
+    Assert.ok(
+      BrowserTestUtils.isVisible(
+        document.getElementById("editBookmarkPanelRemoveButton")
+      ),
+      "The existing bookmark can be removed"
+    );
+
+    const hidden = promisePopupHidden(panel);
+    EventUtils.synthesizeKey("KEY_Escape");
+    await hidden;
+
+    const guids = [];
+    await PlacesUtils.bookmarks.fetch({ url: TEST_URL }, item =>
+      guids.push(item.guid)
+    );
+    Assert.deepEqual(
+      guids,
+      [bookmark.guid],
+      "Only the original bookmark remains"
+    );
+    Assert.equal(BookmarkingUI.status, BookmarkingUI.STATUS_STARRED);
   }
 });
-
-var initialValue;
-var initialRemoveHidden;
-async function checkBookmarksPanel(phase) {
-  StarUI._createPanelIfNeeded();
-  let popupElement = document.getElementById("editBookmarkPanel");
-  let titleElement = document.getElementById("editBookmarkPanelTitle");
-  let removeElement = document.getElementById("editBookmarkPanelRemoveButton");
-  await document.l10n.translateElements([titleElement]);
-  switch (phase) {
-    case 1:
-    case 3:
-      await promisePopupShown(popupElement);
-      break;
-    case 2:
-      initialValue = titleElement.textContent;
-      initialRemoveHidden = removeElement.hidden;
-      await promisePopupHidden(popupElement);
-      break;
-    case 4:
-      Assert.equal(
-        titleElement.textContent,
-        initialValue,
-        "The bookmark panel's title should be the same"
-      );
-      Assert.equal(
-        removeElement.hidden,
-        initialRemoveHidden,
-        "The bookmark panel's visibility should not change"
-      );
-      await promisePopupHidden(popupElement);
-      break;
-    default:
-      throw new Error("Unknown phase");
-  }
-}
