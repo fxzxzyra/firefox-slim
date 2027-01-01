@@ -537,9 +537,9 @@ add_task(
 
     gGetTopSitesStub.resetHistory();
 
-    sandbox
-      .stub(NewTabUtils.pinnedLinks, "links")
-      .get(() => [{ url: "https://foo.com/" }]);
+    const pinned = { url: "https://foo.com/" };
+    let pins = [pinned];
+    sandbox.stub(NewTabUtils.pinnedLinks, "links").get(() => pins);
 
     await TopSites.getLinksWithDefaults();
 
@@ -555,6 +555,20 @@ add_task(
     );
     Assert.equal(result[0].favicon, FAKE_FAVICON);
     Assert.equal(result[0].faviconSize, FAKE_FAVICON_SIZE);
+
+    pins = [];
+    TopSites.pinnedCache.expire();
+    await TopSites.getLinksWithDefaults();
+
+    const afterUnpin = NewTabUtils.placesProvider._addFavicons.callCount;
+    pins = [pinned];
+    TopSites.pinnedCache.expire();
+    await TopSites.getLinksWithDefaults();
+    Assert.equal(
+      NewTabUtils.placesProvider._addFavicons.callCount,
+      afterUnpin + 1,
+      "Pinning the site again fetches a fresh favicon"
+    );
 
     sandbox.restore();
     await cleanup();

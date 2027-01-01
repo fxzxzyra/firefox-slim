@@ -37,11 +37,6 @@ ChromeUtils.defineLazyGetter(lazy, "log", () =>
 export const DEFAULT_TOP_SITES = [];
 
 const MIN_FAVICON_SIZE = 96;
-const PINNED_FAVICON_PROPS_TO_MIGRATE = [
-  "favicon",
-  "faviconRef",
-  "faviconSize",
-];
 
 // Preferences
 const FILTER_DEFAULT_SEARCH_PREF = "browser.topsites.filterDefaultSearch";
@@ -76,6 +71,7 @@ class _TopSites {
    */
   #initPromise = null;
   #sites = [];
+  #pinnedFavicons = new Map();
 
   constructor() {
     this._tippyTopProvider = new TippyTopProvider();
@@ -92,10 +88,17 @@ class _TopSites {
           !(oldOptions.numItems >= newOptions.numItems),
       }
     );
-    this.pinnedCache = new lazy.LinksCache(
-      () => lazy.NewTabUtils.pinnedLinks.links,
-      { properties: PINNED_FAVICON_PROPS_TO_MIGRATE }
-    );
+    this.pinnedCache = new lazy.LinksCache(() => {
+      const links = lazy.NewTabUtils.pinnedLinks.links;
+      const favicons = new Map();
+      for (const link of links) {
+        if (link) {
+          favicons.set(link.url, this.#pinnedFavicons.get(link.url) ?? {});
+        }
+      }
+      this.#pinnedFavicons = favicons;
+      return links;
+    });
     this._faviconProvider = new FaviconProvider();
     this.handlePlacesEvents = this.handlePlacesEvents.bind(this);
   }
@@ -121,6 +124,7 @@ class _TopSites {
     lazy.log.debug("Un-initializing TopSites.");
     this.#removeObservers();
     this.#sites = [];
+    this.#pinnedFavicons.clear();
     this.#initPromise = null;
     this.frecentCache.expire();
     this.pinnedCache.expire();
@@ -166,6 +170,7 @@ class _TopSites {
     // Allow automated tests to reset the internal state of the component.
     if (Cu.isInAutomation) {
       this.#sites = [];
+      this.#pinnedFavicons.clear();
     }
   }
 
@@ -516,6 +521,8 @@ class _TopSites {
           return link;
         }
 
+        const cachedIcon = this.#pinnedFavicons.get(link.url) ?? {};
+
         // Drop pinned search shortcuts when their engine has been removed / hidden.
         if (link.searchTopSite) {
           const searchProvider = getSearchProvider(
@@ -539,6 +546,7 @@ class _TopSites {
           {},
           frecentSite || { isDefault: !!notBlockedDefaultSites.find(finder) },
           link,
+          cachedIcon,
           { hostname: lazy.NewTabUtils.shortURL(link) },
           { searchTopSite: !!link.searchTopSite }
         );
@@ -550,8 +558,10 @@ class _TopSites {
               await lazy.NewTabUtils.placesProvider._addFavicons([copy])
             );
 
-            for (const prop of PINNED_FAVICON_PROPS_TO_MIGRATE) {
-              copy.__sharedCache.updateLink(prop, copy[prop]);
+            for (const key of ["favicon", "faviconRef", "faviconSize"]) {
+              if (copy[key] !== undefined) {
+                cachedIcon[key] = copy[key];
+              }
             }
           } catch (e) {
             // Some issue with favicon, so just continue without one
@@ -586,9 +596,6 @@ class _TopSites {
         } else {
           this._fetchIcon(link);
         }
-
-        // Remove internal properties that might be updated after dispatch
-        delete link.__sharedCache;
 
         // Indicate that these links should get a frecency bonus when clicked
         link.typedBonus = true;
