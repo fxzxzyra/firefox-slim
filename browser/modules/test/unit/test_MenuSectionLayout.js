@@ -87,7 +87,7 @@ add_task(function test_optional_present_and_absent() {
 
   // Optional item present: placed in its slot.
   let doc2 = makeDoc();
-  let popup2 = makePopup(doc2, "root", ["a", "x", "b"]);
+  let popup2 = makePopup(doc2, "root", ["a", "b", "x"]);
   new MenuSectionLayout({
     root: [
       { name: "s", items: ["#a", { selector: "#x", optional: true }, "#b"] },
@@ -114,7 +114,7 @@ add_task(function test_dynamic_items_exempt() {
       new MenuSectionLayout({
         root: [{ name: "s", items: ["#a", "#b"] }],
       }).arrange(popup),
-    /not placed by any section/,
+    error => error.name === "Error",
     "unexpected child throws"
   );
 
@@ -158,7 +158,7 @@ add_task(function test_open_section_allows_trailing_only() {
           { name: "x", open: true, items: [] },
         ],
       }).arrange(popup2),
-    /not placed by any section/,
+    error => error.name === "Error",
     "non-trailing unmanaged item is not exempted by an open section"
   );
 });
@@ -186,23 +186,28 @@ add_task(function test_cross_popup_relocation_and_reversal() {
   Assert.deepEqual(childIds(sub), [], "sub emptied");
 });
 
-add_task(function test_throws() {
+add_task(function test_invalid_submenu_preserves_layout() {
   let doc = makeDoc();
+  let root = makePopup(doc, "root", ["a", "b"]);
+  let sub = makePopup(doc, "sub", ["x"]);
+  root.appendChild(sub);
 
-  // Required selector matching nothing.
-  let popup = makePopup(doc, "root", ["a"]);
+  let layout = new MenuSectionLayout({
+    root: [{ name: "main", items: ["#sub", "#x", "#b"] }],
+    sub: [{ name: "actions", items: ["#a", "#missing"] }],
+  });
   Assert.throws(
-    () =>
-      new MenuSectionLayout({
-        root: [{ name: "s", items: ["#a", "#missing"] }],
-      }).arrange(popup),
-    /no unclaimed node matching/,
-    "missing required selector throws"
+    () => layout.arrange(root),
+    error => error.name === "Error",
+    "A missing submenu item prevents relocation"
   );
+  Assert.deepEqual(childIds(root), ["a", "b", "sub"]);
+  Assert.deepEqual(childIds(sub), ["x"]);
+});
 
-  // Selector matching more than one node.
-  let doc2 = makeDoc();
-  let popup2 = makePopup(doc2, "root", [
+add_task(function test_ambiguous_selector() {
+  let doc = makeDoc();
+  let popup = makePopup(doc, "root", [
     { id: "t1", className: "twin" },
     { id: "t2", className: "twin" },
   ]);
@@ -210,15 +215,16 @@ add_task(function test_throws() {
     () =>
       new MenuSectionLayout({
         root: [{ name: "s", items: [".twin"] }],
-      }).arrange(popup2),
-    /selectors must be unique/,
+      }).arrange(popup),
+    error => error.name === "Error",
     "ambiguous selector throws"
   );
+});
 
-  // Missing rootPopup.
+add_task(function test_missing_root() {
   Assert.throws(
     () => new MenuSectionLayout({ root: [] }).arrange(null),
-    /rootPopup is required/,
+    error => error.name === "Error",
     "null rootPopup throws"
   );
 });

@@ -105,9 +105,10 @@ export class MenuSectionLayout {
       throw new Error("MenuSectionLayout: rootPopup is required");
     }
 
-    // Resolve each managed popup id to its element.
-    let popups = new Map();
-    for (let popupId of Object.keys(this.layout)) {
+    // Resolve all placements before moving nodes between popups.
+    let claimed = new Set();
+    let popups = [];
+    for (let [popupId, sections] of Object.entries(this.layout)) {
       let popup =
         rootPopup.id === popupId
           ? rootPopup
@@ -117,17 +118,7 @@ export class MenuSectionLayout {
           `MenuSectionLayout: no popup "#${popupId}" under #${rootPopup.id}`
         );
       }
-      popups.set(popupId, popup);
-    }
 
-    // Resolve placements to nodes (found anywhere under rootPopup) and record
-    // the ordered node list per popup. Resolve everything before moving so the
-    // matches reflect the pristine DOM, and a single claimed set forbids
-    // double-claims across popups.
-    let claimed = new Set();
-    let orderedByPopup = new Map();
-
-    for (let [popupId, sections] of Object.entries(this.layout)) {
       let ordered = [];
       for (let { selector, optional } of MenuSectionLayout.placementsFor(
         sections
@@ -151,7 +142,11 @@ export class MenuSectionLayout {
         claimed.add(matches[0]);
         ordered.push(matches[0]);
       }
-      orderedByPopup.set(popupId, ordered);
+      popups.push({
+        popup,
+        ordered,
+        open: sections.some(section => section.open),
+      });
     }
 
     // A popup with an `open` section accepts a trailing run of externally
@@ -159,32 +154,22 @@ export class MenuSectionLayout {
     // tab context menu). Those are exempt from coverage; items that fall before
     // the last placed item still fail loudly, so a forgotten entry in the middle
     // is caught.
-    let openPopups = new Set(
-      Object.entries(this.layout)
-        .filter(([, sections]) => sections.some(section => section.open))
-        .map(([popupId]) => popupId)
-    );
-
-    // Full coverage: every non-dynamic child of a managed popup must be claimed,
-    // or it would be silently left behind.
-    for (let [popupId, popup] of popups) {
+    for (let { popup, open } of popups) {
       let children = [...popup.children];
-      let lastPlaced = children.reduce(
-        (last, node, index) => (claimed.has(node) ? index : last),
-        -1
-      );
+      if (open) {
+        children.length = children.findLastIndex(node => claimed.has(node)) + 1;
+      }
       let unplaced = children.filter(
-        (node, index) =>
+        node =>
           !claimed.has(node) &&
-          !this.dynamicItemSelectors.some(sel => node.matches(sel)) &&
-          !(openPopups.has(popupId) && index > lastPlaced)
+          !this.dynamicItemSelectors.some(sel => node.matches(sel))
       );
       if (unplaced.length) {
         let names = unplaced
           .map(node => (node.id ? "#" + node.id : node.localName))
           .join(", ");
         throw new Error(
-          `MenuSectionLayout: ${unplaced.length} child(ren) of #${popupId} not placed by any section: ${names}`
+          `MenuSectionLayout: ${unplaced.length} child(ren) of #${popup.id} not placed by any section: ${names}`
         );
       }
     }
@@ -196,8 +181,7 @@ export class MenuSectionLayout {
     // Inserting at the front (rather than appending) keeps externally managed
     // trailing items (open section) and runtime-inserted items after the
     // declared skeleton.
-    for (let [popupId, ordered] of orderedByPopup) {
-      let popup = popups.get(popupId);
+    for (let { popup, ordered } of popups) {
       let fragment = popup.ownerDocument.createDocumentFragment();
       for (let node of ordered) {
         fragment.appendChild(node);
