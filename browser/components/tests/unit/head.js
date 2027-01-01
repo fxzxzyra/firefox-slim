@@ -2,16 +2,23 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-var { sinon } = ChromeUtils.importESModule(
-  "resource://testing-common/Sinon.sys.mjs"
-);
-var gProfD = do_get_profile().QueryInterface(Ci.nsIFile);
+do_get_profile();
 
-function ensureDistributionDir() {
-  let dir = gProfD.clone();
-  dir.append("distribution");
-  if (!dir.exists()) {
-    dir.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
+async function installDistributionIni(contents) {
+  const dir = PathUtils.join(PathUtils.profileDir, "distribution");
+  const path = PathUtils.join(dir, "distribution.ini");
+  const pref = "distribution.testing.loadFromProfile";
+  Services.prefs.setBoolPref(pref, true);
+  registerCleanupFunction(async () => {
+    Services.prefs.clearUserPref(pref);
+    await IOUtils.remove(path, { ignoreAbsent: true });
+  });
+
+  await IOUtils.makeDirectory(dir);
+  if (contents === undefined) {
+    await IOUtils.copy(do_get_file("distribution.ini").path, path);
+  } else {
+    await IOUtils.writeUTF8(path, contents);
   }
-  return dir;
+  return path;
 }

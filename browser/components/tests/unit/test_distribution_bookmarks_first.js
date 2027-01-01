@@ -15,41 +15,23 @@ const { DistributionManagement } = ChromeUtils.importESModule(
 );
 
 const TOPIC_CUSTOMIZATION_COMPLETE = "distribution-customization-complete";
-const PREF_BMPROCESSED = "distribution.disttest.bookmarksProcessed";
 
-registerCleanupFunction(async function () {
-  let folderPath = PathUtils.join(PathUtils.profileDir, "distribution");
-  await IOUtils.remove(folderPath, { ignoreAbsent: true, recursive: true });
-  Services.prefs.clearUserPref("distribution.testing.loadFromProfile");
-});
+const { PlacesUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/PlacesUtils.sys.mjs"
+);
 
-add_setup(async function setup() {
-  // Set special pref to load distribution.ini from the profile folder.
-  Services.prefs.setBoolPref("distribution.testing.loadFromProfile", true);
-
-  // Copy distribution.ini file to the profile dir.
-  let distroDir = ensureDistributionDir();
-  let iniFile = distroDir.clone();
-  iniFile.append("distribution.ini");
-  if (iniFile.exists()) {
-    iniFile.remove(false);
-    print("distribution.ini already exists, did some test forget to cleanup?");
-  }
-
-  let testDistributionFile = do_get_cwd().clone();
-  testDistributionFile.append("distribution.ini");
-  testDistributionFile.copyTo(distroDir, "distribution.ini");
-  Assert.ok(testDistributionFile.exists());
+add_setup(async function () {
+  await installDistributionIni();
 });
 
 add_task(async function test_customizations_after_bookmarks() {
   // Startup migration applies the distribution bookmarks first, and waits for
   // them to be done, before "final-ui-startup" triggers applyCustomizations().
   await DistributionManagement.applyBookmarks();
-  Assert.ok(
-    Services.prefs.getBoolPref(PREF_BMPROCESSED, false),
-    "Distribution bookmarks applied."
-  );
+  const bookmark = await PlacesUtils.bookmarks.fetch({
+    url: "https://example.org/distribution",
+  });
+  Assert.equal(bookmark.parentGuid, PlacesUtils.bookmarks.menuGuid);
 
   let customizationComplete = TestUtils.topicObserved(
     TOPIC_CUSTOMIZATION_COMPLETE

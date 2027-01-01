@@ -13,27 +13,14 @@ about=Mozilla Online distribution
 distribution.test.mozillaonline=true
 `;
 
-async function setupDistributionDir(iniContent) {
-  Services.prefs.setBoolPref("distribution.testing.loadFromProfile", true);
-
-  let distroDir = ensureDistributionDir();
-  let iniFile = distroDir.clone();
-  iniFile.append("distribution.ini");
-  await IOUtils.writeUTF8(iniFile.path, iniContent);
-}
-
-registerCleanupFunction(async function () {
-  let folderPath = PathUtils.join(PathUtils.profileDir, "distribution");
-  await IOUtils.remove(folderPath, { ignoreAbsent: true, recursive: true });
-  Services.prefs.clearUserPref("distribution.testing.loadFromProfile");
+registerCleanupFunction(() => {
   Services.prefs.clearUserPref("distribution.mozillaonline.ignore");
   Services.fog.testResetFOG();
 });
 
 add_setup(async function () {
-  do_get_profile();
   Services.fog.initializeFOG();
-  await setupDistributionDir(MOZILLAONLINE_INI);
+  await installDistributionIni(MOZILLAONLINE_INI);
 });
 
 add_task(async function test_mozillaonline_distribution_ignored() {

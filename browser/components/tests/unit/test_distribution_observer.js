@@ -7,60 +7,18 @@
 
 const TOPIC_PREFERENCES_COMPLETE = "distribution-preferences-complete";
 
-var gTestDir = do_get_cwd();
-
-function run_test() {
-  // Set special pref to load distribution.ini from the profile folder.
-  Services.prefs.setBoolPref("distribution.testing.loadFromProfile", true);
-
-  // Copy distribution.ini file to the profile dir.
-  let distroDir = ensureDistributionDir();
-  let iniFile = distroDir.clone();
-  iniFile.append("distribution.ini");
-  if (iniFile.exists()) {
-    iniFile.remove(false);
-    print("distribution.ini already exists, did some test forget to cleanup?");
-  }
-
-  let testDistributionFile = gTestDir.clone();
-  testDistributionFile.append("distribution.ini");
-  testDistributionFile.copyTo(distroDir, "distribution.ini");
-  Assert.ok(testDistributionFile.exists());
-
-  run_next_test();
-}
-
-registerCleanupFunction(function () {
-  let iniFile = gProfD.clone();
-  iniFile.append("distribution");
-  iniFile.append("distribution.ini");
-  if (iniFile.exists()) {
-    iniFile.remove(false);
-  }
-  Assert.ok(!iniFile.exists());
-});
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
+);
 
 add_task(async function test_preferences_observer() {
-  print("test_preferences_observer()");
-  let { DistributionManagement } = ChromeUtils.importESModule(
+  await installDistributionIni();
+  const { DistributionManagement } = ChromeUtils.importESModule(
     "moz-src:///browser/components/distribution.sys.mjs"
   );
 
-  const observerPromise = new Promise(resolve => {
-    Services.obs.addObserver(function observe(
-      aObsSubject,
-      aObsTopic,
-      aObsData
-    ) {
-      Services.obs.removeObserver(observe, aObsTopic);
-      resolve([aObsSubject, aObsData]);
-    }, TOPIC_PREFERENCES_COMPLETE);
-  });
-
-  // Force distribution.
+  const complete = TestUtils.topicObserved(TOPIC_PREFERENCES_COMPLETE);
   DistributionManagement.applyCustomizations();
-
-  await observerPromise;
-
-  // Test succeeds when topic is observed
+  await complete;
+  Assert.equal(Services.prefs.getIntPref("distribution.test.int"), 777);
 });

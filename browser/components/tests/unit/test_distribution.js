@@ -9,32 +9,8 @@ const { TestUtils } = ChromeUtils.importESModule(
  * Tests that preferences are properly set by distribution.ini
  */
 
-registerCleanupFunction(async function () {
-  // Remove the distribution dir, even if the test failed, otherwise all
-  // next tests will use it.
-  let folderPath = PathUtils.join(PathUtils.profileDir, "distribution");
-  await IOUtils.remove(folderPath, { ignoreAbsent: true, recursive: true });
-  Assert.ok(!(await IOUtils.exists(folderPath)));
-  Services.prefs.clearUserPref("distribution.testing.loadFromProfile");
-});
-
-add_task(async function () {
-  // Set special pref to load distribution.ini from the profile folder.
-  Services.prefs.setBoolPref("distribution.testing.loadFromProfile", true);
-
-  // Copy distribution.ini file to the profile dir.
-  let distroDir = ensureDistributionDir();
-  let iniFile = distroDir.clone();
-  iniFile.append("distribution.ini");
-  if (iniFile.exists()) {
-    iniFile.remove(false);
-    print("distribution.ini already exists, did some test forget to cleanup?");
-  }
-
-  let testDistributionFile = do_get_cwd().clone();
-  testDistributionFile.append("distribution.ini");
-  testDistributionFile.copyTo(distroDir, "distribution.ini");
-  Assert.ok(testDistributionFile.exists());
+add_setup(async function () {
+  await installDistributionIni();
 });
 
 add_task(async function () {
