@@ -361,57 +361,23 @@ function verifyExtensionWidget(widget, expectedName) {
   let actionButton = widget.querySelector(
     ".unified-extensions-item-action-button"
   );
-  ok(
-    actionButton.classList.contains("subviewbutton"),
-    "expected the .subviewbutton CSS class on the action button in the panel"
-  );
-  ok(
-    !actionButton.classList.contains("toolbarbutton-1"),
-    "expected no .toolbarbutton-1 CSS class on the action button in the panel"
-  );
-
   let menuButton = widget.querySelector(".unified-extensions-item-menu-button");
   ok(
-    menuButton.classList.contains("subviewbutton"),
-    "expected the .subviewbutton CSS class on the menu button in the panel"
+    BrowserTestUtils.isVisible(actionButton),
+    "The extension action is visible"
   );
+  ok(BrowserTestUtils.isVisible(menuButton), "The extension menu is visible");
+
+  let name = actionButton.querySelector(".unified-extensions-item-name");
+  ok(BrowserTestUtils.isVisible(name), "The extension name is visible");
+  let icon = actionButton.querySelector(".toolbarbutton-icon");
+  ok(BrowserTestUtils.isVisible(icon), "The extension icon is visible");
+  let iconRect = icon.getBoundingClientRect();
+  let nameRect = name.getBoundingClientRect();
   ok(
-    !menuButton.classList.contains("toolbarbutton-1"),
-    "expected no .toolbarbutton-1 CSS class on the menu button in the panel"
+    iconRect.right <= nameRect.left || nameRect.right <= iconRect.left,
+    "The extension name and icon do not overlap"
   );
-
-  let contents = actionButton.querySelector(
-    ".unified-extensions-item-contents"
-  );
-
-  Assert.ok(contents, "expected contents element");
-  // This is needed to correctly position the contents (vbox) element in the
-  // toolbarbutton.
-  Assert.equal(
-    contents.getAttribute("move-after-stack"),
-    "true",
-    "expected move-after-stack attribute to be set"
-  );
-  // Make sure the contents element is inserted after the stack one (which is
-  // automagically created by the toolbarbutton element).
-  Assert.deepEqual(
-    Array.from(actionButton.childNodes.values()).map(
-      child => child.classList[0]
-    ),
-    [
-      // The stack (which contains the extension icon) should be the first
-      // child.
-      "toolbarbutton-badge-stack",
-      // This is the widget label, which is hidden with CSS.
-      "toolbarbutton-text",
-      // This is the contents element, which displays the extension name and
-      // messages.
-      "unified-extensions-item-contents",
-    ],
-    "expected the correct order for the children of the action button"
-  );
-
-  let name = contents.querySelector(".unified-extensions-item-name");
   Assert.equal(
     name.textContent,
     expectedName,
@@ -447,11 +413,13 @@ add_task(async function test_overflowable_toolbar() {
         "Should have items in the Unified Extension list."
       );
 
+      await openExtensionsPanel(win);
       for (const child of Array.from(unifiedExtensionList.children)) {
         const index = extensionIDs.indexOf(child.dataset.extensionid);
         Assert.notEqual(index, -1, "Only test extensions should overflow");
         verifyExtensionWidget(child, `Extension #${index}`);
       }
+      await closeExtensionsPanel(win);
 
       let extensionWidgetID = AppUiTestInternals.getBrowserActionWidgetId(
         extensionIDs.at(-1)
@@ -628,9 +596,10 @@ add_task(async function test_message_deck() {
             ".unified-extensions-item-message-deck"
           );
           Assert.ok(messageDeck, "expected message deck");
-          is(
-            messageDeck.selectedIndex,
-            win.gUnifiedExtensions.MESSAGE_DECK_INDEX_DEFAULT,
+          ok(
+            messageDeck.selectedPanel.matches(
+              ".unified-extensions-item-message-default"
+            ),
             "expected selected message in the deck to be the default message"
           );
 
@@ -643,9 +612,10 @@ add_task(async function test_message_deck() {
             win.document.activeElement,
             "expected action button of the first extension item to be focused"
           );
-          is(
-            messageDeck.selectedIndex,
-            win.gUnifiedExtensions.MESSAGE_DECK_INDEX_HOVER,
+          ok(
+            messageDeck.selectedPanel.matches(
+              ".unified-extensions-item-message-hover"
+            ),
             "expected selected message in the deck to be the hover message"
           );
 
@@ -658,9 +628,10 @@ add_task(async function test_message_deck() {
             win.document.activeElement,
             "expected menu button of the first extension item to be focused"
           );
-          is(
-            messageDeck.selectedIndex,
-            win.gUnifiedExtensions.MESSAGE_DECK_INDEX_MENU_HOVER,
+          ok(
+            messageDeck.selectedPanel.matches(
+              ".unified-extensions-item-message-hover-menu-button"
+            ),
             "expected selected message in the deck to be the message when focusing the menu button"
           );
 
@@ -669,9 +640,10 @@ add_task(async function test_message_deck() {
           info("verify message when hovering the action button");
           await openExtensionsPanel(win);
 
-          is(
-            messageDeck.selectedIndex,
-            win.gUnifiedExtensions.MESSAGE_DECK_INDEX_DEFAULT,
+          ok(
+            messageDeck.selectedPanel.matches(
+              ".unified-extensions-item-message-default"
+            ),
             "expected selected message in the deck to be the default message"
           );
 
@@ -686,9 +658,10 @@ add_task(async function test_message_deck() {
             win
           );
           await hovered;
-          is(
-            messageDeck.selectedIndex,
-            win.gUnifiedExtensions.MESSAGE_DECK_INDEX_HOVER,
+          ok(
+            messageDeck.selectedPanel.matches(
+              ".unified-extensions-item-message-hover"
+            ),
             "expected selected message in the deck to be the hover message"
           );
 
@@ -701,9 +674,10 @@ add_task(async function test_message_deck() {
             win
           );
           await hovered;
-          is(
-            messageDeck.selectedIndex,
-            win.gUnifiedExtensions.MESSAGE_DECK_INDEX_MENU_HOVER,
+          ok(
+            messageDeck.selectedPanel.matches(
+              ".unified-extensions-item-message-hover-menu-button"
+            ),
             "expected selected message in the deck to be the message when hovering the menu button"
           );
 

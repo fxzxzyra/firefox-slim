@@ -280,7 +280,7 @@ unified-extensions-item.unified-extensions-item {
       opacity: 1 !important; /* override panelUI-shared.css */
     }
 
-    .unified-extensions-item[attention] > .unified-extensions-item-action-button.subviewbutton:hover:not(:active) {
+    .unified-extensions-item[attention] > .unified-extensions-item-row-wrapper > .unified-extensions-item-action-button.subviewbutton:hover:not(:active) {
       --uei-button-attention-dot-color: ButtonFace;
     }
 
@@ -288,21 +288,21 @@ unified-extensions-item.unified-extensions-item {
       color: inherit;
     }
 
-    .unified-extensions-item > .unified-extensions-item-action-button.subviewbutton:hover:not([disabled]),
-    .unified-extensions-item > .unified-extensions-item-menu-button.subviewbutton:hover > .toolbarbutton-icon {
+    .unified-extensions-item-row-wrapper > .unified-extensions-item-action-button.subviewbutton:hover:not([disabled]),
+    .unified-extensions-item-row-wrapper > .unified-extensions-item-menu-button.subviewbutton:hover > .toolbarbutton-icon {
       background-color: var(--uei-button-hover-bgcolor);
       color: var(--uei-button-hover-color);
       border-color: var(--uei-button-hover-bgcolor);
     }
 
-    .unified-extensions-item > .unified-extensions-item-action-button.subviewbutton:hover:active:not([disabled]),
-    .unified-extensions-item > .unified-extensions-item-menu-button.subviewbutton:hover:active > .toolbarbutton-icon {
+    .unified-extensions-item-row-wrapper > .unified-extensions-item-action-button.subviewbutton:hover:active:not([disabled]),
+    .unified-extensions-item-row-wrapper > .unified-extensions-item-menu-button.subviewbutton:hover:active > .toolbarbutton-icon {
       background-color: var(--uei-button-active-bgcolor);
       color: var(--uei-button-active-color);
       border-color: var(--uei-button-active-color);
     }
 
-    .unified-extensions-item > .unified-extensions-item-menu-button.subviewbutton:focus-visible > .toolbarbutton-icon {
+    .unified-extensions-item-row-wrapper > .unified-extensions-item-menu-button.subviewbutton:focus-visible > .toolbarbutton-icon {
       /* The border would otherwise overlap with the focus outline, causing an
        * unsightly anti-aliasing artifact */
       border-color: transparent;

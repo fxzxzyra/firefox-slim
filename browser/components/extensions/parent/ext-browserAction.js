@@ -188,46 +188,14 @@ this.browserAction = class extends ExtensionAPIPersistent {
         button.setAttribute("data-extensionid", extension.id);
         button.classList.add("unified-extensions-item-action-button");
 
-        let contents = document.createXULElement("vbox");
-        contents.classList.add("unified-extensions-item-contents");
+        let template = document.getElementById(
+          "unified-extensions-item-template"
+        );
+        let contents = document.importNode(
+          template.content.querySelector(".unified-extensions-item-contents"),
+          true
+        );
         contents.setAttribute("move-after-stack", "true");
-
-        let name = document.createXULElement("label");
-        name.classList.add("unified-extensions-item-name");
-        contents.appendChild(name);
-
-        // This deck (and its labels) should be kept in sync with
-        // `browser/base/content/unified-extensions-viewcache.inc.xhtml`.
-        let deck = document.createXULElement("deck");
-        deck.classList.add("unified-extensions-item-message-deck");
-
-        let messageDefault = document.createXULElement("label");
-        messageDefault.classList.add(
-          "unified-extensions-item-message",
-          "unified-extensions-item-message-default"
-        );
-        deck.appendChild(messageDefault);
-
-        let messageHover = document.createXULElement("label");
-        messageHover.classList.add(
-          "unified-extensions-item-message",
-          "unified-extensions-item-message-hover"
-        );
-        deck.appendChild(messageHover);
-
-        let messageHoverForMenuButton = document.createXULElement("label");
-        messageHoverForMenuButton.classList.add(
-          "unified-extensions-item-message",
-          "unified-extensions-item-message-hover-menu-button"
-        );
-        document.l10n.setAttributes(
-          messageHoverForMenuButton,
-          "unified-extensions-item-message-manage"
-        );
-        deck.appendChild(messageHoverForMenuButton);
-
-        contents.appendChild(deck);
-
         button.appendChild(contents);
 
         let menuButton = document.createXULElement("toolbarbutton");
