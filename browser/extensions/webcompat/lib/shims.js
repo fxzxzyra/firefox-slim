@@ -531,7 +531,6 @@ class Shims {
       this._haveCheckedEnabledPrefs = true;
     });
 
-    // handles unblock message coming in from protections panel
     browser.trackingProtection.onSmartBlockEmbedUnblock.addListener(
       async (tabId, shimId, hostname) => {
         const shim = this.shims.get(shimId);
@@ -550,7 +549,6 @@ class Shims {
       }
     );
 
-    // handles reblock message coming in from protections panel
     browser.trackingProtection.onSmartBlockEmbedReblock.addListener(
       async (tabId, shimId, hostname) => {
         const shim = this.shims.get(shimId);

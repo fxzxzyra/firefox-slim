@@ -173,22 +173,19 @@ flowchart TD
 
 #### Clear Cookies and Site Data
 
-- Accessible via the identity panel (click on lock icon in the URL bar)
-- Clears \[[flags](https://searchfox.org/mozilla-central/rev/6b8a3f804789fb865f42af54e9d2fef9dd3ec74d/browser/modules/SiteDataManager.sys.mjs#537,549-554)\]
-	- Cookies
-	- DOM storages
-	- EME
-	- Caches: CSS, Preflight, HSTS
-- Button handler method: [clearSiteData](https://searchfox.org/mozilla-central/rev/fbb1e8462ad82b0e76b5c13dd0d6280cfb69e68d/browser/base/content/browser-siteIdentity.js#364-385)
-- Calls SiteDataManager.remove() with the base domain of the currently selected tab
-- The button is only shown if a site has any cookies or quota storage. This is checked [here](https://searchfox.org/mozilla-central/rev/3269d4c928ef0d8310c2f57634e9b6057aa636e9/browser/base/content/browser-siteIdentity.js#923).
-- Source
-	- [identityPanel.inc.xhtml](https://searchfox.org/mozilla-central/rev/3269d4c928ef0d8310c2f57634e9b6057aa636e9/browser/components/controlcenter/content/identityPanel.inc.xhtml#97)
-	- [browser-siteIdentity.js](https://searchfox.org/mozilla-central/rev/3269d4c928ef0d8310c2f57634e9b6057aa636e9/browser/base/content/browser-siteIdentity.js#364)
+Open the Trust Panel from the shield in the address bar and choose
+**Clear cookies and site data**. The panel asks for confirmation before
+clearing data. Private windows and extension pages hide this action.
 
-![image7](media/image7.png)
+For HTTP and HTTPS pages, the panel uses the base domain, or the host for
+addresses such as `localhost` and IP addresses. The button stays disabled
+until `SiteDataManager.hasSiteData()` finds cookies or quota storage for
+that site. The panel ignores stale results and checks the site again when
+the user confirms.
 
-
+On confirmation, `browser-trustPanel.js` calls `SiteDataManager.remove()`.
+The manager calls `deleteDataFromSite()` with `CLEAR_COOKIES_AND_SITE_DATA`
+and `CLEAR_ALL_CACHES`. Cancelling closes the panel without clearing data.
 
 ![image5](media/image5.png)
 

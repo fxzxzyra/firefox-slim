@@ -177,7 +177,7 @@
       {
         "name": "openProtectionsPanel",
         "type": "function",
-        "description": "Sends an observer message to open the protections panel on the window specified by the tab id",
+        "description": "Requests the Trust Panel blocker view if the specified tab is active in its window.",
         "parameters": [
           {
             "name": "tabId",

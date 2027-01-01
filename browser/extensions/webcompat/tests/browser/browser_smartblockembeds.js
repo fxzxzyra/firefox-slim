@@ -68,7 +68,6 @@ async function clickOnPagePlaceholder(tab) {
     );
     ok(placeholderImage, "Placeholder image exists");
 
-    // Click button to open protections panel
     EventUtils.synthesizeMouseAtCenter(placeholderButton, {}, content);
   });
 
