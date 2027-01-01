@@ -121,7 +121,6 @@ this.pageAction = class extends ExtensionAPIPersistent {
           extensionID: extension.id,
           title: this.action.getProperty(null, "title"),
           iconURL: this.action.getProperty(null, "icon"),
-          pinnedToUrlbar: this.action.getPinned(),
           disabled: !this.action.getProperty(null, "enabled"),
           onCommand: event => {
             this.handleClick(event.target.documentGlobal, {
@@ -151,9 +150,7 @@ this.pageAction = class extends ExtensionAPIPersistent {
         ExtensionParent.browserStartupPromise.then(() => {
           BrowserUsageTelemetry.recordWidgetChange(
             widgetId,
-            this.browserPageAction.pinnedToUrlbar
-              ? "page-action-buttons"
-              : null,
+            "page-action-buttons",
             "addon"
           );
         });

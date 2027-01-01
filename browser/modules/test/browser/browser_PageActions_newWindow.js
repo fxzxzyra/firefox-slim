@@ -1,10 +1,5 @@
 "use strict";
 
-// This is a test for PageActions.sys.mjs, specifically the generalized parts that
-// add and remove page actions and toggle them in the urlbar.  This does not
-// test the built-in page actions; browser_page_action_menu.js does that.
-
-// Initialization.  Must run first.
 add_setup(async function () {
   await initPageActionsTest();
 });
@@ -17,7 +12,6 @@ add_task(async function urlbarOrderNewWindow() {
       new PageActions.Action({
         id: `test-urlbarOrderNewWindow-${i}`,
         title: `Test urlbarOrderNewWindow ${i}`,
-        pinnedToUrlbar: true,
       })
     );
   });
@@ -26,27 +20,31 @@ add_task(async function urlbarOrderNewWindow() {
     PageActions.actionsInUrlbar(window).map(action => action.id);
   let win;
   try {
-    actions[0].pinnedToUrlbar = false;
-    actions[0].pinnedToUrlbar = true;
     let ids = [
-      actions[1].id,
-      actions[2].id,
-      actions[0].id,
+      ...actions.map(action => action.id),
       PageActions.ACTION_ID_BOOKMARK,
     ];
     Assert.deepEqual(
       currentOrder(),
       ids,
-      "Re-pinned actions precede the bookmark"
+      "Registered actions precede the bookmark"
     );
     let saved = Services.prefs.getStringPref(
       PageActions.PREF_PERSISTED_ACTIONS
     );
 
-    actions[1].pinnedToUrlbar = false;
-    actions[1].pinnedToUrlbar = true;
-    Assert.notDeepEqual(currentOrder(), ids, "Re-pinning changes the order");
-
+    for (let action of actions) {
+      action.remove();
+    }
+    PageActions._purgeUnregisteredPersistedActions();
+    for (let action of actions.reverse()) {
+      PageActions.addAction(action);
+    }
+    Assert.notDeepEqual(
+      currentOrder(),
+      ids,
+      "Fresh registrations follow insertion order"
+    );
     Services.prefs.setStringPref(PageActions.PREF_PERSISTED_ACTIONS, saved);
     PageActions._loadPersistedActions();
     Assert.deepEqual(currentOrder(), ids, "Reloading restores the saved order");
@@ -88,7 +86,6 @@ add_task(async function perWindowState() {
     new PageActions.Action({
       iconURL: "chrome://browser/skin/mail.svg",
       id: "test-perWindowState",
-      pinnedToUrlbar: true,
       title,
     })
   );
@@ -241,7 +238,6 @@ add_task(async function action_disablePrivateBrowsing() {
       disablePrivateBrowsing: true,
       title: "title",
       disabled: false,
-      pinnedToUrlbar: true,
     })
   );
   // Open an actionable page so that the main page action button appears.

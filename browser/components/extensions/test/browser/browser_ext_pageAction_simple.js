@@ -73,46 +73,30 @@ add_task(async function test_pageAction_basic() {
   await waitForConsole;
 });
 
-add_task(async function test_pageAction_pinned() {
+add_task(async function test_pageAction_legacy_pinned_option() {
   let extension = ExtensionTestUtils.loadExtension({
-    manifest: {
-      page_action: {
-        default_popup: "popup.html",
-        pinned: false,
-      },
-    },
-
-    files: {
-      "popup.html": `
-      <!DOCTYPE html>
-      <html><body>
-      </body></html>
-      `,
-    },
-
-    background: function () {
-      browser.tabs.query({ active: true, currentWindow: true }, tabs => {
-        let tabId = tabs[0].id;
-
-        browser.pageAction.show(tabId).then(() => {
-          browser.test.sendMessage("page-action-shown");
-        });
+    manifest: { page_action: { pinned: false } },
+    async background() {
+      let [tab] = await browser.tabs.query({
+        active: true,
+        currentWindow: true,
       });
+      await browser.pageAction.show(tab.id);
+      browser.test.sendMessage("page-action-shown");
     },
   });
-
   await extension.startup();
-  await extension.awaitMessage("page-action-shown");
-
-  // There are plenty of tests for the main action button, we just verify
-  // that we've properly set the pinned value.
-  // This test used to check that the button was not pinned, but that is no
-  // longer supported.
-  // TODO bug 1703537: consider removal of the pinned property.
-  let action = PageActions.actionForID(makeWidgetId(extension.id));
-  ok(action && action.pinnedToUrlbar, "Check pageAction pinning");
-
-  await extension.unload();
+  try {
+    await extension.awaitMessage("page-action-shown");
+    let button = await getPageActionButton(extension);
+    Assert.equal(
+      button.parentNode,
+      document.getElementById("page-action-buttons"),
+      "The legacy option does not hide the page action"
+    );
+  } finally {
+    await extension.unload();
+  }
 });
 
 add_task(async function test_pageAction_icon_on_subframe_navigation() {

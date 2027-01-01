@@ -1,10 +1,5 @@
 "use strict";
 
-// This is a test for PageActions.sys.mjs, specifically the generalized parts that
-// add and remove page actions and toggle them in the urlbar.  This does not
-// test the built-in page actions; browser_page_action_menu.js does that.
-
-// Initialization.  Must run first.
 add_setup(async function () {
   // The page action urlbar button, and therefore the panel, is only shown when
   // the current tab is actionable -- i.e., a normal web page.  about:blank is
@@ -79,7 +74,6 @@ add_task(async function simple() {
 
   Assert.equal(action.getIconURL(), iconURL, "iconURL");
   Assert.equal(action.id, id, "id");
-  Assert.equal(action.pinnedToUrlbar, true, "pinnedToUrlbar");
   Assert.equal(action.getDisabled(), false, "disabled");
   Assert.equal(action.getDisabled(window), false, "disabled in window");
   Assert.equal(action.getTitle(), title, "title");
@@ -141,7 +135,7 @@ add_task(async function simple() {
       indexInPanel++
     ) {
       let a = initialActionsInPanel[indexInPanel];
-      if (a.getTitle().localeCompare(action.getTitle()) < 1) {
+      if (a.getTitle().localeCompare(action.getTitle()) > 0) {
         break;
       }
     }
@@ -170,7 +164,11 @@ add_task(async function simple() {
 
   Assert.deepEqual(
     PageActions.actionsInUrlbar(window),
-    [action].concat(initialActionsInUrlbar),
+    [
+      ...initialActionsInUrlbar.slice(0, -1),
+      action,
+      initialActionsInUrlbar.at(-1),
+    ],
     "Actions in urlbar after adding the action"
   );
 
@@ -224,8 +222,6 @@ add_task(async function simple() {
   await promisePageActionPanelHidden();
   Assert.equal(onCommandCallCount, 1, "onCommandCallCount should be inc'ed");
 
-  // Show the action's button in the urlbar.
-  action.pinnedToUrlbar = true;
   Assert.equal(
     onPlacedInUrlbarCallCount,
     1,
@@ -590,126 +586,45 @@ add_task(async function nonBuiltFirst() {
   );
 });
 
-// Adds an action, changes its placement in the urlbar to something non-default,
-// removes the action, and then adds it back.  Since the action was removed and
-// re-added without restarting the app (or more accurately without calling
-// PageActions._purgeUnregisteredPersistedActions), the action should remain in
-// persisted state and retain its last placement in the urlbar.
 add_task(async function removeRetainState() {
-  // Get the list of actions initially in the urlbar.
-  let initialActionsInUrlbar = PageActions.actionsInUrlbar(window);
-  Assert.ok(
-    !!initialActionsInUrlbar.length,
-    "This test expects there to be at least one action in the urlbar initially (like the bookmark star)"
-  );
-
-  // Add a test action.
-  let id = "test-removeRetainState";
-  let testAction = PageActions.addAction(
-    new PageActions.Action({
-      id,
-      title: "Test removeRetainState",
-    })
-  );
-
-  // Show its button in the urlbar.
-  testAction.pinnedToUrlbar = true;
-
-  // "Move" the test action to the front of the urlbar by toggling
-  // pinnedToUrlbar for all the other actions in the urlbar.
-  for (let action of initialActionsInUrlbar) {
-    action.pinnedToUrlbar = false;
-    action.pinnedToUrlbar = true;
+  function register(id) {
+    return PageActions.addAction(new PageActions.Action({ id, title: id }));
+  }
+  function checkOrder(actions) {
+    Assert.deepEqual(
+      PageActions.actionsInUrlbar(window).map(a => a.id),
+      actions.map(a => a.id)
+    );
+    let nodes = [];
+    for (
+      let node = BrowserPageActions.mainButtonNode.nextElementSibling;
+      node;
+      node = node.nextElementSibling
+    ) {
+      nodes.push(node.id);
+    }
+    Assert.deepEqual(
+      nodes,
+      actions.map(a => BrowserPageActions.urlbarButtonNodeIDForActionID(a.id))
+    );
   }
 
-  // Check the actions in PageActions.actionsInUrlbar.
-  Assert.deepEqual(
-    PageActions.actionsInUrlbar(window).map(a => a.id),
-    [testAction].concat(initialActionsInUrlbar).map(a => a.id),
-    "PageActions.actionsInUrlbar should be in expected order: testAction followed by all initial actions"
-  );
-
-  // Check the nodes in the urlbar.
-  let actualUrlbarNodeIDs = [];
-  for (
-    let node = BrowserPageActions.mainButtonNode.nextElementSibling;
-    node;
-    node = node.nextElementSibling
-  ) {
-    actualUrlbarNodeIDs.push(node.id);
+  let initial = PageActions.actionsInUrlbar(window);
+  let bookmark = initial.pop();
+  Assert.equal(bookmark.id, PageActions.ACTION_ID_BOOKMARK);
+  let first = register("test-first");
+  let second = register("test-second");
+  try {
+    checkOrder([...initial, first, second, bookmark]);
+    first.remove();
+    checkOrder([...initial, second, bookmark]);
+    first = register(first.id);
+    checkOrder([...initial, first, second, bookmark]);
+  } finally {
+    first.remove();
+    second.remove();
+    PageActions._purgeUnregisteredPersistedActions();
   }
-  Assert.deepEqual(
-    actualUrlbarNodeIDs,
-    [testAction]
-      .concat(initialActionsInUrlbar)
-      .map(a => BrowserPageActions.urlbarButtonNodeIDForActionID(a.id)),
-    "urlbar nodes should be in expected order: testAction followed by all initial actions"
-  );
-
-  // Remove the test action.
-  testAction.remove();
-
-  // Check the actions in PageActions.actionsInUrlbar.
-  Assert.deepEqual(
-    PageActions.actionsInUrlbar(window).map(a => a.id),
-    initialActionsInUrlbar.map(a => a.id),
-    "PageActions.actionsInUrlbar should be in expected order after removing test action: all initial actions"
-  );
-
-  // Check the nodes in the urlbar.
-  actualUrlbarNodeIDs = [];
-  for (
-    let node = BrowserPageActions.mainButtonNode.nextElementSibling;
-    node;
-    node = node.nextElementSibling
-  ) {
-    actualUrlbarNodeIDs.push(node.id);
-  }
-  Assert.deepEqual(
-    actualUrlbarNodeIDs,
-    initialActionsInUrlbar.map(a =>
-      BrowserPageActions.urlbarButtonNodeIDForActionID(a.id)
-    ),
-    "urlbar nodes should be in expected order after removing test action: all initial actions"
-  );
-
-  // Add the test action again.
-  testAction = PageActions.addAction(
-    new PageActions.Action({
-      id,
-      title: "Test removeRetainState",
-    })
-  );
-
-  // Show its button in the urlbar again.
-  testAction.pinnedToUrlbar = true;
-
-  // Check the actions in PageActions.actionsInUrlbar.
-  Assert.deepEqual(
-    PageActions.actionsInUrlbar(window).map(a => a.id),
-    [testAction].concat(initialActionsInUrlbar).map(a => a.id),
-    "PageActions.actionsInUrlbar should be in expected order after re-adding test action: testAction followed by all initial actions"
-  );
-
-  // Check the nodes in the urlbar.
-  actualUrlbarNodeIDs = [];
-  for (
-    let node = BrowserPageActions.mainButtonNode.nextElementSibling;
-    node;
-    node = node.nextElementSibling
-  ) {
-    actualUrlbarNodeIDs.push(node.id);
-  }
-  Assert.deepEqual(
-    actualUrlbarNodeIDs,
-    [testAction]
-      .concat(initialActionsInUrlbar)
-      .map(a => BrowserPageActions.urlbarButtonNodeIDForActionID(a.id)),
-    "urlbar nodes should be in expected order after re-adding test action: testAction followed by all initial actions"
-  );
-
-  // Done, clean up.
-  testAction.remove();
 });
 
 add_task(async function extensionActionVisibility() {

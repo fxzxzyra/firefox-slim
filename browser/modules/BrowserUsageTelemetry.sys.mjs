@@ -755,11 +755,8 @@ export let BrowserUsageTelemetry = {
       }
     }
 
-    let actions = lazy.PageActions.actions;
-    for (let action of actions) {
-      if (action.pinnedToUrlbar) {
-        widgetMap.set(action.id, "pageaction-urlbar");
-      }
+    for (let action of lazy.PageActions.actions) {
+      widgetMap.set(action.id, "pageaction-urlbar");
     }
 
     return widgetMap;

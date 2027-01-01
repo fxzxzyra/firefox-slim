@@ -75,9 +75,6 @@ function organizeToolbars(state = {}) {
       "widget-overflow-fixed-list": undefined,
       "nav-bar": ["back-button", "forward-button", "urlbar-container"],
 
-      // The page action's that should be in the URL bar.
-      pageActionsInUrlBar: [],
-
       // Areas to show or hide.
       personalToolbarVisible: false,
     },
@@ -108,15 +105,12 @@ function organizeToolbars(state = {}) {
 
   Services.prefs.setIntPref("browser.tabs.inTitlebar", 1);
 
-  for (let action of PageActions.actions) {
-    action.pinnedToUrlbar = targetState.pageActionsInUrlBar.includes(action.id);
-  }
-
   // Clear out the existing telemetry.
   Services.telemetry.getSnapshotForKeyedScalars("main", true);
 }
 
 function assertVisibilityScalars(expected) {
+  expected.push("bookmark_pinned_pageaction-urlbar");
   let scalars =
     Services.telemetry.getSnapshotForKeyedScalars("main", true)?.parent?.[
       "browser.ui.toolbar_widgets"

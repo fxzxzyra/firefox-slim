@@ -122,7 +122,6 @@ add_task(async function contextMenuOnSeparator() {
     new PageActions.Action({
       id: "contextMenuOnSeparator",
       title: "contextMenuOnSeparator",
-      pinnedToUrlbar: true,
     })
   );
 

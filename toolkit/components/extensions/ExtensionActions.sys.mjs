@@ -421,7 +421,6 @@ export class PageActionBase extends PanelActionBase {
       enabled,
       showMatches,
       hideMatches,
-      pinned: options.pinned,
     };
     this.globals = Object.create(this.defaults);
   }
@@ -479,10 +478,6 @@ export class PageActionBase extends PanelActionBase {
           null
         )
     );
-  }
-
-  getPinned() {
-    return this.globals.pinned;
   }
 
   getTargetFromDetails({ tabId }) {

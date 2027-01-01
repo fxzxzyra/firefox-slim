@@ -195,28 +195,16 @@ export var PageActions = {
       this._nonBuiltInActions.splice(index, 0, action);
     }
 
-    // Actions are always pinned to the urlbar, except for panel separators.
-    action._pinnedToUrlbar = !action.__isSeparator;
-    this._updateIDsPinnedToUrlbarForAction(action);
-  },
-
-  _updateIDsPinnedToUrlbarForAction(action) {
-    let index = this._persistedActions.idsInUrlbar.indexOf(action.id);
-    if (action.pinnedToUrlbar) {
-      if (index < 0) {
-        index =
-          action.id == ACTION_ID_BOOKMARK
-            ? -1
-            : this._persistedActions.idsInUrlbar.indexOf(ACTION_ID_BOOKMARK);
-        if (index < 0) {
-          index = this._persistedActions.idsInUrlbar.length;
-        }
-        this._persistedActions.idsInUrlbar.splice(index, 0, action.id);
+    let { idsInUrlbar } = this._persistedActions;
+    if (!idsInUrlbar.includes(action.id)) {
+      let bookmark = idsInUrlbar.indexOf(ACTION_ID_BOOKMARK);
+      if (bookmark == -1) {
+        idsInUrlbar.push(action.id);
+      } else {
+        idsInUrlbar.splice(bookmark, 0, action.id);
       }
-    } else if (index >= 0) {
-      this._persistedActions.idsInUrlbar.splice(index, 1);
+      this._storePersistedActions();
     }
-    this._storePersistedActions();
   },
 
   // These keep track of currently registered actions.
@@ -247,23 +235,6 @@ export var PageActions = {
 
     for (let bpa of allBrowserPageActions()) {
       bpa.removeAction(action);
-    }
-  },
-
-  /**
-   * Call this when an action's pinnedToUrlbar property changes.
-   *
-   * @param  action (Action object, required)
-   *         The action whose pinnedToUrlbar property changed.
-   */
-  onActionToggledPinnedToUrlbar(action) {
-    if (!this.actionForID(action.id)) {
-      // This may be called before the action has been added.
-      return;
-    }
-    this._updateIDsPinnedToUrlbarForAction(action);
-    for (let bpa of allBrowserPageActions()) {
-      bpa.placeActionInUrlbar(action);
     }
   },
 
@@ -376,9 +347,6 @@ export var PageActions = {
  *        Called when a browser window's page action panel is showing:
  *        onShowingInPanel(buttonNode)
  *        * buttonNode: The action's node in the page action panel.
- * @param pinnedToUrlbar (bool, optional)
- *        Pass true to pin the action to the urlbar.  An action is shown in the
- *        urlbar if it's pinned and not disabled.  False by default.
  * @param tooltip (string, optional)
  *        The action's button tooltip text.
  * @param urlbarIDOverride (string, optional)
@@ -403,8 +371,6 @@ function Action(options) {
     onPlacedInUrlbar: false,
     onRemovedFromWindow: false,
     onShowingInPanel: false,
-    onPinToUrlbarToggled: false,
-    pinnedToUrlbar: false,
     tooltip: false,
     urlbarIDOverride: false,
     disablePrivateBrowsing: false,
@@ -483,21 +449,6 @@ Action.prototype = {
       this.disablePrivateBrowsing &&
       lazy.PrivateBrowsingUtils.isWindowPrivate(browserWindow)
     );
-  },
-
-  /**
-   * True if the action is pinned to the urlbar.  The action is shown in the
-   * urlbar if it's pinned and not disabled.  (bool)
-   */
-  get pinnedToUrlbar() {
-    return this._pinnedToUrlbar || false;
-  },
-  set pinnedToUrlbar(shown) {
-    if (this.pinnedToUrlbar != shown) {
-      this._pinnedToUrlbar = shown;
-      PageActions.onActionToggledPinnedToUrlbar(this);
-      this.onPinToUrlbarToggled();
-    }
   },
 
   /**
@@ -774,15 +725,6 @@ Action.prototype = {
   },
 
   /**
-   * Call this when an icon in the url is pinned or unpinned.
-   */
-  onPinToUrlbarToggled() {
-    if (this._onPinToUrlbarToggled) {
-      this._onPinToUrlbarToggled();
-    }
-  },
-
-  /**
    * Removes the action's DOM nodes from all browser windows.
    *
    * PageActions will remember the action's urlbar placement, if any, after this
@@ -813,14 +755,11 @@ Action.prototype = {
    *
    * @param  browserWindow (DOM window, required)
    *         The window.
-   * @return True if the action should be shown and false otherwise.  The action
-   *         should be shown if it's both pinned and not disabled.
+   * @return True for enabled actions allowed in this window.
    */
   shouldShowInUrlbar(browserWindow) {
     return (
-      this.pinnedToUrlbar &&
-      !this.getDisabled(browserWindow) &&
-      this.canShowInWindow(browserWindow)
+      !this.getDisabled(browserWindow) && this.canShowInWindow(browserWindow)
     );
   },
 
@@ -843,7 +782,6 @@ const BUILT_IN_ACTIONS = [
     id: ACTION_ID_BOOKMARK,
     urlbarIDOverride: "star-button-box",
     _urlbarNodeInMarkup: true,
-    pinnedToUrlbar: true,
     onShowingInPanel(buttonNode) {
       browserPageActions(buttonNode).bookmark.onShowingInPanel(buttonNode);
     },
