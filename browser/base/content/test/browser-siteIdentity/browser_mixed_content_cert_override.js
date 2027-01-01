@@ -24,13 +24,13 @@ async function checkCertificateException() {
   await withSecurityView(window, popup => {
     ok(
       BrowserTestUtils.isVisible(
-        popup.querySelector("#identity-popup-content-cert-exception-overridden")
+        popup.querySelector("#trustpanel-security-cert-exception-overridden")
       ),
       "Overridden certificate warning is visible"
     );
     ok(
       BrowserTestUtils.isVisible(
-        popup.querySelector("#identity-popup-remove-cert-exception")
+        popup.querySelector("#trustpanel-security-remove-cert-exception")
       ),
       "The exception can be revoked"
     );

@@ -35,7 +35,7 @@
 #permission-popup,
 #trustpanel-popup {
   --controlcenter-popup-content-width: 30.81em;
-  /* Set default fill for icons in the identity popup.
+  /* Set the default icon fill for both panels.
      Individual icons can override this. */
   fill: currentColor;
   --horizontal-padding: calc(var(--panel-menuitem-padding-inline) * 2);
@@ -74,7 +74,7 @@
   display: revert;
 }
 
-#identity-popup-content-eu-trust-mark {
+#trustpanel-security-eu-trust-mark {
   list-style-image: light-dark(url("chrome://global/skin/icons/EU-trust-mark.svg"), url("chrome://global/skin/icons/EU-trust-mark-inverted.svg"));
   align-self: start;
   /* The EU trust mark MUST be at least 64px wide (and 85px tall). */
@@ -84,9 +84,9 @@
 }
 
 /* Hide 'not secure' message in subview when weak cipher or mixed content messages are shown. */
-.site-information-popup[connection=not-secure]:is([mixedcontent], [ciphers]) #identity-popup-securityView-extended-info > description[when-connection~=not-secure],
+.site-information-popup[connection=not-secure]:is([mixedcontent], [ciphers]) #trustpanel-security-details > description[when-connection~=not-secure],
 /* Hide 'passive-loaded (only)' message when there is mixed passive content loaded and active blocked. */
-.site-information-popup[mixedcontent~=active-blocked] .identity-popup-warning-box[when-mixedcontent=passive-loaded] {
+.site-information-popup[mixedcontent~=active-blocked] .trustpanel-security-warning-box[when-mixedcontent=passive-loaded] {
   display: none;
 }
 
@@ -118,19 +118,14 @@
   color: var(--text-color-deemphasized);
 }
 
-/* This element needs the pre-wrap because we add newlines to it in the code. */
-#identity-popup-content-supplemental {
-  white-space: pre-wrap;
-}
-
 /* SECURITY */
 
-.site-information-popup[mixedcontent~="active-loaded"] .identity-popup-connection-not-secure,
-.site-information-popup:not([mixedcontent]) .identity-popup-connection-not-secure {
+.site-information-popup[mixedcontent~="active-loaded"] .trustpanel-security-connection-not-secure,
+.site-information-popup:not([mixedcontent]) .trustpanel-security-connection-not-secure {
   font-weight: var(--font-weight-bold);
 }
 
-.identity-popup-security-connection {
+.trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/security-broken.svg);
   margin: var(--panel-menuitem-margin);
   padding: var(--panel-menuitem-padding);
@@ -139,91 +134,93 @@
   stroke: var(--icon-color-critical);
 }
 
-.site-information-popup[connection="chrome"] .identity-popup-security-connection {
+.site-information-popup[connection="chrome"] .trustpanel-security-connection {
   list-style-image: url(chrome://branding/content/icon48.png);
 }
 
-.site-information-popup[connection="file"] .identity-popup-security-connection {
+.site-information-popup[connection="file"] .trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/page-portrait.svg);
 }
 
-.site-information-popup[connection="associated"] .identity-popup-security-connection {
+.site-information-popup[connection="associated"] .trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/info.svg);
 }
 
-.site-information-popup[connection^="secure"] .identity-popup-security-connection {
+.site-information-popup[connection^="secure"] .trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/security.svg);
 }
 
-.site-information-popup[connection^="secure"]:is([customroot], [tlskeylogging]) .identity-popup-security-connection {
+.site-information-popup[connection^="secure"]:is([customroot], [tlskeylogging]) .trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/security-custom-root.svg);
 }
 
 /* Use [isbroken] to make sure we don't show a warning lock on an http page. See Bug 1192162. */
-.site-information-popup[ciphers="weak"] .identity-popup-security-connection,
-.site-information-popup[mixedcontent~="passive-loaded"][isbroken] .identity-popup-security-connection {
+.site-information-popup[ciphers="weak"] .trustpanel-security-connection,
+.site-information-popup[mixedcontent~="passive-loaded"][isbroken] .trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/security-warning.svg);
   -moz-context-properties: fill, fill-opacity;
 }
 
-.site-information-popup[connection="secure-cert-user-overridden"] .identity-popup-security-connection,
-.site-information-popup[connection="cert-error-page"] .identity-popup-security-connection {
+.site-information-popup[connection="secure-cert-user-overridden"] .trustpanel-security-connection,
+.site-information-popup[connection="cert-error-page"] .trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/security-warning.svg);
   fill: unset;
 }
 
-.site-information-popup[connection="net-error-page"] .identity-popup-security-connection {
+.site-information-popup[connection="net-error-page"] .trustpanel-security-connection {
   list-style-image: url(chrome://global/skin/icons/info.svg);
   fill: unset;
 }
 
-.site-information-popup[mixedcontent~="active-loaded"][isbroken] .identity-popup-security-connection {
+.site-information-popup[mixedcontent~="active-loaded"][isbroken] .trustpanel-security-connection {
   list-style-image: url(chrome://browser/skin/controlcenter/mcb-disabled.svg);
 }
 
-.site-information-popup[connection="extension"] .identity-popup-security-connection {
+.site-information-popup[connection="extension"] .trustpanel-security-connection {
   list-style-image: url(chrome://mozapps/skin/extensions/extension.svg);
 }
 
-.identity-popup-security-connection-icon {
+.trustpanel-security-connection-icon {
   width: var(--icon-size);
   height: var(--icon-size);
 }
 
-.identity-popup-security-connection description {
+.trustpanel-security-connection description {
   /* rem space tokens don't preserve this spacing under chrome root font-size. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   padding-inline-start: 8px;
 }
 
-#identity-popup-securityView-extended-info > button,
-#identity-popup-content-owner-label,
-#identity-popup-content-verifier-label,
-#identity-popup-content-etsi,
-#identity-popup-content-cert-exception-overridden {
+#trustpanel-security-details > button,
+#trustpanel-security-owner-label,
+#trustpanel-security-verifier-label,
+#trustpanel-security-etsi,
+#trustpanel-security-cert-exception-overridden {
   margin-block: 0.5em;
 }
 
-#trustpanel-popup #identity-popup-content-verifier-label {
+#trustpanel-popup #trustpanel-security-verifier-label {
   margin-block-end: var(--space-xsmall);
 }
 
-#trustpanel-popup #identity-popup-content-cert-info {
+#trustpanel-popup #trustpanel-security-cert-info {
   border-block-end: var(--border-width) solid var(--trustpanel-card-divider-color);
   padding-block-end: var(--space-small);
   margin-inline: calc(-1 * var(--panel-menuitem-padding-inline));
   padding-inline: var(--panel-menuitem-padding-inline);
 }
 
-#identity-popup-content-supplemental {
+/* Certificate details can contain multiple lines. */
+#trustpanel-security-supplemental {
+  white-space: pre-wrap;
+}
+
+#trustpanel-security-supplemental,
+#trustpanel-security-verifier {
   margin-block-end: 0.5em;
 }
 
-#identity-popup-content-verifier {
-  margin-block-end: 0.5em;
-}
-
-#identity-popup-securityView-extended-info {
+#trustpanel-security-details {
   margin-inline: var(--panel-menuitem-margin-inline);
   padding-inline: var(--panel-menuitem-padding-inline);
 
@@ -235,11 +232,11 @@
     display: none;
   }
 
-  > .identity-popup-warning-box {
+  > .trustpanel-security-warning-box {
     font-weight: var(--font-weight-semibold);
   }
 
-  > .identity-popup-warning-box > label {
+  > .trustpanel-security-warning-box > label {
     display: inline-block;
   }
 
@@ -248,7 +245,7 @@
   }
 }
 
-#identity-popup-content-verifier-unknown > label {
+#trustpanel-security-verifier-unknown > label {
   display: inline;
 }
 

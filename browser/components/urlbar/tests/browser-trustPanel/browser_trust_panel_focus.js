@@ -59,7 +59,7 @@ add_task(async function testTrustPanelFocusKeyboard() {
     }
 
     const rootHelp = document.getElementById(
-      "identity-popup-custom-root-learn-more"
+      "trustpanel-security-custom-root-learn-more"
     );
     is(
       Services.focus.focusedElement,

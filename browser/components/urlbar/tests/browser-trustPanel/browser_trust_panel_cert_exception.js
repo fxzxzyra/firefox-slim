@@ -47,9 +47,7 @@ add_task(async () => {
   );
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById(
-        "identity-popup-content-cert-exception-overridden"
-      )
+      document.getElementById("trustpanel-security-cert-exception-overridden")
     ),
     "Show user-added certificate error exception text"
   );

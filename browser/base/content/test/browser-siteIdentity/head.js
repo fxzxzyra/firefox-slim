@@ -91,7 +91,7 @@ async function assertMixedContentBlockingState(browser, states) {
 
   await withSecurityView(browser.ownerGlobal, popup => {
     const links = Array.from(
-      popup.querySelectorAll(".identity-popup-mcb-learn-more")
+      popup.querySelectorAll('[support-page="mixed-content"]')
     ).filter(link => BrowserTestUtils.isVisible(link));
     const hasWarning = activeLoaded || activeBlocked || passiveLoaded;
     is(

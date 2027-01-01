@@ -26,13 +26,11 @@ add_task(async function () {
       "trustpanel-securityInformationView"
     );
     is_element_visible(
-      document.getElementById(
-        "identity-popup-content-cert-exception-overridden"
-      ),
+      document.getElementById("trustpanel-security-cert-exception-overridden"),
       "The panel identifies the certificate exception"
     );
     const remove = document.getElementById(
-      "identity-popup-remove-cert-exception"
+      "trustpanel-security-remove-cert-exception"
     );
     is_element_visible(remove, "The user can revoke the exception");
     const errorPage = BrowserTestUtils.waitForErrorPage(

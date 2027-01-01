@@ -250,7 +250,7 @@ class TrustPanel {
         .getElementById("trustpanel-toggle")
         .addEventListener("click", () => this.#toggleTrackingProtection());
       document
-        .getElementById("identity-popup-remove-cert-exception")
+        .getElementById("trustpanel-security-remove-cert-exception")
         .addEventListener("click", () => this.#removeCertException());
       document
         .getElementById("trustpanel-popup-security-httpsonlymode-menulist")
@@ -834,11 +834,11 @@ class TrustPanel {
     this.#updateAttribute(popup, "httpsonlystatus", this.#httpsOnlyState());
 
     let { supplemental, owner, verifier } = this.#supplementalText();
-    document.getElementById("identity-popup-content-supplemental").textContent =
+    document.getElementById("trustpanel-security-supplemental").textContent =
       supplemental;
-    document.getElementById("identity-popup-content-verifier").textContent =
+    document.getElementById("trustpanel-security-verifier").textContent =
       verifier;
-    document.getElementById("identity-popup-content-owner").textContent = owner;
+    document.getElementById("trustpanel-security-owner").textContent = owner;
   }
 
   #openSecurityInformationSubview(event) {

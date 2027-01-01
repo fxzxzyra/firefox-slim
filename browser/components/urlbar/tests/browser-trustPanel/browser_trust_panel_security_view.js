@@ -36,12 +36,12 @@ add_task(async function test_https() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-verifier-label")
+      document.getElementById("trustpanel-security-verifier-label")
     ),
     "'Verified by:' label visible"
   );
   let issuerOrganization = document.getElementById(
-    "identity-popup-content-verifier"
+    "trustpanel-security-verifier"
   );
   Assert.ok(
     BrowserTestUtils.isVisible(issuerOrganization),
@@ -55,23 +55,21 @@ add_task(async function test_https() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-verifier-unknown")
+      document.getElementById("trustpanel-security-verifier-unknown")
     ),
     "custom root warning in sub panel is visible"
   );
 
   Assert.ok(
     BrowserTestUtils.isHidden(
-      document.getElementById(
-        "identity-popup-content-cert-exception-overridden"
-      )
+      document.getElementById("trustpanel-security-cert-exception-overridden")
     ),
     "user-added certificate error exception text is not visible"
   );
 
   Assert.ok(
     BrowserTestUtils.isHidden(
-      document.getElementById("identity-popup-content-tls-key-logging")
+      document.getElementById("trustpanel-security-tls-key-logging")
     ),
     "TLS key logging warning should not be visible"
   );
@@ -100,7 +98,7 @@ add_task(async function test_https_with_tls_key_logging() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-tls-key-logging")
+      document.getElementById("trustpanel-security-tls-key-logging")
     ),
     "TLS key logging warning should be visible"
   );
@@ -126,7 +124,7 @@ add_task(async function test_http() {
 
   Assert.ok(
     BrowserTestUtils.isHidden(
-      document.getElementById("identity-popup-content-verifier-unknown")
+      document.getElementById("trustpanel-security-verifier-unknown")
     ),
     "custom root warning in sub panel is hidden"
   );
@@ -153,21 +151,19 @@ add_task(async function test_1_qwac() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-etsi")
+      document.getElementById("trustpanel-security-etsi")
     ),
     "etsi qualified text visible"
   );
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-owner-label")
+      document.getElementById("trustpanel-security-owner-label")
     ),
     "'Certificate issued to:' label visible"
   );
 
-  let qwacOrganization = document.getElementById(
-    "identity-popup-content-owner"
-  );
+  let qwacOrganization = document.getElementById("trustpanel-security-owner");
   Assert.ok(
     BrowserTestUtils.isVisible(qwacOrganization),
     "QWAC organization text visible"
@@ -179,7 +175,7 @@ add_task(async function test_1_qwac() {
   );
 
   let qwacLocation = document.getElementById(
-    "identity-popup-content-supplemental"
+    "trustpanel-security-supplemental"
   );
   Assert.ok(
     BrowserTestUtils.isVisible(qwacLocation),
@@ -192,7 +188,7 @@ add_task(async function test_1_qwac() {
   );
 
   let euTrustMark = document.getElementById(
-    "identity-popup-content-eu-trust-mark"
+    "trustpanel-security-eu-trust-mark"
   );
   Assert.ok(BrowserTestUtils.isVisible(euTrustMark), "EU trust mark visible");
 
@@ -222,12 +218,12 @@ add_task(async function test_2_qwac() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-verifier-label")
+      document.getElementById("trustpanel-security-verifier-label")
     ),
     "'Verified by:' label visible"
   );
   let issuerOrganization = document.getElementById(
-    "identity-popup-content-verifier"
+    "trustpanel-security-verifier"
   );
   Assert.ok(
     BrowserTestUtils.isVisible(issuerOrganization),
@@ -241,21 +237,19 @@ add_task(async function test_2_qwac() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-etsi")
+      document.getElementById("trustpanel-security-etsi")
     ),
     "etsi qualified text visible"
   );
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-owner-label")
+      document.getElementById("trustpanel-security-owner-label")
     ),
     "'Certificate issued to:' label visible"
   );
 
-  let qwacOrganization = document.getElementById(
-    "identity-popup-content-owner"
-  );
+  let qwacOrganization = document.getElementById("trustpanel-security-owner");
   Assert.ok(
     BrowserTestUtils.isVisible(qwacOrganization),
     "QWAC organization text visible"
@@ -267,7 +261,7 @@ add_task(async function test_2_qwac() {
   );
 
   let qwacLocation = document.getElementById(
-    "identity-popup-content-supplemental"
+    "trustpanel-security-supplemental"
   );
   Assert.ok(
     BrowserTestUtils.isVisible(qwacLocation),
@@ -280,7 +274,7 @@ add_task(async function test_2_qwac() {
   );
 
   let euTrustMark = document.getElementById(
-    "identity-popup-content-eu-trust-mark"
+    "trustpanel-security-eu-trust-mark"
   );
   Assert.ok(BrowserTestUtils.isVisible(euTrustMark), "EU trust mark visible");
 
@@ -313,34 +307,34 @@ add_task(async function test_non_qwac() {
 
     Assert.ok(
       BrowserTestUtils.isHidden(
-        document.getElementById("identity-popup-content-etsi")
+        document.getElementById("trustpanel-security-etsi")
       ),
       "etsi qualified text not visible"
     );
 
     Assert.ok(
       BrowserTestUtils.isHidden(
-        document.getElementById("identity-popup-content-owner-label")
+        document.getElementById("trustpanel-security-owner-label")
       ),
       "'Certificate issued to:' label not visible"
     );
 
     Assert.ok(
       BrowserTestUtils.isHidden(
-        document.getElementById("identity-popup-content-owner")
+        document.getElementById("trustpanel-security-owner")
       ),
       "QWAC organization text not visible"
     );
 
     Assert.ok(
       BrowserTestUtils.isHidden(
-        document.getElementById("identity-popup-content-supplemental")
+        document.getElementById("trustpanel-security-supplemental")
       ),
       "QWAC location text not visible"
     );
 
     let euTrustMark = document.getElementById(
-      "identity-popup-content-eu-trust-mark"
+      "trustpanel-security-eu-trust-mark"
     );
     Assert.ok(
       !BrowserTestUtils.isVisible(euTrustMark),
@@ -392,7 +386,7 @@ add_task(async function test_no_qwac_ui_if_mixed_content() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById("identity-popup-content-etsi")
+      document.getElementById("trustpanel-security-etsi")
     ),
     "etsi qualified text visible"
   );
@@ -426,7 +420,7 @@ add_task(async function test_no_qwac_ui_if_mixed_content() {
   assertPassiveContentWarning();
   Assert.ok(
     BrowserTestUtils.isHidden(
-      document.getElementById("identity-popup-content-etsi")
+      document.getElementById("trustpanel-security-etsi")
     ),
     "etsi qualified text should not be visible"
   );
@@ -459,7 +453,7 @@ add_task(
 
     Assert.ok(
       BrowserTestUtils.isVisible(
-        document.getElementById("identity-popup-content-owner")
+        document.getElementById("trustpanel-security-owner")
       ),
       "ev owner text should be visible"
     );
@@ -490,7 +484,7 @@ add_task(
     assertPassiveContentWarning();
     Assert.ok(
       BrowserTestUtils.isHidden(
-        document.getElementById("identity-popup-content-owner")
+        document.getElementById("trustpanel-security-owner")
       ),
       "ev owner text should not be visible"
     );
@@ -558,9 +552,7 @@ add_task(async function test_override_ui_with_mixed_content() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById(
-        "identity-popup-content-cert-exception-overridden"
-      )
+      document.getElementById("trustpanel-security-cert-exception-overridden")
     ),
     "certificate exception overridden text should be visible"
   );
@@ -598,9 +590,7 @@ add_task(async function test_override_ui_with_mixed_content() {
 
   Assert.ok(
     BrowserTestUtils.isVisible(
-      document.getElementById(
-        "identity-popup-content-cert-exception-overridden"
-      )
+      document.getElementById("trustpanel-security-cert-exception-overridden")
     ),
     "certificate exception overridden text should still be visible"
   );

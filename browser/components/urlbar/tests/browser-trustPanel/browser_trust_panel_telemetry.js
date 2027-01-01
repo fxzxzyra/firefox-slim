@@ -306,7 +306,7 @@ add_task(async function test_security_info_cert_exception_telemetry() {
   info("Remove the certificate error exception");
   let errorPage = BrowserTestUtils.waitForErrorPage(gBrowser.selectedBrowser);
   EventUtils.synthesizeMouseAtCenter(
-    document.getElementById("identity-popup-remove-cert-exception"),
+    document.getElementById("trustpanel-security-remove-cert-exception"),
     {},
     window
   );

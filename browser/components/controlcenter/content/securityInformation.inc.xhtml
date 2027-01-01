@@ -3,59 +3,58 @@
    - file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 
       <vbox class="panel-subview-body">
-        <hbox class="identity-popup-security-connection" align="center">
-          <image class="identity-popup-security-connection-icon"/>
-          <description class="identity-popup-connection-not-secure"
+        <hbox class="trustpanel-security-connection" align="center">
+          <image class="trustpanel-security-connection-icon"/>
+          <description class="trustpanel-security-connection-not-secure"
                        when-connection="not-secure secure-cert-user-overridden cert-error-page net-error-page https-only-error-page" data-l10n-id="identity-connection-not-secure-security-view"></description>
           <description when-connection="secure secure-ev secure-etsi" data-l10n-id="identity-connection-verified"></description>
           <box>
             <description when-connection="chrome" data-l10n-id="identity-connection-internal"></description>
             <description when-connection="file" data-l10n-id="identity-connection-file"></description>
             <description when-connection="associated" data-l10n-id="identity-connection-associated"></description>
-            <description when-connection="extension" data-l10n-id="identity-extension-page"></description >
+            <description when-connection="extension" data-l10n-id="identity-extension-page"></description>
             <description when-httpsonlystatus="upgraded failed-sub"
                          data-l10n-id="identity-https-only-connection-upgraded"></description>
           </box>
         </hbox>
 
-
-        <vbox id="identity-popup-securityView-extended-info">
+        <vbox id="trustpanel-security-details">
           <!-- (EV) Certificate Information -->
-          <hbox id="identity-popup-content-cert-info">
+          <hbox id="trustpanel-security-cert-info">
             <vbox>
-              <description id="identity-popup-content-owner-label"
+              <description id="trustpanel-security-owner-label"
                            when-connection="secure-ev secure-etsi"
                            data-l10n-id="identity-ev-owner-label2"/>
-              <description id="identity-popup-content-owner"
+              <description id="trustpanel-security-owner"
                            when-connection="secure-ev secure-etsi"
                            class="header"/>
-              <description id="identity-popup-content-supplemental"
+              <description id="trustpanel-security-supplemental"
                            when-connection="secure-ev secure-etsi"/>
-              <description id="identity-popup-content-verifier-label"
+              <description id="trustpanel-security-verifier-label"
                            when-connection="secure secure-ev secure-etsi"
                            data-l10n-id="identity-verifier-label2"/>
-              <description id="identity-popup-content-verifier"
+              <description id="trustpanel-security-verifier"
                            when-connection="secure secure-ev secure-etsi"
                            class="header"/>
-              <description id="identity-popup-content-etsi"
+              <description id="trustpanel-security-etsi"
                            when-connection="secure-etsi"
                            data-l10n-id="identity-etsi"/>
-              <description id="identity-popup-content-cert-exception-overridden"
+              <description id="trustpanel-security-cert-exception-overridden"
                            when-connection="secure-cert-user-overridden"
                            data-l10n-id="identity-cert-exception-overridden"/>
             </vbox>
-            <image flex="1" id="identity-popup-content-eu-trust-mark"
+            <image flex="1" id="trustpanel-security-eu-trust-mark"
                    when-connection="secure-etsi"/>
           </hbox>
-          <description id="identity-popup-content-verifier-unknown"
-                       class="identity-popup-warning-box identity-popup-warning-gray"
+          <description id="trustpanel-security-verifier-unknown"
+                       class="trustpanel-security-warning-box"
                        when-customroot="true">
             <label data-l10n-id="identity-description-custom-root2"/>
-            <html:a is="moz-support-link" id="identity-popup-custom-root-learn-more" support-page="enterprise-roots"/>
+            <html:a is="moz-support-link" id="trustpanel-security-custom-root-learn-more" support-page="enterprise-roots"/>
           </description>
 
           <!-- Remove Certificate Exception -->
-          <button id="identity-popup-remove-cert-exception"
+          <button id="trustpanel-security-remove-cert-exception"
                   when-connection="secure-cert-user-overridden"
                   data-l10n-id="identity-remove-cert-exception"
                   class="panel-button"/>
@@ -66,29 +65,29 @@
 
           <!-- Weak Cipher -->
           <description when-ciphers="weak" data-l10n-id="identity-description-weak-cipher-intro"></description>
-          <description class="identity-popup-warning-box identity-popup-warning-yellow"
+          <description class="trustpanel-security-warning-box"
                        when-ciphers="weak" data-l10n-id="identity-description-weak-cipher-risk"></description>
 
           <!-- Active Mixed Content Blocked -->
-          <description class="identity-popup-warning-box identity-popup-warning-gray"
+          <description class="trustpanel-security-warning-box"
                        when-mixedcontent="active-blocked">
             <label data-l10n-id="identity-description-active-blocked2"/>
-            <html:a is="moz-support-link" class="identity-popup-mcb-learn-more" support-page="mixed-content"/>
+            <html:a is="moz-support-link" support-page="mixed-content"/>
           </description>
 
           <!-- Passive Mixed Content Loaded -->
           <description when-mixedcontent="passive-loaded" data-l10n-id="identity-description-passive-loaded"></description>
-          <description class="identity-popup-warning-box identity-popup-warning-yellow"
+          <description class="trustpanel-security-warning-box"
                        when-mixedcontent="passive-loaded">
             <label data-l10n-id="identity-description-passive-loaded-insecure2"/>
-            <html:a is="moz-support-link" class="identity-popup-mcb-learn-more" support-page="mixed-content"/>
+            <html:a is="moz-support-link" support-page="mixed-content"/>
           </description>
 
           <!-- Passive Mixed Content Loaded, Active Mixed Content Blocked -->
           <description when-mixedcontent="passive-loaded active-blocked"
-                       class="identity-popup-warning-box identity-popup-warning-yellow">
+                       class="trustpanel-security-warning-box">
             <label data-l10n-id="identity-description-passive-loaded-mixed2"/>
-            <html:a is="moz-support-link" class="identity-popup-mcb-learn-more" support-page="mixed-content"/>
+            <html:a is="moz-support-link" support-page="mixed-content"/>
           </description>
 
           <!-- Active Mixed Content Blocking Disabled -->
@@ -98,7 +97,7 @@
                        data-l10n-id="identity-description-active-loaded-insecure"></description>
           <hbox>
             <html:a is="moz-support-link" when-mixedcontent="active-loaded"
-                       class="identity-popup-mcb-learn-more" support-page="mixed-content"/>
+                       support-page="mixed-content"/>
           </hbox>
 
           <vbox id="trustpanel-popup-security-httpsonlymode" when-httpsonlystatus="exception upgraded failed-top failed-sub">
@@ -118,10 +117,10 @@
             </vbox>
           </vbox>
 
-          <vbox id="identity-popup-content-tls-key-logging" when-tlskeylogging="true">
+          <vbox id="trustpanel-security-tls-key-logging" when-tlskeylogging="true">
             <description data-l10n-id="identity-description-tls-key-logging-heading" class="header"></description>
             <description data-l10n-id="identity-description-tls-key-logging-message"></description>
-            <html:a is="moz-support-link" id="identity-popup-tls-key-logging-learn-more" support-page="sslkeylogfile-warning"/>
+            <html:a is="moz-support-link" support-page="sslkeylogfile-warning"/>
           </vbox>
 
         </vbox>
