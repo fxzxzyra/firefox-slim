@@ -14,8 +14,7 @@ const kPrefHomeButtonRemoved = "browser.engagement.home-button.has-removed";
 const kHomeButtonId = "home-button";
 const kUrlbarWidgetId = "urlbar-container";
 
-// eslint-disable-next-line no-empty-pattern
-async function withTestSetup({} = {}, testFn) {
+async function withTestSetup(testFn) {
   CustomizableUI.removeWidgetFromArea(kHomeButtonId);
 
   await SpecialPowers.pushPrefEnv({
@@ -25,7 +24,6 @@ async function withTestSetup({} = {}, testFn) {
       [kPrefExtensionControlled, false],
     ],
   });
-
   HomePage._addCustomizableUiListener();
 
   try {
@@ -56,8 +54,8 @@ function assertHasRemovedPref(val) {
   );
 }
 
-async function runAddButtonTest() {
-  await withTestSetup({}, async () => {
+add_task(async function testAddHomeButtonOnSet() {
+  await withTestSetup(async () => {
     // Setting the homepage once should add to the toolbar.
     assertHasRemovedPref(false);
     assertHomeButtonNotPlaced();
@@ -73,14 +71,10 @@ async function runAddButtonTest() {
     await HomePage.set("https://mozilla.org/");
     assertHomeButtonNotPlaced();
   });
-}
-
-add_task(async function testAddHomeButtonOnSet() {
-  await runAddButtonTest();
 });
 
 add_task(async function testHomeButtonDoesNotMove() {
-  await withTestSetup({}, async () => {
+  await withTestSetup(async () => {
     // Setting the homepage should not move the home button.
     CustomizableUI.addWidgetToArea(kHomeButtonId, "TabsToolbar");
     assertHasRemovedPref(false);
@@ -94,7 +88,7 @@ add_task(async function testHomeButtonDoesNotMove() {
 });
 
 add_task(async function testHomeButtonNotAddedBlank() {
-  await withTestSetup({}, async () => {
+  await withTestSetup(async () => {
     assertHomeButtonNotPlaced();
     assertHasRemovedPref(false);
 
@@ -111,7 +105,7 @@ add_task(async function testHomeButtonNotAddedBlank() {
 });
 
 add_task(async function testHomeButtonNotAddedExtensionControlled() {
-  await withTestSetup({}, async () => {
+  await withTestSetup(async () => {
     assertHomeButtonNotPlaced();
     assertHasRemovedPref(false);
     Services.prefs.setBoolPref(kPrefExtensionControlled, true);
@@ -123,35 +117,36 @@ add_task(async function testHomeButtonNotAddedExtensionControlled() {
 });
 
 add_task(async function testHomeButtonPlacement() {
-  await withTestSetup({}, async () => {
+  await withTestSetup(async () => {
     assertHomeButtonNotPlaced();
-    HomePage._maybeAddHomeButtonToToolbar("https://example.com");
-    let homePlacement = CustomizableUI.getPlacementOfWidget(kHomeButtonId);
-    is(homePlacement.area, "nav-bar", "Home button is in the nav-bar");
-    is(homePlacement.position, 4, "Home button is after stop/refresh");
+    const before = CustomizableUI.getPlacementOfWidget(kUrlbarWidgetId);
+    await HomePage.set("https://example.com/");
 
-    let addressBarPlacement =
-      CustomizableUI.getPlacementOfWidget(kUrlbarWidgetId);
+    const home = CustomizableUI.getPlacementOfWidget(kHomeButtonId);
+    const reload = CustomizableUI.getPlacementOfWidget("stop-reload-button");
+    const urlbar = CustomizableUI.getPlacementOfWidget(kUrlbarWidgetId);
+    is(home.area, "nav-bar", "Home button is in the nav-bar");
+    is(home.position, reload.position + 1, "Home button follows stop/refresh");
     is(
-      addressBarPlacement.position,
-      7,
-      "There's a space between home and urlbar"
+      urlbar.position,
+      before.position + 1,
+      "Address bar spacing is preserved"
     );
-    CustomizableUI.removeWidgetFromArea(kHomeButtonId);
-    Services.prefs.setBoolPref(kPrefHomeButtonRemoved, false);
+  });
+});
 
-    try {
-      CustomizableUI.addWidgetToArea(kUrlbarWidgetId, "nav-bar", 1);
-      HomePage._maybeAddHomeButtonToToolbar("https://example.com");
-      homePlacement = CustomizableUI.getPlacementOfWidget(kHomeButtonId);
-      is(homePlacement.area, "nav-bar", "Home button is in the nav-bar");
-      is(homePlacement.position, 1, "Home button is right before the urlbar");
-    } finally {
-      CustomizableUI.addWidgetToArea(
-        kUrlbarWidgetId,
-        addressBarPlacement.area,
-        addressBarPlacement.position
-      );
-    }
+add_task(async function testHomeButtonWithMovedAddressBar() {
+  await withTestSetup(async () => {
+    CustomizableUI.addWidgetToArea(kUrlbarWidgetId, "nav-bar", 1);
+    await HomePage.set("https://example.com/");
+
+    const home = CustomizableUI.getPlacementOfWidget(kHomeButtonId);
+    const urlbar = CustomizableUI.getPlacementOfWidget(kUrlbarWidgetId);
+    is(home.area, "nav-bar", "Home button is in the nav-bar");
+    is(
+      home.position + 1,
+      urlbar.position,
+      "Home button precedes the address bar"
+    );
   });
 });
