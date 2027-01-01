@@ -1117,15 +1117,13 @@ export class nsContextMenu {
   }
 
   initPasswordControlItems() {
-    let shouldShow =
-      this.onPassword && Services.policies.isAllowed("passwordReveal");
-    if (shouldShow) {
+    if (this.onPassword) {
       let revealPassword = this.document.getElementById(
         "context-reveal-password"
       );
       revealPassword.toggleAttribute("checked", this.passwordRevealed);
     }
-    this.showItem("context-reveal-password", shouldShow);
+    this.showItem("context-reveal-password", this.onPassword);
   }
 
   toggleRevealPassword() {
