@@ -219,12 +219,6 @@ div.fold-trigger {
   overflow: scroll;
 }
 
-.line-graph {
-  border: 1px solid var(--border-color);
-  margin-inline: 1px;
-  padding: 1px;
-}
-
 .svg-graph {
   border: 1px solid var(--border-color);
   margin-inline: 1px;

@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { GraphImpl } from "chrome://global/content/aboutwebrtc/graph.mjs";
+import { drawGraph } from "chrome://global/content/aboutwebrtc/graph.mjs";
 import { GraphDb } from "chrome://global/content/aboutwebrtc/graphdb.mjs";
 import { Disclosure } from "chrome://global/content/aboutwebrtc/disclosure.mjs";
 import { ConfigurationList } from "chrome://global/content/aboutwebrtc/configurationList.mjs";
@@ -70,28 +70,21 @@ const elemRenderer = new Proxy(new Renderer(), {
   },
 });
 
-let graphData = [];
+let graphData = {};
 let mostRecentReports = {};
-let sdpHistories = [];
-let historyTsMemoForPcid = {};
-let sdpHistoryTsMemoForPcid = {};
+let sdpHistories = {};
 
 function clearStatsHistory() {
-  graphData = [];
+  graphData = {};
   mostRecentReports = {};
-  sdpHistories = [];
-  historyTsMemoForPcid = {};
-  sdpHistoryTsMemoForPcid = {};
+  sdpHistories = {};
 }
 
 function appendReportToHistory(report) {
   appendSdpHistory(report);
   mostRecentReports[report.pcid] = report;
-  if (graphData[report.pcid] === undefined) {
-    graphData[report.pcid] ??= new GraphDb(report);
-  } else {
-    graphData[report.pcid].insertReportData(report);
-  }
+  graphData[report.pcid] ??= new GraphDb();
+  graphData[report.pcid].insertReportData(report);
 }
 
 function appendSdpHistory({ pcid, sdpHistory: newHistory }) {
@@ -101,7 +94,6 @@ function appendSdpHistory({ pcid, sdpHistory: newHistory }) {
     const { timestamp } = entry;
     if (!storedHistory.length || storedHistory.at(-1).timestamp < timestamp) {
       storedHistory.push(entry);
-      sdpHistoryTsMemoForPcid[pcid] = timestamp;
     }
   });
 }
@@ -118,15 +110,6 @@ function getSdpHistory({ pcid, timestamp: a }) {
 
 function appendStats(allStats) {
   allStats.forEach(appendReportToHistory);
-}
-
-function getAndUpdateStatsTsMemoForPcid(pcid) {
-  historyTsMemoForPcid[pcid] = mostRecentReports[pcid]?.timestamp;
-  return historyTsMemoForPcid[pcid] || null;
-}
-
-function getSdpTsMemoForPcid(pcid) {
-  return sdpHistoryTsMemoForPcid[pcid] || null;
 }
 
 const REQUEST_FULL_REFRESH = true;
@@ -150,8 +133,8 @@ async function getStats(requestFullRefresh) {
         WGI.getStatsHistorySince(
           r,
           pcid,
-          getAndUpdateStatsTsMemoForPcid(pcid),
-          getSdpTsMemoForPcid(pcid)
+          mostRecentReports[pcid]?.timestamp ?? null,
+          sdpHistories[pcid]?.at(-1)?.timestamp ?? null
         )
       ).then(r => {
         appendStats(r.reports);
@@ -1093,25 +1076,9 @@ function renderRTPStats(rndr, report, hist) {
     stat.codecStat = report.codecStats.find(({ id }) => id == stat.codecId);
   }
   const graphsByStat = stat =>
-    (graphData[report.pcid]?.getGraphDataById(stat.id) || []).map(gd => {
-      // For some (remote) graphs data comes in slowly.
-      // Those graphs can be larger to show trends.
-      const histSecs = gd.getConfig().histSecs;
-      const width = (histSecs > 30 ? histSecs / 3 : 15) * 20;
-      const height = 100;
-      const graph = new GraphImpl(width, height);
-      graph.startTime = () => stat.timestamp - histSecs * 1000;
-      graph.stopTime = () => stat.timestamp;
-      if (gd.subKey == "packetsLost") {
-        const oldMaxColor = graph.maxColor;
-        graph.maxColor = data => (data.value == 0 ? "red" : oldMaxColor(data));
-      }
-      // Get a bit more history for averages (20%)
-      const dataSet = gd.getDataSetSince(
-        graph.startTime() - histSecs * 0.2 * 1000
-      );
-      return graph.drawSparseValues(dataSet, gd.subKey, gd.getConfig());
-    });
+    (graphData[report.pcid]?.getGraphDataById(stat.id) ?? []).map(series =>
+      drawGraph(series, stat.timestamp)
+    );
   // Render stats set
   return renderElements(
     "div",
