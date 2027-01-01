@@ -62,16 +62,12 @@ urlbar-storage-access-anchor =
     .tooltiptext = Open browsing activity permission panel
 urlbar-web-rtc-share-screen-notification-anchor =
     .tooltiptext = Manage sharing your windows or screen with the site
-urlbar-indexed-db-notification-anchor =
-    .tooltiptext = Open offline storage message panel
 urlbar-web-rtc-share-devices-notification-anchor =
     .tooltiptext = Manage sharing your camera and/or microphone with the site
 # "Speakers" is used in a general sense that might include headphones or
 # another audio output connection.
 urlbar-web-rtc-share-speaker-notification-anchor =
     .tooltiptext = Manage sharing other speakers with the site
-urlbar-autoplay-notification-anchor =
-    .tooltiptext = Open autoplay panel
 urlbar-persistent-storage-notification-anchor =
     .tooltiptext = Store data in Persistent Storage
 urlbar-addons-notification-anchor =

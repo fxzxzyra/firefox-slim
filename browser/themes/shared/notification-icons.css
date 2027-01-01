@@ -138,10 +138,6 @@
   }
 }
 
-.indexedDB-icon {
-  list-style-image: url(chrome://browser/skin/notification-icons/persistent-storage.svg);
-}
-
 .camera-icon {
   list-style-image: url(chrome://browser/skin/notification-icons/camera.svg);
 
