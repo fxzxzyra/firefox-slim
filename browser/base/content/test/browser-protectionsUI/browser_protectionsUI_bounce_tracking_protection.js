@@ -3,115 +3,46 @@
 
 "use strict";
 
-let btp;
-
-async function assertProtectionsPanelCounter(value) {
-  await TestUtils.waitForCondition(
-    async () => (await TrackingDBService.sumAllEvents()) == value,
-    "Waiting for TrackingDBService to record the tracker stats from the purge."
-  );
-
-  // Open a tab.
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "https://example.com"
-  );
-  await openProtectionsPanel();
-
-  let trackerCounterBox = document.getElementById(
-    "protections-popup-trackers-blocked-counter-box"
-  );
-  let trackerCounterDesc = document.getElementById(
-    "protections-popup-trackers-blocked-counter-description"
-  );
-
-  if (value == 0) {
-    ok(
-      BrowserTestUtils.isHidden(trackerCounterBox),
-      "The blocked tracker counter is hidden if there is no blocked tracker."
-    );
-  } else {
-    ok(
-      BrowserTestUtils.isVisible(trackerCounterBox),
-      "The blocked tracker counter is shown if there are blocked trackers."
-    );
-    is(
-      trackerCounterDesc.textContent,
-      `${value} Blocked`,
-      "The blocked tracker counter is correct."
-    );
-  }
-
-  await closeProtectionsPanel();
-  BrowserTestUtils.removeTab(tab);
-}
-
-add_setup(async function () {
-  btp = Cc["@mozilla.org/bounce-tracking-protection;1"].getService(
+add_task(async function test_purged_bounce_trackers_increment_tracker_count() {
+  const btp = Cc["@mozilla.org/bounce-tracking-protection;1"].getService(
     Ci.nsIBounceTrackingProtection
   );
-  // Reset global bounce tracking state.
-  btp.clearAll();
-
-  // Clear the tracking database.
-  await TrackingDBService.clearAll();
-
   registerCleanupFunction(async () => {
-    // Opening the protections panel for the first time sets this pref. Clean it
-    // up.
+    btp.clearAll();
+    await TrackingDBService.clearAll();
   });
-});
 
-add_task(
-  async function test_purged_bounce_trackers_increment_tracker_counter() {
-    info("Before purging test that there are no blocked trackers.");
-    await assertProtectionsPanelCounter(0);
-
-    info("Add bounce trackers to be purged.");
-    let now = Date.now();
-    let bounceTrackingGracePeriodSec = Services.prefs.getIntPref(
-      "privacy.bounceTrackingProtection.bounceTrackingGracePeriodSec"
-    );
-    let timestampOutsideGracePeriodThreeDays =
-      now - (bounceTrackingGracePeriodSec + 60 * 60 * 24 * 3) * 1000;
-
-    const BOUNCE_TRACKERS = ["example.org", "example.com", "example.net"];
-
-    BOUNCE_TRACKERS.forEach(siteHost => {
-      btp.testAddBounceTrackerCandidate(
-        {},
-        siteHost,
-        timestampOutsideGracePeriodThreeDays * 1000
-      );
+  const sites = ["example.com", "example.net", "example.org"];
+  for (const mode of [
+    Ci.nsIBounceTrackingProtection.MODE_ENABLED_DRY_RUN,
+    Ci.nsIBounceTrackingProtection.MODE_ENABLED,
+  ]) {
+    await SpecialPowers.pushPrefEnv({
+      set: [["privacy.bounceTrackingProtection.mode", mode]],
     });
-
-    info("Run PurgeBounceTrackers");
-    await btp.testRunPurgeBounceTrackers();
-
-    // If the mode is enabled, the counter should be incremented.
-    // If the mode is disabled or dry run, the counter should still be 0.
-    let expectedCount;
-    if (
-      Services.prefs.getIntPref("privacy.bounceTrackingProtection.mode") ==
-      Ci.nsIBounceTrackingProtection.MODE_ENABLED
-    ) {
-      info(
-        "After purging in enabled state test that the counter is showing and incremented."
-      );
-      expectedCount = BOUNCE_TRACKERS.length;
-    } else {
-      info(
-        "After purging in disabled state test that the counter is still 0 and hidden."
-      );
-      expectedCount = 0;
+    btp.clearAll();
+    await TrackingDBService.clearAll();
+    for (const site of sites) {
+      btp.testAddBounceTrackerCandidate({}, site, 1);
     }
 
-    await assertProtectionsPanelCounter(expectedCount);
-    registerCleanupFunction(async () => {
-      // Reset global bounce tracking state.
-      btp.clearAll();
-      // Clear anti tracking db
-      await TrackingDBService.clearAll();
-    });
+    Assert.deepEqual(
+      (await btp.testRunPurgeBounceTrackers()).sort(),
+      sites,
+      "Both modes should process all eligible trackers"
+    );
+    if (mode == Ci.nsIBounceTrackingProtection.MODE_ENABLED) {
+      await TestUtils.waitForCondition(
+        async () => (await TrackingDBService.sumAllEvents()) == sites.length,
+        "The database should count every purged site"
+      );
+    } else {
+      Assert.equal(
+        await TrackingDBService.sumAllEvents(),
+        0,
+        "A dry run should not record any purges"
+      );
+    }
+    await SpecialPowers.popPrefEnv();
   }
-);
+});

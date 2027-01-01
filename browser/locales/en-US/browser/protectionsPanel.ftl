@@ -2,18 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-## These strings are used to define the different levels of
-## Enhanced Tracking Protection.
-
-protections-popup-footer-protection-label-strict = Strict
-  .label = Strict
-protections-popup-footer-protection-label-custom = Custom
-  .label = Custom
-protections-popup-footer-protection-label-standard = Standard
-  .label = Standard
-
-##
-
 protections-panel-etp-on-header = Enhanced Tracking Protection is ON for this site
 protections-panel-etp-off-header = Enhanced Tracking Protection is OFF for this site
 
@@ -81,9 +69,6 @@ smartblock-placeholder-content-header = Content from blocked embed
 
 ##
 
-protections-panel-settings-label = Protection settings
-protections-panel-protectionsdashboard-label = Protections dashboard
-
 protections-panel-cross-site-tracking-cookies = These cookies follow you from site to site to gather data about what you do online. They are set by third parties such as advertisers and analytics companies.
 protections-panel-cryptominers = Cryptominers use your system’s computing power to mine digital money. Cryptomining scripts drain your battery, slow down your computer, and can increase your energy bill.
 protections-panel-fingerprinters = Fingerprinters collect settings from your browser and computer to create a profile of you. Using this digital fingerprint, they can track you across different websites.
@@ -94,9 +79,5 @@ protections-panel-description-shim-allowed = Some trackers marked below have bee
 protections-panel-description-shim-allowed-learn-more = Learn more
 protections-panel-shim-allowed-indicator =
   .tooltiptext = Tracker partially unblocked
-
-protections-panel-content-blocking-manage-settings =
-  .label = Manage protection settings
-  .accesskey = M
 
 ## Protections panel info message

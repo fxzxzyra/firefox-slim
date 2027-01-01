@@ -491,16 +491,6 @@ document.addEventListener(
       .addEventListener("dragstart", event => {
         gIdentityHandler.onDragStart(event);
       });
-
-    let trackingProtectionIconContainer = document.getElementById(
-      "tracking-protection-icon-container"
-    );
-    trackingProtectionIconContainer.addEventListener("focus", () => {
-      gProtectionsHandler.onTrackingProtectionIconHoveredOrFocused();
-    });
-    trackingProtectionIconContainer.addEventListener("mouseover", () => {
-      gProtectionsHandler.onTrackingProtectionIconHoveredOrFocused();
-    });
   },
   { once: true }
 );

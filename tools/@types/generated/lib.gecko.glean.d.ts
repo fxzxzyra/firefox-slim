@@ -215,10 +215,7 @@ interface GleanImpl {
     clickEtpToggleOff: GleanEventNoExtras;
     clickEtpToggleOn: GleanEventNoExtras;
     clickFingerprinters: GleanEventNoExtras;
-    clickFullReport: GleanEventNoExtras;
-    clickSettings: GleanEventNoExtras;
     clickSocial: GleanEventNoExtras;
-    clickSubviewSettings: GleanEventWithExtras<{ value?: string }>;
     clickTrackers: GleanEventNoExtras;
     openProtectionsPopup: GleanEventWithExtras<{ openingReason?: string, smartblockEmbedTogglesShown?: string|boolean }>;
   }

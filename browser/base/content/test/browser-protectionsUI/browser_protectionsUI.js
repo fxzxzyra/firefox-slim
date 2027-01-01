@@ -14,10 +14,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
 });
 
-const { CustomizableUITestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/CustomizableUITestUtils.sys.mjs"
-);
-
 requestLongerTimeout(3);
 
 add_setup(async function () {
@@ -25,9 +21,6 @@ add_setup(async function () {
     set: [
       // Set the auto hide timing to 100ms for blocking the test less.
       ["browser.protections_panel.toast.timeout", 100],
-      // Hide protections cards so as not to trigger more async messaging
-      // when landing on the page.
-
       ["privacy.trackingprotection.enabled", true],
       ["browser.urlbar.scotchBonnet.enableOverride", true],
     ],
@@ -133,79 +126,6 @@ add_task(async function testToggleSwitch() {
   BrowserTestUtils.removeTab(tab);
 });
 
-/**
- * A test for the protection settings button.
- */
-add_task(async function testSettingsButton() {
-  // Open a tab and its protection panel.
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "https://example.com"
-  );
-  await openProtectionsPanel();
-
-  let popuphiddenPromise = BrowserTestUtils.waitForEvent(
-    gProtectionsHandler._protectionsPopup,
-    "popuphidden"
-  );
-  let newTabPromise = BrowserTestUtils.waitForNewTab(
-    gBrowser,
-    "about:preferences#privacy"
-  );
-  gProtectionsHandler._protectionsPopupSettingsButton.click();
-
-  // The protection popup should be hidden after clicking settings button.
-  await popuphiddenPromise;
-  // Wait until the about:preferences has been opened correctly.
-  let newTab = await newTabPromise;
-
-  is(
-    Glean.securityUiProtectionspopup.clickSettings.testGetValue().length,
-    1,
-    "recorded settings telemetry event"
-  );
-
-  BrowserTestUtils.removeTab(newTab);
-  BrowserTestUtils.removeTab(tab);
-});
-
-/**
- * A test for the 'Show Full Report' button in the footer section.
- */
-add_task(async function testShowFullReportButton() {
-  // Open a tab and its protection panel.
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "https://example.com"
-  );
-  await openProtectionsPanel();
-
-  let popuphiddenPromise = BrowserTestUtils.waitForEvent(
-    gProtectionsHandler._protectionsPopup,
-    "popuphidden"
-  );
-  let newTabPromise = waitForAboutProtectionsTab();
-  let showFullReportButton = document.getElementById(
-    "protections-popup-show-report-button"
-  );
-
-  showFullReportButton.click();
-
-  // The protection popup should be hidden after clicking the link.
-  await popuphiddenPromise;
-  // Wait until the 'about:protections' has been opened correctly.
-  let newTab = await newTabPromise;
-
-  is(
-    Glean.securityUiProtectionspopup.clickFullReport.testGetValue().length,
-    1,
-    "recorded full_report telemetry event"
-  );
-
-  BrowserTestUtils.removeTab(newTab);
-  BrowserTestUtils.removeTab(tab);
-});
-
 function checkMiniPanel() {
   // Check that only the header is displayed.
   let mainView = document.getElementById("protections-popup-mainView");
@@ -294,9 +214,6 @@ add_task(async function testMiniPanelClick() {
 
   let body = document.getElementById("protections-popup-main-body");
   ok(BrowserTestUtils.isVisible(body), "Main body is visible");
-
-  let footer = document.getElementById("protections-popup-footer");
-  ok(BrowserTestUtils.isVisible(footer), "Footer is visible");
 
   BrowserTestUtils.removeTab(tab);
 });
@@ -449,138 +366,38 @@ add_task(async function testTrackingProtectionIcon() {
   BrowserTestUtils.removeTab(tab);
 });
 
-/**
- * A test for ensuring the number of blocked trackers is displayed properly.
- */
-add_task(async function testNumberOfBlockedTrackers() {
-  // First, clear the tracking database.
-  await TrackingDBService.clearAll();
-
-  // Open a tab.
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "https://example.com"
-  );
-  await openProtectionsPanel();
-
-  let trackerCounterBox = document.getElementById(
-    "protections-popup-trackers-blocked-counter-box"
-  );
-  let trackerCounterDesc = document.getElementById(
-    "protections-popup-trackers-blocked-counter-description"
-  );
-
-  // Check that whether the counter is not shown if the number of blocked
-  // trackers is zero.
-  ok(
-    BrowserTestUtils.isHidden(trackerCounterBox),
-    "The blocked tracker counter is hidden if there is no blocked tracker."
-  );
-
-  await closeProtectionsPanel();
-
-  // Add one tracker into the database and check that the tracker counter is
-  // properly shown.
-  await addTrackerDataIntoDB(1);
-
-  // A promise for waiting the `showing` attributes has been set to the counter
-  // box. This means the database access is finished.
-  let counterShownPromise = BrowserTestUtils.waitForAttribute(
-    "showing",
-    trackerCounterBox
-  );
-
-  await openProtectionsPanel();
-  await counterShownPromise;
-
-  // Check that the number of blocked trackers is shown.
-  ok(
-    BrowserTestUtils.isVisible(trackerCounterBox),
-    "The blocked tracker counter is shown if there is one blocked tracker."
-  );
-  is(
-    trackerCounterDesc.textContent,
-    "1 Blocked",
-    "The blocked tracker counter is correct."
-  );
-
-  await closeProtectionsPanel();
-  await TrackingDBService.clearAll();
-
-  // Add trackers into the database and check that the tracker counter is
-  // properly shown as well as whether the pre-fetch is triggered by the
-  // keyboard navigation.
-  await addTrackerDataIntoDB(10);
-
-  // We cannot wait for the change of "showing" attribute here since this
-  // attribute will only be set if the previous counter is zero. Instead, we
-  // wait for the change of the text content of the counter.
-  let updateCounterPromise = new Promise(resolve => {
-    let mut = new MutationObserver(() => {
-      resolve();
-      mut.disconnect();
-    });
-
-    mut.observe(trackerCounterDesc, {
-      childList: true,
-    });
-  });
-
-  await openProtectionsPanelWithKeyNav();
-  await updateCounterPromise;
-
-  // Check that the number of blocked trackers is shown.
-  ok(
-    BrowserTestUtils.isVisible(trackerCounterBox),
-    "The blocked tracker counter is shown if there are more than one blocked tracker."
-  );
-  is(
-    trackerCounterDesc.textContent,
-    "10 Blocked",
-    "The blocked tracker counter is correct."
-  );
-
-  await closeProtectionsPanel();
-  await TrackingDBService.clearAll();
-  BrowserTestUtils.removeTab(tab);
-});
-
 add_task(async function testSubViewTelemetry() {
   let items = [
     [
       "protections-popup-category-trackers",
       Glean.securityUiProtectionspopup.clickTrackers,
-      "trackers",
     ],
     [
       "protections-popup-category-socialblock",
       Glean.securityUiProtectionspopup.clickSocial,
-      "social",
     ],
     [
       "protections-popup-category-cookies",
       Glean.securityUiProtectionspopup.clickCookies,
-      "cookies",
     ],
     [
       "protections-popup-category-cryptominers",
       Glean.securityUiProtectionspopup.clickCryptominers,
-      "cryptominers",
     ],
     [
       "protections-popup-category-fingerprinters",
       Glean.securityUiProtectionspopup.clickFingerprinters,
-      "fingerprinters",
     ],
-  ].map(item => [document.getElementById(item[0]), item[1], item[2]]);
+  ];
 
-  for (let [item, telemetryMetric, telemetryValue] of items) {
+  for (let [id, telemetryMetric] of items) {
     // eslint-disable-next-line sdl/no-insecure-url
     await BrowserTestUtils.withNewTab("http://www.example.com", async () => {
       await Services.fog.testFlushAllChildren();
       Services.fog.testResetFOG();
 
       await openProtectionsPanel();
+      let item = document.getElementById(id);
 
       item.classList.remove("notFound"); // Force visible for test
       gProtectionsHandler._categoryItemOrderInvalidated = true;
@@ -591,27 +408,13 @@ add_task(async function testSubViewTelemetry() {
         "ViewShown"
       );
       item.click();
-      let panelView = (await viewShownEvent).originalTarget;
+      await viewShownEvent;
       is(
         telemetryMetric.testGetValue().length,
         1,
         `recorded ${item.id} telemetry event`
       );
-      let prefsTabPromise = BrowserTestUtils.waitForNewTab(
-        gBrowser,
-        "about:preferences#privacy"
-      );
-      panelView.querySelector(".panel-subview-footer-button").click();
-      let prefsTab = await prefsTabPromise;
-      BrowserTestUtils.removeTab(prefsTab);
-      let subviewEvents =
-        Glean.securityUiProtectionspopup.clickSubviewSettings.testGetValue();
-      is(subviewEvents.length, 1, "recorded subview_settings telemetry event");
-      is(
-        subviewEvents[0].extra.value,
-        telemetryValue,
-        "subview_settings event has the expected value"
-      );
+      await closeProtectionsPanel();
     });
   }
 });
@@ -623,9 +426,6 @@ add_task(async function testSubViewTelemetry() {
 add_task(async function testQuickSwitchTabAfterTogglingTPSwitch() {
   const FIRST_TEST_SITE = "https://example.com/";
   const SECOND_TEST_SITE = "https://example.org/";
-
-  // First, clear the tracking database.
-  await TrackingDBService.clearAll();
 
   // Open two tabs with different origins.
   let tabOne = await BrowserTestUtils.openNewForegroundTab(
@@ -671,7 +471,4 @@ add_task(async function testQuickSwitchTabAfterTogglingTPSwitch() {
 
   BrowserTestUtils.removeTab(tabOne);
   BrowserTestUtils.removeTab(tabTwo);
-
-  // Finally, clear the tracking database.
-  await TrackingDBService.clearAll();
 });

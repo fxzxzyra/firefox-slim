@@ -146,38 +146,6 @@ security.ui.protectionspopup:
     notification_emails: *security_ui_protectionspopup_click_emails
     expires: never
 
-  click_subview_settings:
-    type: event
-    description: >
-      User interaction by click events in the protections panel.
-    bugs: *security_ui_protectionspopup_click_bugs
-    data_reviews: *security_ui_protectionspopup_click_data_reviews
-    notification_emails: *security_ui_protectionspopup_click_emails
-    expires: never
-    extra_keys:
-      value:
-        description: >
-          The `value` of the event.
-        type: string
-
-  click_settings:
-    type: event
-    description: >
-      User interaction by click events in the protections panel.
-    bugs: *security_ui_protectionspopup_click_bugs
-    data_reviews: *security_ui_protectionspopup_click_data_reviews
-    notification_emails: *security_ui_protectionspopup_click_emails
-    expires: never
-
-  click_full_report:
-    type: event
-    description: >
-      User interaction by click events in the protections panel.
-    bugs: *security_ui_protectionspopup_click_bugs
-    data_reviews: *security_ui_protectionspopup_click_data_reviews
-    notification_emails: *security_ui_protectionspopup_click_emails
-    expires: never
-
 browser.engagement:
   bookmarks_toolbar_bookmark_added:
     type: counter

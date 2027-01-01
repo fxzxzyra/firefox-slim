@@ -53,9 +53,6 @@ https_first_disabled = true
 ["browser_protectionsUI_icon_state.js"]
 https_first_disabled = true
 
-["browser_protectionsUI_open_preferences.js"]
-https_first_disabled = true
-
 ["browser_protectionsUI_pbmode_exceptions.js"]
 https_first_disabled = true
 

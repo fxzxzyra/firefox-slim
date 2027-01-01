@@ -287,15 +287,9 @@
 
 /* CONTENT BLOCKING / TRACKING PROTECTION */
 
-#protections-popup-not-blocking-section-why:hover,
-#protections-popup-show-report-stack:hover > .protections-popup-footer-button {
+#protections-popup-not-blocking-section-why:hover {
   color: var(--button-text-color-ghost-hover);
   background-color: var(--button-background-color-ghost-hover);
-}
-
-#protections-popup-show-report-stack:hover:active > .protections-popup-footer-button {
-  color: var(--button-text-color-ghost-active);
-  background-color: var(--button-background-color-ghost-active);
 }
 
 /* This subview could get filled with a lot of trackers, set a maximum size
@@ -570,27 +564,6 @@
 #protections-popup:not([hasException])[toast] #protections-popup-toast-panel-tp-on-desc,
 #protections-popup[hasException][toast] #protections-popup-toast-panel-tp-off-desc {
   display: revert;
-}
-
-/* Protection popup footer categories */
-
-#protections-popup-trackers-blocked-counter-box {
-  margin: var(--panel-menuitem-margin);
-  padding: var(--panel-menuitem-padding);
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 200ms linear;
-  justify-self: end;
-}
-
-#protections-popup-trackers-blocked-counter-box[showing] {
-  visibility: visible;
-  opacity: 1;
-}
-
-#protections-popup-trackers-blocked-counter-description,
-#protections-popup-footer-protection-type-label {
-  color: var(--text-color-deemphasized);
 }
 
 .protections-popup-description > description {

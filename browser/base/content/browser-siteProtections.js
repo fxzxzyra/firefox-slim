@@ -7,13 +7,6 @@ ChromeUtils.defineESModuleGetters(this, {
     "resource://gre/modules/ContentBlockingAllowList.sys.mjs",
 });
 
-XPCOMUtils.defineLazyServiceGetter(
-  this,
-  "TrackingDBService",
-  "@mozilla.org/tracking-db-service;1",
-  Ci.nsITrackingDBService
-);
-
 /**
  * Represents a protection category shown in the protections UI. For the most
  * common categories we can directly instantiate this category. Some protections
@@ -1335,8 +1328,6 @@ let SocialTracking =
  * Utility object to handle manipulations of the protections indicators in the UI
  */
 var gProtectionsHandler = {
-  PREF_CB_CATEGORY: "browser.contentblocking.category",
-
   /**
    * Keeps track of what was responsible for opening the protections panel popup. Used for
    * telemetry purposes.
@@ -1373,14 +1364,6 @@ var gProtectionsHandler = {
       notBlockingWhy.addEventListener("focus", openTooltip);
       notBlockingWhy.addEventListener("mouseout", closeTooltip);
       notBlockingWhy.addEventListener("blur", closeTooltip);
-
-      document
-        .getElementById(
-          "protections-popup-trackers-blocked-counter-description"
-        )
-        .addEventListener("click", () =>
-          gProtectionsHandler.openProtections(true)
-        );
     }
   },
 
@@ -1460,38 +1443,6 @@ var gProtectionsHandler = {
     delete this._protectionsPopupSmartblockToggleContainer;
     return (this._protectionsPopupSmartblockToggleContainer =
       document.getElementById("protections-popup-smartblock-toggle-container"));
-  },
-  get _protectionsPopupSettingsButton() {
-    delete this._protectionsPopupSettingsButton;
-    return (this._protectionsPopupSettingsButton = document.getElementById(
-      "protections-popup-settings-button"
-    ));
-  },
-  get _protectionsPopupFooter() {
-    delete this._protectionsPopupFooter;
-    return (this._protectionsPopupFooter = document.getElementById(
-      "protections-popup-footer"
-    ));
-  },
-  get _protectionsPopupTrackersCounterBox() {
-    delete this._protectionsPopupTrackersCounterBox;
-    return (this._protectionsPopupTrackersCounterBox = document.getElementById(
-      "protections-popup-trackers-blocked-counter-box"
-    ));
-  },
-  get _protectionsPopupTrackersCounterDescription() {
-    delete this._protectionsPopupTrackersCounterDescription;
-    return (this._protectionsPopupTrackersCounterDescription =
-      document.getElementById(
-        "protections-popup-trackers-blocked-counter-description"
-      ));
-  },
-  get _protectionsPopupFooterProtectionTypeLabel() {
-    delete this._protectionsPopupFooterProtectionTypeLabel;
-    return (this._protectionsPopupFooterProtectionTypeLabel =
-      document.getElementById(
-        "protections-popup-footer-protection-type-label"
-      ));
   },
   get _trackingProtectionIconTooltipLabel() {
     delete this._trackingProtectionIconTooltipLabel;
@@ -1574,8 +1525,6 @@ var gProtectionsHandler = {
       }
     }
 
-    // Add an observer to observe that the history has been cleared.
-    Services.obs.addObserver(this, "browser:purge-session-history");
     // Add an observer to listen to requests to open the protections panel
     Services.obs.addObserver(this, "smartblock:open-protections-panel");
 
@@ -1592,35 +1541,7 @@ var gProtectionsHandler = {
       }
     }
 
-    Services.obs.removeObserver(this, "browser:purge-session-history");
     Services.obs.removeObserver(this, "smartblock:open-protections-panel");
-  },
-
-  getTrackingProtectionLabel() {
-    const value = Services.prefs.getStringPref(this.PREF_CB_CATEGORY);
-
-    switch (value) {
-      case "strict":
-        return "protections-popup-footer-protection-label-strict";
-      case "custom":
-        return "protections-popup-footer-protection-label-custom";
-      case "standard":
-      /* fall through */
-      default:
-        return "protections-popup-footer-protection-label-standard";
-    }
-  },
-
-  openPreferences(origin) {
-    openPreferences("privacy-trackingprotection", { origin });
-  },
-
-  openProtections(relatedToCurrent = false) {
-    switchToTabHavingURI("about:protections", true, {
-      replaceQueryString: true,
-      relatedToCurrent,
-      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-    });
   },
 
   showTrackersSubview() {
@@ -1736,33 +1657,6 @@ var gProtectionsHandler = {
 
       this._protectionsPopupOpeningReason = null;
     }
-  },
-
-  async onTrackingProtectionIconHoveredOrFocused() {
-    // We would try to pre-fetch the data whenever the shield icon is hovered or
-    // focused. We check focus event here due to the keyboard navigation.
-    if (this._updatingFooter) {
-      return;
-    }
-    this._updatingFooter = true;
-
-    // Take the popup out of its template.
-    this._initializePopup();
-
-    // Get the tracker count and set it to the counter in the footer.
-    const trackerCount = await TrackingDBService.sumAllEvents();
-    this.setTrackersBlockedCounter(trackerCount);
-
-    // Set tracking protection label
-    const l10nId = this.getTrackingProtectionLabel();
-    const elem = this._protectionsPopupFooterProtectionTypeLabel;
-    document.l10n.setAttributes(elem, l10nId);
-
-    // Try to get the earliest recorded date in case that there was no record
-    // during the initiation but new records come after that.
-    await this.maybeUpdateEarliestRecordedDateTooltip(trackerCount);
-
-    this._updatingFooter = false;
   },
 
   // This triggers from top level location changes.
@@ -1972,44 +1866,6 @@ var gProtectionsHandler = {
         gProtectionsHandler.showFingerprintersSubview(event);
         Glean.securityUiProtectionspopup.clickFingerprinters.record();
         break;
-      case "protections-popup-settings-button":
-        gProtectionsHandler.openPreferences();
-        Glean.securityUiProtectionspopup.clickSettings.record();
-        break;
-      case "protections-popup-show-report-button":
-        gProtectionsHandler.openProtections(true);
-        Glean.securityUiProtectionspopup.clickFullReport.record();
-        break;
-      case "protections-popup-trackersView-settings-button":
-        gProtectionsHandler.openPreferences();
-        Glean.securityUiProtectionspopup.clickSubviewSettings.record({
-          value: "trackers",
-        });
-        break;
-      case "protections-popup-socialblockView-settings-button":
-        gProtectionsHandler.openPreferences();
-        Glean.securityUiProtectionspopup.clickSubviewSettings.record({
-          value: "social",
-        });
-        break;
-      case "protections-popup-cookiesView-settings-button":
-        gProtectionsHandler.openPreferences();
-        Glean.securityUiProtectionspopup.clickSubviewSettings.record({
-          value: "cookies",
-        });
-        break;
-      case "protections-popup-fingerprintersView-settings-button":
-        gProtectionsHandler.openPreferences();
-        Glean.securityUiProtectionspopup.clickSubviewSettings.record({
-          value: "fingerprinters",
-        });
-        break;
-      case "protections-popup-cryptominersView-settings-button":
-        gProtectionsHandler.openPreferences();
-        Glean.securityUiProtectionspopup.clickSubviewSettings.record({
-          value: "cryptominers",
-        });
-        break;
       case "protections-popup-toast-panel-tp-on-desc":
       case "protections-popup-toast-panel-tp-off-desc":
         // Hide the toast first.
@@ -2064,12 +1920,6 @@ var gProtectionsHandler = {
 
   observe(subject, topic) {
     switch (topic) {
-      case "browser:purge-session-history":
-        // We need to update the earliest recorded date if history has been
-        // cleared.
-        this._earliestRecordedDate = 0;
-        this.maybeUpdateEarliestRecordedDateTooltip();
-        break;
       case "smartblock:open-protections-panel":
         if (!this.smartblockEmbedsEnabledPref) {
           // don't react if smartblock disabled by pref
@@ -2112,9 +1962,6 @@ var gProtectionsHandler = {
         ? "protections-popup-not-blocking-why-etp-on-tooltip"
         : "protections-popup-not-blocking-why-etp-off-tooltip"
     );
-
-    // Update the tooltip of the blocked tracker counter.
-    this.maybeUpdateEarliestRecordedDateTooltip();
 
     this._protectionsPopup.toggleAttribute("detected", this.anyDetected);
     this._protectionsPopup.toggleAttribute("blocking", this.anyBlocking);
@@ -2338,31 +2185,6 @@ var gProtectionsHandler = {
     delete this._TPSwitchCommanding;
   },
 
-  setTrackersBlockedCounter(trackerCount) {
-    if (this._earliestRecordedDate) {
-      document.l10n.setAttributes(
-        this._protectionsPopupTrackersCounterDescription,
-        "protections-footer-blocked-tracker-counter",
-        { trackerCount, date: this._earliestRecordedDate }
-      );
-    } else {
-      document.l10n.setAttributes(
-        this._protectionsPopupTrackersCounterDescription,
-        "protections-footer-blocked-tracker-counter-no-tooltip",
-        { trackerCount }
-      );
-      this._protectionsPopupTrackersCounterDescription.removeAttribute(
-        "tooltiptext"
-      );
-    }
-
-    // Show the counter if the number of tracker is not zero.
-    this._protectionsPopupTrackersCounterBox.toggleAttribute(
-      "showing",
-      trackerCount != 0
-    );
-  },
-
   showDisabledTooltipForTPIcon() {
     document.l10n.setAttributes(
       this._trackingProtectionIconTooltipLabel,
@@ -2469,30 +2291,6 @@ var gProtectionsHandler = {
         triggerEvent: event,
       }
     ).catch(console.error);
-  },
-
-  async maybeUpdateEarliestRecordedDateTooltip(trackerCount) {
-    // If we've already updated or the popup isn't in the DOM yet, don't bother
-    // doing this:
-    if (this._earliestRecordedDate || !this._protectionsPopup) {
-      return;
-    }
-
-    let date = await TrackingDBService.getEarliestRecordedDate();
-
-    // If there is no record for any blocked tracker, we don't have to do anything
-    // since the tracker counter won't be shown.
-    if (date) {
-      if (typeof trackerCount !== "number") {
-        trackerCount = await TrackingDBService.sumAllEvents();
-      }
-      document.l10n.setAttributes(
-        this._protectionsPopupTrackersCounterDescription,
-        "protections-footer-blocked-tracker-counter",
-        { trackerCount, date }
-      );
-      this._earliestRecordedDate = date;
-    }
   },
 
   /**
