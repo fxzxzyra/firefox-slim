@@ -97,7 +97,6 @@ ChromeUtils.defineESModuleGetters(this, {
 
   Region: "resource://gre/modules/Region.sys.mjs",
   ShortcutUtils: "resource://gre/modules/ShortcutUtils.sys.mjs",
-  SiteDataManager: "resource:///modules/SiteDataManager.sys.mjs",
   TransientPrefs: "resource:///modules/TransientPrefs.sys.mjs",
 });
 

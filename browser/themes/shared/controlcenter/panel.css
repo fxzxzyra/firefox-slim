@@ -202,10 +202,6 @@
   padding-bottom: var(--panel-subview-body-padding-block);
 }
 
-#identity-popup-mainView[footerVisible="true"] > .panel-subview-body {
-  padding-bottom: 0;
-}
-
 .identity-popup-section {
   margin-inline: var(--panel-menuitem-margin-inline);
   padding-inline: var(--panel-menuitem-padding-inline);

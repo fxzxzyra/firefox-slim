@@ -115,7 +115,6 @@
   "SessionWindowUI",
   "SharingUtils",
   "ShortcutUtils",
-  "SiteDataManager",
   "SitePermissions",
   "SubDialog",
   "SubDialogManager",

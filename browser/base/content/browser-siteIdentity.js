@@ -228,9 +228,6 @@ var gIdentityHandler = {
       "identity-popup-security-httpsonlymode-menulist": () => {
         this.changeHttpsOnlyPermission();
       },
-      "identity-popup-clear-sitedata-button": event => {
-        this.clearSiteData(event);
-      },
       "identity-popup-remove-cert-exception": () => {
         this.removeCertException();
       },
@@ -361,12 +358,6 @@ var gIdentityHandler = {
     delete this._identityIcon;
     return (this._identityIcon = document.getElementById("identity-icon"));
   },
-  get _clearSiteDataFooter() {
-    delete this._clearSiteDataFooter;
-    return (this._clearSiteDataFooter = document.getElementById(
-      "identity-popup-clear-sitedata-footer"
-    ));
-  },
   get _insecureConnectionTextEnabled() {
     delete this._insecureConnectionTextEnabled;
     XPCOMUtils.defineLazyPreferenceGetter(
@@ -455,32 +446,6 @@ var gIdentityHandler = {
       !this._isHttpsFirstModeActive(isWindowPrivate) &&
       this._schemelessHttpsFirstModeEnabled
     );
-  },
-
-  /**
-   * Handles clicks on the "Clear Cookies and Site Data" button.
-   */
-  async clearSiteData(event) {
-    if (!this._uriHasHost) {
-      return;
-    }
-
-    // Hide the popup before showing the removal prompt, to
-    // avoid a pretty ugly transition. Also hide it even
-    // if the update resulted in no site data, to keep the
-    // illusion that clicking the button had an effect.
-    let hidden = new Promise(c => {
-      this._identityPopup.addEventListener("popuphidden", c, { once: true });
-    });
-    PanelMultiView.hidePopup(this._identityPopup);
-    await hidden;
-
-    let baseDomain = SiteDataManager.getBaseDomainFromHost(this._uri.host);
-    if (SiteDataManager.promptSiteDataRemoval(window, [baseDomain])) {
-      SiteDataManager.remove(baseDomain);
-    }
-
-    event.stopPropagation();
   },
 
   /**
@@ -993,26 +958,6 @@ var gIdentityHandler = {
    * applicable
    */
   refreshIdentityPopup() {
-    // Update cookies and site data information and show the
-    // "Clear Site Data" button if the site is storing local data, and
-    // if the page is not controlled by a WebExtension.
-    this._clearSiteDataFooter.hidden = true;
-    let identityPopupPanelView = document.getElementById(
-      "identity-popup-mainView"
-    );
-    identityPopupPanelView.removeAttribute("footerVisible");
-    // Bug 1754172 - Only show the clear site data footer if we're not in private browsing.
-    if (
-      !PrivateBrowsingUtils.isWindowPrivate(window) &&
-      this._uriHasHost &&
-      !this._pageExtensionPolicy
-    ) {
-      SiteDataManager.hasSiteData(this._uri.asciiHost).then(hasData => {
-        this._clearSiteDataFooter.hidden = !hasData;
-        identityPopupPanelView.setAttribute("footerVisible", hasData);
-      });
-    }
-
     // Determine connection security information.
     let connection = this.getConnectionSecurityInformation();
 
