@@ -19,128 +19,63 @@ export var PermissionPrompts = {
   },
 
   configurations: {
-    shareDevices: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        await clickOn("#webRTC-shareDevices");
-      },
-    },
-
-    shareMicrophone: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        await clickOn("#webRTC-shareMicrophone");
-      },
-    },
-
-    shareVideoAndMicrophone: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        await clickOn("#webRTC-shareDevices2");
-      },
-    },
-
-    shareScreen: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        await clickOn("#webRTC-shareScreen");
-      },
-    },
-
-    geo: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        await clickOn("#geo");
-      },
-    },
-
-    persistentStorage: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        await clickOn("#persistent-storage");
-      },
-    },
-
-    notifications: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        await closeLastTab();
-        await clickOn("#web-notifications");
-      },
-    },
-
-    addons: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        Services.prefs.setBoolPref("xpinstall.whitelist.required", true);
-
-        await closeLastTab();
-        await clickOn("#addons");
-      },
-    },
-
-    addonsNoWhitelist: {
-      selectors: ["#notification-popup", "#identity-box"],
-      async applyConfig() {
-        Services.prefs.setBoolPref("xpinstall.whitelist.required", false);
-
-        let browserWindow =
-          Services.wm.getMostRecentWindow("navigator:browser");
-        let notification = browserWindow.document.getElementById(
-          "addon-webext-permissions-notification"
-        );
-
-        await closeLastTab();
-        await clickOn("#addons");
-
-        // We want to skip the progress-notification, so we wait for
-        // the install-confirmation screen to be "not hidden" = shown.
-        return TestUtils.waitForCondition(
-          () => !notification.hidden,
-          "addon install confirmation did not show",
-          200
-        ).catch(msg => {
-          return Promise.resolve({ todo: msg });
-        });
-      },
-    },
+    shareDevices: permissionPrompt("#webRTC-shareDevices"),
+    shareMicrophone: permissionPrompt("#webRTC-shareMicrophone"),
+    shareVideoAndMicrophone: permissionPrompt("#webRTC-shareDevices2"),
+    shareScreen: permissionPrompt("#webRTC-shareScreen"),
+    geo: permissionPrompt("#geo"),
+    persistentStorage: permissionPrompt("#persistent-storage"),
+    notifications: permissionPrompt("#web-notifications"),
+    addons: permissionPrompt("#addons", { requireWhitelist: true }),
+    addonsNoWhitelist: permissionPrompt("#addons", { requireWhitelist: false }),
   },
 };
 
-async function closeLastTab() {
-  if (!lastTab) {
-    return;
-  }
-  BrowserTestUtils.removeTab(lastTab);
-  lastTab = null;
-}
+function permissionPrompt(selector, { requireWhitelist } = {}) {
+  return {
+    selectors: [
+      "#notification-popup",
+      "#trust-icon-container",
+      "#notification-popup-box",
+    ],
+    async applyConfig() {
+      if (lastTab) {
+        BrowserTestUtils.removeTab(lastTab);
+        lastTab = null;
+      }
+      if (requireWhitelist !== undefined) {
+        Services.prefs.setBoolPref(
+          "xpinstall.whitelist.required",
+          requireWhitelist
+        );
+      }
 
-async function clickOn(selector) {
-  let browserWindow = Services.wm.getMostRecentWindow("navigator:browser");
+      const win = Services.wm.getMostRecentWindow("navigator:browser");
+      lastTab = await BrowserTestUtils.openNewForegroundTab(
+        win.gBrowser,
+        TEST_URL
+      );
+      const panel = win.PopupNotifications.panel;
+      const shown = BrowserTestUtils.waitForEvent(panel, "popupshown");
+      await lastTab.documentGlobal.SpecialPowers.spawn(
+        lastTab.linkedBrowser,
+        [selector],
+        target =>
+          EventUtils.synthesizeClick(content.document.querySelector(target))
+      );
+      await shown;
 
-  // Save the tab so we can close it later.
-  lastTab = await BrowserTestUtils.openNewForegroundTab(
-    browserWindow.gBrowser,
-    TEST_URL
-  );
-
-  let { SpecialPowers } = lastTab.documentGlobal;
-  let popupShownPromise = BrowserTestUtils.waitForEvent(
-    browserWindow.PopupNotifications.panel,
-    "popupshown"
-  );
-
-  await SpecialPowers.spawn(lastTab.linkedBrowser, [selector], arg => {
-    let element = content.document.querySelector(arg);
-    return EventUtils.synthesizeClick(element);
-  });
-
-  // Wait for the popup to actually be shown before making the screenshot
-  await popupShownPromise;
+      if (requireWhitelist === false) {
+        // The progress notification can open the panel before confirmation.
+        await TestUtils.waitForCondition(
+          () =>
+            panel.state === "open" &&
+            panel.querySelector(
+              "#addon-webext-permissions-notification:not([hidden])"
+            ),
+          "Waiting for add-on install confirmation"
+        );
+      }
+    },
+  };
 }
