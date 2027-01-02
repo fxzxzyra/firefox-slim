@@ -289,23 +289,3 @@ partial interface HTMLInputElement {
   [Func="IsChromeOrUAWidget", BinaryName="getStepBaseAsDouble"]
   double getStepBase();
 };
-
-// Chrome-only functions for color picker
-
-dictionary InputPickerColor {
-  required float component1;
-  required float component2;
-  required float component3;
-
-  required unrestricted float alpha;
-  // bug 2009748
-  // required InputColorSpace colorSpace;
-};
-
-partial interface HTMLInputElement {
-  [Func="IsChromeOrUAWidget"]
-  InputPickerColor getColor();
-
-  [Func="IsChromeOrUAWidget"]
-  undefined setUserInputColor(InputPickerColor aColor);
-};

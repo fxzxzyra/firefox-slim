@@ -415,7 +415,6 @@ export interface Modules {
   "moz-src:///toolkit/crashreporter/CrashReports.sys.mjs": typeof import("moz-src:///toolkit/crashreporter/CrashReports.sys.mjs"),
   "moz-src:///toolkit/crashreporter/CrashSubmit.sys.mjs": typeof import("moz-src:///toolkit/crashreporter/CrashSubmit.sys.mjs"),
   "moz-src:///toolkit/modules/AuthLogger.sys.mjs": typeof import("moz-src:///toolkit/modules/AuthLogger.sys.mjs"),
-  "moz-src:///toolkit/modules/ColorPickerPanel.sys.mjs": typeof import("moz-src:///toolkit/modules/ColorPickerPanel.sys.mjs"),
   "moz-src:///toolkit/modules/DateTimePickerPanel.sys.mjs": typeof import("moz-src:///toolkit/modules/DateTimePickerPanel.sys.mjs"),
   "moz-src:///toolkit/modules/FaviconUtils.sys.mjs": typeof import("moz-src:///toolkit/modules/FaviconUtils.sys.mjs"),
   "moz-src:///toolkit/modules/PrefUtils.sys.mjs": typeof import("moz-src:///toolkit/modules/PrefUtils.sys.mjs"),

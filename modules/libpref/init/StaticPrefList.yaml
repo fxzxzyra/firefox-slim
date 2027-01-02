@@ -3225,11 +3225,6 @@
   value: false
   mirror: always
 
-- name: dom.forms.html_color_picker.enabled
-  type: bool
-  value: @IS_NIGHTLY_BUILD@
-  mirror: always
-
 - name: dom.forms.colorspace.enabled
   type: bool
   value: true

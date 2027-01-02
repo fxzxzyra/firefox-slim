@@ -4,7 +4,9 @@
 
 "use strict";
 
-async function openPicker(browser, panelId) {
+const panelId = "DateTimePickerPanel";
+
+async function openPicker(browser) {
   let shown = BrowserTestUtils.waitForEvent(
     document.getElementById("mainPopupSet"),
     "popupshown",
@@ -29,12 +31,12 @@ async function openPicker(browser, panelId) {
   return { panel, frame };
 }
 
-async function assertColorScheme(type, panelId, inputStyle, expected) {
-  let html = `<input type="${type}" style="${inputStyle}">`;
+async function assertColorScheme(inputStyle, expected) {
+  let html = `<input type="date" style="${inputStyle}">`;
   await BrowserTestUtils.withNewTab(
     `data:text/html,${encodeURIComponent(html)}`,
     async browser => {
-      let { panel, frame } = await openPicker(browser, panelId);
+      let { panel, frame } = await openPicker(browser);
 
       Assert.equal(
         window.getComputedStyle(panel).colorScheme,
@@ -54,48 +56,13 @@ async function assertColorScheme(type, panelId, inputStyle, expected) {
   );
 }
 
-add_setup(async function () {
-  await SpecialPowers.pushPrefEnv({
-    set: [["dom.forms.html_color_picker.enabled", true]],
-  });
-});
-
 registerCleanupFunction(() => {
-  // The panels keep their iframe for the lifetime of the window, which the
-  // shutdown leak check attributes to this test.
-  for (let panelId of ["DateTimePickerPanel", "ColorPickerPanel"]) {
-    document.getElementById(`${panelId}PopupFrame`)?.remove();
-  }
+  // The panel keeps its iframe for the lifetime of the window.
+  document.getElementById(`${panelId}PopupFrame`)?.remove();
 });
 
 add_task(async function test_date_picker() {
-  await assertColorScheme("date", "DateTimePickerPanel", "", "light");
-  await assertColorScheme(
-    "date",
-    "DateTimePickerPanel",
-    "color-scheme: dark",
-    "dark"
-  );
-  await assertColorScheme(
-    "date",
-    "DateTimePickerPanel",
-    "color-scheme: light",
-    "light"
-  );
-});
-
-add_task(async function test_color_picker() {
-  await assertColorScheme("color", "ColorPickerPanel", "", "light");
-  await assertColorScheme(
-    "color",
-    "ColorPickerPanel",
-    "color-scheme: dark",
-    "dark"
-  );
-  await assertColorScheme(
-    "color",
-    "ColorPickerPanel",
-    "color-scheme: light",
-    "light"
-  );
+  await assertColorScheme("", "light");
+  await assertColorScheme("color-scheme: dark", "dark");
+  await assertColorScheme("color-scheme: light", "light");
 });

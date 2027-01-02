@@ -780,8 +780,6 @@ class HTMLInputElement final : public TextControlElement,
    */
   void SetOpenState(bool aIsOpen);
 
-  MOZ_CAN_RUN_SCRIPT void OpenColorPicker();
-
   /*
    * Called from datetime input box binding when inner text fields are focused
    * or blurred.
@@ -804,19 +802,9 @@ class HTMLInputElement final : public TextControlElement,
   double GetMaximumAsDouble() { return GetMaximum().toDouble(); }
 
   /**
-   * Return the current value as InputPickerColor.
-   */
-  void GetColor(InputPickerColor& aValue);
-
-  /**
    * Update color value when alpha or colorspace is changed.
    */
   void UpdateColor();
-
-  /**
-   * Converts the InputPickerColor into a string and set it as user input.
-   */
-  void SetUserInputColor(const InputPickerColor& aValue);
 
   void StartNumberControlSpinnerSpin();
   enum SpinnerStopState { eAllowDispatchingEvents, eDisallowDispatchingEvents };

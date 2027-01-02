@@ -39,8 +39,6 @@ MOZ_SRC_FILES += [
     "AutoScrollParent.sys.mjs",
     "BrowserElementChild.sys.mjs",
     "BrowserElementParent.sys.mjs",
-    "ColorPickerChild.sys.mjs",
-    "ColorPickerParent.sys.mjs",
     "ContentMetaChild.sys.mjs",
     "ContentMetaParent.sys.mjs",
     "ControllersChild.sys.mjs",

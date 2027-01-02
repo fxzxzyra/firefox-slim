@@ -842,14 +842,6 @@ nsresult HTMLInputElement::InitColorPicker() {
     return NS_OK;
   }
 
-  // NOTE(krosylight): Android doesn't support HTML widgets. We can modify
-  // GeckoView to handle MozOpenColorPicker and let it keep using its current
-  // picker, but for now this is ok.
-  if (StaticPrefs::dom_forms_html_color_picker_enabled()) {
-    OpenColorPicker();
-    return NS_OK;
-  }
-
   // Get Loc title
   nsAutoString title;
   nsContentUtils::GetLocalizedString(PropertiesFile::FORMS_PROPERTIES,
@@ -2126,26 +2118,6 @@ Decimal HTMLInputElement::GetStepBase() const {
   return kDefaultStepBase;
 }
 
-void HTMLInputElement::GetColor(InputPickerColor& aValue) {
-  MOZ_ASSERT(mType == FormControlType::InputColor,
-             "getColor is only for type=color.");
-
-  nsAutoString value;
-  GetValue(value, CallerType::System);
-
-  // We should pass colorspace info to the color picker (bug 2009748), but for
-  // now we pass sRGB values.
-  StyleAbsoluteColor color = MaybeComputeColorOrBlack(OwnerDoc(), value)
-                                 .ToColorSpace(StyleColorSpace::Srgb);
-  ClampColorComponents(color);
-  aValue.mComponent1 = color.components._0;
-  aValue.mComponent2 = color.components._1;
-  aValue.mComponent3 = color.components._2;
-  aValue.mAlpha = Alpha() ? color.alpha : NAN;
-
-  // aValue.mColorSpace = mColorSpace;
-}
-
 // SetValueInternal is CAN_RUN_SCRIPT but only for text inputs.
 MOZ_CAN_RUN_SCRIPT_BOUNDARY void HTMLInputElement::UpdateColor() {
   // https://html.spec.whatwg.org/#attr-input-colorspace
@@ -2164,28 +2136,6 @@ MOZ_CAN_RUN_SCRIPT_BOUNDARY void HTMLInputElement::UpdateColor() {
   nsAutoString value;
   GetValue(value, CallerType::NonSystem);
   SetValueInternal(value, {ValueSetterOption::ByInternalAPI});
-}
-
-void HTMLInputElement::SetUserInputColor(const InputPickerColor& aValue) {
-  MOZ_ASSERT(mType == FormControlType::InputColor,
-             "setUserInputColor is only for type=color.");
-
-  nsAutoString serialized;
-  SerializeColor(
-      StyleAbsoluteColor{
-          .components =
-              StyleColorComponents{
-                  ._0 = aValue.mComponent1,
-                  ._1 = aValue.mComponent2,
-                  ._2 = aValue.mComponent3,
-              },
-          .alpha = aValue.mAlpha,
-          .color_space = StyleColorSpace::Srgb,
-      },
-      GetColorSpaceEnum(), Alpha(), serialized);
-
-  // (We are either Chrome/UA but the principal doesn't matter for color inputs)
-  SetUserInput(serialized, *NodePrincipal());
 }
 
 Decimal HTMLInputElement::GetValueIfStepped(int32_t aStep,
@@ -2466,14 +2416,6 @@ void HTMLInputElement::CloseDateTimePicker() {
 
 void HTMLInputElement::SetOpenState(bool aIsOpen) {
   SetStates(ElementState::OPEN, aIsOpen);
-}
-
-void HTMLInputElement::OpenColorPicker() {
-  if (NS_WARN_IF(mType != FormControlType::InputColor)) {
-    return;
-  }
-  nsContentUtils::DispatchChromeEvent(this, u"MozOpenColorPicker"_ns,
-                                      CanBubble::eYes, Cancelable::eYes);
 }
 
 void HTMLInputElement::SetFocusState(bool aIsFocused) {

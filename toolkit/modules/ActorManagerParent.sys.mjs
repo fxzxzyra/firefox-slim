@@ -604,24 +604,6 @@ const JSWINDOWACTORS = {
     safeForUntrustedWebProcess: true,
   },
 
-  ColorPicker: {
-    parent: {
-      esModuleURI: "moz-src:///toolkit/actors/ColorPickerParent.sys.mjs",
-    },
-
-    child: {
-      esModuleURI: "moz-src:///toolkit/actors/ColorPickerChild.sys.mjs",
-      events: {
-        MozOpenColorPicker: {},
-        MozCloseColorPicker: {},
-      },
-    },
-
-    includeChrome: true,
-    allFrames: true,
-    safeForUntrustedWebProcess: true,
-  },
-
   WebChannel: {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/WebChannelParent.sys.mjs",

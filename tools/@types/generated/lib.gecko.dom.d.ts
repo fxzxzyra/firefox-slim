@@ -2605,17 +2605,6 @@ interface InputEventInit extends UIEventInit {
     targetRanges?: StaticRange[];
 }
 
-interface InputPickerColor {
-    /** <!-- binding_to(idl, attribute, WEBIDL_InputPickerColor_alpha) --> */
-    alpha: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_InputPickerColor_component1) --> */
-    component1: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_InputPickerColor_component2) --> */
-    component2: number;
-    /** <!-- binding_to(idl, attribute, WEBIDL_InputPickerColor_component3) --> */
-    component3: number;
-}
-
 interface InspectorAnchorElement {
     /** <!-- binding_to(idl, attribute, WEBIDL_InspectorAnchorElement_element) --> */
     element: Element;
@@ -19437,8 +19426,6 @@ interface HTMLInputElement extends HTMLElement, MozEditableElement, MozImageLoad
     closeDateTimePicker(): void;
     /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_getAutocompleteInfo) --> */
     getAutocompleteInfo(): AutocompleteInfo | null;
-    /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_getColor) --> */
-    getColor(): InputPickerColor;
     /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_getDateTimeInputBoxValue) --> */
     getDateTimeInputBoxValue(): DateTimeValue;
     /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_getFilesAndDirectories) --> */
@@ -19480,8 +19467,6 @@ interface HTMLInputElement extends HTMLElement, MozEditableElement, MozImageLoad
     setRangeText(replacement: string, start: number, end: number, selectionMode?: SelectionMode): void;
     /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_setSelectionRange) --> */
     setSelectionRange(start: number, end: number, direction?: string): void;
-    /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_setUserInputColor) --> */
-    setUserInputColor(aColor: InputPickerColor): void;
     /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_showPicker) --> */
     showPicker(): void;
     /** <!-- binding_to(idl, method, WEBIDL_HTMLInputElement_stepDown) --> */
