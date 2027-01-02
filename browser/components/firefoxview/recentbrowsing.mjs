@@ -14,12 +14,6 @@ class RecentBrowsingInView extends ViewPage {
     return this.querySelectorAll("[slot]");
   }
 
-  updateAllVirtualLists() {
-    for (const view of this.childViews) {
-      view.updateAllVirtualLists();
-    }
-  }
-
   viewVisibleCallback() {
     for (const childView of this.childViews) {
       childView.paused = false;

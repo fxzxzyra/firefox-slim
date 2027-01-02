@@ -812,7 +812,6 @@ export class VirtualList extends MozLitElement {
     template: { type: Function },
     activeIndex: { type: Number },
     itemOffset: { type: Number },
-    maxRenderCountEstimate: { type: Number, state: true },
     itemHeightEstimate: { type: Number, state: true },
     isAlwaysVisible: { type: Boolean },
     isVisible: { type: Boolean, state: true },
@@ -833,13 +832,10 @@ export class VirtualList extends MozLitElement {
     this.items = [];
     this.subListItems = [];
     this.itemHeightEstimate = FXVIEW_ROW_HEIGHT_PX;
-    this.maxRenderCountEstimate =
-      this.itemHeightEstimate > 0
-        ? Math.max(
-            40,
-            2 * Math.ceil(window.innerHeight / this.itemHeightEstimate)
-          )
-        : 0;
+    this.maxRenderCountEstimate = Math.max(
+      40,
+      2 * Math.ceil(window.innerHeight / FXVIEW_ROW_HEIGHT_PX)
+    );
     this.isSubList = false;
     this.isVisible = false;
     this.getItemHeight = null;
@@ -885,7 +881,11 @@ export class VirtualList extends MozLitElement {
 
   connectedCallback() {
     super.connectedCallback();
-    if (!this.isSubList) {
+    this.intersectionObserver.observe(this);
+    this.selfResizeObserver.observe(this);
+    if (this.isSubList) {
+      this.childResizeObserver.observe(this);
+    } else {
       this._scrollHandler = () => this.#syncSublistVisibility();
       // capture:true catches scroll events from any scrollable descendant or
       // ancestor in the document — scroll events don't bubble, but they do
@@ -911,6 +911,9 @@ export class VirtualList extends MozLitElement {
   }
 
   #syncSublistVisibility() {
+    if (!this.isConnected) {
+      return;
+    }
     const buffer = window.innerHeight;
     for (const child of this.children) {
       if (!child.isSubList || child.isAlwaysVisible) {
@@ -927,6 +930,9 @@ export class VirtualList extends MozLitElement {
   }
 
   triggerIntersectionObserver() {
+    if (!this.isConnected) {
+      return;
+    }
     this.intersectionObserver.unobserve(this);
     this.intersectionObserver.observe(this);
   }
@@ -974,27 +980,6 @@ export class VirtualList extends MozLitElement {
           this.items.slice(i, i + this.maxRenderCountEstimate)
         );
       }
-    }
-  }
-
-  recalculateAfterWindowResize() {
-    this.maxRenderCountEstimate =
-      this.itemHeightEstimate > 0
-        ? Math.max(
-            40,
-            2 * Math.ceil(window.innerHeight / this.itemHeightEstimate)
-          )
-        : 0;
-  }
-
-  firstUpdated() {
-    this.intersectionObserver.observe(this);
-    this.selfResizeObserver.observe(this);
-    if (this.isSubList) {
-      this.childResizeObserver.observe(this);
-    } else {
-      // Initial sync after first render, once layout is committed.
-      requestAnimationFrame(() => this.#syncSublistVisibility());
     }
   }
 

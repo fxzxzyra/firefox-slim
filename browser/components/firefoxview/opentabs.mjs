@@ -325,10 +325,6 @@ class OpenTabsInView extends ViewPage {
     ></view-opentabs-card>`;
   }
 
-  get tabLists() {
-    return Array.from(this.viewCards, card => card.tabList).filter(Boolean);
-  }
-
   handleEvent() {
     this.windows = this.openTabsTarget.currentWindows;
     this.bookmarkList.setTrackedUrls(this.#getAllTabUrls());

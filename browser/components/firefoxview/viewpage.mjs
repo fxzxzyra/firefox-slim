@@ -11,15 +11,6 @@ import "chrome://browser/content/firefoxview/fxview-empty-state.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://browser/content/firefoxview/fxview-tab-list.mjs";
 
-const lazy = {};
-
-ChromeUtils.defineESModuleGetters(lazy, {
-  DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
-});
-
-const WIN_RESIZE_DEBOUNCE_RATE_MS = 500;
-const WIN_RESIZE_DEBOUNCE_TIMEOUT_MS = 1000;
-
 /**
  * A base class for content container views displayed on firefox-view.
  *
@@ -105,20 +96,6 @@ export class ViewPage extends ViewPageContent {
     this.selectedTab = false;
     this.recentBrowsing = !!this.closest("view-recentbrowsing");
     this.onTabSelect = this.onTabSelect.bind(this);
-    this.onResize = this.onResize.bind(this);
-  }
-
-  onResize() {
-    if (this.paused || !this.isConnected) {
-      return;
-    }
-    this.windowResizeTask ??= new lazy.DeferredTask(
-      () => this.updateAllVirtualLists(),
-      WIN_RESIZE_DEBOUNCE_RATE_MS,
-      WIN_RESIZE_DEBOUNCE_TIMEOUT_MS
-    );
-    this.windowResizeTask.disarm();
-    this.windowResizeTask.arm();
   }
 
   onTabSelect() {
@@ -131,33 +108,13 @@ export class ViewPage extends ViewPageContent {
       this.viewVisibleCallback();
     } else {
       this.paused = true;
-      this.windowResizeTask?.disarm();
       this.viewHiddenCallback();
     }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this.windowResizeTask?.disarm();
-    this.windowResizeTask?.finalize();
-    this.windowResizeTask = null;
-    this.getWindow().removeEventListener("resize", this.onResize);
     this.getWindow().removeEventListener("TabSelect", this.onTabSelect);
-  }
-
-  get tabLists() {
-    return this.shadowRoot.querySelectorAll("fxview-tab-list, view-tree-list");
-  }
-
-  updateAllVirtualLists() {
-    if (this.paused) {
-      return;
-    }
-    for (const list of this.tabLists) {
-      if (!list.updatesPaused && list.rootVirtualListEl?.isVisible) {
-        list.rootVirtualListEl.recalculateAfterWindowResize();
-      }
-    }
   }
 
   enter() {
@@ -165,7 +122,6 @@ export class ViewPage extends ViewPageContent {
     if (this.isVisible) {
       this.paused = false;
       this.viewVisibleCallback();
-      this.getWindow().addEventListener("resize", this.onResize);
       this.getWindow().addEventListener("TabSelect", this.onTabSelect);
     }
   }
@@ -174,8 +130,6 @@ export class ViewPage extends ViewPageContent {
     this.selectedTab = false;
     this.paused = true;
     this.viewHiddenCallback();
-    this.windowResizeTask?.disarm();
-    this.getWindow().removeEventListener("resize", this.onResize);
     this.getWindow().removeEventListener("TabSelect", this.onTabSelect);
   }
 }
