@@ -360,7 +360,6 @@ class nsPresContext : public nsISupports,
     return mozilla::PreferenceSheet::PrefsFor(*mDocument);
   }
 
-  mozilla::StyleForcedColors ForcedColors() const { return mForcedColors; }
   bool ForcingColors() const;
 
   mozilla::ColorScheme DefaultBackgroundColorScheme() const;

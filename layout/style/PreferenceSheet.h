@@ -39,7 +39,6 @@ struct PreferenceSheet {
     bool mUsePrefColors = false;
     bool mUseStandins = false;
     bool mMustUseLightColorSet = false;
-    bool mMustUseLightSystemColors = false;
 
     ColorScheme mColorScheme = ColorScheme::Light;
 

@@ -32,6 +32,10 @@ function getColor() {
   ok('forcedColorsOverride' in bc, "API should exist");
   is(bc.forcedColorsOverride, "none", "Override shouldn't be active.");
 
+  let forced = matchMedia("(forced-colors)");
+  let normal = matchMedia("(forced-colors: none)");
+  ok(!forced.matches && normal.matches, "Page starts with author colors");
+
   let color = getColor();
   info(`Original color is "${color}"`);
   // sanity checks
@@ -41,7 +45,10 @@ function getColor() {
   bc.forcedColorsOverride = "active";
   is(getColor(), grayTextComputedColor, `Active emulation works, color is now GrayText`);
 
+  ok(forced.matches && !normal.matches, "Media queries reflect emulation");
+
   bc.forcedColorsOverride = "none";
   is(getColor(), color, `Clearing the override works, color is back to ${color}`);
+  ok(!forced.matches && normal.matches, "Media queries return to author colors");
 }
 </script>

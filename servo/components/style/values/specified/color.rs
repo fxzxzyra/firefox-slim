@@ -1184,9 +1184,6 @@ pub enum ForcedColorAdjust {
 pub enum ForcedColors {
     /// Page colors are not being forced.
     None,
-    /// Page colors would be forced in content.
-    #[parse(condition = "ParserContext::chrome_rules_enabled")]
-    Requested,
     /// Page colors are being forced.
     Active,
 }

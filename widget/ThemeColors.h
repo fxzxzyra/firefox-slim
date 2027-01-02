@@ -48,22 +48,16 @@ class ThemeColors {
   using StyleSystemColor = mozilla::StyleSystemColor;
   using AccentColor = ThemeAccentColor;
 
-  struct HighContrastInfo {
-    bool mHighContrast = false;
-    bool mMustUseLightSystemColors = false;
-  };
-
   const Document& mDoc;
-  const HighContrastInfo mHighContrastInfo;
+  const bool mHighContrast;
   const ColorScheme mColorScheme;
   const AccentColor mAccentColor;
 
  public:
   explicit ThemeColors(const nsIFrame* aFrame, StyleAppearance aAppearance)
       : mDoc(*aFrame->PresContext()->Document()),
-        mHighContrastInfo(ShouldBeHighContrast(aFrame)),
-        mColorScheme(
-            ColorSchemeForWidget(aFrame, aAppearance, mHighContrastInfo)),
+        mHighContrast(ShouldBeHighContrast(aFrame)),
+        mColorScheme(ColorSchemeForWidget(aFrame, aAppearance)),
         mAccentColor(*aFrame->Style(), mColorScheme) {}
   virtual ~ThemeColors() = default;
 
@@ -72,7 +66,7 @@ class ThemeColors {
   }
 
   const AccentColor& Accent() const { return mAccentColor; }
-  bool HighContrast() const { return mHighContrastInfo.mHighContrast; }
+  bool HighContrast() const { return mHighContrast; }
   bool IsDark() const { return mColorScheme == ColorScheme::Dark; }
 
   nscolor SystemNs(StyleSystemColor aColor) const {
@@ -100,10 +94,9 @@ class ThemeColors {
   }
 
   // Whether we should use system colors (for high contrast mode).
-  static HighContrastInfo ShouldBeHighContrast(const nsIFrame*);
+  static bool ShouldBeHighContrast(const nsIFrame*);
 
-  static ColorScheme ColorSchemeForWidget(const nsIFrame*, StyleAppearance,
-                                          const HighContrastInfo&);
+  static ColorScheme ColorSchemeForWidget(const nsIFrame*, StyleAppearance);
 
   static void RecomputeAccentColors();
 

@@ -177,13 +177,9 @@ specificity. The generated design-token sheets put their high contrast overrides
 in layers, so a component or an embedder that ships its own unlayered copy of
 some tokens overrides all of those overrides at once.
 
-That is how high contrast support goes silently dead for one surface, with
-nothing in the diff to show for it. The shape to look for is an unlayered copy
-carrying a `@media (forced-colors)` counterpart but no
-`@media (prefers-contrast)` one: on Windows it mostly still works, because
-forced colors is the regime there, while on Linux and macOS, where
-`prefers-contrast` is the only signal reaching content, the surface loses high
-contrast entirely.
+An unlayered copy with only a `@media (forced-colors)` override can hide the
+token layer's `prefers-contrast` styling. Test a GTK high-contrast theme with
+the default page color settings to catch this case.
 
 [Scoping token overrides](/accessible/HCMMediaQueries.md#scoping-token-overrides-with-media-not-forced-colors)
 covers the companion case: an override that does sit in a layer still needs
@@ -282,43 +278,14 @@ Values](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_Logical_Properties)
 for more information.
 :::
 
-## Writing cross-platform CSS
-
-Firefox supports many different platforms and each of those platforms
-can contain many different configurations:
-
-- Windows 7, 8 and 10
-
-  - Default theme
-  - Aero basic (Windows 7, 8)
-  - Windows classic (Windows 7)
-  - High contrast (All versions)
-
-- Linux
-
-- macOS
+## Styling the Linux desktop
 
 ### File structure
 
-- The `browser/` directory contains styles specific to Firefox
-- The `toolkit/` directory contains styles that are shared across all
-  toolkit applications (Thunderbird and SeaMonkey)
-
-Under each of those two directories, there is a `themes` directory
-containing 4 sub-directories:
-
-- `shared`
-- `linux`
-- `osx`
-- `windows`
-
-The `shared` directories contain styles shared across all 3 platforms,
-while the other 3 directories contain styles respective to their
-platform.
-
-For new CSS, when possible try to privilege using the `shared`
-directory, instead of writing the same CSS for the 3 platform specific
-directories, especially for large blocks of CSS.
+Use `browser/themes/` for Firefox UI and `toolkit/themes/` for reusable
+widgets. Both trees have a `shared/` directory for general styles and a
+`linux/` directory for integration with the desktop. Keep GTK-specific
+adjustments close to the Linux theme that loads them.
 
 #### Content CSS vs. Theme CSS
 
@@ -327,8 +294,7 @@ The following directories also contain CSS:
 - `browser/base/content/`
 - `toolkit/content/`
 
-These directories contain content CSS, that applies on all platforms,
-which is styling deemed to be essential for the browser to behave
+These directories contain the styles needed for the browser to behave
 correctly. To determine whether some CSS is theme-side or content-side,
 it is useful to know that certain CSS properties are going to lean one
 way or the other: color - 99% of the time it will be theme CSS, overflow
@@ -435,7 +401,7 @@ preference that looks wrong on either side:
   scheme from how dark that background color is (`PreferenceSheet::Prefs::Load`).
   `LightweightThemeConsumer` writes both `browser.theme.*` prefs when
   `updateGlobalThemeData` is true, so these updates can replace values set at
-  launch. AI windows and the private-window theme skip these writes, and so
+  launch. The private-window theme skips these writes, and so
   does darkening a private window while the system scheme is light. For
   `toolbar-theme`, a theme with a dark variant, Alpenglow for one, gets 0 or 1
   for the variant in use. The default theme counts as having one only under a
@@ -448,9 +414,6 @@ preference that looks wrong on either side:
   neither declares a scheme; when that pref is true, `content-theme` follows the
   toolbar scheme. The two realms can disagree, so one `light-dark()` value
   resolves to different sides in them.
-  Under Windows high contrast mode the light set is additionally forced
-  (`mMustUseLightSystemColors`): always in chrome, and in content only once
-  colors are being forced there.
 - **Stand-ins for native colors.** With `privacy.resistFingerprinting` or
   `ui.use_standins_for_native_colors`, a content document's system colors are
   fixed stand-in values rather than the OS ones, while chrome keeps the real
@@ -458,7 +421,7 @@ preference that looks wrong on either side:
   machine and still be wrong for a user who resists fingerprinting.
 
 [Colors and high contrast mode](/accessible/ColorsAndHighContrastMode.md)
-describes how Gecko picks between those palettes in `PreferenceSheet::Load`.
+describes how Gecko picks between those palettes in `PreferenceSheet::Prefs::Load`.
 
 #### Focus rings
 
@@ -471,73 +434,38 @@ with the color, or use the `outline` shorthand.
 
 ### High contrast mode
 
-Four regimes act on the same stylesheet independently: forced colors,
-`prefers-contrast`, the color scheme, and the fingerprinting-resistance
-stand-ins. Each of them resolves differently in a chrome document than in a
-page, and two of them differ by platform. So a widget shared between the toolbar
-and an `about:` page can sit in a different regime on each side, and naming the
-regime each side is in comes before calling the difference a bug.
+Check a shared widget in both the toolbar and the content area. A page can
+use forced colors while the browser window keeps its theme. For design examples,
+see [HCM media queries](/accessible/HCMMediaQueries.md) and the
+[HCM CSS self-check guide](/accessible/HCMCSSChecklist.md).
 
-[HCM media queries](/accessible/HCMMediaQueries.md) says which query to write
-for which audience, and the [HCM CSS self-check guide](/accessible/HCMCSSChecklist.md)
-is the checklist a patch is reviewed against. What follows is how the regimes
-themselves resolve.
+`nsPresContext::UpdateForcedColors` selects `active` or `none`. The bare
+`(forced-colors)` query matches `active`. For ordinary web pages,
+`browser.display.document_color_use` controls the selection.
 
-Forced colors and `prefers-contrast` are separate signals with separate sources.
+| Value | Page colors |
+| --- | --- |
+| 1 (default) | Allow author colors. |
+| 0 | Force colors when the desktop requests high contrast. |
+| 2 | Force the palette from the browser's color preferences. |
 
-Forced colors has three states rather than two
-(`nsPresContext::UpdateForcedColors`):
+The desktop signal comes from the appearance portal's contrast setting or
+a GTK high-contrast theme. It can trigger `prefers-contrast` in both chrome
+and content even when page colors remain unrestricted. Forcing page colors
+also triggers a contrast preference in content.
 
-- `active` - colors are being forced, and the forced-color adjustment described
-  below rewrites author color declarations. A content document reaches this
-  state through `browser.display.document_color_use`:
-
-  | value | meaning | default on |
-  | ----- | ------------------------------------ | ------------- |
-  | 0     | mirror the OS high contrast setting  | Windows       |
-  | 1     | never force colors                   | Linux, macOS  |
-  | 2     | always force colors                  | -             |
-
-- `requested` - a chrome document on Windows while the OS is in high contrast
-  mode. `@media (forced-colors)` matches, but colors are not forced and no
-  declaration is rewritten. The state exists so that chrome can reuse its
-  forced-colors rules rather than spelling out `(forced-colors) or
-  ((-moz-platform: windows) and (prefers-contrast))`. In chrome, then,
-  `forced-colors` is a request to reduce the palette to system colors, which the
-  stylesheet has to honor itself.
-- `none` - every other case.
-
-A bare `@media (forced-colors)` therefore matches in both the `active` and the
-`requested` state, so the query matching does not mean the adjustment is
-running. Ask for `(forced-colors: active)` where that difference matters;
-`forced-colors: requested` only parses in a chrome stylesheet.
-
-`prefers-contrast` has no such split. It tracks
-`LookAndFeel::IntID::UseAccessibilityTheme` in both realms, which is Windows high
-contrast mode, the macOS "Increase contrast" setting, a GTK high-contrast theme,
-or the desktop portal's `prefers-contrast` setting. It is also graded off the
-measured contrast ratio of the realm's own default colors
-(`Gecko_MediaFeatures_PrefersContrast`): below 4.5 it reports `less`, at or above
-7 it reports `more`, and `custom` in between. `(prefers-contrast)` can therefore
-match while `(prefers-contrast: more)` does not, and a rule written against
-`more` does nothing under a mid-contrast theme.
-
-Taken together, on Windows a shared widget's in-page copy has its colors
-rewritten for it while the toolbar copy is only asked to use system colors, and
-everywhere else neither copy is forced and `prefers-contrast` is the only signal
-reaching either. "Only in the in-page copy" and "only on Windows" are often the
-same finding.
+In the absence of an override, Gecko measures the contrast ratio of the
+document's default text and background in the light palette. When a contrast
+preference applies, a ratio below 4.5 gives `less`, a ratio of at least 7
+gives `more`, and intermediate values give `custom`. A bare
+`(prefers-contrast)` matches all three. DevTools can emulate a preference.
+When fingerprinting resistance applies to this query, Gecko reports
+`no-preference` even with emulation.
 
 #### Content area
 
-On Windows high contrast mode, in the content area, Gecko does some
-automatic color adjustments regarding page colors. Part of those
-adjustments include making all `box-shadow` invisible, so this is
-something to be aware of if you create a focus ring or a border using
-the `box-shadow` property: consider using a `border` or an
-`outline` if you want the border/focus ring to stay visible in
-high-contrast mode. An example of such bug is [bug
-1516767](https://bugzilla.mozilla.org/show_bug.cgi?id=1516767).
+Forced colors can remove a `box-shadow`. Use a border or outline for focus
+indicators that must remain visible.
 
 Another adjustment to be aware of is that Gecko drops a `background-image`
 with any layer other than a `url()` when colors are forced, so a gradient
@@ -545,35 +473,18 @@ disappears (see "The forced-color adjustment" below). Consider using
 an actual `<img>` tag (for HTML documents) or `list-style-image`
 (for XUL documents) if rendering the image is important.
 
-If you are not using Windows, one way to test against those adjustments
-on other platforms is:
-
-- Going to <about:preferences>
-- Clicking on the "Colors..." button in the "Fonts & Colors"
-  sub-section of the "Language and Appearance" section
-- Under "Override the colors specified by the page with your selections
-  above", select the "Always" option
-
-That option is `browser.display.document_color_use` set to 2. Setting the pref
-directly does the same thing, and `ui.useAccessibilityTheme` set to 1 turns
-`prefers-contrast` on in both realms. Both take effect without a restart, so
-together they reach every regime from a machine that is not in high contrast
-mode. Resetting `ui.useAccessibilityTheme` to its default value does not always
-take effect immediately, so re-check the media query rather than assuming it
-flipped back, and restart the browser if it did not.
+Test the desktop preference separately from color replacement. With
+`browser.display.document_color_use` at its default, set
+`ui.useAccessibilityTheme` to 1 and check `(prefers-contrast)`. Then select
+value 0 for the page setting to exercise automatic forcing, or 2 to test
+the custom palette. Reset both preferences after testing.
 
 #### Chrome area
 
-The automatic adjustments previously mentioned only apply to pages
-rendered in the content area. The chrome area of Firefox uses colors as
-authored, which is why using pre-defined variables, `currentcolor` or
-inheritance is useful to integrate with the system theme with little
-hassle.
-
-If not, as a last resort, using [system
-colors](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value#system_colors)
-also works for non-default Windows themes or Linux. In general, the
-following colors are used:
+Browser chrome normally keeps its authored colors. Use theme variables,
+`currentcolor` and inheritance to follow the selected theme. If you need
+[system colors](https://developer.mozilla.org/en-US/docs/Web/CSS/color_value#system_colors),
+choose matching foreground and background pairs.
 
 - `-moz-Field`: textbox or field background colors, also used as the
   background color of listboxes or trees.
@@ -591,28 +502,15 @@ Using the background/text pairs is especially important to ensure the
 contrast is respected in all situations. Never mix custom text colors
 with a system background color and vice-versa.
 
-Note that using system colors is only useful for the chrome area, since
-content area colors are overridden by Gecko anyway.
-
-To put a window's chrome under forced colors on any platform, set
-`window.browsingContext.forcedColorsOverride = "active"` from chrome JS. The
-override is checked before any pref (`nsPresContext::UpdateForcedColors`), so
-the chrome reaches the `active` state and its declarations are rewritten as
-described below. The override applies to the top-level browsing context, and
-each tab's browser is its own top-level context, so the pages stay out. Windows
-high contrast mode puts chrome in the `requested` state instead. Adding
-`forced-color-adjust: none` on the chrome root stops the rewriting, but the
-state stays `active`: a bare `(forced-colors)` query still matches, while
-`(forced-colors: active)` and `(forced-colors: requested)` queries answer the
-other way round from Windows. The override does not make `prefers-contrast`
-match either. On Windows, setting `ui.useAccessibilityTheme` to 1 without the
-override reaches the `requested` state and matches `prefers-contrast`, but the
-system colors stay those of the OS theme.
+To test a browser window under forced colors, set
+`window.browsingContext.forcedColorsOverride = "active"` in the Browser
+Toolbox. Reset it to `"none"` afterward. This override applies to the top-level
+browsing context. Tabs have separate top-level contexts. It leaves the desktop
+contrast preference unchanged.
 
 #### The forced-color adjustment
 
-Once a document is actually forcing colors - the `active` state above, not
-`requested` - the cascade rewrites author color
+When forced colors are active, the cascade rewrites author color
 declarations (`servo/components/style/properties/cascade.rs`). Three things are
 exempt: rules from the UA and User origins, anything under
 `forced-color-adjust: none`, and CSS-wide keywords. Everything else is filtered,
@@ -675,47 +573,27 @@ themselves are the content.
 
 ### Writing media queries
 
-#### Boolean media queries
+#### Keep the default style outside the query
 
-Do this:
-
-```css
-@media (-moz-mac-yosemite-theme: 0) {
-```
-
-Not this:
+Give controls a visible edge when users request more contrast. When colors
+are forced, use a system color that pairs with the control background.
 
 ```css
-@media not all and (-moz-mac-yosemite-theme) {
-```
+.action {
+  border: 1px solid transparent;
+}
 
-#### Privilege CSS for most common configuration
-
-It is better to put the most common configuration (latest version of an
-OS, or default theme for example) outside of the media query. In the
-following example, `-moz-mac-yosemite-theme` targets macOS 10.10 and
-higher, so it should be privileged over the styling for macOS 10.9.
-
-Do this:
-
-```css
-@media (-moz-mac-yosemite-theme: 0) {
-  #placesList {
-    box-shadow: inset -2px 0 0 hsla(0,0%,100%,.2);
+@media (prefers-contrast: more) and (not (forced-colors)) {
+  .action {
+    border-color: currentColor;
   }
 }
-```
 
-Not this:
-
-```css
-#placesList {
-  box-shadow: inset -2px 0 0 hsla(0,0%,100%,.2);
-}
-
-@media (-moz-mac-yosemite-theme) {
-  #placesList {
-    box-shadow: none;
+@media (forced-colors) {
+  .action {
+    background-color: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
   }
 }
 ```
@@ -744,11 +622,10 @@ supports a variety of WebExtension themes that can be installed from AMO. For
 testing purposes, [here is an example of a WebExtension
 theme.](https://addons.mozilla.org/en-US/firefox/addon/arc-dark-theme-we/)
 
-`LightweightThemeConsumer.sys.mjs` applies the theme to a window. In ordinary
+`LightweightThemeConsumer.sys.mjs` applies the theme to a window. In browser
 windows, `theme-in-app` on the root marks a selected default or in-app theme,
 `lwtheme` marks an effective WebExtension theme, and `theme-effective-id` names
-the effective theme. AI windows with cached theme data always set
-`theme-in-app`. It sets `forceNonNativeTheme` on the document for every
+the effective theme. The consumer sets `forceNonNativeTheme` on the document for every
 effective theme but the default.
 While `(forced-colors)` matches, it applies the default theme in place of any
 other, unless `browser.theme.forced-colors-override.enabled` is false. With a

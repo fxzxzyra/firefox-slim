@@ -156,8 +156,7 @@ sRGBColor ThemeAccentColor::GetDarker() const {
   return sRGBColor::FromABGR(ColorPalette::GetDarker(*mAccentColor));
 }
 
-auto ThemeColors::ShouldBeHighContrast(const nsIFrame* aFrame)
-    -> HighContrastInfo {
+bool ThemeColors::ShouldBeHighContrast(const nsIFrame* aFrame) {
   auto* pc = aFrame->PresContext();
   if (!pc->GetBackgroundColorDraw()) {
     // We make sure that we're drawing backgrounds, since otherwise layout
@@ -166,37 +165,14 @@ auto ThemeColors::ShouldBeHighContrast(const nsIFrame* aFrame)
     //
     // TODO(emilio): Is this needed given we force standins for printing in
     // PreferenceSheet::Initialize?
-    return {};
-  }
-  const bool highContrast = [&] {
-    if (StaticPrefs::widget_non_native_theme_always_high_contrast()) {
-      return true;
-    }
-    // We only use high contrast mode if we are overriding the document colors,
-    // or in "requested" mode (chrome-only) with no custom accent color.
-    // Otherwise it causes issues when pages only override some of the system
-    // colors, specially in dark themes.
-    switch (pc->ForcedColors()) {
-      case StyleForcedColors::None:
-        break;
-      case StyleForcedColors::Requested:
-        return aFrame->StyleUI()->mAccentColor.IsAuto();
-      case StyleForcedColors::Active:
-        return true;
-    }
     return false;
-  }();
-  const bool mustUseLight =
-      PreferenceSheet::PrefsFor(*pc->Document()).mMustUseLightSystemColors;
-  return {highContrast, mustUseLight};
+  }
+  return StaticPrefs::widget_non_native_theme_always_high_contrast() ||
+         pc->ForcingColors();
 }
 
 ColorScheme ThemeColors::ColorSchemeForWidget(const nsIFrame* aFrame,
-                                              StyleAppearance aAppearance,
-                                              const HighContrastInfo& aInfo) {
-  if (aInfo.mMustUseLightSystemColors) {
-    return ColorScheme::Light;
-  }
+                                              StyleAppearance aAppearance) {
   if (!nsNativeTheme::IsWidgetScrollbarPart(aAppearance)) {
     return LookAndFeel::ColorSchemeForFrame(aFrame);
   }

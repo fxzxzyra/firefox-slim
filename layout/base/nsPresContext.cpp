@@ -739,15 +739,6 @@ void nsPresContext::UpdateForcedColors(bool aNotify) {
     if (!prefs.mUseDocumentColors) {
       return StyleForcedColors::Active;
     }
-    // On Windows, having a high contrast theme also means that the OS is
-    // requesting the colors to be forced. This is mostly convenience for the
-    // front-end, which wants to reuse the forced-colors styles for chrome in
-    // this case as well, and it's a lot more convenient to use
-    // `(forced-colors)` than `(forced-colors) or ((-moz-platform: windows) and
-    // (prefers-contrast))`.
-    //
-    // TODO(emilio): We might want to factor in here the lwtheme attribute in
-    // the root element and so on.
     return StyleForcedColors::None;
   }();
   if (aNotify && mForcedColors != old) {

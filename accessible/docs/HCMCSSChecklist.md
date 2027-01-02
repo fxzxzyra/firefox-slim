@@ -45,12 +45,12 @@ border-color: var(--button-border-color);      /* → ButtonText in forced-color
 
 | Query | Fires for |
 |---|---|
-| `forced-colors: active` | Windows HCM, Firefox HCM |
-| `prefers-contrast: more` | macOS Increase Contrast **and** most `forced-colors` users (contrast ratio > 7:1) |
+| `forced-colors: active` | Documents using a forced palette |
+| `prefers-contrast: more` | A contrast preference with a default color contrast ratio of at least 7:1 |
 
-**It is important to note:**: most HCM users also trigger `prefers-contrast`. A bare `@media (prefers-contrast)` block applies to *both* IC and HCM users. If that is not your intent, you must use a more specific media query.
-
-macOS "Increase Contrast" and Linux HCM alone do **not** trigger `forced-colors`.
+Both queries can match. A GTK high-contrast theme alone leaves page colors
+unrestricted with the default settings. Automatic contrast control makes
+page colors follow the desktop preference.
 
 When a component needs distinct treatment for IC and HCM users, the recommended split is:
 
@@ -79,7 +79,7 @@ When a component needs distinct treatment for IC and HCM users, the recommended 
 
 A rule that belongs in both IC and HCM (e.g. removing child outlines from a button with both an icon and a label so only the button wrapper shows a focus ring) should use bare `@media (prefers-contrast)` without the `not (forced-colors)` exclusion.
 
-**IC-specific color improvements:** IC users on macOS keep the default Firefox color scheme and should not receive a reduced-palette experience. If a foreground color modification on a control could meaningfully improve contrast for IC users, it can go in the `prefers-contrast and (not (forced-colors))` block — but only using non-system color tokens. There are currently no design system tokens specifically for IC color improvements beyond borders.
+**IC-specific color improvements:** Users requesting increased contrast without forced colors keep their chosen color scheme and should not receive a reduced-palette experience. If a foreground color modification on a control could meaningfully improve contrast for IC users, it can go in the `prefers-contrast and (not (forced-colors))` block — but only using non-system color tokens. There are currently no design system tokens specifically for IC color improvements beyond borders.
 
 If you are uncertain which media query applies to your use case, reach out to the accessibility team in #Accessibility for guidance.
 
@@ -286,8 +286,10 @@ Not every design system token has an entry in the `tokens-forced-colors` layer. 
 
 Before using a token in a `forced-colors` block, look it up in the [Firefox design system tokens table](https://firefoxux.github.io/firefox-desktop-components/?path=/story/docs-tokens-table--default). Ensure your chosen token has an entry in the High Contrast Mode column. If it does not, reach out to the accessibility team in #Accessibility for guidance.
 
-In addition, you should build and test your patch on Windows when possible.
-Testing chrome patches in Firefox using FF HCM will not produce the same results as testing on Windows with Windows HCM enabled. Please read about the differences between FF HCM and Windows HCM in the [Colors and High Contrast Mode in Firefox](ColorsAndHighContrastMode.md) documentation.
+Test the widget in its actual context. For a toolbar control, use the
+[chrome override](/code-quality/coding-style/css_guidelines.md#chrome-area).
+For a page, change the contrast controls in Settings. Check that the focus
+indicator and control boundaries remain visible in both cases.
 
 ---
 
