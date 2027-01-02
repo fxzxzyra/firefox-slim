@@ -112,18 +112,9 @@ async function withDefaultHistoryView(options, callback) {
   } finally {
     for (const [attribute, value] of saved) {
       if (value) {
-        Services.xulStore.setValue(
-          "about:views",
-          "history",
-          attribute,
-          value
-        );
+        Services.xulStore.setValue("about:views", "history", attribute, value);
       } else {
-        Services.xulStore.removeValue(
-          "about:views",
-          "history",
-          attribute
-        );
+        Services.xulStore.removeValue("about:views", "history", attribute);
       }
     }
     Services.obs.notifyObservers(
@@ -1065,19 +1056,23 @@ async function openHistoryGroupMenu(history, browser, group) {
   return card;
 }
 
-async function deleteHistoryGroupFromMenu(history) {
+async function deleteHistoryGroupFromMenu(history, removed, retained) {
   const command = history.panelList.querySelector(
     '[data-l10n-id="firefoxview-history-delete-period"], ' +
       '[data-l10n-id="firefoxview-history-delete-sites"], ' +
       '[data-l10n-id="firefoxview-history-delete-local-files"]'
   );
-  const priorCache = history.controller.historyCache;
+  const hidden = BrowserTestUtils.waitForEvent(history.panelList, "hidden");
   command.click();
-  await TestUtils.waitForCondition(
-    () =>
-      !history.contextGroup && history.controller.historyCache !== priorCache,
-    "The history observer refreshed the deleted group"
-  );
+  await hidden;
+  await TestUtils.waitForCondition(() => {
+    const urls = new Set(
+      Array.from(history.lists).flatMap(list =>
+        list.tabItems.map(item => item.url)
+      )
+    );
+    return urls.has(retained) && removed.every(url => !urls.has(url));
+  }, "The lists show the retained page without any deleted pages");
 }
 
 add_task(async function test_history_delete_day_group() {
@@ -1111,12 +1106,7 @@ add_task(async function test_history_delete_day_group() {
         await TestUtils.waitForCondition(() => !card.isExpanded);
         await openHistoryGroupMenu(history, browser, group);
         Assert.ok(!card.isExpanded, "Group actions do not expand the card");
-        Assert.equal(
-          history.contextPages.length,
-          2,
-          "A collapsed group exposes all of its pages"
-        );
-        await deleteHistoryGroupFromMenu(history);
+        await deleteHistoryGroupFromMenu(history, [shared, midnight], witness);
         Assert.ok(
           !(await PlacesUtils.history.hasVisits(shared)),
           "All visits of a matching page are removed"
@@ -1168,7 +1158,7 @@ add_task(async function test_history_delete_month_group() {
         entry.items.some(item => item.url === urls[0])
       );
       await openHistoryGroupMenu(history, browser, group);
-      await deleteHistoryGroupFromMenu(history);
+      await deleteHistoryGroupFromMenu(history, urls.slice(0, 2), urls[2]);
       for (const url of urls.slice(0, 2)) {
         Assert.ok(
           !(await PlacesUtils.history.hasVisits(url)),
@@ -1216,7 +1206,7 @@ add_task(async function test_history_delete_site_group() {
           entry.items.some(item => item.url === target)
         );
         await openHistoryGroupMenu(history, browser, group);
-        await deleteHistoryGroupFromMenu(history);
+        await deleteHistoryGroupFromMenu(history, removed, urls[3]);
         for (const url of removed) {
           Assert.ok(
             !(await PlacesUtils.history.hasVisits(url)),
@@ -1235,35 +1225,30 @@ add_task(async function test_history_delete_site_group() {
 
 add_task(async function test_history_group_menu_ownership() {
   await withHistoryBulkFixture(async (history, browser) => {
-    const first = history.getNodesInOrder()[0];
-    await clickHistoryNode(history, first, { ctrlKey: true });
-    const group = history.controller.historyVisits.find(
-      entry => !entry.items.some(item => item.guid === first.item.guid)
+    const [shared, today, yesterday] = HISTORY_BULK_URLS;
+    const row = history.getNodesInOrder().find(node => node.item.url === today);
+    await clickHistoryNode(history, row, { ctrlKey: true });
+    const group = history.controller.historyVisits.find(entry =>
+      entry.items.some(item => item.url === yesterday)
     );
+
+    async function checkCopy(urls) {
+      const hidden = BrowserTestUtils.waitForEvent(history.panelList, "hidden");
+      const expected = urls.sort().join("\n");
+      await SimpleTest.promiseClipboardChange(
+        text => text.split(/\r?\n/).sort().join("\n") === expected,
+        () =>
+          history.panelList
+            .querySelector('[data-l10n-id="fxviewtabrow-copy-link"]')
+            .click()
+      );
+      await hidden;
+    }
+
     await openHistoryGroupMenu(history, browser, group);
-    Assert.deepEqual(
-      Array.from(history.contextPages, item => item.url).sort(),
-      [...new Set(group.items.map(item => item.url))].sort(),
-      "Group commands use that group's pages instead of the unrelated row selection"
-    );
-    const copiedURLs = history.contextPages
-      .map(item => item.url)
-      .sort()
-      .join("\n");
-    await SimpleTest.promiseClipboardChange(
-      text => text.split(/\r?\n/).sort().join("\n") === copiedURLs,
-      () =>
-        history.panelList
-          .querySelector('[data-l10n-id="fxviewtabrow-copy-link"]')
-          .click()
-    );
-    const row = first.domNode;
-    history.selectContextRow(row);
-    Assert.deepEqual(
-      Array.from(history.contextPages, item => item.url),
-      [first.item.url],
-      "Row commands reclaim their selection after group commands"
-    );
+    await checkCopy([shared, yesterday]);
+    await openHistoryRowMenu(history, today);
+    await checkCopy([today]);
     await openHistoryGroupMenu(history, browser, group);
     EventUtils.synthesizeMouseAtCenter(
       history.sortInputs[1],
@@ -1274,8 +1259,8 @@ add_task(async function test_history_group_menu_ownership() {
       () => history.controller.historyCache.sortOption === "site"
     );
     Assert.ok(
-      !history.contextGroup,
-      "Changing grouping clears the prior group command target"
+      !history.panelList.open,
+      "Changing grouping closes the group menu"
     );
   });
 });
