@@ -20,7 +20,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -46,7 +45,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       whyDangerous: {
@@ -75,7 +73,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -108,7 +105,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -142,7 +138,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -164,7 +159,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -186,7 +180,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -208,7 +201,6 @@ export const PKIX_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",

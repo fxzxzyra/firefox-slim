@@ -20,7 +20,6 @@ export const SSL_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -58,7 +57,6 @@ export const SSL_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
       showPrefReset: true,
     },
     advanced: {
@@ -93,7 +91,6 @@ export const SSL_ERRORS = [
       showTryAgain: true,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       whyDangerous: {
@@ -127,7 +124,6 @@ export const SSL_ERRORS = [
       showTryAgain: true,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       whyDangerous: {
@@ -161,7 +157,6 @@ export const SSL_ERRORS = [
       showTryAgain: true,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       whyDangerous: {
@@ -195,7 +190,6 @@ export const SSL_ERRORS = [
       showTryAgain: true,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       whyDangerous: {

@@ -20,7 +20,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -49,7 +48,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -78,7 +76,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -107,7 +104,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -151,7 +147,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -185,7 +180,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       whyDangerous: {
@@ -215,7 +209,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -237,7 +230,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -259,7 +251,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -281,7 +272,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -303,7 +293,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -325,7 +314,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -347,7 +335,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -369,7 +356,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -391,7 +377,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -413,7 +398,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -435,7 +419,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -457,7 +440,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -481,7 +463,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: false,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -503,7 +484,6 @@ export const CERT_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -534,7 +514,6 @@ export const CERT_ERRORS = [
       showTryAgain: true,
       showGoBack: false,
       showAdvanced: false,
-      showAddException: false,
     },
     advanced: null,
     customNetError: {

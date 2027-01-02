@@ -16,32 +16,6 @@ const COOP_MDN_DOCS =
 const COEP_MDN_DOCS =
   "https://developer.mozilla.org/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy";
 
-function dnsNotFoundDescription(context) {
-  if (context.noConnectivity) {
-    return [
-      {
-        tag: "span",
-        dataL10nId: "neterror-dns-not-found-offline-hint-header",
-      },
-      {
-        tag: "li",
-        dataL10nId: "neterror-dns-not-found-offline-hint-different-device",
-      },
-      { tag: "li", dataL10nId: "neterror-dns-not-found-offline-hint-modem" },
-      {
-        tag: "li",
-        dataL10nId: "neterror-dns-not-found-offline-hint-reconnect",
-      },
-    ];
-  }
-  return [
-    { tag: "span", dataL10nId: "neterror-dns-not-found-hint-header" },
-    { tag: "li", dataL10nId: "neterror-dns-not-found-hint-try-again" },
-    { tag: "li", dataL10nId: "neterror-dns-not-found-hint-check-network" },
-    { tag: "li", dataL10nId: "neterror-dns-not-found-hint-firewall" },
-  ];
-}
-
 const CONNECTION_HINTS = [
   "neterror-load-error-try-again",
   "neterror-load-error-connection",
@@ -80,16 +54,6 @@ function connectionError(
     introContent: {
       dataL10nId: introId,
       dataL10nArgs: { hostname: null },
-    },
-    descriptionParts(context) {
-      const hints = refused
-        ? connectionFailureHints(context)
-        : CONNECTION_HINTS;
-      return hints.map(item =>
-        typeof item === "string"
-          ? { tag: "li", dataL10nId: item }
-          : { tag: "li", dataL10nId: item.id, dataL10nArgs: item.args }
-      );
     },
     buttons: {
       showTryAgain: true,
@@ -143,14 +107,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-neterror-coop-coep-intro",
     },
-    descriptionParts: [
-      { tag: "p", dataL10nId: "certerror-blocked-by-corp-headers-description" },
-      {
-        tag: "a",
-        dataL10nId: "certerror-coop-learn-more",
-        href: COOP_MDN_DOCS,
-      },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: true,
@@ -172,14 +128,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-neterror-coop-coep-intro",
     },
-    descriptionParts: [
-      { tag: "p", dataL10nId: "certerror-blocked-by-corp-headers-description" },
-      {
-        tag: "a",
-        dataL10nId: "certerror-coep-learn-more",
-        href: COEP_MDN_DOCS,
-      },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: true,
@@ -201,18 +149,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-neterror-http-auth-disabled-intro",
     },
-    descriptionParts: [
-      {
-        tag: "li",
-        dataL10nId: "neterror-basic-http-auth",
-        dataL10nArgs: { hostname: null },
-      },
-      {
-        tag: "a",
-        dataL10nId: "neterror-learn-more-link",
-        href: HTTPS_UPGRADES_MDN_DOCS,
-      },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: true,
@@ -245,7 +181,6 @@ export const NET_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showAddException: true,
     },
     advanced: {
       whyDangerous: {
@@ -267,7 +202,7 @@ export const NET_ERRORS = [
     },
     hasNoUserFix: false,
   },
-  // Legacy URL parameter error codes (used in aboutNetError.mjs)
+  // URL parameter error codes
   connectionError("connectionFailure", "connectionFailure-title"),
   connectionError("netInterrupt", "netInterrupt-title"),
   connectionError("netReset", "netReset-title"),
@@ -285,7 +220,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro-2",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: dnsNotFoundDescription,
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -311,7 +245,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-neterror-blocked-by-policy-intro",
     },
-    descriptionParts: [],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -334,7 +267,6 @@ export const NET_ERRORS = [
         responsestatustext: null,
       },
     },
-    descriptionParts: [{ tag: "li", dataL10nId: "neterror-http-error-page" }],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -362,9 +294,6 @@ export const NET_ERRORS = [
         responsestatustext: null,
       },
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-load-error-try-again" },
-    ],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -388,7 +317,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-invalid-header-value-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [{ tag: "li", dataL10nId: "neterror-http-error-page" }],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -411,7 +339,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-neterror-denied-port-access",
     },
-    descriptionParts: [],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -430,7 +357,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -449,9 +375,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-neterror-content-encoding-intro",
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-content-encoding-error" },
-    ],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -471,10 +394,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "neterror-corrupted-content-intro",
     },
-    descriptionParts: [
-      { tag: "p", dataL10nId: "neterror-corrupted-content-intro" },
-      { tag: "li", dataL10nId: "neterror-corrupted-content-contact-website" },
-    ],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -494,7 +413,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [{ tag: "li", dataL10nId: "neterror-access-denied" }],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -514,10 +432,6 @@ export const NET_ERRORS = [
       dataL10nId: "neterror-file-not-found-intro",
       dataL10nArgs: { path: null },
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-file-not-found-filename" },
-      { tag: "li", dataL10nId: "neterror-file-not-found-moved" },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -537,14 +451,6 @@ export const NET_ERRORS = [
       dataL10nId: "neterror-inadequate-security-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [
-      {
-        tag: "p",
-        dataL10nId: "neterror-inadequate-security-intro",
-        dataL10nArgs: { hostname: null },
-      },
-      { tag: "p", dataL10nId: "neterror-inadequate-security-code" },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -564,13 +470,6 @@ export const NET_ERRORS = [
       dataL10nId: "certerror-mitm",
       dataL10nArgs: { hostname: null, mitm: null },
     },
-    descriptionParts: [
-      {
-        tag: "span",
-        dataL10nId: "certerror-mitm",
-        dataL10nArgs: { hostname: null, mitm: null },
-      },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: true,
@@ -607,7 +506,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [{ tag: "li", dataL10nId: "neterror-net-offline" }],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -627,13 +525,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "neterror-network-protocol-error-intro",
     },
-    descriptionParts: [
-      { tag: "p", dataL10nId: "neterror-network-protocol-error-intro" },
-      {
-        tag: "li",
-        dataL10nId: "neterror-network-protocol-error-contact-website",
-      },
-    ],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -652,11 +543,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "neterror-not-cached-intro",
     },
-    descriptionParts: [
-      { tag: "p", dataL10nId: "neterror-not-cached-intro" },
-      { tag: "li", dataL10nId: "neterror-not-cached-sensitive" },
-      { tag: "li", dataL10nId: "neterror-not-cached-try-again" },
-    ],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -675,10 +561,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "neterror-nss-failure-not-verified",
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-nss-failure-not-verified" },
-      { tag: "li", dataL10nId: "neterror-nss-failure-contact-website" },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -700,10 +582,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-proxy-connect-failure-settings" },
-      { tag: "li", dataL10nId: "neterror-proxy-connect-failure-contact-admin" },
-    ],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -723,11 +601,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-proxy-resolve-failure-settings" },
-      { tag: "li", dataL10nId: "neterror-proxy-resolve-failure-connection" },
-      { tag: "li", dataL10nId: "neterror-proxy-resolve-failure-firewall" },
-    ],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -747,7 +620,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [{ tag: "li", dataL10nId: "neterror-redirect-loop" }],
     buttons: {
       showTryAgain: true,
       showGoBack: false,
@@ -767,7 +639,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [{ tag: "span", dataL10nId: "neterror-sslv3-used" }],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -787,7 +658,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [{ tag: "li", dataL10nId: "neterror-unknown-protocol" }],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -806,9 +676,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "neterror-unknown-socket-type-client-config",
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-unknown-socket-type-client-config" },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: false,
@@ -825,9 +692,6 @@ export const NET_ERRORS = [
       dataL10nId: "fp-neterror-offline-intro",
       dataL10nArgs: { hostname: null },
     },
-    descriptionParts: [
-      { tag: "li", dataL10nId: "neterror-unsafe-content-type" },
-    ],
     buttons: {
       showTryAgain: false,
       showGoBack: false,

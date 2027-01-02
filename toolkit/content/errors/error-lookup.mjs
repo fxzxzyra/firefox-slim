@@ -45,28 +45,6 @@ export function resolveErrorID({
   return isErrorSupported(gErrorCode) ? gErrorCode : "generic";
 }
 
-/**
- * Check if an error has no action the user can take to fix it.
- *
- * @param {string} id - The error id to check
- * @returns {boolean} True if the error has no user fix
- */
-export function errorHasNoUserFix(id) {
-  const config = getErrorConfig(id);
-  return config ? config.hasNoUserFix === true : false;
-}
-
-/**
- * Check if an error is supported by the Felt Privacy v1 experience.
- *
- * @param {string} id - The error id to check
- * @returns {boolean} True if the error has a configuration
- */
-export function isFeltPrivacySupported(id) {
-  const config = getErrorConfig(id);
-  return !!config;
-}
-
 // Registry entries are shared across lookups. Resolve only this request.
 function resolveArgs(args, l10nArgValues) {
   const resolved = { ...args };
@@ -130,26 +108,6 @@ export function resolveManyL10nArgs(l10nConfigs, l10nArgValues) {
 }
 
 /**
- * Resolve description parts by calling resolver functions for dynamic content.
- *
- * @param {Array|Function} descriptionParts - Static parts array or resolver function
- * @param {object} l10nArgValues - Context from the environment during runtime { noConnectivity, hostname, errorInfo }
- * @returns {Array} Resolved description parts
- */
-export function resolveDescriptionParts(descriptionParts, l10nArgValues) {
-  if (!descriptionParts) {
-    return [];
-  }
-
-  if (typeof descriptionParts === "function") {
-    return descriptionParts(l10nArgValues);
-  }
-
-  // Static parts - resolve any l10n args
-  return descriptionParts.map(part => resolveL10nArgs(part, l10nArgValues));
-}
-
-/**
  * Resolve the advanced section configuration.
  *
  * @param {object | null} advancedConfig - The advanced section config
@@ -190,7 +148,7 @@ function resolveCustomNetError(customNetError, l10nArgValues) {
  * Get a fully resolved error configuration with runtime context applied.
  *
  * @param {string} id - The error id to look up
- * @param {object} l10nArgValues - Context from the environment during runtime { hostname, errorInfo, noConnectivity, offline }
+ * @param {object} l10nArgValues - Context from the environment during runtime { hostname, errorInfo, offline }
  * @returns {object} Fully resolved error configuration
  */
 export function getResolvedErrorConfig(id, l10nArgValues) {
@@ -205,14 +163,6 @@ export function getResolvedErrorConfig(id, l10nArgValues) {
   return {
     ...baseConfig,
     introContent: introContentHandler(baseConfig.introContent, l10nArgValues),
-    shortDescription: resolveL10nArgs(
-      baseConfig.shortDescription,
-      l10nArgValues
-    ),
-    descriptionParts: resolveDescriptionParts(
-      baseConfig.descriptionParts,
-      l10nArgValues
-    ),
     advanced: resolveAdvancedConfig(baseConfig.advanced, l10nArgValues),
     customNetError: resolveCustomNetError(
       baseConfig.customNetError,

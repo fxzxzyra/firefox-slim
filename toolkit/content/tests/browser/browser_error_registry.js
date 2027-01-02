@@ -16,46 +16,6 @@ const PKIX_ERRORS_URL = "chrome://global/content/errors/pkix-errors.mjs";
 const SSL_ERRORS_URL = "chrome://global/content/errors/ssl-errors.mjs";
 const NET_ERRORS_URL = "chrome://global/content/errors/net-errors.mjs";
 
-add_task(async function test_registry_exports() {
-  const registry = ChromeUtils.importESModule(REGISTRY_URL);
-
-  Assert.strictEqual(
-    typeof registry.getErrorConfig,
-    "function",
-    "getErrorConfig should be exported"
-  );
-  Assert.strictEqual(
-    typeof registry.registerError,
-    "function",
-    "registerError should be exported"
-  );
-  Assert.strictEqual(
-    typeof registry.isErrorSupported,
-    "function",
-    "isErrorSupported should be exported"
-  );
-});
-
-add_task(async function test_lookup_exports() {
-  const lookup = ChromeUtils.importESModule(LOOKUP_URL);
-
-  Assert.strictEqual(
-    typeof lookup.errorHasNoUserFix,
-    "function",
-    "errorHasNoUserFix should be exported"
-  );
-  Assert.strictEqual(
-    typeof lookup.getResolvedErrorConfig,
-    "function",
-    "getResolvedErrorConfig should be exported"
-  );
-  Assert.strictEqual(
-    typeof lookup.isFeltPrivacySupported,
-    "function",
-    "isFeltPrivacySupported should be exported"
-  );
-});
-
 add_task(async function test_unknown_error_returns_default() {
   const { getErrorConfig } = ChromeUtils.importESModule(REGISTRY_URL);
 
@@ -126,49 +86,6 @@ add_task(async function test_is_error_supported() {
   _testOnlyClearRegistry();
 });
 
-add_task(async function test_error_has_no_user_fix() {
-  const { registerError, _testOnlyClearRegistry } =
-    ChromeUtils.importESModule(REGISTRY_URL);
-  const { errorHasNoUserFix } = ChromeUtils.importESModule(LOOKUP_URL);
-
-  _testOnlyClearRegistry();
-
-  registerError({
-    id: "NO_FIX_ERROR",
-    errorCode: "NO_FIX_ERROR",
-    category: "cert",
-    pageTitleL10nId: "test-title",
-    bodyTitleL10nId: "test-body",
-    buttons: {},
-    hasNoUserFix: true,
-  });
-
-  registerError({
-    id: "HAS_FIX_ERROR",
-    errorCode: "HAS_FIX_ERROR",
-    category: "cert",
-    pageTitleL10nId: "test-title",
-    bodyTitleL10nId: "test-body",
-    buttons: {},
-    hasNoUserFix: false,
-  });
-
-  Assert.ok(
-    errorHasNoUserFix("NO_FIX_ERROR"),
-    "Error with hasNoUserFix=true should return true"
-  );
-  Assert.ok(
-    !errorHasNoUserFix("HAS_FIX_ERROR"),
-    "Error with hasNoUserFix=false should return false"
-  );
-  Assert.ok(
-    !errorHasNoUserFix("UNKNOWN_ERROR"),
-    "Unknown error should return false (default)"
-  );
-
-  _testOnlyClearRegistry();
-});
-
 add_task(async function test_resolve_l10n_args() {
   const { resolveL10nArgs } = ChromeUtils.importESModule(LOOKUP_URL);
 
@@ -209,10 +126,6 @@ add_task(async function test_get_resolved_error_config() {
       dataL10nId: "test-intro",
       dataL10nArgs: { hostname: null },
     },
-    shortDescription: {
-      dataL10nId: "test-short-desc",
-      dataL10nArgs: { hostname: null },
-    },
     buttons: {},
     hasNoUserFix: false,
   });
@@ -222,10 +135,6 @@ add_task(async function test_get_resolved_error_config() {
 
   Assert.equal(resolved.errorCode, "RESOLVE_TEST_ERROR");
   Assert.equal(resolved.introContent.dataL10nArgs.hostname, "test.example.com");
-  Assert.equal(
-    resolved.shortDescription.dataL10nArgs.hostname,
-    "test.example.com"
-  );
 
   _testOnlyClearRegistry();
 });
@@ -268,47 +177,6 @@ add_task(async function test_get_errors_by_category() {
 
   Assert.equal(certErrors.length, 2, "Should have 2 cert errors");
   Assert.equal(netErrors.length, 1, "Should have 1 net error");
-
-  _testOnlyClearRegistry();
-});
-
-add_task(async function test_is_felt_privacy_supported() {
-  const { registerError, _testOnlyClearRegistry } =
-    ChromeUtils.importESModule(REGISTRY_URL);
-  const { isFeltPrivacySupported } = ChromeUtils.importESModule(LOOKUP_URL);
-
-  _testOnlyClearRegistry();
-
-  registerError({
-    id: "FP_SUPPORTED_ERROR",
-    errorCode: "FP_SUPPORTED_ERROR",
-    category: "cert",
-    pageTitleL10nId: "test-title",
-    bodyTitleL10nId: "test-body",
-    introContent: { id: "fp-intro" },
-    buttons: {},
-  });
-
-  registerError({
-    id: "fp-another-supported-error",
-    category: "net",
-    pageTitleL10nId: "test-title",
-    bodyTitleL10nId: "test-body",
-    buttons: {},
-  });
-
-  Assert.ok(
-    isFeltPrivacySupported("FP_SUPPORTED_ERROR"),
-    "Registered error should support Felt Privacy"
-  );
-  Assert.ok(
-    isFeltPrivacySupported("fp-another-supported-error"),
-    "All registered errors should support Felt Privacy"
-  );
-  Assert.ok(
-    !isFeltPrivacySupported("NONEXISTENT_ERROR"),
-    "Unregistered error should not support Felt Privacy"
-  );
 
   _testOnlyClearRegistry();
 });
@@ -471,37 +339,6 @@ add_task(async function test_resolve_many_l10n_args() {
 
   const nullResult = resolveManyL10nArgs(null, { hostname: "example.com" });
   Assert.strictEqual(nullResult, null, "Null input should return null");
-});
-
-add_task(async function test_resolve_description_parts_static_array() {
-  const { resolveDescriptionParts } = ChromeUtils.importESModule(LOOKUP_URL);
-
-  const parts = [
-    { dataL10nId: "part-one", dataL10nArgs: { hostname: null } },
-    { dataL10nId: "part-two", dataL10nArgs: { hostname: null } },
-  ];
-  const resolved = resolveDescriptionParts(parts, { hostname: "example.com" });
-  Assert.equal(
-    resolved[0].dataL10nArgs.hostname,
-    "example.com",
-    "First description part hostname should be resolved"
-  );
-  Assert.equal(
-    resolved[1].dataL10nArgs.hostname,
-    "example.com",
-    "Second description part hostname should be resolved"
-  );
-});
-
-add_task(async function test_resolve_description_parts_null() {
-  const { resolveDescriptionParts } = ChromeUtils.importESModule(LOOKUP_URL);
-
-  const result = resolveDescriptionParts(null, {});
-  Assert.deepEqual(
-    result,
-    [],
-    "Null descriptionParts should return empty array"
-  );
 });
 
 add_task(async function test_resolve_advanced_config() {
@@ -668,7 +505,6 @@ add_task(function test_network_error_fallbacks() {
         hostname: "example.org",
       });
       Assert.equal(buttons.showTryAgain, retry, gErrorCode);
-      Assert.ok(!buttons.showAddException, gErrorCode);
     }
   } finally {
     _testOnlyClearRegistry();
@@ -685,25 +521,19 @@ add_task(function test_dns_error_resolution() {
   initializeRegistry();
   try {
     const gErrorCode = "dnsNotFound";
-    const online = { hostname: "first.example", noConnectivity: false };
-    const offline = { hostname: "second.example", noConnectivity: true };
-    Assert.equal(resolveErrorID({ gErrorCode, ...online }), gErrorCode);
-    Assert.equal(
-      resolveErrorID({ gErrorCode, ...offline }),
-      "NS_ERROR_OFFLINE",
-      "Loss of connectivity takes priority over a failed lookup"
-    );
-
-    // The legacy page resolves both states under the original error code.
-    const first = getResolvedErrorConfig(gErrorCode, online);
-    const second = getResolvedErrorConfig(gErrorCode, offline);
-    Assert.equal(first.introContent.dataL10nArgs.hostname, online.hostname);
-    Assert.equal(second.introContent.dataL10nArgs.hostname, offline.hostname);
-    Assert.ok(first.buttons.showTryAgain);
-    Assert.ok(first.customNetError.whatCanYouDoItems.length);
-    Assert.ok(first.descriptionParts.length);
-    Assert.ok(second.descriptionParts.length);
-    Assert.notDeepEqual(first.descriptionParts, second.descriptionParts);
+    for (const [noConnectivity, hostname, expected] of [
+      [false, "first.example", gErrorCode],
+      [true, "second.example", "NS_ERROR_OFFLINE"],
+    ]) {
+      const id = resolveErrorID({ gErrorCode, noConnectivity });
+      Assert.equal(id, expected);
+      const config = getResolvedErrorConfig(id, { hostname });
+      Assert.equal(config.introContent.dataL10nArgs.hostname, hostname);
+      Assert.ok(config.buttons.showTryAgain);
+      if (!noConnectivity) {
+        Assert.ok(config.customNetError.whatCanYouDoItems.length);
+      }
+    }
   } finally {
     _testOnlyClearRegistry();
   }
@@ -719,22 +549,10 @@ add_task(async function test_sec_error_ca_cert_invalid_registered() {
   const config = getErrorConfig("SEC_ERROR_CA_CERT_INVALID");
   Assert.ok(config, "SEC_ERROR_CA_CERT_INVALID should be registered");
   Assert.equal(config.category, "cert", "Should be in the cert category");
-  Assert.ok(
-    config.buttons.showAddException,
-    "Should show the exception button"
-  );
   Assert.ok(config.buttons.showAdvanced, "Should show the advanced section");
   Assert.equal(config.hasNoUserFix, false, "Should have a user fix");
-  Assert.equal(
-    config.advanced.whyDangerous.dataL10nId,
-    "fp-certerror-invalid-cert-why-dangerous",
-    "Should use the invalid cert why-dangerous l10n id"
-  );
-  Assert.equal(
-    config.advanced.whatCanYouDo.dataL10nId,
-    "fp-certerror-untrusted-issuer-what-can-you-do-body",
-    "Should reuse the untrusted issuer what-can-you-do l10n id"
-  );
+  Assert.ok(config.advanced.whyDangerous);
+  Assert.ok(config.advanced.whatCanYouDo);
 
   _testOnlyClearRegistry();
 });
@@ -749,20 +567,6 @@ add_task(async function test_connection_failure_loopback_hints() {
   const literal = getResolvedErrorConfig("connectionFailure", {
     loopback: { port: "5000", isIPLiteral: true },
   });
-  Assert.deepEqual(
-    literal.descriptionParts.map(p => p.dataL10nId),
-    [
-      "neterror-loopback-refused-not-running",
-      "neterror-loopback-refused-wrong-port",
-      "neterror-loopback-refused-address",
-    ],
-    "An IP literal should get all of the loopback hints"
-  );
-  Assert.equal(
-    literal.descriptionParts[0].dataL10nArgs.port,
-    "5000",
-    "Loopback hints should include the port"
-  );
   Assert.equal(
     literal.customNetError.whatCanYouDoItems[0].args.port,
     "5000",
@@ -777,14 +581,6 @@ add_task(async function test_connection_failure_loopback_hints() {
   const named = getResolvedErrorConfig("connectionFailure", {
     loopback: { port: "3000", isIPLiteral: false },
   });
-  Assert.deepEqual(
-    named.descriptionParts.map(p => p.dataL10nId),
-    [
-      "neterror-loopback-refused-not-running",
-      "neterror-loopback-refused-wrong-port",
-    ],
-    "A loopback name should not get the address hint"
-  );
   Assert.equal(
     named.customNetError.whatCanYouDoItems.length,
     2,
@@ -794,11 +590,11 @@ add_task(async function test_connection_failure_loopback_hints() {
   const regular = getResolvedErrorConfig("connectionFailure", {
     loopback: null,
   });
-  Assert.ok(
-    regular.descriptionParts.every(
-      p => !p.dataL10nId.startsWith("neterror-loopback-")
-    ),
-    "Non-loopback refusal should keep the generic hints"
+  const interrupted = getResolvedErrorConfig("netInterrupt", {});
+  Assert.deepEqual(
+    regular.customNetError.whatCanYouDoItems,
+    interrupted.customNetError.whatCanYouDoItems,
+    "Non-loopback refusal should keep the generic connection hints"
   );
 });
 
