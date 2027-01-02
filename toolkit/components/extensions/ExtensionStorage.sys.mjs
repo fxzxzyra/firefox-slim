@@ -23,21 +23,6 @@ function isStructuredCloneHolder(value) {
   );
 }
 
-class SerializeableMap extends Map {
-  toJSON() {
-    let result = {};
-    for (let [key, value] of this) {
-      if (isStructuredCloneHolder(value)) {
-        value = value.deserialize(globalThis);
-        this.set(key, value);
-      }
-
-      result[key] = value;
-    }
-    return result;
-  }
-}
-
 /**
  * Serializes an arbitrary value into a StructuredCloneHolder, if
  * appropriate. Existing StructuredCloneHolders are returned unchanged.
@@ -66,9 +51,30 @@ function serialize(name, anonymizedName, value) {
 }
 
 export var ExtensionStorage = {
-  _serializableMap(data) {
-    return new SerializeableMap(Object.entries(data));
+  getItems(data, items) {
+    if (items == null) {
+      return Object.fromEntries(data);
+    }
+
+    let result = Object.create(null);
+    let keys;
+    if (typeof items === "string") {
+      keys = [items];
+    } else if (Array.isArray(items)) {
+      keys = items;
+    } else {
+      keys = Object.keys(items);
+      Object.assign(result, items);
+    }
+
+    for (let key of keys) {
+      if (data.has(key)) {
+        result[key] = data.get(key);
+      }
+    }
+    return result;
   },
+
   /**
    * Sanitizes the given value, and returns a JSON-compatible
    * representation of it, based on the privileges of the given global.
@@ -227,27 +233,7 @@ export var extensionStorageSession = {
    * Schema normalization ensures items are normalized to one of above types.
    */
   get(extension, items) {
-    let bucket = this.buckets.get(extension);
-
-    let result = {};
-    /** @type {Iterable<string>} */
-    let keys = [];
-
-    if (!items) {
-      keys = bucket.keys();
-    } else if (typeof items !== "object" || Array.isArray(items)) {
-      keys = [].concat(items);
-    } else {
-      keys = Object.keys(items);
-      result = items;
-    }
-
-    for (let prop of keys) {
-      if (bucket.has(prop)) {
-        result[prop] = bucket.get(prop);
-      }
-    }
-    return result;
+    return ExtensionStorage.getItems(this.buckets.get(extension), items);
   },
 
   /**

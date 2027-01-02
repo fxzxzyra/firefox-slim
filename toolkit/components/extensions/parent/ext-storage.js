@@ -69,14 +69,14 @@ async function recordSyncQuotaTelemetry(extension, context) {
   });
 }
 
-// WeakMap[extension -> Promise<SerializableMap?>]
+// WeakMap[extension -> Map<string, any>]
 const managedStorage = new WeakMap();
 
 const lookupManagedStorage = async (extensionId, context) => {
   if (Services.policies) {
     let extensionPolicy = Services.policies.getExtensionPolicy(extensionId);
     if (extensionPolicy) {
-      return ExtensionStorage._serializableMap(extensionPolicy);
+      return new Map(Object.entries(extensionPolicy));
     }
   }
   let info = await NativeManifests.lookupManifest(
@@ -85,7 +85,7 @@ const lookupManagedStorage = async (extensionId, context) => {
     context
   );
   if (info) {
-    return ExtensionStorage._serializableMap(info.manifest.data);
+    return new Map(Object.entries(info.manifest.data));
   }
   return null;
 };
@@ -358,7 +358,7 @@ this.storage = class extends ExtensionAPIPersistent {
           async get(keys) {
             enforceNoTemporaryAddon(extension.id);
             let data = await getManagedStorageManifestData(extension, context);
-            return ExtensionStorage._filterProperties(extension.id, data, keys);
+            return ExtensionStorage.getItems(data, keys);
           },
           async getBytesInUse() {
             enforceNoTemporaryAddon(extension.id);

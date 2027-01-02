@@ -33,12 +33,24 @@ add_task(async function test_storage_managed_policy() {
     },
 
     async background() {
-      let str = await browser.storage.managed.get("string");
-      browser.test.sendMessage("results", str);
+      try {
+        const managed = browser.storage.managed;
+        browser.test.assertDeepEq(
+          { string: "value" },
+          await managed.get("string")
+        );
+        browser.test.assertDeepEq(
+          { string: "value", missing: false },
+          await managed.get({ string: "default", missing: false })
+        );
+        browser.test.notifyPass();
+      } catch (error) {
+        browser.test.notifyFail(String(error));
+      }
     },
   });
 
   await extension.startup();
-  deepEqual(await extension.awaitMessage("results"), { string: "value" });
+  await extension.awaitFinish();
   await extension.unload();
 });
