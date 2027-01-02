@@ -24,13 +24,6 @@ add_task(async function urlbar() {
   });
 });
 
-add_task(async function searchbar() {
-  await doSearchbarTest({
-    trigger: () => doBlur(SearchbarTestUtils),
-    assert: () => assertAbandonmentTelemetry([{ window_mode: "classic" }]),
-  });
-});
-
 add_task(async function urlbar_addonpage() {
   await doUrlbarAddonpageTest({
     trigger: () => doBlur(),
@@ -41,14 +34,6 @@ add_task(async function urlbar_addonpage() {
 add_task(async function urlbar_private_window() {
   await doUrlbarNewTabTest({
     trigger: win => doBlur(UrlbarTestUtils, win),
-    assert: () => assertAbandonmentTelemetry([{ window_mode: "private" }]),
-    private: true,
-  });
-});
-
-add_task(async function searchbar_private_window() {
-  await doSearchbarTest({
-    trigger: win => doBlur(SearchbarTestUtils, win),
     assert: () => assertAbandonmentTelemetry([{ window_mode: "private" }]),
     private: true,
   });

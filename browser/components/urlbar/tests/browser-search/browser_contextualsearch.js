@@ -11,10 +11,6 @@ const { ActionsProviderQuickActions } = ChromeUtils.importESModule(
   "moz-src:///browser/components/urlbar/ActionsProviderQuickActions.sys.mjs"
 );
 
-const { CustomizableUITestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/CustomizableUITestUtils.sys.mjs"
-);
-
 const { SearchSERPTelemetry, SearchSERPTelemetryUtils } =
   ChromeUtils.importESModule(
     "moz-src:///browser/components/search/SearchSERPTelemetry.sys.mjs"
@@ -75,7 +71,6 @@ add_setup(async function setup() {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.scotchBonnet.enableOverride", true]],
   });
-
 });
 
 add_task(async function test_no_engine() {
@@ -518,42 +513,6 @@ add_task(async function test_dont_suggest_default_engine() {
   await UrlbarTestUtils.promisePopupClose(window, () => {
     EventUtils.synthesizeKey("KEY_Escape");
   });
-});
-
-add_task(async function keep_search_query_searchbar() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.search.widget.new", true]],
-  });
-
-  let gCUITestUtils = new CustomizableUITestUtils(window);
-  registerCleanupFunction(() => gCUITestUtils.removeSearchBar());
-  let searchbar = await gCUITestUtils.addSearchBar();
-
-  // Visit page where de-engine will be suggested.
-  await BrowserTestUtils.loadURIString({
-    browser: gBrowser.selectedBrowser,
-    uriString: "https://mochi.test/",
-  });
-
-  await SearchbarTestUtils.promiseAutocompleteResultPopup({
-    window,
-    value: "kitten",
-  });
-
-  EventUtils.synthesizeKey("KEY_Tab");
-  EventUtils.synthesizeKey("KEY_Enter"); // Select "Seach with de-engine"
-  await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser, {
-    wantLoad: "https://mochi.test/?q=kitten",
-  });
-
-  Assert.equal(
-    searchbar.value,
-    "kitten",
-    "Search query should stay after contextual search was executed"
-  );
-
-  gCUITestUtils.removeSearchBar();
-  await SpecialPowers.popPrefEnv();
 });
 
 async function hasActions(index) {

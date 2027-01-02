@@ -2425,6 +2425,3 @@ UrlbarInputBaseTestUtils.prototype.TestProvider = TestProvider;
 export var UrlbarTestUtils = new UrlbarInputBaseTestUtils(
   window => window.gURLBar
 );
-export var SearchbarTestUtils = new UrlbarInputBaseTestUtils(window =>
-  window.document.getElementById("searchbar-new")
-);

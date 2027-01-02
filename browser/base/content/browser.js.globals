@@ -31,7 +31,6 @@
   "loadOneOrMoreURIs",
   "gLastOpenDirectory",
   "readFromClipboard",
-  "UpdateUrlbarSearchSplitterState",
   "UpdatePopupNotificationsVisibility",
   "PageProxyClickHandler",
   "OpenSearchManager",

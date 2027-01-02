@@ -571,12 +571,6 @@ var CustomizableUIInternal = {
           // the second spring.
           secondSpringIndex++;
         }
-        // If the search container is present, insert after the search container
-        // instead of after the url bar
-        let searchContainerIndex = placements.indexOf("search-container");
-        if (searchContainerIndex != -1) {
-          secondSpringIndex = searchContainerIndex + 1;
-        }
         if (
           secondSpringIndex == placements.length ||
           !placements[secondSpringIndex].startsWith(
@@ -617,11 +611,7 @@ var CustomizableUIInternal = {
         // end if need be.
         while (++insertionPoint < navbarPlacements.length) {
           let widget = navbarPlacements[insertionPoint];
-          // If we find a non-searchbar, non-spacer node, break out of the loop:
-          if (
-            widget != "search-container" &&
-            !this.matchingSpecials(widget, "spring")
-          ) {
+          if (!this.matchingSpecials(widget, "spring")) {
             break;
           }
         }
@@ -2903,7 +2893,7 @@ var CustomizableUIInternal = {
       }
 
       let tagName = target.localName;
-      if (tagName == "input" || target.closest("#search-container")) {
+      if (tagName == "input") {
         return true;
       }
       if (tagName == "toolbaritem" || tagName == "toolbarbutton") {

@@ -63,7 +63,6 @@ add_setup(async function () {
       ["browser.urlbar.suggest.searches", true],
       // Ensure to add search suggestion telemetry as search_suggestion not search_formhistory.
       ["browser.urlbar.maxHistoricalSearchSuggestions", 0],
-      ["browser.search.widget.new", true],
     ],
   });
   // Enable local telemetry recording for the duration of the tests.
@@ -82,10 +81,7 @@ add_setup(async function () {
     { setAsDefault: true }
   );
 
-  await gCUITestUtils.addSearchBar();
-
   registerCleanupFunction(async () => {
-    gCUITestUtils.removeSearchBar();
     SearchSERPTelemetry.overrideSearchTelemetryForTests();
     Services.telemetry.canRecordExtended = oldCanRecord;
     resetTelemetry();
@@ -265,51 +261,6 @@ add_task(async function test_source_urlbar_oneoffs_newtab() {
   await SpecialPowers.popPrefEnv();
 });
 
-add_task(async function test_source_searchbar() {
-  let tab;
-  await track_ad_click(
-    "searchbar",
-    "searchbar",
-    async () => {
-      tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-      await SearchbarTestUtils.promiseAutocompleteResultPopup({
-        window,
-        value: "searchSuggestion",
-      });
-
-      let loadPromise = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-      EventUtils.synthesizeKey("KEY_Enter");
-      await loadPromise;
-      return tab;
-    },
-    async () => {
-      BrowserTestUtils.removeTab(tab);
-    }
-  );
-});
-
-add_task(async function test_source_searchbar_newtab() {
-  let tab;
-  await track_ad_click(
-    "searchbar",
-    "searchbar",
-    async () => {
-      await SearchbarTestUtils.promiseAutocompleteResultPopup({
-        window,
-        value: "searchSuggestion",
-      });
-
-      let newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser);
-      EventUtils.synthesizeKey("VK_RETURN", { altKey: true });
-      tab = await newTabPromise;
-      return tab;
-    },
-    async () => {
-      BrowserTestUtils.removeTab(tab);
-    }
-  );
-});
-
 add_task(async function test_source_system() {
   let tab;
   await track_ad_click(
@@ -414,37 +365,6 @@ add_task(async function test_source_searchModeSwitcherNewtabForeground() {
         { accelKey: true, shiftKey: true }
       );
       let popupHidden = UrlbarTestUtils.searchModeSwitcherPopupClosed(window);
-      popup.hide();
-      await popupHidden;
-
-      tab = await newTabPromise;
-      return tab;
-    },
-    async () => {
-      BrowserTestUtils.removeTab(tab);
-    }
-  );
-});
-
-add_task(async function test_source_searchModeSwitcherSearchbar() {
-  let tab;
-  await track_ad_click(
-    "searchbar",
-    "searchbar",
-    async () => {
-      await SearchbarTestUtils.promiseAutocompleteResultPopup({
-        window,
-        value: "searchSuggestion",
-      });
-      let popup = await SearchbarTestUtils.openSearchModeSwitcher(window);
-
-      let newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser);
-      EventUtils.synthesizeMouseAtCenter(
-        popup.querySelector("panel-item[data-engine-name=Example]"),
-        { accelKey: true }
-      );
-      let popupHidden =
-        SearchbarTestUtils.searchModeSwitcherPopupClosed(window);
       popup.hide();
       await popupHidden;
 

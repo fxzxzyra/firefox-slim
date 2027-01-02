@@ -16,7 +16,6 @@ const kTestBtn4 = "test-createWidget-overflow-first-item";
 const kTestBtn5 = "test-addWidgetToArea-overflow-first-item";
 const kHomeButton = "home-button";
 const kDownloadsBtn = "downloads-button";
-const kSearchBox = "search-container";
 
 var originalWindowWidth;
 

@@ -201,15 +201,6 @@ support-files = ["searchTelemetry.html", "searchTelemetryAd.html", "serp.css"]
 ["browser_search_telemetry_remote_settings_sync.js"]
 support-files = ["searchTelemetryAd.html", "serp.css"]
 
-["browser_search_telemetry_searchbar.js"]
-https_first_disabled = true
-support-files = [
-  "searchTelemetry.html",
-  "telemetrySearchSuggestions.sjs",
-  "telemetrySearchSuggestions.xml",
-]
-
-
 ["browser_search_telemetry_searchform.js"]
 tags = "urlbar"
 

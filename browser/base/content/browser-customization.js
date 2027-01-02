@@ -34,8 +34,6 @@ var CustomizationHandler = {
       document.documentElement.setAttribute("disableprofileimport", "true");
     }
 
-    UpdateUrlbarSearchSplitterState();
-
     PlacesToolbarHelper.customizeStart();
   },
 
@@ -56,7 +54,6 @@ var CustomizationHandler = {
 
     // Update the urlbar
     gURLBar.setURI();
-    UpdateUrlbarSearchSplitterState();
   },
 };
 

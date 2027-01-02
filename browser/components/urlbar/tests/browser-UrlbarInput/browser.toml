@@ -54,9 +54,6 @@ tags = "persisted-search"
 ["browser_searchTerms_revert_keyboard.js"]
 tags = "persisted-search"
 
-["browser_searchTerms_searchBar.js"]
-tags = "persisted-search"
-
 ["browser_searchTerms_searchMode.js"]
 tags = "persisted-search"
 

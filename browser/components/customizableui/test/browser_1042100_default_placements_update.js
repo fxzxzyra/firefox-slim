@@ -167,7 +167,6 @@ function test() {
     "vertical-spacer",
     "urlbar-container",
     "customizableui-special-spring3",
-    "search-container",
   ];
   CustomizableUI.setTestOnlyInternalProp("gSavedState", {
     currentVersion: 10,
@@ -211,7 +210,6 @@ function test() {
     "vertical-spacer",
     "urlbar-container",
     "customizableui-special-spring3",
-    "search-container",
     "other-widget",
   ];
   CustomizableUI.setTestOnlyInternalProp("gSavedState", {
@@ -225,7 +223,6 @@ function test() {
     "vertical-spacer",
     "urlbar-container",
     "customizableui-special-spring3",
-    "search-container",
     "downloads-button",
     "other-widget",
     "reset-pbm-toolbar-button",

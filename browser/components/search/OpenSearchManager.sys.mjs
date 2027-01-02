@@ -4,7 +4,6 @@
 
 /**
  * @import { SearchEngine } from "moz-src:///toolkit/components/search/SearchEngine.sys.mjs";
- * @import { UrlbarInputBase } from "moz-src:///browser/components/urlbar/content/UrlbarInputBase.mjs";
  */
 
 const lazy = {};
@@ -142,32 +141,14 @@ class _OpenSearchManager {
    *   The window whose UI should be updated.
    */
   updateOpenSearchBadge(win) {
-    let engines = this.getInstallableEngines(win.gBrowser.selectedBrowser);
-    for (let urlbar of /** @type {NodeListOf<UrlbarInputBase>} */ (
-      win.document.querySelectorAll(".urlbar")
-    )) {
-      if (!urlbar.controller) {
-        // This means it is not initialized and happens
-        // if the new searchbar is disabled.
-        continue;
-      }
-      urlbar.addSearchEngineHelper.setEnginesFromBrowser(
-        win.gBrowser.selectedBrowser,
-        engines || []
-      );
-      urlbar.searchModeSwitcher.toggleAddEnginesBadge(!!engines?.length);
-    }
-
-    let searchBar = win.document.getElementById("searchbar");
-    if (!searchBar) {
+    let { gBrowser, gURLBar } = win;
+    if (!gURLBar?.controller) {
       return;
     }
-
-    if (engines && engines.length) {
-      searchBar.setAttribute("addengines", "true");
-    } else {
-      searchBar.removeAttribute("addengines");
-    }
+    let browser = gBrowser.selectedBrowser;
+    let engines = this.getInstallableEngines(browser) || [];
+    gURLBar.addSearchEngineHelper.setEnginesFromBrowser(browser, engines);
+    gURLBar.searchModeSwitcher.toggleAddEnginesBadge(!!engines.length);
   }
 
   #addMaybeOfferedEngine(engineName) {

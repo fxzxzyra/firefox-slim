@@ -184,7 +184,6 @@ pref("browser.urlbar.filter.javascript", true);
 // remaining typed history.
 pref("browser.urlbar.focusContentDocumentOnEsc", true);
 
-
 // Enable a certain level of urlbar logging to the Browser Console. See
 // ConsoleInstance.webidl.
 pref("browser.urlbar.loglevel", "Error");
@@ -381,7 +380,7 @@ pref("browser.helperApps.showOpenOptionForViewableInternally", true);
 // search engines URL
 pref("browser.search.searchEnginesURL",      "https://addons.mozilla.org/%LOCALE%/firefox/search-engines/");
 
-// search bar results always open in a new tab
+// Default for browserSettings.openSearchResultsInNewTabs.
 pref("browser.search.openintab", false);
 
 // context menu searches open in the foreground
@@ -400,13 +399,6 @@ pref("browser.search.serpEventTelemetryCategorization.enabled", true);
 // but not yet submitted in a ping. Needed to prevent sending a ping with only
 // experiment info (and not actual SERP categorizations) at startup.
 pref("browser.search.serpMetricsRecordedCounter", 0);
-
-// Search Bar removal from the toolbar for users who haven’t used it in 120
-// days
-pref("browser.search.widget.removeAfterDaysUnused", 120);
-
-// Feature gate for searchbar based on urlbar code.
-pref("browser.search.widget.new", true);
 
 // The number of times the search function in the URL bar has been used,
 // capped at 100.
@@ -1311,7 +1303,6 @@ pref("browser.migrate.opera.enabled", true);
 pref("browser.migrate.vivaldi.enabled", true);
 
 pref("browser.migrate.content-modal.import-all.enabled", true);
-
 
 // The maximum age of history entries we'll import, in days.
 pref("browser.migrate.history.maxAgeInDays", 180);

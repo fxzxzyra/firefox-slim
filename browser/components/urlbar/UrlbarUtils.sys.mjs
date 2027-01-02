@@ -19,8 +19,6 @@ import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 const lazy = XPCOMUtils.declareLazy({
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
-  CustomizableUI:
-    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   DEFAULT_FORM_HISTORY_PARAM:
     "moz-src:///toolkit/components/search/SearchSuggestionController.sys.mjs",
   FaviconUtils: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
@@ -1052,8 +1050,7 @@ export var UrlbarUtils = {
   isPersistedSearchTermsEnabled() {
     return (
       lazy.UrlbarPrefs.getScotchBonnetPref("showSearchTerms.featureGate") &&
-      lazy.UrlbarPrefs.get("showSearchTerms.enabled") &&
-      !lazy.CustomizableUI.getPlacementOfWidget("search-container")
+      lazy.UrlbarPrefs.get("showSearchTerms.enabled")
     );
   },
 

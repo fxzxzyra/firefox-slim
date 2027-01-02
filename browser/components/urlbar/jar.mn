@@ -5,7 +5,6 @@
 browser.jar:
          content/browser/urlbar/UrlbarInputBase.mjs         (content/UrlbarInputBase.mjs)
         content/browser/urlbar/L10nCache.mjs               (content/L10nCache.mjs)
-        content/browser/urlbar/SearchbarInput.mjs          (content/SearchbarInput.mjs)
         content/browser/urlbar/UrlbarChildController.mjs   (content/UrlbarChildController.mjs)
         content/browser/urlbar/UrlbarContentUtils.mjs      (content/UrlbarContentUtils.mjs)
         content/browser/urlbar/UrlbarContentPrefs.mjs      (content/UrlbarContentPrefs.mjs)

@@ -518,28 +518,6 @@ export class UrlbarParentController {
     opensInPrivateWindow,
     submission,
   }) {
-    // Record when the user uses the search bar to be used for message
-    // targeting. This is arbitrarily capped at 100, only to prevent the number
-    // from growing infinitely.
-    const totalSearches = Services.prefs.getIntPref(
-      "browser.search.totalSearches"
-    );
-    if (totalSearches < 100) {
-      Services.prefs.setIntPref(
-        "browser.search.totalSearches",
-        totalSearches + 1
-      );
-    }
-
-    // Record when the user uses the search bar so SearchWidgetTracker can
-    // remove the search bar when it hasn't been used in a long time.
-    if (this.sapName == "searchbar") {
-      Services.prefs.setStringPref(
-        "browser.search.widget.lastUsed",
-        new Date().toISOString()
-      );
-    }
-
     lazy.BrowserSearchTelemetry.recordSearch(
       browser,
       engineId,
@@ -900,8 +878,7 @@ export class UrlbarParentController {
           if (result.type == lazy.UrlbarShared.RESULT_TYPE.SEARCH) {
             // Speculative connect only if search suggestions are enabled.
             if (
-              (lazy.UrlbarPrefs.get("suggest.searches") ||
-                context.isSearchbarSAP) &&
+              lazy.UrlbarPrefs.get("suggest.searches") &&
               lazy.UrlbarPrefs.get("browser.search.suggest.enabled")
             ) {
               let engine = lazy.SearchService.getEngineByName(
@@ -1795,17 +1772,13 @@ export class TelemetryEvent {
    *
    * @param {string} searchSource
    *   The search source string to convert.
-   * @returns {null|"urlbar"|"searchbar"|"handoff"|"urlbar_newtab"|"urlbar_addonpage"}
+   * @returns {null|"urlbar"|"handoff"|"urlbar_newtab"|"urlbar_addonpage"}
    *   The sap value for urlbar.* telemetry or null if the browser window
    *   already started closing. In that case, no telemetry should be recorded.
    */
   #searchSourceToSap(searchSource) {
     if (searchSource === "urlbar_handoff") {
       return "handoff";
-    }
-    // TODO (bug 2024630): Ideally, we would not add every new SAP here.
-    if (searchSource === "searchbar") {
-      return "searchbar";
     }
 
     let browserWindow = this._controller.browserWindow;

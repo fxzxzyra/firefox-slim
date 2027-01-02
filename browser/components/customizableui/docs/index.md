@@ -14,7 +14,6 @@ customizableui
 drag-position-manager
 overflowable-toolbar
 panelmultiview
-search-widget-tracker
 toolbar-context-menu
 customize-mode
 ```

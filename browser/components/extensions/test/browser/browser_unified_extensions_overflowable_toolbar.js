@@ -18,7 +18,6 @@ const DEFAULT_WIDGET_IDS = [
   "home-button",
   "history-panelmenu",
   "zoom-controls",
-  "search-container",
   "print-button",
 ];
 // Since bug 1960002, not all the default widgets overflow at the min-width (and

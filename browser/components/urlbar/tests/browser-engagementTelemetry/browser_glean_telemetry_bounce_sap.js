@@ -100,14 +100,6 @@ add_task(async function urlbar() {
   });
 });
 
-add_task(async function searchbar() {
-  await doSearchbarTest({
-    trigger: win => doSecondEngagementAndNavigateBack(win, "searchbar"),
-    assert: () =>
-      assertBounceTelemetry([{ sap: "searchbar" }, { sap: "searchbar" }]),
-  });
-});
-
 add_task(async function urlbar_addonpage() {
   await doUrlbarAddonpageTest({
     trigger: win => doEngagementAndNavigateBack(win, () => doEnter({}, win)),

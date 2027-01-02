@@ -54,10 +54,7 @@ add_setup(async function () {
     { setAsDefault: true }
   );
 
-  await gCUITestUtils.addSearchBar();
-
   registerCleanupFunction(async () => {
-    gCUITestUtils.removeSearchBar();
     SearchSERPTelemetry.overrideSearchTelemetryForTests();
     Services.telemetry.canRecordExtended = oldCanRecord;
     resetTelemetry();

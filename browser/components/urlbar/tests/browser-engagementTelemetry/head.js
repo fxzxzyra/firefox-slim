@@ -9,9 +9,6 @@ Services.scriptloader.loadSubScript(
 );
 
 ChromeUtils.defineESModuleGetters(this, {
-  CustomizableUITestUtils:
-    "resource://testing-common/CustomizableUITestUtils.sys.mjs",
-
   sinon: "resource://testing-common/Sinon.sys.mjs",
 });
 
@@ -19,7 +16,6 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
-
 });
 
 ChromeUtils.defineLazyGetter(this, "PlacesFrecencyRecalculator", () => {

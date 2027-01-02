@@ -23,7 +23,6 @@ MOZ_SRC_FILES += [
     "CustomizeMode.sys.mjs",
     "DragPositionManager.sys.mjs",
     "PanelMultiView.sys.mjs",
-    "SearchWidgetTracker.sys.mjs",
     "ToolbarContextMenu.sys.mjs",
     "ToolbarDropHandler.sys.mjs",
 ]

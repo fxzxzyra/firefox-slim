@@ -9,14 +9,6 @@
 import { Assert } from "resource://testing-common/Assert.sys.mjs";
 
 import { BrowserTestUtils } from "resource://testing-common/BrowserTestUtils.sys.mjs";
-import { TestUtils } from "resource://testing-common/TestUtils.sys.mjs";
-
-const lazy = {};
-
-ChromeUtils.defineESModuleGetters(lazy, {
-  CustomizableUI:
-    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
-});
 
 export class CustomizableUITestUtils {
   /**
@@ -97,65 +89,5 @@ export class CustomizableUITestUtils {
     await this.hidePanelMultiView(this.PanelUI.panel, () =>
       this.PanelUI.hide()
     );
-  }
-
-  /**
-   * Add the search bar into the nav bar and verify it does not overflow.
-   *
-   * @returns {Promise}
-   * @resolves The search bar element.
-   * @rejects If search bar is not found, or overflows.
-   */
-  async addSearchBar() {
-    lazy.CustomizableUI.addWidgetToArea(
-      "search-container",
-      lazy.CustomizableUI.AREA_NAVBAR,
-      lazy.CustomizableUI.getPlacementOfWidget("urlbar-container").position + 1
-    );
-
-    // addWidgetToArea adds the search bar into the nav bar first.  If the
-    // search bar overflows, OverflowableToolbar for the nav bar moves the
-    // search bar into the overflow panel in its overflow event handler
-    // asynchronously.
-    //
-    // We should first wait for the layout flush to make sure either the search
-    // bar fits into the nav bar, or overflow event gets dispatched and the
-    // overflow event handler is called.
-    await this.window.promiseDocumentFlushed(() => {});
-
-    // Check if the OverflowableToolbar is handling the overflow event.
-    let navbar = this.window.document.getElementById(
-      lazy.CustomizableUI.AREA_NAVBAR
-    );
-    await TestUtils.waitForCondition(() => {
-      return !navbar.overflowable.isHandlingOverflow();
-    });
-
-    let searchbar = this.window.document.getElementById(
-      Services.prefs.getBoolPref("browser.search.widget.new")
-        ? "searchbar-new"
-        : "searchbar"
-    );
-    if (!searchbar) {
-      throw new Error("The search bar should exist.");
-    }
-
-    // If the search bar overflows, it's placed inside the overflow panel.
-    //
-    // We cannot use navbar's property to check if overflow happens, since it
-    // can be different widget than the search bar that overflows.
-    if (searchbar.closest("#widget-overflow")) {
-      throw new Error(
-        "The search bar should not overflow from the nav bar. " +
-          "This test fails if the screen resolution is small and " +
-          "the search bar overflows from the nav bar."
-      );
-    }
-
-    return searchbar;
-  }
-
-  removeSearchBar() {
-    lazy.CustomizableUI.removeWidgetFromArea("search-container");
   }
 }

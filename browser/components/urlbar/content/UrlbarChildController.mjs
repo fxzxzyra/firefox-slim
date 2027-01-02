@@ -353,13 +353,11 @@ export class UrlbarChildController {
             this.#input.browserWindow?.gBrowser &&
             UrlbarPrefs.get("focusContentDocumentOnEsc") &&
             !this.input.searchMode &&
-            (this.input.sapName == "searchbar"
-              ? this.input.value == ""
-              : this.input.getAttribute("pageproxystate") == "valid" ||
-                (this.input.value == "" &&
-                  this.#input.browserWindow.isBlankPageURL(
-                    this.#input.browserWindow.gBrowser.currentURI.spec
-                  )))
+            (this.input.getAttribute("pageproxystate") == "valid" ||
+              (this.input.value == "" &&
+                this.#input.browserWindow.isBlankPageURL(
+                  this.#input.browserWindow.gBrowser.currentURI.spec
+                )))
           ) {
             this.#input.browserWindow.gBrowser.selectedBrowser.focus();
           } else {
@@ -626,9 +624,6 @@ export class UrlbarChildController {
    *   Whether the event is a KeyboardEvent that triggers canonization.
    */
   isCanonizeKeyboardEvent(event) {
-    if (this.#input.sapName == "searchbar") {
-      return false;
-    }
     if (!UrlbarShared.isInstance(event, KeyboardEvent)) {
       return false;
     }
@@ -670,11 +665,7 @@ export class UrlbarChildController {
     } else {
       where = UrlbarContentUtils.whereToOpenLink(event);
     }
-    let openInTabPref =
-      this.#input.sapName == "searchbar"
-        ? UrlbarPrefs.get("browser.search.openintab")
-        : UrlbarPrefs.get("openintab");
-    if (openInTabPref) {
+    if (UrlbarPrefs.get("openintab")) {
       if (where == "current") {
         where = "tab";
       } else if (where == "tab") {

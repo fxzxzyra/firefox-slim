@@ -3510,9 +3510,7 @@ export class CustomizeMode {
       let insertionPoint = navbarPlacements.indexOf("urlbar-container");
       while (++insertionPoint < navbarPlacements.length) {
         let widget = navbarPlacements[insertionPoint];
-        // If we find a non-searchbar, non-spacer node, break out of the loop:
         if (
-          widget != "search-container" &&
           !(CustomizableUI.isSpecialWidget(widget) && widget.includes("spring"))
         ) {
           break;

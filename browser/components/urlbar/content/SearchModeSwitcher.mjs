@@ -135,10 +135,7 @@ export class SearchModeSwitcher {
   }
 
   #isEnabled() {
-    return (
-      UrlbarPrefs.get("scotchBonnet.enableOverride") ||
-      this.#input.isSearchbarSAP
-    );
+    return UrlbarPrefs.get("scotchBonnet.enableOverride");
   }
 
   async #onPopupShowing() {
@@ -388,11 +385,6 @@ export class SearchModeSwitcher {
       return;
     }
 
-    if (this.#input.isSearchbarSAP) {
-      // A search bar cares about neither of the two remaining prefs.
-      return;
-    }
-
     switch (pref) {
       case "scotchBonnet.enableOverride": {
         if (UrlbarPrefs.get("scotchBonnet.enableOverride")) {
@@ -493,35 +485,12 @@ export class SearchModeSwitcher {
    * @param {boolean} show
    */
   toggleAddEnginesBadge(show) {
-    if (this.#input.isSearchbarSAP) {
-      this.#button.toggleAttribute("addengines", show);
-      return;
-    }
-
-    if (
-      !show ||
-      !UrlbarPrefs.get("unifiedSearchButton.always") ||
-      this.#hasAdjacentSearchbar
-    ) {
+    if (!show || !UrlbarPrefs.get("unifiedSearchButton.always")) {
       this.#button.removeAttribute("addengines");
       return;
     }
 
     this.#badgeIfUnderSiteCap();
-  }
-
-  /**
-   * Whether the dedicated search bar is in the toolbar.
-   *
-   * @returns {boolean}
-   */
-  get #hasAdjacentSearchbar() {
-    if (this.#input.isSearchbarSAP) {
-      throw new Error(
-        "#hasAdjacentSearchbar should not be called from search bar"
-      );
-    }
-    return !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
   }
 
   /**

@@ -3,7 +3,7 @@
 
 "use strict";
 
-// Test whether a visit information is annotated correctly when searching on searchbar.
+// Check visit sources for address bar and context menu searches.
 
 ChromeUtils.defineESModuleGetters(this, {
   PlacesTestUtils: "resource://testing-common/PlacesTestUtils.sys.mjs",
@@ -42,7 +42,6 @@ add_setup(async function () {
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();
 
-  await gCUITestUtils.addSearchBar();
   await SearchTestUtils.installSearchExtension(
     {
       name: "Example",
@@ -50,10 +49,6 @@ add_setup(async function () {
     },
     { setAsDefault: true }
   );
-
-  registerCleanupFunction(async function () {
-    gCUITestUtils.removeSearchBar();
-  });
 });
 
 add_task(async function basic() {
@@ -103,7 +98,10 @@ add_task(async function basic() {
       false,
       resultURL
     );
-    await searchInSearchbar(input);
+    await UrlbarTestUtils.promiseAutocompleteResultPopup({
+      window,
+      value: input,
+    });
     let promiseVisited = PlacesTestUtils.waitForNotification(
       "page-visited",
       events => events.some(e => e.url == resultURL)

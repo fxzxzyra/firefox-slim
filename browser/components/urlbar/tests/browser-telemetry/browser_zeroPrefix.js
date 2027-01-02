@@ -9,13 +9,7 @@
 
 "use strict";
 
-ChromeUtils.defineESModuleGetters(this, {
-  CustomizableUITestUtils:
-    "resource://testing-common/CustomizableUITestUtils.sys.mjs",
-});
-
 const METRICS = ["abandonment", "engagement", "exposure"];
-const SAPS = ["urlbar", "searchbar"];
 
 add_setup(async function () {
   await PlacesUtils.history.clear();
@@ -31,7 +25,7 @@ add_setup(async function () {
 add_task(async function engagement() {
   await BrowserTestUtils.withNewTab("about:blank", async () => {
     await showZeroPrefix();
-    await checkCounters({ exposure: { urlbar: 1 } });
+    await checkCounters({ exposure: 1 });
 
     info("Finding row with result type URL");
     let foundURLRow = false;
@@ -53,49 +47,7 @@ add_task(async function engagement() {
     await loadPromise;
   });
 
-  await checkCounters({ engagement: { urlbar: 1 } });
-});
-
-// The search bar shares this view and counts under its own label.
-add_task(async function searchbarIsCounted() {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.search.widget.new", true]],
-  });
-  let cuiTestUtils = new CustomizableUITestUtils(window);
-  await cuiTestUtils.addSearchBar();
-  let searchbar = SearchbarTestUtils.getUrlbar(window);
-  // A recent search, so the zero-prefix query has something to show and the
-  // view opens the way it does for a user who has searched before.
-  await SearchbarTestUtils.formHistory.add(["a recent search"]);
-
-  try {
-    await BrowserTestUtils.withNewTab("about:blank", async () => {
-      let { promise, cleanup } = waitForQueryFinished(searchbar);
-      await SimpleTest.promiseFocus(window);
-      await SearchbarTestUtils.promisePopupOpen(window, () => {
-        EventUtils.synthesizeMouseAtCenter(searchbar.inputField, {}, window);
-      });
-      await promise;
-      cleanup();
-
-      Assert.greater(
-        SearchbarTestUtils.getResultCount(window),
-        0,
-        "The search bar's zero prefix view has a row"
-      );
-      await checkCounters({ exposure: { searchbar: 1 } });
-
-      await SearchbarTestUtils.promisePopupClose(window, () =>
-        EventUtils.synthesizeKey("KEY_Escape")
-      );
-      await checkCounters({ abandonment: { searchbar: 1 } });
-    });
-  } finally {
-    searchbar.view.queryContextCache.clear();
-    await SearchbarTestUtils.formHistory.clear();
-    await cuiTestUtils.removeSearchBar();
-    await SpecialPowers.popPrefEnv();
-  }
+  await checkCounters({ engagement: 1 });
 });
 
 // zero prefix abandonment
@@ -104,10 +56,10 @@ add_task(async function abandonment() {
   // query context and that shouldn't interfere with telemetry.
   for (let i = 0; i < 2; i++) {
     await showZeroPrefix();
-    await checkCounters({ exposure: { urlbar: 1 } });
+    await checkCounters({ exposure: 1 });
 
     await UrlbarTestUtils.promisePopupClose(window, () => gURLBar.blur());
-    await checkCounters({ abandonment: { urlbar: 1 } });
+    await checkCounters({ abandonment: 1 });
   }
 });
 
@@ -116,7 +68,7 @@ add_task(async function abandonment() {
 add_task(async function searches() {
   info("Show zero prefix");
   await showZeroPrefix();
-  await checkCounters({ exposure: { urlbar: 1 } });
+  await checkCounters({ exposure: 1 });
 
   info("Search for 't'");
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -144,11 +96,11 @@ add_task(async function searches() {
     window,
     value: "",
   });
-  await checkCounters({ exposure: { urlbar: 1 } });
+  await checkCounters({ exposure: 1 });
 
   info("Blur urlbar and close view");
   await UrlbarTestUtils.promisePopupClose(window, () => gURLBar.blur());
-  await checkCounters({ abandonment: { urlbar: 1 } });
+  await checkCounters({ abandonment: 1 });
 });
 
 // A zero prefix engagement should not be recorded when the view isn't showing
@@ -183,20 +135,16 @@ add_task(async function notZeroPrefix_abandonment() {
  * Asserts the counters recorded since the previous call and resets them.
  *
  * @param {object} expected
- *   Maps metric names to the values expected per label, e.g.
- *   `{ exposure: { urlbar: 1 } }`. Metrics and labels left out are expected
- *   not to have been recorded at all.
+ *   Expected counts by metric. Omitted metrics must have no samples.
  */
 async function checkCounters(expected) {
   await Services.fog.testFlushAllChildren();
   for (let metric of METRICS) {
-    for (let sap of SAPS) {
-      Assert.strictEqual(
-        Glean.urlbarZeroprefix2[metric][sap].testGetValue(),
-        expected[metric]?.[sap] ?? null,
-        `urlbar.zeroprefix2.${metric}["${sap}"]`
-      );
-    }
+    Assert.strictEqual(
+      Glean.urlbarZeroprefix2[metric].urlbar.testGetValue(),
+      expected[metric] ?? null,
+      `urlbar.zeroprefix2.${metric}`
+    );
   }
   Services.fog.testResetFOG();
 }

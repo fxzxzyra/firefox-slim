@@ -201,10 +201,6 @@ var gBrowserInit = {
       window
     );
     gURLBar.addGBrowserListeners();
-    if (Services.prefs.getBoolPref("browser.search.widget.new", false)) {
-      document.getElementById("searchbar-new")?.addGBrowserListeners();
-    }
-
     BrowserUtils.callModulesFromCategory(
       {
         categoryName: "browser-window-domcontentloaded",
@@ -451,8 +447,6 @@ var gBrowserInit = {
       },
       window
     );
-
-    UpdateUrlbarSearchSplitterState();
 
     let safeMode = document.getElementById("helpSafeMode");
     if (Services.appinfo.inSafeMode) {

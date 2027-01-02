@@ -63,48 +63,17 @@ async function doUrlbarTest({
   );
 }
 
-async function doSearchbarTest({
-  trigger,
-  assert,
-  private: isPrivate,
-  input = "x",
-}) {
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.search.widget.new", true]],
-  });
-
-  await doSapTest(
-    async function (win) {
-      let cuiTestUtils = new CustomizableUITestUtils(win);
-      await cuiTestUtils.addSearchBar();
-
-      try {
-        await openPopup(input, SearchbarTestUtils, win);
-        await doEnter({}, win);
-        await openPopup("y", SearchbarTestUtils, win);
-        await trigger(win);
-        await assert();
-      } finally {
-        await cuiTestUtils.removeSearchBar();
-      }
-    },
-    { private: isPrivate }
-  );
-
-  await SpecialPowers.popPrefEnv();
-}
-
-async function doPrivateBrowsingHandoffTest({
-  trigger,
-  assert,
-  input = "x",
-}) {
+async function doPrivateBrowsingHandoffTest({ trigger, assert, input = "x" }) {
   await doSapTest(
     async function (win) {
       const browser = win.gBrowser.selectedBrowser;
       const handoffPage = "about:privatebrowsing";
 
-      const loaded = BrowserTestUtils.browserLoaded(browser, false, handoffPage);
+      const loaded = BrowserTestUtils.browserLoaded(
+        browser,
+        false,
+        handoffPage
+      );
       BrowserTestUtils.startLoadingURIString(browser, handoffPage);
       await loaded;
       // Ensure the urlbar is not focused so setHiddenFocus() calls focus() and

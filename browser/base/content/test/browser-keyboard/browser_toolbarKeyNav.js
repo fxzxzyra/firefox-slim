@@ -11,11 +11,6 @@ requestLongerTimeout(2);
  * otherwise specified.
  */
 
-const { CustomizableUITestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/CustomizableUITestUtils.sys.mjs"
-);
-let gCUITestUtils = new CustomizableUITestUtils(window);
-
 const PERMISSIONS_PAGE =
   "https://example.com/browser/browser/base/content/test/browser-permissions/permissions.html";
 
@@ -655,31 +650,6 @@ add_task(async function testCharacterInPanelMultiView() {
   let hidden = BrowserTestUtils.waitForEvent(document, "popuphidden", true);
   view.closest("panel").hidePopup();
   await hidden;
-  removeMenuSideButtons();
-});
-
-// Test tab stops after the search bar is added.
-add_task(async function testTabStopsAfterSearchBarAdded() {
-  addMenuSideButtons();
-  await gCUITestUtils.addSearchBar();
-  await withNewBlankTab(async function () {
-    startFromUrlBar();
-    await expectFocusAfterKey(
-      "Tab",
-      "#searchbar-new .searchmode-switcher",
-      true
-    );
-    await expectFocusAfterKey("Tab", "searchbar-new", true);
-    await expectFocusAfterKey("Tab", "history-panelmenu");
-    await expectFocusAfterKey("Shift+Tab", "searchbar-new", true);
-    await expectFocusAfterKey(
-      "Shift+Tab",
-      "#searchbar-new .searchmode-switcher",
-      true
-    );
-    await expectFocusAfterKey("Shift+Tab", gURLBar.inputField);
-  });
-  gCUITestUtils.removeSearchBar();
   removeMenuSideButtons();
 });
 

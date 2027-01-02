@@ -33,9 +33,6 @@ tags = "fullscreen"
 
 ["browser_1702200_PanelMultiView_header_separator.js"]
 
-["browser_1795260_searchbar_overflow_toolbar.js"]
-tags = "overflowable-toolbar"
-
 ["browser_1856572_ensure_Fluent_works_in_customizeMode.js"]
 # Bug 1856572: Causes a drag-drop native loop assertion failure on debug
 # MacOS builds in browser_876926_customize_mode_wrapping.js
@@ -74,8 +71,6 @@ tags = "fullscreen"
 ["browser_892955_isWidgetRemovable_for_removed_widgets.js"]
 
 ["browser_892956_destroyWidget_defaultPlacements.js"]
-
-["browser_901207_searchbar_in_panel.js"]
 
 ["browser_909779_overflow_toolbars_new_window.js"]
 tags = "overflowable-toolbar"
@@ -342,8 +337,6 @@ skip-if = [
 ["browser_reset_dom_events.js"]
 
 ["browser_screenshot_button_disabled.js"]
-
-["browser_searchbar_removal.js"]
 
 ["browser_share_tab_button_linux.js"]
 run-if = [

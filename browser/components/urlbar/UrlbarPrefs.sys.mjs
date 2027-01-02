@@ -312,10 +312,8 @@ const PREF_URLBAR_DEFAULTS_MAP = new Map(PREF_URLBAR_DEFAULTS);
 const PREF_OTHER_DEFAULTS = /** @type {PreferenceDefinition[]} */ ([
   ["browser.fixup.dns_first_for_single_words", false],
   ["browser.nova.enabled", false],
-  ["browser.search.openintab", false],
   ["browser.search.suggest.enabled", true],
   ["browser.search.suggest.enabled.private", false],
-  ["browser.search.widget.new", true],
   ["keyword.enabled", true],
   ["privacy.query_stripping.strip_on_share.enabled", true],
   ["privacy.userContext.enabled", true],
@@ -625,31 +623,15 @@ class Preferences {
    * @returns {ResultGroup}
    */
   getResultGroups({ context, showSearchSuggestionsFirst = false }) {
-    // We try to cache result groups so we don't have to rebuild them each time.
-    // This key may be modified per each SAP, and will track the cached groups,
-    // any additionally used condition must be added to the key.
-    let key = context.sapName;
-
-    switch (context.sapName) {
-      case "urlbar": {
-        key += showSearchSuggestionsFirst;
-        return this.#getOrCacheResultGroups(key, () =>
-          makeDefaultResultGroups({ showSearchSuggestionsFirst })
-        );
-      }
-      case "searchbar": {
-        // This is a temporary placeholder until searchbar gets its own config.
-        return this.#getOrCacheResultGroups(key, () =>
-          makeDefaultResultGroups({
-            showSearchSuggestionsFirst: true,
-          })
-        );
-      }
-
-      default: {
-        throw new Error(`Unknown SAP name: ${context.sapName}`);
-      }
+    if (context.sapName != "urlbar") {
+      throw new Error(`Unknown SAP name: ${context.sapName}`);
     }
+    let groups = this.#cachedResultGroups.get(showSearchSuggestionsFirst);
+    if (!groups) {
+      groups = makeDefaultResultGroups({ showSearchSuggestionsFirst });
+      this.#cachedResultGroups.set(showSearchSuggestionsFirst, groups);
+    }
+    return groups;
   }
 
   /**
@@ -925,20 +907,8 @@ class Preferences {
     };
   }
 
-  /**
-   * Result groups cached by search access point and params used to build them.
-   *
-   * @type {Map<string, ResultGroup>}
-   */
+  /** @type {Map<boolean, ResultGroup>} */
   #cachedResultGroups = new Map();
-  #getOrCacheResultGroups(key, builder) {
-    let groups = this.#cachedResultGroups.get(key);
-    if (!groups) {
-      groups = builder();
-      this.#cachedResultGroups.set(key, groups);
-    }
-    return groups;
-  }
 
   #notifyObservers(method, changed, ...rest) {
     for (let i = 0; i < this._observerWeakRefs.length; ) {
