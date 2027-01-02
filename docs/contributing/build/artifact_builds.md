@@ -1,6 +1,6 @@
 # Understanding Artifact Builds
 
-Firefox for Desktop and Android supports a **fast build mode** called
+Firefox for Desktop supports a **fast build mode** called
 *artifact mode*. The resulting builds are called *artifact builds*.
 Artifact mode downloads pre-built C++ components rather than building them
 locally, trading bandwidth for time.
@@ -22,8 +22,7 @@ mk_add_options MOZ_OBJDIR=./objdir-frontend
 ```
 
 To automatically download and use the debug version of the pre-built
-binary artifact (currently supported for Linux, OSX and Windows
-artifacts), add `ac_add_options --enable-debug` to your mozconfig file
+binary artifact, add `ac_add_options --enable-debug` to your mozconfig file
 (with artifact builds option already enabled):
 
 ```shell
@@ -78,16 +77,6 @@ use:
 which only "builds" local JS, CSS and packaged (e.g. images and other
 asset) files.
 
-Most Firefox for Android developers should find that
-
-```shell
-./mach build
-./mach package
-./mach install
-```
-
-just works.
-
 ## Pulling artifacts from a try build
 
 To only accept artifacts from a specific revision (such as a try build),
@@ -128,7 +117,6 @@ failures. These are rare, but do happen.
 
 - Modifying JavaScript, (X)HTML, and CSS resources; and string
   properties and FTL files.
-- Modifying Android Java code, resources, and strings.
 - Running mochitests and xpcshell tests.
 - Modifying `Scalars.yaml` to add Scalar Telemetry (since [Bug 1425909](https://bugzilla.mozilla.org/show_bug.cgi?id=1425909), except artifact
   builds on try).
@@ -140,8 +128,7 @@ artifact builds.
 
 ## Things that are not supported
 
-- Support for products other than Firefox for Desktop and
-  Android are not supported and are unlikely to ever be supported.
+- This build mode targets Firefox for Desktop.
   Other projects like Thunderbird may provide
   [their own support](https://developer.thunderbird.net/thunderbird-development/building-thunderbird/artifact-builds)
   for artifact builds.

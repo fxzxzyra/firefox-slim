@@ -1,10 +1,7 @@
 # Gecko
 
-Gecko is Mozilla's rendering engine for the web. It is made up of HTML parsing and rendering,
-networking, JavaScript, IPC, DOM, OS widget abstractions and much much more. It also includes some
-UI components that are shared with applications built on top of Gecko such as Firefox for Desktop,
-Firefox for Android, and Thunderbird. As well as rendering web pages Gecko is also responsible for
-rendering the application's UI in some applications.
+Gecko renders web content and the Firefox user interface. It handles HTML and CSS parsing,
+layout, graphics, networking, JavaScript and communication between processes.
 
 ## Networking (necko)
 
@@ -175,7 +172,7 @@ clear some of its caches, which might also contain browsing history.
 
 ## Principals / Security model
 
-Whenever Firefox on Desktop or Android fetches a resource from the web, Firefox performs a variety
+When Firefox fetches a resource from the web, it performs a variety
 of web security checks. Most prominently the [Same-origin Policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy)
 to ensure web pages can not harm end users by performing malicious actions, like e.g. accessing the
 local file system. All web related security checks within Firefox are evaluated based on the
@@ -241,9 +238,7 @@ redirector components.
 
 ## Toolkit
 
-Toolkit consists of components that can be shared across multiple applications built on top of
-Gecko. For example, much of our WebExtensions API surfaces are implemented in toolkit, as several of
-these APIs are shared between both Firefox, Firefox for Android, and in some cases Thunderbird.
+Toolkit provides components shared by Gecko applications, including much of the WebExtensions API.
 
 {doc}`Read more </toolkit/index>`
 

@@ -34,9 +34,6 @@ very diverse skills:
 - If you know **Rust**, you can also contribute to the [Rust programming
   language](https://github.com/rust-lang/rust) itself, numerous crates like [grcov](https://github.com/mozilla/grcov/)
   or [Stylo](/layout/StyleSystemOverview.md), Firefox's parallel CSS engine, {searchfox}`WebRender <gfx/wr/>`, Firefox's GPU-based 2D rendering engine, and [Neqo](https://github.com/mozilla/neqo), our QUIC/HTTP3 networking stack.
-- If you know **Kotlin**, you can contribute to {doc}`Firefox for Android <contribution_quickref>` (code name: "Fenix"). {searchfox}`Fenix's code <mobile/android/>` is integrated into the same repository as Firefox Desktop.
-- If you know **Swift**, you can contribute to [Firefox and Firefox Focus for
-  iOS](https://github.com/mozilla-mobile/firefox-ios).
 - If you know **C++**, you can contribute to our [VPN client](https://github.com/mozilla-mobile/mozilla-vpn-client).
 - If you know **C++** and programming language implementations, you can contribute to [SpiderMonkey](https://spidermonkey.dev/), our JavaScript engine.
 - If you know **JavaScript**, you can contribute to [PDF.js](https://github.com/mozilla/pdf.js), the PDF viewer shipped with Firefox.

@@ -102,9 +102,7 @@ to {ref}`follow some manual steps below <ensure-antivirus-exclusions>`.
 
 ### Choosing a build type
 
-If you aren't modifying the Firefox backend, then select one of the
-[Artifact Mode](/contributing/build/artifact_builds.md) options. If you are
-building Firefox for Android, you should also see the {ref}`GeckoView Contributor Guide <geckoview-contributor-guide>`.
+See [Artifact Mode](/contributing/build/artifact_builds.md) for the requirements for using prebuilt binaries.
 
 ### Ensure antivirus exclusions
 

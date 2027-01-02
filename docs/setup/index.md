@@ -12,8 +12,6 @@ Don't hesitate to look at the {doc}`Firefox Contributors Quick Reference </contr
 
 ## Setting Up Your Machine
 
-### For Firefox Desktop
-
 ```{toctree}
 :maxdepth: 1
 
@@ -24,14 +22,6 @@ linux_build
 linux_32bit_build_on_64bit_OS
 common_build_errors
 ```
-
-### For Firefox Android
-
-{doc}`/mobile/android/index`
-
-### For Firefox iOS
-
-{doc}`/overview/ios`
 
 ## Getting Ready to Contribute
 

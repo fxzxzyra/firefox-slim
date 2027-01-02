@@ -18,66 +18,10 @@ To register with Phabricator, make sure you enable Two-Factor Authentication (My
 [Phabricator](https://phabricator.services.mozilla.com/): web-based software development collaboration tools, mainly for code review.
 Please obtain an API Token (Settings >> Conduit API Tokens)
 
-## Windows dependencies
+## Set up a source checkout
 
-1. You need a {ref}`supported version of Windows<tier-1-hosts>`.
-
-2. Download the [MozillaBuild Package.](https://ftp.mozilla.org/pub/mozilla/libraries/win32/MozillaBuildSetup-Latest.exe) Installation directory should be:
-
-   ```text
-   c:\mozilla-build\
-   ```
-
-3. Before moving on to the next steps, make sure to fulfill the {doc}`Windows prerequisites </setup/windows_build>`
-
-:::{note}
-All the commands of this tutorial must be run in the shell provided with the MozillaBuild Package (start-shell.bat)
-:::
-
-{doc}`More information on building Firefox on Windows </setup/windows_build>`
-
-## Bootstrap a copy of the Firefox source code
-
-You can download the source code and have Firefox automatically download and install the other dependencies it needs. The below command as per your Operating System, will download a lot of data (years of Firefox history!) then guide you through the interactive setup process.
-
-Downloading can take from 40 minutes to two hours (depending on your connection) and the repository should be less than 5GB (~ 20GB after the build).
-
-The **default options are recommended**.
-If you're not planning to write C++ or Rust code, select {doc}`Artifact Mode <build/artifact_builds>`
-and follow the instructions at the end of the bootstrap for creating a mozconfig file.
-
-### To Setup Firefox On Windows
-
-```shell
-cd c:/
-mkdir mozilla-source
-cd mozilla-source
-wget https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py
-
-python3 bootstrap.py
-```
-
-More information on {doc}`building Firefox for Windows </setup/windows_build>`.
-
-### To Setup Firefox On macOS and Linux
-
-```shell
-curl -L https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py -O
-
-python3 bootstrap.py
-```
-
-More information on {doc}`building Firefox for Linux </setup/linux_build>` and {doc}`building Firefox for MacOS </setup/macos_build>`.
-
-### To Setup Firefox for Android
-
-```shell
-curl -L https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py -O
-
-python3 bootstrap.py
-```
-
-More information on {doc}`building Firefox for Android </mobile/android/index>`
+Follow the {doc}`Linux build guide </setup/linux_build>` to clone Firefox Slim and run
+`./mach bootstrap`. Run the remaining commands from the root of that checkout.
 
 ## To set up your editor
 
@@ -99,15 +43,11 @@ See the {doc}`Git tips and tricks page <git-tricks>` to use a personal fork, and
 
 ## To build & run
 
-Once the System is bootstrapped, run:
+Run the build from the checkout root.
 
 ```shell
-cd firefox
 ./mach build
 ```
-
-which will check for dependencies and start the build.
-This will take a while; a few minutes to a few hours depending on your hardware.
 
 :::{note}
 If you build Firefox often, add `ac_add_options \-\-with-ccache=sccache` to .mozconfig.
@@ -118,21 +58,17 @@ The Firefox build system will download sccache automatically.
 :::{note}
 The default build is a compiled build with optimizations. Check out the
 {doc}`mozconfig file documentation </setup/configuring_build_options>`
-to see other build options. If you don't plan to change C++ or Rust code,
-an {doc}`artifact build <build/artifact_builds>` will be faster.
+for configuration options. Frontend work can use an
+{doc}`artifact build <build/artifact_builds>` when compatible binaries are available.
 :::
 
-To run it:
+Launch the locally built browser.
 
 ```shell
 ./mach run
 ```
 
-This command will open your locally built Firefox in a new window.
-
-{doc}`More information about building Firefox on Linux </setup/linux_build>` / {doc}`More information about building Firefox on MacOS </setup/macos_build>`
-
-If you encounter build errors, please reference the more detailed "Building Firefox" on your specific operating system document and specifically the "Troubleshooting" section.
+For build failures, see {ref}`linux-build-troubleshooting`.
 
 (write-a-patch)=
 
@@ -371,11 +307,6 @@ channel.
 The landing procedure will automatically close the review and the bug.
 
 {doc}`More information <how_to_submit_a_patch>`
-
-## Contributing to GeckoView
-
-Note that the GeckoView setup and contribution processes are different from those of Firefox;
-GeckoView setup and contribution docs live in [geckoview.dev](https://geckoview.dev).
 
 ## More documentation about contribution
 

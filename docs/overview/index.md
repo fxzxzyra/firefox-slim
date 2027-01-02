@@ -1,8 +1,6 @@
-# A Quick Guide to Mozilla Applications
+# Gecko and Firefox
 
 ```{toctree}
 gecko
 /browser/overview
-/mobile/android/index
-ios
 ```

@@ -50,8 +50,7 @@ Contains [PDF.js](https://mozilla.github.io/pdf.js/) and
 
 ## browser/themes
 
-Contains images and CSS files to skin the browser for each OS (Linux,
-Mac and Windows)
+Shared browser styles, images and Linux theme resources.
 
 ## build
 
@@ -150,9 +149,7 @@ and rectangles used here and in other parts of Mozilla.
 
 ## hal
 
-Contains platform specified functions (e.g. obtaining battery status,
-sensor information, memory information, Android
-alarms/vibrate/notifications/orientation, etc)
+Hardware abstraction layer for battery status, wake locks and other platform services.
 
 ## image
 
@@ -256,12 +253,6 @@ Cross-platform wrappers for *memallocs* functions etc.
 Implementations of classes like *WeakPtr*. Multi-platform *assertions*
 etc.
 
-## mobile
-
-## mobile/android
-
-Firefox for Android and Geckoview
-
 ## modules
 
 Compression/Archiving, math library, font (and font compression),
@@ -283,8 +274,7 @@ unchanged library source is in `third_party/zlib`.
 
 ## mozglue
 
-Glue library containing various low-level functionality, including a
-dynamic linker for Android, a DLL block list for Windows, etc.
+Low-level support for process startup, profiling and platform utilities.
 
 ## netwerk
 

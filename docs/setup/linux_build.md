@@ -24,12 +24,9 @@ the more likely that you'll need to solve unexpected problems.
 
 ## 1. System preparation
 
-To build Firefox, it's necessary to have a Python of version 3.10 or later
-installed. Python 2 is no longer required to build Firefox, although it is still
-required for running some kinds of tests. Additionally, you will probably need
-Python development files as well to install some pip packages.
+Install Git and Python 3.10 or later. Some Python packages also require your distribution's Python development headers.
 
-You should be able to install Python and git using your system package manager:
+Use your system package manager to install the prerequisites.
 
 - For Debian-based Linux (such as Ubuntu): `sudo apt update && sudo apt install curl python3 python3-venv git make`
 - For Fedora Linux: `sudo dnf install python3 git`
@@ -44,7 +41,7 @@ uv python install 3.13 --default
 
 This installs `python3.13`, `python3` and `python` executables into
 `~/.local/bin`. Open a new terminal afterwards so that directory is on your
-`PATH`, then run `python3.13 bootstrap.py` in the next step. If `python3.13`
+`PATH`, then run `./mach bootstrap` in the next step. If `python3.13`
 is still not found, run `uv python update-shell` and open a new terminal again.
 
 The `--default` flag makes `python3` resolve to the uv managed Python, which
@@ -52,45 +49,32 @@ lets `./mach` use it directly. uv marks the flag as experimental. If you would
 rather leave `python3` alone, drop `--default`. Only `python3.13` is installed
 then, and `./mach` finds it on its own, printing a notice each time it does.
 
-## 2. Bootstrap a copy of the Firefox source code
+## 2. Set up Firefox Slim
 
-Now that your system is ready, we can download the source code and have Firefox
-automatically download the other dependencies it needs. The below command
-will download a lot of data (years of Firefox history!) then guide you through
-the interactive setup process.
+If you already have a Firefox Slim checkout, open a terminal at its root.
+Otherwise, clone the repository and enter the new directory.
 
 ```shell
-curl -LO https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py
-
-python3 bootstrap.py
+git clone https://github.com/fxzxzyra/firefox-slim.git
+cd firefox-slim
 ```
 
-### Choosing a build type
-
-If you aren't modifying the Firefox backend, then select one of the
-[Artifact Mode](/contributing/build/artifact_builds.md) options. If you are
-building Firefox for Android, you should also see the {ref}`GeckoView Contributor Guide <geckoview-contributor-guide>`.
-
-## 3. Build
-
-Now that your system is bootstrapped, you should be able to build!
+Run the bootstrap command from this checkout.
 
 ```shell
-cd firefox
-git pull
+./mach bootstrap
+```
+
+Select **Firefox for Desktop** to compile the browser from source.
+Changes to Rust, C++ or generated bindings require a source build.
+[Artifact Mode](/contributing/build/artifact_builds.md) requires compatible prebuilt binaries.
+
+## 3. Build and run
+
+```shell
 ./mach build
+./mach run
 ```
-
-🎉 Congratulations! You've built your own home-grown Firefox!
-You should see the following message in your terminal after a successful build:
-
-```console
-Your build was successful!
-To take your build for a test drive, run: |mach run|
-For more information on what to do now, see {doc}`/setup/contributing_code`
-```
-
-You can now use the `./mach run` command to run your locally built Firefox!
 
 If your build fails, please reference the steps in the [Troubleshooting section](#troubleshooting).
 
@@ -104,6 +88,7 @@ start working on](https://codetribute.mozilla.org/).
 See the {ref}`firefox-contributors-quick-reference` to learn how to test your changes,
 send patches to Mozilla, update your source code locally, and more.
 
+(linux-build-troubleshooting)=
 ## Troubleshooting
 
 ### Build errors
