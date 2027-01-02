@@ -181,9 +181,6 @@ export class BookmarkList extends TreeList {
 
   willUpdate(changes) {
     super.willUpdate(changes);
-    if (changes.has("managementColumns")) {
-      this.toggleAttribute("management-view", !!this.managementColumns?.length);
-    }
     if (changes.has("expandedFolderGuids")) {
       // Reassign to a new function reference so Lit detects the change and
       // propagates it to sublists, causing them to reset their cached heights.
@@ -316,24 +313,22 @@ export class BookmarkList extends TreeList {
           >
             ${this.#folderCellsTemplate(tabItem, title)}
           </summary>
-          <div id="content">
-            <bookmark-list
-              .level=${this.level + 1}
-              maxTabsLength="-1"
-              secondaryActionClass="delete-button"
-              .tabItems=${tabItem.children}
-              .expandedFolderGuids=${this.expandedFolderGuids}
-              .cutGuids=${this.cutGuids}
-              .folderGuid=${this.#getFolderGuid(tabItem)}
-              .tagName=${tabItem.queryTag}
-              .readOnly=${!this.#getFolderGuid(tabItem) && !tabItem.queryTag}
-              .managementColumns=${this.managementColumns}
-              .viewSorted=${this.viewSorted}
-              @fxview-tab-list-primary-action=${this.onPrimaryAction}
-              @fxview-tab-list-secondary-action=${this.onSecondaryAction}
-            >
-            </bookmark-list>
-          </div>
+          <bookmark-list
+            .level=${this.level + 1}
+            maxTabsLength="-1"
+            secondaryActionClass="delete-button"
+            .tabItems=${tabItem.children}
+            .expandedFolderGuids=${this.expandedFolderGuids}
+            .cutGuids=${this.cutGuids}
+            .folderGuid=${this.#getFolderGuid(tabItem)}
+            .tagName=${tabItem.queryTag}
+            .readOnly=${!this.#getFolderGuid(tabItem) && !tabItem.queryTag}
+            .managementColumns=${this.managementColumns}
+            .viewSorted=${this.viewSorted}
+            @fxview-tab-list-primary-action=${this.onPrimaryAction}
+            @fxview-tab-list-secondary-action=${this.onSecondaryAction}
+          >
+          </bookmark-list>
         </details>
       `;
     }
@@ -373,14 +368,10 @@ export class BookmarkList extends TreeList {
   };
 
   #folderStyle() {
-    return styleMap(
-      this.managementColumns?.length
-        ? {
-            gridTemplateColumns: managementColumnWidths(this.managementColumns),
-            "--management-indent": `${Math.max(0, this.level - 1) * 24}px`,
-          }
-        : {}
-    );
+    return styleMap({
+      gridTemplateColumns: managementColumnWidths(this.managementColumns),
+      "--management-indent": `${Math.max(0, this.level - 1) * 24}px`,
+    });
   }
 
   #folderCellsTemplate(item, title) {
@@ -390,11 +381,9 @@ export class BookmarkList extends TreeList {
       dir="auto"
       >${title}</span
     >`;
-    return this.managementColumns?.length
-      ? this.managementColumns.map(column =>
-          managementCellTemplate(column, item, titleContent)
-        )
-      : titleContent;
+    return this.managementColumns.map(column =>
+      managementCellTemplate(column, item, titleContent)
+    );
   }
 
   /**
