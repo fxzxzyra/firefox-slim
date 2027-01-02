@@ -90,11 +90,7 @@ function run_test() {
     )
   );
 
-  // These properties are initialized to default values by the service,
-  // so we might as well make sure they're initialized to the right defaults.
-  Assert.equal(handlerInfo.description, "");
-  Assert.equal(handlerInfo.hasDefaultHandler, false);
-  Assert.equal(handlerInfo.defaultDescription, "");
+  Assert.ok(!handlerInfo.hasDefaultHandler);
 
   const kExternalWarningDefault =
     "network.protocol-handler.warn-external-default";

@@ -14,6 +14,10 @@ add_task(async () => {
   let saltedPath = `saltSALT.${vendor}BackgroundTask-${hash}-not_ephemeral_profile`;
   let profileName = `${vendor}BackgroundTask-${hash}-not_ephemeral_profile`;
 
+  const expectedRoot = gDataHome.clone();
+  expectedRoot.append(saltedPath);
+  expectedRoot.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+
   // See note about ordering below.
   BACKGROUNDTASKS_PROFILE_DATA.backgroundTasksProfiles.splice(0, 0, {
     name: profileName,
@@ -37,18 +41,8 @@ add_task(async () => {
 
   checkStartupReason("backgroundtask-not-ephemeral");
 
-  //test directory will be created
-  Assert.equal(
-    didCreate,
-    true,
-    "Re-used existing non-ephemeral profile, but should create a new directory for it"
-  );
-
-  Assert.equal(
-    rootDir.exists(),
-    true,
-    "rootDir has a directory in the file system"
-  );
+  Assert.ok(!didCreate, "Reused the existing non-ephemeral profile");
+  Assert.ok(rootDir.isDirectory());
 
   let profileData = readProfilesIni();
 
@@ -56,17 +50,15 @@ add_task(async () => {
   // sorts before `unrelated_task`.
   Assert.equal(profileData.backgroundTasksProfiles.length, 2);
 
-  const createdProfile = profileData.backgroundTasksProfiles.find(
+  const existingProfile = profileData.backgroundTasksProfiles.find(
     searchProfile => searchProfile.name == profileName
   );
   Assert.equal(
-    createdProfile.path,
+    existingProfile.path,
     saltedPath,
     "The existing path is preserved"
   );
 
-  const expectedRoot = gDataHome.clone();
-  expectedRoot.append(saltedPath);
   Assert.ok(
     rootDir.equals(expectedRoot),
     "Profile uses the recorded path under UAppData"

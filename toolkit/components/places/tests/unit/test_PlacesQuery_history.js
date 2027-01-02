@@ -572,9 +572,12 @@ async function withPausedHistoryQuery(callback) {
   placesQuery.close();
   await PlacesUtils.history.clear();
   const url = "https://example.com/history-query-ownership";
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
   await PlacesUtils.history.insert({
     url,
-    visits: [{ date: new Date(2024, 0, 1) }, { date: new Date(2024, 0, 2) }],
+    visits: [{ date: yesterday }, { date: today }],
   });
   const db = await PlacesUtils.promiseDBConnection();
   let resume, started;
