@@ -42,12 +42,10 @@ registerCleanupFunction(async () => {
 });
 
 /**
- * Show the Bookmarks panel in the bookmarks management page, wait for the test folder
- * to appear in component.bookmarks, and return the element +
- * its content window.
+ * Show bookmarks in Firefox View and wait for the test folder.
  *
  * @returns {Promise<{component: BookmarksTree, contentWindow: Window}>}
- *   The `<bookmarks-tree>` element and the sidebar's content window.
+ *   The `<bookmarks-tree>` element and the Firefox View content window.
  */
 async function showBookmarksWithTestFolder() {
   await BookmarksTestUtils.showBookmarks(window);
@@ -109,7 +107,7 @@ function assertLabeledCounterValue(label, value) {
 }
 
 /**
- * Navigate the sidebar tree to the "Glean Test Folder" created in setup,
+ * Navigate the bookmarks tree to the "Glean Test Folder" created in setup,
  * expanding the Toolbar folder along the way.
  *
  * @param {BookmarksTree} component
@@ -143,7 +141,7 @@ async function getTestFolderEl(component) {
 }
 
 /**
- * Navigate the sidebar tree down to the first test bookmark row inside the
+ * Navigate the bookmarks tree down to the first test bookmark row inside the
  * "Glean Test Folder", expanding folders along the way.
  *
  * @param {BookmarksTree} component
@@ -352,6 +350,8 @@ add_task(async function test_container_tab() {
     "firefoxview-bookmarks-context-container-tab-popup"
   );
 
+  const { containerTabOpened } = Glean.containers;
+  const initialCount = containerTabOpened.testGetValue()?.length ?? 0;
   const promiseNewTab = BrowserTestUtils.waitForNewTab(gBrowser);
   await activateContextMenuItem(row.mainEl, null, async () => {
     const subpopupShown = BrowserTestUtils.waitForPopupEvent(
@@ -363,10 +363,13 @@ add_task(async function test_container_tab() {
     containerPopup.activateItem(containerPopup.firstElementChild);
   });
   assertLabeledCounterValue("open_in_new_container_tab", 1);
-  Assert.equal(
-    Glean.containers.containerTabOpened.testGetValue().at(-1).extra.source,
-    "firefoxview_bookmarks_context_menu",
-    "container_tab_opened reports the bookmarks sidebar source"
+  Assert.deepEqual(
+    containerTabOpened
+      .testGetValue()
+      .slice(initialCount)
+      .map(event => event.extra.source),
+    ["firefoxview_bookmarks_context_menu"],
+    "Opening a bookmark records one container tab event from Firefox View"
   );
   BrowserTestUtils.removeTab(await promiseNewTab);
 });

@@ -478,19 +478,8 @@ interface GleanImpl {
     openDuration: Record<"fragment"|"full_tab", GleanTimingDistribution>;
   }
 
-  bookmarksSidebar: {
-    cumulativeSearches: GleanCustomDistribution;
-  }
-
   bookmarksToolbar: {
     init: GleanTimingDistribution;
-  }
-
-  historySidebar: {
-    cumulativeFilterCount: GleanCustomDistribution;
-    cumulativeSearches: GleanCustomDistribution;
-    filterType: Record<"day"|"dayandsite"|"lastvisited"|"site"|"visited", GleanCounter>;
-    lastvisitedTreeQueryTime: GleanTimingDistribution;
   }
 
   aboutpreferences: {

@@ -811,8 +811,6 @@ bookmarks-manage-bookmarks =
 bookmarks-recent-bookmarks-panel-subheader = Recent bookmarks
 bookmarks-toolbar-chevron =
   .tooltiptext = Show more bookmarks
-bookmarks-sidebar-content =
-  .aria-label = Bookmarks
 bookmarks-menu-button =
   .label = Bookmarks menu
 bookmarks-other-bookmarks-menu =
@@ -821,14 +819,8 @@ bookmarks-mobile-bookmarks-menu =
   .label = Mobile bookmarks
 
 ## Variables:
-##   $isVisible (boolean): if the specific element (e.g. bookmarks sidebar,
-##                         bookmarks toolbar, etc.) is visible or not.
+##   $isVisible (boolean): Whether the bookmarks toolbar is visible.
 
-bookmarks-tools-sidebar-visibility =
-  .label = { $isVisible ->
-     [true] Hide bookmarks sidebar
-    *[other] View bookmarks sidebar
-  }
 bookmarks-tools-toolbar-visibility-menuitem =
   .label = { $isVisible ->
      [true] Hide Bookmarks Toolbar
