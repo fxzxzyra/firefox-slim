@@ -625,7 +625,6 @@ interface GleanImpl {
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     errorpage: Record<string, GleanCounter>;
-    searchbar: Record<string, GleanCounter>;
     textSelection: Record<string, GleanCounter>;
     urlbar: Record<string, GleanCounter>;
     urlbarHandoff: Record<string, GleanCounter>;
@@ -638,7 +637,6 @@ interface GleanImpl {
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     reload: Record<string, GleanCounter>;
-    searchbar: Record<string, GleanCounter>;
     system: Record<string, GleanCounter>;
     tabhistory: Record<string, GleanCounter>;
     unknown: Record<string, GleanCounter>;
@@ -653,7 +651,6 @@ interface GleanImpl {
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     reload: Record<string, GleanCounter>;
-    searchbar: Record<string, GleanCounter>;
     system: Record<string, GleanCounter>;
     tabhistory: Record<string, GleanCounter>;
     unknown: Record<string, GleanCounter>;
@@ -668,7 +665,6 @@ interface GleanImpl {
     contextmenu: Record<string, GleanCounter>;
     contextmenuVisual: Record<string, GleanCounter>;
     reload: Record<string, GleanCounter>;
-    searchbar: Record<string, GleanCounter>;
     system: Record<string, GleanCounter>;
     tabhistory: Record<string, GleanCounter>;
     unknown: Record<string, GleanCounter>;
@@ -688,10 +684,6 @@ interface GleanImpl {
   sapImpressionCounts: {
     contextmenuVisual: Record<string, GleanCounter>;
     textSelection: Record<string, GleanCounter>;
-  }
-
-  searchbar: {
-    selectedResultMethod: Record<"click"|"enter"|"enterSelection", GleanCounter>;
   }
 
   serp: {
@@ -909,9 +901,9 @@ interface GleanImpl {
   }
 
   urlbarZeroprefix2: {
-    abandonment: Record<"searchbar"|"urlbar", GleanCounter>;
-    engagement: Record<"searchbar"|"urlbar", GleanCounter>;
-    exposure: Record<"searchbar"|"urlbar", GleanCounter>;
+    abandonment: Record<"urlbar", GleanCounter>;
+    engagement: Record<"urlbar", GleanCounter>;
+    exposure: Record<"urlbar", GleanCounter>;
   }
 
   addonsSearchDetection: {
@@ -6131,7 +6123,6 @@ interface GleanImpl {
     clickExceptionButton: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
     clickLearnMoreLink: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
     clickReturnButtonAdv: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
-    clickReturnButtonTop: GleanEventWithExtras<{ has_sts?: string|boolean, is_frame?: string|boolean, value?: string }>;
     loadAboutcerterror: GleanEventWithExtras<{ channel_status?: string|number, has_sts?: string|boolean, hyphen_compat?: string|boolean, is_frame?: string|boolean, issued_by_cca?: string|boolean, value?: string }>;
   }
 

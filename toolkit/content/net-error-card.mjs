@@ -386,7 +386,7 @@ export class NetErrorCard extends MozLitElement {
   handleReloadClick(e) {
     // Reload replaces Try Again on this page, so it records the same
     // click_try_again_button event and the retry signal stays continuous.
-    this.handleTelemetryClick(e);
+    this.recordClick("clickTryAgainButton");
     this.reloadClicked = true;
     this.recordExitReason();
     retryThis(e.currentTarget);
@@ -612,7 +612,6 @@ export class NetErrorCard extends MozLitElement {
         id="errorCode"
         data-l10n-id="fp-cert-error-code"
         data-l10n-name="error-code-link"
-        data-telemetry-id="error_code_link"
         data-l10n-args=${JSON.stringify({
           error: this.errorInfo.errorCodeString || this.errorConfig.errorCode,
         })}
@@ -632,9 +631,8 @@ export class NetErrorCard extends MozLitElement {
         ? html`<a
             href=${page}
             data-l10n-id=${l10nId}
-            data-telemetry-id="learn_more_link"
             id="error-learn-more-link"
-            @click=${this.handleTelemetryClick}
+            @click=${() => this.recordClick("clickLearnMoreLink")}
             rel="noopener noreferrer"
             target="_blank"
           ></a>`
@@ -642,9 +640,8 @@ export class NetErrorCard extends MozLitElement {
             is="moz-support-link"
             support-page=${page}
             data-l10n-id=${l10nId}
-            data-telemetry-id="learn_more_link"
             id="error-learn-more-link"
-            @click=${this.handleTelemetryClick}
+            @click=${() => this.recordClick("clickLearnMoreLink")}
             rel="noopener noreferrer"
           ></a>`;
     return html`<p class=${ifDefined(className)}>${link}</p>`;
@@ -726,7 +723,6 @@ export class NetErrorCard extends MozLitElement {
             disabled
             data-l10n-id="fp-certerror-override-exception-button-2"
             data-l10n-args=${JSON.stringify({ hostname: this.hostname })}
-            data-telemetry-id="exception_button"
             @click=${this.handleProceedToUrlClick}
           ></moz-button>`
         : null} `;
@@ -756,7 +752,6 @@ export class NetErrorCard extends MozLitElement {
     return html`<moz-button
       type="primary"
       data-l10n-id="fp-certerror-return-to-previous-page-recommended-button-2"
-      data-telemetry-id="return_button_adv"
       id="returnButton"
       @click=${this.handleGoBackClick}
     ></moz-button>`;
@@ -767,7 +762,6 @@ export class NetErrorCard extends MozLitElement {
       id="tryAgainButton"
       type="primary"
       data-l10n-id="neterror-try-again-button-2"
-      data-telemetry-id="try_again_button"
       @click=${this.handleTryAgain}
     ></moz-button>`;
   }
@@ -853,7 +847,6 @@ export class NetErrorCard extends MozLitElement {
       id="reloadButton"
       iconSrc="chrome://global/skin/icons/reload.svg"
       data-l10n-id="neterror-search-cta-reload-button"
-      data-telemetry-id="try_again_button"
       @click=${this.handleReloadClick}
     ></moz-button>`;
   }
@@ -967,22 +960,20 @@ export class NetErrorCard extends MozLitElement {
     >
       <moz-button
         id="copyToClipboardTop"
-        data-telemetry-id="clipboard_button_top"
         data-l10n-id="neterror-copy-to-clipboard-button"
-        @click=${this.copyCertErrorTextToClipboard}
+        @click=${() => this.copyCertErrorTextToClipboard("clickClipboardButtonTop")}
       ></moz-button>
       <div id="certificateErrorText">${this.certificateErrorText}</div>
       <moz-button
         id="copyToClipboardBot"
-        data-telemetry-id="clipboard_button_bot"
         data-l10n-id="neterror-copy-to-clipboard-button"
-        @click=${this.copyCertErrorTextToClipboard}
+        @click=${() => this.copyCertErrorTextToClipboard("clickClipboardButtonBot")}
       ></moz-button>
     </div>`;
   }
 
-  handleGoBackClick(e) {
-    this.handleTelemetryClick(e);
+  handleGoBackClick() {
+    this.recordClick("clickReturnButtonAdv");
     RPMSendAsyncMessage("Browser:SSLErrorGoBack");
   }
 
@@ -990,18 +981,20 @@ export class NetErrorCard extends MozLitElement {
     if (e.currentTarget.disabled) {
       return;
     }
-    this.handleTelemetryClick(e);
+    this.recordClick("clickExceptionButton");
     addCertException();
   }
 
   handleTryAgain(e) {
-    this.handleTelemetryClick(e);
+    if (!gIsCertError) {
+      this.recordClick("clickTryAgainButton");
+    }
     retryThis(e.currentTarget);
   }
 
   toggleAdvancedShowing(e) {
     if (e) {
-      this.handleTelemetryClick(e);
+      this.recordClick("clickAdvancedButton");
     }
 
     this.advancedShowing = !this.advancedShowing;
@@ -1041,7 +1034,7 @@ export class NetErrorCard extends MozLitElement {
   }
 
   async toggleCertErrorDebugInfoShowing(event) {
-    this.handleTelemetryClick(event);
+    this.recordClick("clickErrorCodeLink");
     event.preventDefault();
 
     this.certErrorDebugInfoShowing = !this.certErrorDebugInfoShowing;
@@ -1056,18 +1049,12 @@ export class NetErrorCard extends MozLitElement {
     }
   }
 
-  copyCertErrorTextToClipboard(e) {
-    this.handleTelemetryClick(e);
+  copyCertErrorTextToClipboard(metric) {
+    this.recordClick(metric);
     navigator.clipboard.writeText(this.certificateErrorText);
   }
 
-  handleTelemetryClick(event) {
-    let target = event.originalTarget;
-    if (!target.hasAttribute("data-telemetry-id")) {
-      target = target.getRootNode().host;
-    }
-    let telemetryId = target.dataset.telemetryId;
-
+  recordClick(metric) {
     const category = gIsCertError
       ? "securityUiCerterror"
       : "securityUiNeterror";
@@ -1077,15 +1064,7 @@ export class NetErrorCard extends MozLitElement {
         errorCodeString: gErrorCode,
       });
     }
-    void recordSecurityUITelemetry(
-      category,
-      "click" +
-        telemetryId
-          .split("_")
-          .map(word => word[0].toUpperCase() + word.slice(1))
-          .join(""),
-      errorInfo
-    );
+    void recordSecurityUITelemetry(category, metric, errorInfo);
   }
 
   containerContentTemplate(title) {
@@ -1109,7 +1088,6 @@ export class NetErrorCard extends MozLitElement {
               data-l10n-id=${this.advancedShowing
                 ? "fp-certerror-hide-advanced-button"
                 : "fp-certerror-advanced-button"}
-              data-telemetry-id="advanced_button"
               @click=${this.toggleAdvancedShowing}
             ></moz-button>`}</moz-button-group
       >

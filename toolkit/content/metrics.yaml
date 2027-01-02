@@ -113,20 +113,6 @@ security.ui.certerror:
     expires: never
     extra_keys: *security_ui_certerror_click_extra
 
-  click_return_button_top:
-    type: event
-    description: >
-      User interaction by click events on the cert error page. Keyed by
-      error code, see https://searchfox.org/mozilla-
-      central/source/security/nss/lib/mozpkix/include/pkix/Result.h
-      This event was generated to correspond to the Legacy Telemetry event
-      security.ui.certerror.click#return_button_top.
-    bugs: *security_ui_certerror_click_bugs
-    data_reviews: *security_ui_certerror_click_data_reviews
-    notification_emails: *security_ui_certerror_click_emails
-    expires: never
-    extra_keys: *security_ui_certerror_click_extra
-
   click_return_button_adv:
     type: event
     description: >
