@@ -57,7 +57,6 @@ export const SSL_ERRORS = [
       showTryAgain: false,
       showGoBack: true,
       showAdvanced: true,
-      showPrefReset: true,
     },
     advanced: {
       whyDangerous: {
@@ -72,7 +71,6 @@ export const SSL_ERRORS = [
       },
     },
     hasNoUserFix: false,
-    checkNSSFailure: true,
   },
   {
     id: "SSL_ERROR_RX_MALFORMED_HANDSHAKE",

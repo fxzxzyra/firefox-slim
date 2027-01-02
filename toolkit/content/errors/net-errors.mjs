@@ -94,7 +94,6 @@ export const NET_ERRORS = [
     customNetError: {
       titleL10nId: "fp-neterror-offline-body-title",
       whatCanYouDoL10nId: "fp-neterror-offline-what-can-you-do-body",
-      whatCanYouDoL10nArgs: { hostname: null },
       showErrorCode: true,
     },
     hasNoUserFix: false,
@@ -114,7 +113,6 @@ export const NET_ERRORS = [
     customNetError: {
       titleL10nId: "fp-certerror-body-title",
       whyDidThisHappenL10nId: "fp-neterror-coop-coep-why-did-this-happen-body",
-      whyDidThisHappenL10nArgs: { hostname: null },
       learnMoreL10nId: "certerror-coop-learn-more",
       learnMoreSupportPage: COOP_MDN_DOCS,
       showErrorCode: true,
@@ -135,7 +133,6 @@ export const NET_ERRORS = [
     customNetError: {
       titleL10nId: "fp-certerror-body-title",
       whyDidThisHappenL10nId: "fp-neterror-coop-coep-why-did-this-happen-body",
-      whyDidThisHappenL10nArgs: { hostname: null },
       learnMoreL10nId: "certerror-coep-learn-more",
       learnMoreSupportPage: COEP_MDN_DOCS,
       showErrorCode: true,
@@ -564,14 +561,12 @@ export const NET_ERRORS = [
     buttons: {
       showTryAgain: false,
       showGoBack: false,
-      showPrefReset: true,
     },
     customNetError: {
       titleL10nId: "nssFailure2-title",
       whatCanYouDoL10nId: "certerror-bad-cert-domain-what-can-you-do-about-it",
     },
     hasNoUserFix: false,
-    checkNSSFailure: true,
   },
   {
     id: "proxyConnectFailure",
@@ -717,8 +712,6 @@ export const NET_ERRORS = [
     },
     customNetError: {
       titleL10nId: "csp-xfo-error-title",
-      whatCanYouDoL10nId: "csp-xfo-blocked-long-desc",
-      whatCanYouDoL10nArgs: { hostname: null },
       learnMoreL10nId: "neterror-learn-more-link",
       learnMoreSupportPage: "xframe-neterror-page",
     },

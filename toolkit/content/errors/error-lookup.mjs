@@ -128,7 +128,7 @@ export function resolveAdvancedConfig(advancedConfig, l10nArgValues) {
   return resolved;
 }
 
-function resolveCustomNetError(customNetError, l10nArgValues) {
+function resolveCustomNetError({ customNetError, errorCode }, l10nArgValues) {
   if (!customNetError) {
     return customNetError;
   }
@@ -136,11 +136,15 @@ function resolveCustomNetError(customNetError, l10nArgValues) {
   if (typeof resolved.whatCanYouDoItems === "function") {
     resolved.whatCanYouDoItems = resolved.whatCanYouDoItems(l10nArgValues);
   }
-  for (const key of ["whyDidThisHappenL10nArgs", "whatCanYouDoL10nArgs"]) {
-    if (customNetError[key]) {
-      resolved[key] = resolveArgs(customNetError[key], l10nArgValues);
-    }
+  if (customNetError.whatCanYouDoL10nArgs) {
+    resolved.whatCanYouDoL10nArgs = resolveArgs(
+      customNetError.whatCanYouDoL10nArgs,
+      l10nArgValues
+    );
   }
+  resolved.errorCode =
+    l10nArgValues.errorInfo?.errorCodeString ||
+    (customNetError.showErrorCode ? errorCode : null);
   return resolved;
 }
 
@@ -164,9 +168,6 @@ export function getResolvedErrorConfig(id, l10nArgValues) {
     ...baseConfig,
     introContent: introContentHandler(baseConfig.introContent, l10nArgValues),
     advanced: resolveAdvancedConfig(baseConfig.advanced, l10nArgValues),
-    customNetError: resolveCustomNetError(
-      baseConfig.customNetError,
-      l10nArgValues
-    ),
+    customNetError: resolveCustomNetError(baseConfig, l10nArgValues),
   };
 }

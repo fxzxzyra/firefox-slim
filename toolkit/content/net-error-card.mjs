@@ -106,7 +106,6 @@ export class NetErrorCard extends MozLitElement {
     this.certificateErrorText = null;
     this.domainMismatchNamesPromise = null;
     this.certificateErrorTextPromise = null;
-    this.showCustomNetErrorCard = false;
     this.showPrefReset = false;
     this.showTlsNotice = false;
     this.searchCTAResolved = false;
@@ -498,16 +497,11 @@ export class NetErrorCard extends MozLitElement {
     if (errorConfig.checkClockSkew && gIsCertError) {
       const now = Date.now();
       if (detectClockSkew(this.errorInfo, now)) {
-        this.showCustomNetErrorCard = true;
         return getResolvedErrorConfig("CLOCK_SKEW_ERROR", {
           hostname: this.hostname,
           now,
         });
       }
-    }
-
-    if (errorConfig.customNetError) {
-      this.showCustomNetErrorCard = true;
     }
 
     if (gErrorCode === "nssFailure2") {
@@ -753,60 +747,6 @@ export class NetErrorCard extends MozLitElement {
     ></p>`;
   }
 
-  customNetErrorContainerTemplate() {
-    if (!this.showCustomNetErrorCard) {
-      return null;
-    }
-
-    const config = this.errorConfig;
-    if (!config.customNetError) {
-      // For errors with advanced sections but no custom net error section
-      if (config.buttons?.showAdvanced) {
-        const content = this.customNetErrorSectionTemplate({
-          titleL10nId: config.bodyTitleL10nId || "fp-certerror-body-title",
-          buttons: {
-            goBack: config.buttons?.showGoBack && window.self === window.top,
-            tryAgain: config.buttons?.showTryAgain,
-          },
-          useAdvancedSection: true,
-        });
-
-        return html`<div class="custom-net-error-card">${content}</div>`;
-      }
-      return null;
-    }
-
-    const customNetError = config.customNetError;
-    const params = this.mapCustomNetErrorConfigToParams(customNetError, config);
-    const content = this.customNetErrorSectionTemplate(params);
-
-    return html`<div class="custom-net-error-card">${content}</div>`;
-  }
-
-  mapCustomNetErrorConfigToParams(customNetError, config) {
-    return {
-      titleL10nId: customNetError.titleL10nId,
-      showResponseStatus: customNetError.showResponseStatus,
-      whyDangerousL10nId: customNetError.whyDangerousL10nId,
-      whyDangerousL10nArgs: customNetError.whyDangerousL10nArgs,
-      whyDidThisHappenL10nId: customNetError.whyDidThisHappenL10nId,
-      whyDidThisHappenL10nArgs: customNetError.whyDidThisHappenL10nArgs,
-      whatCanYouDoL10nId: customNetError.whatCanYouDoL10nId,
-      whatCanYouDoL10nArgs: customNetError.whatCanYouDoL10nArgs,
-      whatCanYouDoItems: customNetError.whatCanYouDoItems,
-      learnMoreL10nId: customNetError.learnMoreL10nId,
-      learnMoreSupportPage: customNetError.learnMoreSupportPage,
-      errorCode:
-        this.errorInfo?.errorCodeString ||
-        (customNetError.showErrorCode ? config.errorCode : null),
-      buttons: {
-        tryAgain: config.buttons?.showTryAgain,
-        goBack: config.buttons?.showGoBack && window.self === window.top,
-      },
-      useAdvancedSection: config.buttons?.showAdvanced,
-    };
-  }
-
   portalLoginButtonTemplate() {
     return html`<moz-button
       id="openPortalLoginPageButton"
@@ -922,25 +862,19 @@ export class NetErrorCard extends MozLitElement {
     ></moz-button>`;
   }
 
-  customNetErrorSectionTemplate(params) {
+  customNetErrorSectionTemplate() {
+    const { buttons, customNetError } = this.errorConfig;
     const {
       titleL10nId,
       showResponseStatus,
-      whyDangerousL10nId,
-      whyDangerousL10nArgs,
       whyDidThisHappenL10nId,
-      whyDidThisHappenL10nArgs,
       whatCanYouDoL10nId,
       whatCanYouDoL10nArgs,
       whatCanYouDoItems,
       learnMoreL10nId,
       learnMoreSupportPage,
       errorCode,
-      buttons = {},
-      useAdvancedSection,
-    } = params;
-
-    const { goBack = false, tryAgain = false } = buttons;
+    } = customNetError;
 
     let whatCanYouDoSection = null;
     if (whatCanYouDoItems?.length) {
@@ -967,45 +901,6 @@ export class NetErrorCard extends MozLitElement {
       </div>`;
     }
 
-    const content = html`
-      ${whyDangerousL10nId
-        ? html`<div>
-            <h3 data-l10n-id="fp-certerror-why-site-dangerous"></h3>
-            <p
-              data-l10n-id=${whyDangerousL10nId}
-              data-l10n-args=${JSON.stringify(whyDangerousL10nArgs)}
-            ></p>
-          </div>`
-        : null}
-      ${whatCanYouDoSection}
-      ${whyDidThisHappenL10nId
-        ? html`<div>
-            <h3 data-l10n-id="fp-certerror-what-can-you-do"></h3>
-            <p
-              data-l10n-id=${whyDidThisHappenL10nId}
-              data-l10n-args=${JSON.stringify(whyDidThisHappenL10nArgs)}
-            ></p>
-          </div>`
-        : null}
-      ${this.learnMoreLinkTemplate(learnMoreL10nId, learnMoreSupportPage)}
-      ${errorCode
-        ? html`<p
-            data-l10n-id="fp-cert-error-code"
-            data-l10n-args=${JSON.stringify({ error: errorCode })}
-          ></p>`
-        : null}
-      ${tryAgain
-        ? html`<moz-button-group>
-            ${this.tryAgainButtonTemplate()}
-          </moz-button-group>`
-        : null}
-      ${goBack
-        ? html`<moz-button-group
-            >${this.returnButtonTemplate()}</moz-button-group
-          >`
-        : null}
-    `;
-
     return html`<h1 id="error-title" data-l10n-id=${titleL10nId}></h1>
       ${this.introContentTemplate()}
       ${showResponseStatus && this.errorInfo?.responseStatus >= 400
@@ -1018,21 +913,30 @@ export class NetErrorCard extends MozLitElement {
             })}
           ></p>`
         : null}
-      ${useAdvancedSection
+      ${whatCanYouDoSection}
+      ${whyDidThisHappenL10nId
+        ? html`<div>
+            <h3 data-l10n-id="fp-neterror-why-did-this-happen"></h3>
+            <p data-l10n-id=${whyDidThisHappenL10nId}></p>
+          </div>`
+        : null}
+      ${this.learnMoreLinkTemplate(learnMoreL10nId, learnMoreSupportPage)}
+      ${errorCode
+        ? html`<p
+            data-l10n-id="fp-cert-error-code"
+            data-l10n-args=${JSON.stringify({ error: errorCode })}
+          ></p>`
+        : null}
+      ${buttons.showTryAgain
         ? html`<moz-button-group>
-            ${goBack ? this.returnButtonTemplate() : null}
-            ${tryAgain ? this.tryAgainButtonTemplate() : null}
-            <moz-button
-              id="advanced-button"
-              data-l10n-id=${this.advancedShowing
-                ? "fp-certerror-hide-advanced-button"
-                : "fp-certerror-advanced-button"}
-              data-telemetry-id="advanced_button"
-              @click=${this.toggleAdvancedShowing}
-            ></moz-button
-          ></moz-button-group>`
-        : content}
-      ${useAdvancedSection ? this.advancedContainerTemplate() : null} `;
+            ${this.tryAgainButtonTemplate()}
+          </moz-button-group>`
+        : null}
+      ${buttons.showGoBack && window.self === window.top
+        ? html`<moz-button-group
+            >${this.returnButtonTemplate()}</moz-button-group
+          >`
+        : null} `;
   }
 
   async getDomainMismatchNames() {
@@ -1192,8 +1096,10 @@ export class NetErrorCard extends MozLitElement {
     if (this.shouldShowSearchCTA()) {
       return this.searchCTATemplate();
     }
-    if (this.showCustomNetErrorCard) {
-      return this.customNetErrorContainerTemplate();
+    if (!CAPTIVE_PORTAL && this.errorConfig.customNetError) {
+      return html`<div class="custom-net-error-card">
+        ${this.customNetErrorSectionTemplate()}
+      </div>`;
     }
     return html`<h1 id="error-title" data-l10n-id=${title}></h1>
       ${this.introContentTemplate()}
