@@ -90,8 +90,6 @@ const lazy = XPCOMUtils.declareLazy({
  *   A timer that is monitoring the connection for timeouts.
  * @property {boolean} [aborted]
  *   Set to true if the request is being aborted.
- * @property {boolean} [errorWasReceived]
- *   Set to true if there was an error on the request.
  */
 
 /**
@@ -258,7 +256,7 @@ export class SearchSuggestionController {
    * will be stopped and results from them will not be provided.
    *
    * @param {SuggestionFetchOptions} options
-   * @returns {Promise<FetchResult>}
+   * @returns {Promise<FetchResult|null>}
    */
   fetch({
     searchString,
@@ -302,8 +300,9 @@ export class SearchSuggestionController {
 
     // Array of promises to resolve before returning results.
     let promises = [];
-    this.#context = {
-      awaitingLocalResults: false,
+    /** @type {SuggestionRequestContext} */
+    const context = {
+      awaitingLocalResults: !!maxLocalResults && !fetchTrending,
       dedupeRemoteAndLocal,
       engine,
       maxLocalResults,
@@ -316,11 +315,11 @@ export class SearchSuggestionController {
       timer: Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer),
       userContextId,
     };
+    this.#context = context;
 
     // Fetch local results from Form History, if requested.
-    if (maxLocalResults && !fetchTrending) {
-      this.#context.awaitingLocalResults = true;
-      promises.push(this.#fetchFormHistory(this.#context));
+    if (context.awaitingLocalResults) {
+      promises.push(this.#fetchFormHistory(context));
     }
     // Fetch remote results from Search Service, if requested.
     if (
@@ -330,7 +329,7 @@ export class SearchSuggestionController {
       maxRemoteResults &&
       SearchSuggestionController.engineOffersSuggestions(engine, fetchTrending)
     ) {
-      promises.push(this.#fetchRemote(this.#context));
+      promises.push(this.#fetchRemote(context));
     }
 
     /**
@@ -355,7 +354,7 @@ export class SearchSuggestionController {
       return null;
     }
     return Promise.all(promises).then(
-      results => this.#dedupeAndReturnResults(this.#context, results),
+      results => this.#dedupeAndReturnResults(context, results),
       handleRejection
     );
   }
@@ -524,7 +523,7 @@ export class SearchSuggestionController {
     });
 
     request.addEventListener("error", () => {
-      this.#context.errorWasReceived = true;
+      context.timer.cancel();
       this.#reportTelemetryForEngine(context);
       deferredResponse.resolve("HTTP error");
     });

@@ -415,6 +415,26 @@ add_task(async function tail_offset_index() {
   Assert.equal(result.remote[1].tailOffsetIndex, 14);
 });
 
+add_task(async function cancel_local_suggestions() {
+  const controller = new SearchSuggestionController();
+  const fetchLocal = searchString =>
+    controller.fetch({
+      searchString,
+      inPrivateBrowsing: false,
+      engine: getEngine,
+      maxRemoteResults: 0,
+    });
+
+  const previous = fetchLocal("first");
+  const current = fetchLocal("second");
+  Assert.strictEqual(await previous, null);
+  Assert.equal((await current).term, "second");
+
+  const stopped = fetchLocal("third");
+  controller.stop();
+  Assert.strictEqual(await stopped, null);
+});
+
 add_task(async function fetch_twice_in_a_row() {
   // The previous tests weren't testing telemetry, but this one is, so reset
   // it before use.
