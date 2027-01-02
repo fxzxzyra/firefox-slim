@@ -285,7 +285,6 @@ export class BookmarkList extends TreeList {
           @click=${e => this.#onItemSelect(e, tabItem.guid)}
           @keydown=${e => this.#onItemSelect(e, tabItem.guid)}
           @auxclick=${e => this.#onFolderAuxClick(e, tabItem.guid)}
-          @mouseenter=${e => this.#updateFolderTooltip(e, title)}
           .guid=${tabItem.guid}
         >
           ${this.#folderCellsTemplate(tabItem, title)}
@@ -314,7 +313,6 @@ export class BookmarkList extends TreeList {
             @click=${e => this.#onItemSelect(e, tabItem.guid)}
             @keydown=${e => this.#onItemSelect(e, tabItem.guid)}
             @auxclick=${e => this.#onFolderAuxClick(e, tabItem.guid)}
-            @mouseenter=${e => this.#updateFolderTooltip(e, title)}
           >
             ${this.#folderCellsTemplate(tabItem, title)}
           </summary>
@@ -388,6 +386,7 @@ export class BookmarkList extends TreeList {
   #folderCellsTemplate(item, title) {
     const titleContent = html`<span
       class="bookmark-folder-title text-truncated-ellipsis"
+      @mouseenter=${e => this.#updateFolderTooltip(e, title)}
       dir="auto"
       >${title}</span
     >`;
@@ -510,7 +509,7 @@ export class BookmarkList extends TreeList {
   }
 
   #updateFolderTooltip(e, title) {
-    let el = e.currentTarget;
+    const el = e.currentTarget;
     if (el.scrollWidth > el.clientWidth) {
       el.title = title;
     } else {

@@ -18,11 +18,12 @@ add_setup(async () => {
  * folder icon and title both stay visible within the row.
  *
  * @param {HTMLElement} rowEl - The <summary> or .bookmark-folder-label that
- *   hosts the title span and the folder icon ::before.
+ *   contains the name cell.
  * @param {BookmarkList} list - The list containing the folder.
  */
 function assertFolderTitleTruncated(rowEl, list) {
-  const titleEl = rowEl.querySelector(".bookmark-folder-title");
+  const name = rowEl.querySelector(".management-name");
+  const titleEl = name.querySelector(".bookmark-folder-title");
   ok(titleEl, "Title span is reachable within the folder row.");
 
   // If the fix regresses, the title flex item keeps its min-content width
@@ -33,18 +34,26 @@ function assertFolderTitleTruncated(rowEl, list) {
     "Long folder title is clipped (scrollWidth > clientWidth)."
   );
 
+  titleEl.dispatchEvent(new titleEl.documentGlobal.MouseEvent("mouseenter"));
+  Assert.equal(
+    titleEl.title,
+    LONG_FOLDER_TITLE,
+    "Hover reveals the full folder title."
+  );
+
+  const nameRect = name.getBoundingClientRect();
   const rowRect = rowEl.getBoundingClientRect();
   const titleRect = titleEl.getBoundingClientRect();
   Assert.greater(titleRect.width, 0, "Folder title span is visible.");
-  Assert.lessOrEqual(
-    titleRect.right,
-    rowRect.right + 0.5,
-    "Folder title does not overflow its row."
+  Assert.ok(
+    titleRect.left >= nameRect.left - 0.5 &&
+      titleRect.right <= nameRect.right + 0.5,
+    "Folder title stays within the name column."
   );
 
   // The folder icon is a ::before pseudo-element, so get computed styles.
   // flex-shrink: 0 is what keeps a long title from squeezing it out.
-  const iconStyle = getComputedStyle(rowEl, "::before");
+  const iconStyle = name.documentGlobal.getComputedStyle(name, "::before");
   Assert.notEqual(iconStyle.display, "none", "Folder icon is rendered.");
   Assert.greater(
     parseFloat(iconStyle.width),
@@ -55,7 +64,7 @@ function assertFolderTitleTruncated(rowEl, list) {
   Assert.lessOrEqual(
     rowRect.right,
     list.getBoundingClientRect().right + 0.5,
-    "Folder row does not overflow the sidebar list horizontally."
+    "Folder row does not overflow the bookmark list horizontally."
   );
 }
 
@@ -86,7 +95,9 @@ add_task(async function test_long_bookmark_title_is_truncated() {
   const row = await getBookmarkRow(tabList, bookmark);
   await nestedList.updateComplete;
 
-  const titleEl = row.shadowRoot.getElementById("fxview-tab-row-title");
+  const titleEl = row.shadowRoot.querySelector(
+    ".management-name .fxview-tab-row-title"
+  );
   ok(titleEl, "Bookmark row exposes its inner title span.");
 
   // The grid cell holding the title must be bounded so text-overflow can
@@ -98,14 +109,14 @@ add_task(async function test_long_bookmark_title_is_truncated() {
     "Long bookmark title is being clipped by its grid cell (scrollWidth > clientWidth)."
   );
 
-  // The row itself must also not exceed the sidebar bookmark list host width:
-  // a runaway grid cell would let the row push past the sidebar viewport.
+  // The row itself must also not exceed the bookmark list host width:
+  // a runaway grid cell would let the row push past the list viewport.
   const rowRect = row.getBoundingClientRect();
   const hostRect = nestedList.getBoundingClientRect();
   Assert.lessOrEqual(
     rowRect.right,
     hostRect.right + 0.5,
-    "Bookmark row does not overflow the sidebar list horizontally."
+    "Bookmark row does not overflow the bookmark list horizontally."
   );
 
   await PlacesUtils.bookmarks.remove(bookmark);
