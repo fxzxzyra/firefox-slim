@@ -74,14 +74,6 @@ def make_annotations():
     return make
 
 
-@pytest.fixture
-def check_for_java_exception():
-    def wrapper(logcat=None, test_name=None, quiet=True):
-        return mozcrash.check_for_java_exception(logcat, test_name, quiet)
-
-    return wrapper
-
-
 def minidump_files(request, tmpdir):
     files = []
 

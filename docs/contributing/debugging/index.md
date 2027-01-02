@@ -28,8 +28,6 @@ debugging_webrtc_calls
 understanding_crash_reports
 capturing_minidump
 debugging_a_minidump
-process_dump_task_manager
 stacktrace_report
-stacktrace_windbg
 local_symbols
 ```

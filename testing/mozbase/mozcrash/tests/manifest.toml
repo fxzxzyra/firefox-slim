@@ -7,8 +7,6 @@ subsuite = "mozbase"
 
 ["test_intentional_crash.py"]
 
-["test_java_exception.py"]
-
 ["test_process.py"]
 
 ["test_save_path.py"]

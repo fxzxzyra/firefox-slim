@@ -630,7 +630,6 @@ class StructuredLogger:
         Unicode("stackwalk_stdout", default=None, optional=True),
         Unicode("stackwalk_stderr", default=None, optional=True),
         Unicode("reason", default=None, optional=True),
-        Unicode("java_stack", default=None, optional=True),
         Unicode("process_type", default=None, optional=True),
         List(Unicode, "stackwalk_errors", default=None),
         List(Any, "crashing_thread_stack", default=None, optional=True),

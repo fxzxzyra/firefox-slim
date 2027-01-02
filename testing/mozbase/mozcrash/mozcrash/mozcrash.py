@@ -22,7 +22,6 @@ from redo import retriable
 
 __all__ = [
     "check_for_crashes",
-    "check_for_java_exception",
     "kill_and_get_minidump",
     "log_crashes",
     "cleanup_pending_crash_reports",
@@ -42,7 +41,6 @@ StackInfo = namedtuple(
         "process_type",
         "pid",
         "reason",
-        "java_stack",
         "crashing_thread_stack",
         "is_intentional",
     ],
@@ -129,10 +127,7 @@ def check_for_crashes(
                 )
             continue
         crash_count += 1
-        output = None
-        if info.java_stack:
-            output = f"PROCESS-CRASH | {test_name} | {info.java_stack}"
-        elif not quiet:
+        if not quiet:
             stackwalk_output = [f"Crash dump filename: {info.minidump_path}"]
             stackwalk_output.append(f"Process type: {info.process_type}")
             stackwalk_output.append("Process pid: {}".format(info.pid or "unknown"))
@@ -156,7 +151,6 @@ def check_for_crashes(
                 out="\n".join(stackwalk_output),
                 err="\n".join(info.stackwalk_errors),
             )
-        if output is not None:
             print(output)
 
     return crash_count
@@ -397,7 +391,6 @@ class CrashInfo:
                    stackwalk_errors: List of errors in human-readable form that prevented
                                      stackwalk being launched.
                    reason: The reason provided by a MOZ_CRASH() invokation (optional)
-                   java_stack: The stack trace of a Java exception (optional)
                    process_type: The type of process that crashed
                    pid: The PID of the crashed process
         """
@@ -409,7 +402,6 @@ class CrashInfo:
         err = None
         retcode = None
         reason = None
-        java_stack = None
         is_intentional = False
         annotations = None
         pid = None
@@ -487,7 +479,6 @@ class CrashInfo:
 
             if annotations:
                 reason = annotations.get("MozCrashReason")
-                java_stack = annotations.get("JavaStackTrace")
                 process_type = annotations.get("ProcessType") or "main"
                 signature = (
                     annotations.get("CrashSignatureOverrideForTesting") or signature
@@ -524,7 +515,6 @@ class CrashInfo:
             process_type,
             pid,
             reason,
-            java_stack,
             crashing_thread_stack,
             is_intentional,
         )
@@ -676,71 +666,6 @@ class CrashInfo:
             self.logger.info(
                 f"Saved {os.path.join(self.dump_save_path, os.path.basename(path))}"
             )
-
-
-def check_for_java_exception(logcat, test_name=None, quiet=False):
-    """
-    Print a summary of a fatal Java exception, if present in the provided
-    logcat output.
-
-    Today, exceptions in geckoview are usually noted in the minidump .extra file, allowing
-    java exceptions to be reported by the "normal" minidump processing, like log_crashes();
-    therefore, this function may be extraneous (but maintained for now, while exception
-    handling is evolving).
-
-    Example:
-    PROCESS-CRASH | <test-name> | java-exception java.lang.NullPointerException at org.mozilla.gecko.GeckoApp$21.run(GeckoApp.java:1833) # noqa
-
-    `logcat` should be a list of strings.
-
-    If `test_name` is set it will be used as the test name in log output. If not set the
-    filename of the calling function will be used.
-
-    If `quiet` is set, no PROCESS-CRASH message will be printed to stdout if a
-    crash is detected.
-
-    Returns True if a fatal Java exception was found, False otherwise.
-    """
-
-    # try to get the caller's filename if no test name is given
-    if test_name is None:
-        try:
-            test_name = os.path.basename(sys._getframe(1).f_code.co_filename)
-        except Exception:
-            test_name = "unknown"
-
-    found_exception = False
-
-    for i, line in enumerate(logcat):
-        # Logs will be of form:
-        #
-        # 01-30 20:15:41.937 E/GeckoAppShell( 1703): >>> REPORTING UNCAUGHT EXCEPTION FROM THREAD 9 ("GeckoBackgroundThread") # noqa
-        # 01-30 20:15:41.937 E/GeckoAppShell( 1703): java.lang.NullPointerException
-        # 01-30 20:15:41.937 E/GeckoAppShell( 1703): at org.mozilla.gecko.GeckoApp$21.run(GeckoApp.java:1833) # noqa
-        # 01-30 20:15:41.937 E/GeckoAppShell( 1703): at android.os.Handler.handleCallback(Handler.java:587) # noqa
-        if "REPORTING UNCAUGHT EXCEPTION" in line:
-            # Strip away the date, time, logcat tag and pid from the next two lines and
-            # concatenate the remainder to form a concise summary of the exception.
-            found_exception = True
-            if len(logcat) >= i + 3:
-                logre = re.compile(r".*\): \t?(.*)")
-                m = logre.search(logcat[i + 1])
-                if m and m.group(1):
-                    exception_type = m.group(1)
-                m = logre.search(logcat[i + 2])
-                if m and m.group(1):
-                    exception_location = m.group(1)
-                if not quiet:
-                    output = f"PROCESS-CRASH | {test_name} | java-exception {exception_type} {exception_location}"
-                    print(output.encode("utf-8"))
-            else:
-                print(
-                    "Automation Error: java exception in logcat at line "
-                    f"{i} of {len(logcat)}: {line}"
-                )
-            break
-
-    return found_exception
 
 
 def kill_and_get_minidump(pid):
