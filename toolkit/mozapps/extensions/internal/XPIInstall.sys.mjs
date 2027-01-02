@@ -1299,12 +1299,7 @@ class AddonInstall {
 
     this._startupPromise = null;
 
-    this._installPromise = new Promise(resolve => {
-      this._resolveInstallPromise = resolve;
-    });
-    // Ignore uncaught rejections for this promise, since they're
-    // handled by install listeners.
-    this._installPromise.catch(() => {});
+    this._resetInstallPromise();
 
     this.listeners = [];
     this.icons = options.icons || {};
@@ -2255,6 +2250,15 @@ class AddonInstall {
     this.location.installer.releaseStagingDir();
   }
 
+  _resetInstallPromise() {
+    this._installPromise = new Promise(resolve => {
+      this._resolveInstallPromise = resolve;
+    });
+    // Ignore uncaught rejections for this promise, since they're
+    // handled by install listeners.
+    this._installPromise.catch(() => {});
+  }
+
   _callInstallListeners(event, ...args) {
     switch (event) {
       case "onDownloadCancelled":
@@ -2481,11 +2485,11 @@ var DownloadAddonInstall = class extends AddonInstall {
   install() {
     switch (this.state) {
       case AddonManager.STATE_AVAILABLE:
-        this.startDownload();
         break;
       case AddonManager.STATE_DOWNLOAD_FAILED:
       case AddonManager.STATE_INSTALL_FAILED:
       case AddonManager.STATE_CANCELLED:
+        this._resetInstallPromise();
         this.removeTemporaryFile();
         this.state = AddonManager.STATE_AVAILABLE;
         this.error = 0;
@@ -2493,12 +2497,13 @@ var DownloadAddonInstall = class extends AddonInstall {
         this.maxProgress = -1;
         this.hash = this.originalHash;
         this.fileHash = null;
-        this.startDownload();
         break;
       default:
         return super.install();
     }
-    return this._installPromise;
+    const promise = this._installPromise;
+    this.startDownload();
+    return promise;
   }
 
   cancel() {
