@@ -91,8 +91,6 @@ Tasks launched at shutdown can write to the terminal after Firefox exits.
 `BackgroundTasks::IsNoOutputTaskName` identifies tasks that suppress this output by default.
 To see their output, pass `--attach-console` or set `MOZ_BACKGROUNDTASKS_IGNORE_NO_OUTPUT` to a non-empty value.
 
-The `pingsender` background task opts to produce no output: see [Bug 1736623](https://bugzilla.mozilla.org/show_bug.cgi?id=1736623).
-
 ## More details
 
 ### Maximum and minimum runtime

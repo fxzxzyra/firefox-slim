@@ -83,7 +83,7 @@ add_task(async function setup() {
   PingServer.start();
 });
 
-async function test_pingSender(version = "1.0") {
+add_task(async function test_pingSender() {
   // Generate a new ping and save it among the pending pings.
   const data = generateTestPingData();
   await TelemetryStorage.savePing(data, true);
@@ -130,12 +130,12 @@ async function test_pingSender(version = "1.0") {
 
   Assert.equal(
     req.getHeader("User-Agent"),
-    `pingsender/${version}`,
+    "pingsender/1.0",
     "Should have received the correct user agent string."
   );
   Assert.equal(
     req.getHeader("X-PingSender-Version"),
-    version,
+    "1.0",
     "Should have received the correct PingSender version string."
   );
   Assert.equal(
@@ -161,44 +161,6 @@ async function test_pingSender(version = "1.0") {
 
   // Shut down the failing server.
   await new Promise(r => failingServer.stop(r));
-}
-
-add_task(async function test_pingsender1() {
-  let orig = Services.prefs.getBoolPref(
-    "toolkit.telemetry.shutdownPingSender.backgroundtask.enabled",
-    false
-  );
-  try {
-    Services.prefs.setBoolPref(
-      "toolkit.telemetry.shutdownPingSender.backgroundtask.enabled",
-      false
-    );
-    await test_pingSender("1.0");
-  } finally {
-    Services.prefs.setBoolPref(
-      "toolkit.telemetry.shutdownPingSender.backgroundtask.enabled",
-      orig
-    );
-  }
-});
-
-add_task(async function test_pingsender2() {
-  let orig = Services.prefs.getBoolPref(
-    "toolkit.telemetry.shutdownPingSender.backgroundtask.enabled",
-    false
-  );
-  try {
-    Services.prefs.setBoolPref(
-      "toolkit.telemetry.shutdownPingSender.backgroundtask.enabled",
-      true
-    );
-    await test_pingSender("2.0");
-  } finally {
-    Services.prefs.setBoolPref(
-      "toolkit.telemetry.shutdownPingSender.backgroundtask.enabled",
-      orig
-    );
-  }
 });
 
 add_task(async function test_bannedDomains() {

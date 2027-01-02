@@ -98,11 +98,6 @@ EXTRA_JS_MODULES += [
     "TelemetryStartup.sys.mjs",
 ]
 
-EXTRA_JS_MODULES.backgroundtasks += [
-    "pings/BackgroundTask_pingsender.sys.mjs",
-]
-
-
 TESTING_JS_MODULES += [
     "tests/unit/TelemetryArchiveTesting.sys.mjs",
     "tests/unit/TelemetryEnvironmentTesting.sys.mjs",

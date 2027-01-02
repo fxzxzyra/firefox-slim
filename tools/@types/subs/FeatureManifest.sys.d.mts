@@ -1574,18 +1574,6 @@ export const FeatureManifest: {
             };
         };
     };
-    pingsender: {
-        description: string;
-        owner: string;
-        hasExposure: boolean;
-        variables: {
-            backgroundTaskEnabled: {
-                type: string;
-                fallbackPref: string;
-                description: string;
-            };
-        };
-    };
     dapTelemetry: {
         description: string;
         owner: string;

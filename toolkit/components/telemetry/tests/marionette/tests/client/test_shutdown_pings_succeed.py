@@ -2,7 +2,6 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-from marionette_harness import parameterized
 from telemetry_harness.testcase import TelemetryTestCase
 
 
@@ -16,26 +15,18 @@ class TestShutdownPingsSucced(TelemetryTestCase):
         # "first-shutdown" pings are sent.
         self.marionette.profile = None
 
-    @parameterized("pingsender1", pingsender_version=b"1.0")
-    @parameterized("pingsender2", pingsender_version=b"2.0")
-    def test_shutdown_pings_succeed(self, pingsender_version=b""):
+    def test_shutdown_pings_succeed(self):
         """Test that known Firefox shutdown pings are received, with the correct
         X-PingSender-Version headers."""
-
-        pingsender2_enabled = {b"1.0": False, b"2.0": True}[pingsender_version]
-        self.marionette.set_pref(
-            "toolkit.telemetry.shutdownPingSender.backgroundtask.enabled",
-            pingsender2_enabled,
-        )
 
         # Map ping type to expected X-PingSender-Version header.  Not all pings
         # will be sent via pingsender, so they might have an empty (binary)
         # string version.
         ping_types = {
-            "event": pingsender_version,
-            "first-shutdown": pingsender_version,
+            "event": b"1.0",
+            "first-shutdown": b"1.0",
             "main": b"",
-            "new-profile": pingsender_version,
+            "new-profile": b"1.0",
         }
 
         # You'd think we could just `quit_browser`, but the test needs a second

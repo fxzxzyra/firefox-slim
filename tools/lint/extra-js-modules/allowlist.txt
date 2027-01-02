@@ -230,7 +230,6 @@ toolkit/components/telemetry/app/TelemetryStorage.sys.mjs
 toolkit/components/telemetry/app/TelemetryTimestamps.sys.mjs
 toolkit/components/telemetry/app/TelemetryUtils.sys.mjs
 toolkit/components/telemetry/app/UsageReporting.sys.mjs
-toolkit/components/telemetry/pings/BackgroundTask_pingsender.sys.mjs
 toolkit/components/telemetry/pings/EventPing.sys.mjs
 toolkit/components/telemetry/pings/HealthPing.sys.mjs
 toolkit/components/telemetry/pings/TelemetrySession.sys.mjs
