@@ -23,6 +23,23 @@ def run_process(cmd):
     return proc.returncode
 
 
+def format_staged(linter, extensions):
+    def changed_paths(*args):
+        output = subprocess.check_output(["git", "diff", "--name-only", "-z", *args])
+        return set(os.fsdecode(output).split("\0")) - {""}
+
+    staged = changed_paths("--cached", "--diff-filter=ACMR")
+    # Formatting a partially staged file would also stage its remaining edits.
+    paths = [
+        f"./{path}"
+        for path in sorted(staged - changed_paths())
+        if path.endswith(extensions) and not os.path.islink(path)
+    ]
+    command = [os.path.join(topsrcdir, "mach"), "lint", "-l", linter, "--fix"]
+    if paths and not run_process(command + paths):
+        subprocess.check_call(["git", "--literal-pathspecs", "add", "--", *paths])
+
+
 def run_mozlint(hooktype, args):
     if isinstance(hooktype, bytes):
         hooktype = hooktype.decode("UTF-8", "replace")

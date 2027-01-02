@@ -4,24 +4,19 @@
 
 ## Run Locally
 
-The mozlint integration of rustfmt can be run using mach:
+Check formatting without changing the source, or use `mach format` to
+apply the changes.
 
-```{eval-rst}
-.. parsed-literal::
-
-    $ mach lint --linter rustfmt <file paths>
-
+```shell
+./mach lint --linter rustfmt path/to/file.rs
+./mach format --linter rustfmt path/to/file.rs
 ```
 
 ## Configuration
 
-To enable rustfmt on new directory, add the path to the include
-section in the {searchfox}`rustfmt.yml <tools/lint/rustfmt.yml>` file.
-
-## Autofix
-
-Rustfmt is reformatting the code by default. To highlight the results, we are using
-the `--check` option.
+The linter checks Rust files throughout the tree except for the paths
+excluded in {searchfox}`rustfmt.yml <tools/lint/rustfmt.yml>`.
+Set `RUSTFMT` to select a specific executable.
 
 ## Sources
 

@@ -15,16 +15,16 @@ The mozlint integration of clang-format can be run using mach:
 
 ## Configuration
 
-To enable clang-format on new directory, add the path to the include
-section in the {searchfox}`clang-format.yml <tools/lint/clang-format.yml>` file.
-
-While excludes: will work, this linter will read the ignore list from {searchfox}`.clang-format-ignore file <.clang-format-ignore>`
-at the root directory.
+The linter uses `CLANG_FORMAT` when set. Otherwise it looks for
+`clang-tools/clang-tidy/bin/clang-format` in the build tools directory.
+The {searchfox}`ignore list <.clang-format-ignore>` excludes files and
+directories from formatting.
 
 ## Autofix
 
-clang-format can reformat the code with the option `--fix` (based on the upstream option `-i`).
-To highlight the results, we are using the `--dry-run` option (from clang-format 10).
+Mozlint reads the replacements from `clang-format --output-replacements-xml`
+and reports the proposed changes. Run `./mach lint -l clang-format --fix`
+to apply them.
 
 ## Sources
 

@@ -62,18 +62,16 @@ the following line in the `hgrc` file:
 clang-format = ~/.mozbuild/version-control-tools/hgext/clang-format
 ```
 
-We use a hg extension as they are more flexible than hooks.
+The Mercurial extension requires the `python-hglib` package.
 
-With git, the configuration is the following:
+For Git, the optional pre-commit hook runs `./mach lint -l clang-format --fix`
+on fully staged C and C++ files. It skips files with unstaged changes and
+stages the formatter's edits only if the command succeeds.
 
 ```
 # From the root git directory:
-$ ln -s $(pwd)/tools/lint/hooks_clang_format.py .git/hooks/pre-commit
+$ ln -s "$(pwd)/tools/lint/hooks_clang_format.py" .git/hooks/pre-commit
 ```
-
-You'll likely need to install the `python-hglib` package for your OS,
-or else you may get errors like `abort: No module named hglib.client!`
-when you try to commit.
 
 ## Editor integration
 
@@ -82,12 +80,6 @@ It is possible to configure many editors to support running
 editor.
 
 ### Editor plugins
-
-- [Atom](https://atom.io/packages/clang-format)
-
-- [BBEdit](http://clang.llvm.org/docs/ClangFormat.html#bbedit-integration)
-
-  - [clang-format-bbedit.applescript](https://raw.githubusercontent.com/llvm-mirror/clang/master/tools/clang-format/clang-format-bbedit.applescript)
 
 - Eclipse
 
@@ -115,17 +107,8 @@ editor.
   - [clang-format.py](https://raw.githubusercontent.com/llvm-mirror/clang/master/tools/clang-format/clang-format.py)
   - [vim-clang-format](https://github.com/rhysd/vim-clang-format)
 
-- [Visual
-  Studio](https://marketplace.visualstudio.com/items?itemName=LLVMExtensions.ClangFormat)
-
-  - [llvm.org plugin](http://llvm.org/builds/)
-  - [Integrated support in Visual Studio
-    2017](https://blogs.msdn.microsoft.com/vcblog/2018/03/13/clangformat-support-in-visual-studio-2017-15-7-preview-1/)
-
 - [Visual Studio
   Code](https://marketplace.visualstudio.com/items?itemName=xaver.clang-format)
-
-- [XCode](https://github.com/travisjeffery/ClangFormat-Xcode)
 
 - [Script for patch
   reformatting](http://clang.llvm.org/docs/ClangFormat.html#script-for-patch-reformatting)

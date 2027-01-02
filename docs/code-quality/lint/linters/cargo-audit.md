@@ -1,15 +1,17 @@
 # cargo-audit
 
-[cargo-audit](https://crates.io/crates/cargo-audit) audit the root Cargo.lock files for security vulnerabilities.
+[cargo-audit](https://crates.io/crates/cargo-audit) checks the workspace
+`Cargo.lock` against the RustSec advisory database.
 
 ## Run Locally
 
-The mozlint integration of cargo-audit can be run using mach:
-.. parsed-literal:
+```shell
+./mach lint --linter cargo-audit Cargo.lock
+```
 
-```
-$ mach lint --linter cargo-audit
-```
+Mozlint checks the installed tool against the
+{searchfox}`pinned version <tools/lint/cargo-audit/cargo-audit_version.txt>`.
+The advisory database changes independently of the lockfile.
 
 ## Sources
 

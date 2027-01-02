@@ -5,7 +5,6 @@
 import os
 import re
 import subprocess
-import sys
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
@@ -59,13 +58,7 @@ def get_clang_format_binary():
     bin_path = os.path.join(clang_tools_path, "clang-tidy", "bin")
     binary = os.path.join(bin_path, "clang-format")
 
-    if sys.platform.startswith("win"):
-        binary += ".exe"
-
-    if not os.path.isfile(binary):
-        return None
-
-    return binary
+    return binary if os.path.isfile(binary) else None
 
 
 def is_ignored_path(ignored_dir_re, topsrcdir, f):

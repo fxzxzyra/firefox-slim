@@ -21,7 +21,7 @@ class MozlintParser(ArgumentParser):
                 "nargs": "*",
                 "default": None,
                 "help": "Paths to file or directories to lint, like "
-                "'browser/components/loop' or 'mobile/android'. "
+                "'browser/components/urlbar' or 'toolkit/modules'. "
                 "If not provided, defaults to the files changed according "
                 "to --outgoing and --workdir.",
             },
@@ -420,9 +420,7 @@ def run(
             suffix="".join(Path(fpath).suffixes),
         )
 
-        # Read directly from stdins byte buffer so that we treat the bytes
-        # as-is. Otherwise Python will convert LF to CRLF on Windows.
-        stdin_tempfile.write(b"".join(sys.stdin.buffer))
+        stdin_tempfile.write(sys.stdin.buffer.read())
         stdin_tempfile.close()
         paths = [stdin_tempfile.name]
         atexit.register(_remove_file, stdin_tempfile.name)

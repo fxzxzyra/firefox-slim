@@ -8,7 +8,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 from copy import deepcopy
 from pathlib import Path
 from typing import Any, Optional
@@ -270,11 +269,10 @@ def get_rust_version() -> Optional[str]:
 
 
 def bootstrap_audit(log, desired_version: str) -> bool:
-    exe = ".exe" if sys.platform == "win32" else ""
     try:
         from mozbuild.bootstrap import bootstrap_toolchain
 
-        binary = bootstrap_toolchain(f"cargo-audit/cargo-audit{exe}")
+        binary = bootstrap_toolchain("cargo-audit/cargo-audit")
     except (Exception, SystemExit) as e:
         log.warning(f"Failed to fetch prebuilt cargo-audit: {e}")
         return False
