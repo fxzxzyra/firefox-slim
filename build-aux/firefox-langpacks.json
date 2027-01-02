@@ -2,8 +2,8 @@
   "name": "firefox-langpacks",
   "buildsystem": "simple",
   "build-commands": [
-    "install -d /app/lib/firefox/distribution/extensions",
-    "for pack in *.xpi; do\n  locale=\"${pack%.xpi}\"\n  name=\"langpack-${locale}@firefox.mozilla.org.xpi\"\n  install -Dm644 \"${pack}\" \"/app/share/locale/${locale%%-*}/firefox/${name}\"\n  ln -s \"/app/share/locale/${locale%%-*}/firefox/${name}\" \"/app/lib/firefox/distribution/extensions/${name}\"\ndone"
+    "install -d /app/share/firefox/distribution/extensions",
+    "for pack in *.xpi; do\n  locale=\"${pack%.xpi}\"\n  name=\"langpack-${locale}@firefox.mozilla.org.xpi\"\n  install -Dm644 \"${pack}\" \"/app/share/locale/${locale%%-*}/firefox/${name}\"\n  ln -s \"/app/share/locale/${locale%%-*}/firefox/${name}\" \"/app/share/firefox/distribution/extensions/${name}\"\ndone"
   ],
   "sources": [
     {
