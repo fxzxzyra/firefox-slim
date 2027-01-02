@@ -71,7 +71,7 @@ def read_build_config(docdir):
                 raise Exception(
                     f"{tree_key} has already been registered as a destination."
                 )
-            trees[tree_key] = os.path.join(reldir, value)
+            trees[tree_key] = os.path.normpath(os.path.join(reldir, value))
 
         if name == "SPHINX_PYTHON_PACKAGE_DIRS":
             python_package_dirs.add(os.path.join(reldir, value))
