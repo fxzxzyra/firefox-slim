@@ -54,7 +54,6 @@ function resolveArgs(args, l10nArgValues) {
     date: Date.now(),
     now: l10nArgValues.now ?? Date.now(),
     errorMessage: l10nArgValues.errorInfo?.errorMessage ?? "",
-    errorCodeString: l10nArgValues.errorInfo?.errorCodeString ?? "",
     validHosts: l10nArgValues.domainMismatchNames ?? "",
     mitm: l10nArgValues.mitmName ?? "",
     responsestatus: l10nArgValues.errorInfo?.responseStatus ?? 0,
@@ -152,7 +151,7 @@ function resolveCustomNetError({ customNetError, errorCode }, l10nArgValues) {
  * Get a fully resolved error configuration with runtime context applied.
  *
  * @param {string} id - The error id to look up
- * @param {object} l10nArgValues - Context from the environment during runtime { hostname, errorInfo, offline }
+ * @param {object} l10nArgValues - Context from the environment during runtime
  * @returns {object} Fully resolved error configuration
  */
 export function getResolvedErrorConfig(id, l10nArgValues) {

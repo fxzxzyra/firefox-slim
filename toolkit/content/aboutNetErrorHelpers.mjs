@@ -29,10 +29,6 @@ export let gIsCertError = gErrorCode == "nssBadCert";
 export let gHasSts = gIsCertError && getCSSClass() === "badStsCert";
 export let gNoConnectivity =
   gErrorCode == "dnsNotFound" && !RPMHasConnectivity();
-// netOffline is the error code used when "Work Offline" mode is enabled via
-// the File menu. gOffline is true for both that case and when there's no
-// network connectivity.
-export let gOffline = gErrorCode === "netOffline" || gNoConnectivity;
 
 export function isCaptive() {
   return searchParams.get("captive") == "true";
@@ -182,9 +178,11 @@ export function getDomainMismatchURL(names) {
 export async function recordSecurityUITelemetry(category, name, errorInfo) {
   // Truncate the error code to avoid going over the allowed
   // string size limit for telemetry events.
-  let errorCode = errorInfo.errorCodeString.substring(0, 40);
+  const errorCode =
+    errorInfo.errorCodeString ||
+    (category === "securityUiNeterror" ? gErrorCode : "");
   let extraKeys = {
-    value: errorCode,
+    value: (errorCode ?? "").substring(0, 40),
     is_frame: window.parent != window,
   };
   if (category == "securityUiCerterror") {
@@ -285,34 +283,4 @@ export function detectClockSkew(failedCertInfo, now = Date.now()) {
   const buildDate = new Date(year, month, day).getTime();
 
   return buildDate > now && certNotAfter > buildDate;
-}
-
-export function handleNSSFailure(callback) {
-  const netErrorInfo = document.getNetErrorInfo();
-  void recordSecurityUITelemetry(
-    "securityUiTlserror",
-    "loadAbouttlserror",
-    netErrorInfo
-  );
-  const errorCode = netErrorInfo.errorCodeString;
-  const result = {};
-  switch (errorCode) {
-    case "SSL_ERROR_UNSUPPORTED_VERSION":
-    case "SSL_ERROR_PROTOCOL_VERSION_ALERT": {
-      result.versionError = true;
-    }
-    // fallthrough
-
-    case "SSL_ERROR_NO_CIPHERS_SUPPORTED":
-    case "SSL_ERROR_NO_CYPHER_OVERLAP":
-    case "SSL_ERROR_SSL_DISABLED":
-      RPMAddMessageListener("HasChangedCertPrefs", msg => {
-        if (msg.data.hasChangedCertPrefs) {
-          // Configuration overrides might have caused this; offer to reset.
-          callback?.();
-        }
-      });
-      RPMSendAsyncMessage("GetChangedCertPrefs");
-  }
-  return result;
 }

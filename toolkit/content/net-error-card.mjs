@@ -16,10 +16,8 @@ import {
   getDomainMismatchURL,
   addCertException,
   getFailedCertificatesAsPEMString,
-  handleNSSFailure,
   recordSecurityUITelemetry,
   getFilePath,
-  gOffline,
   gNoConnectivity,
   getLoopbackInfo,
   retryThis,
@@ -246,25 +244,13 @@ export class NetErrorCard extends MozLitElement {
         : (titles[this.errorConfig.category] ?? "fp-certerror-page-title")
     );
 
-    // Record telemetry when the error page loads
-    if (gIsCertError && !isCaptive()) {
+    if (gErrorCode === "nssFailure2") {
+      this.initTLSFailure();
+    } else if (!isCaptive()) {
       recordSecurityUITelemetry(
-        "securityUiCerterror",
-        "loadAboutcerterror",
+        gIsCertError ? "securityUiCerterror" : "securityUiNeterror",
+        gIsCertError ? "loadAboutcerterror" : "loadAboutneterror",
         this.errorInfo
-      );
-    }
-
-    // nssFailure2 are TLS errors which are tracked by load_abouttlserror
-    if (!gIsCertError && gErrorCode !== "nssFailure2" && !isCaptive()) {
-      let neterrorInfo = Object.assign({}, this.errorInfo);
-      if (!neterrorInfo.errorCodeString) {
-        neterrorInfo.errorCodeString = gErrorCode;
-      }
-      recordSecurityUITelemetry(
-        "securityUiNeterror",
-        "loadAboutneterror",
-        neterrorInfo
       );
     }
 
@@ -471,8 +457,7 @@ export class NetErrorCard extends MozLitElement {
       cssClass: getCSSClass(),
       domainMismatchNames: this.domainMismatchNames,
       mitmName: this.errorInfo?.issuerCommonName ?? "",
-      offline: gOffline,
-      filePath: getFilePath(),
+      filePath: id === "fileNotFound" ? getFilePath() : null,
       loopback: gErrorCode === "connectionFailure" ? getLoopbackInfo() : null,
     });
 
@@ -500,15 +485,30 @@ export class NetErrorCard extends MozLitElement {
       }
     }
 
-    if (gErrorCode === "nssFailure2") {
-      const result = handleNSSFailure(() => {
-        this.showPrefReset = true;
-      });
-      if (result.versionError) {
-        this.showTlsNotice = true;
-      }
-    }
     return errorConfig;
+  }
+
+  initTLSFailure() {
+    void recordSecurityUITelemetry(
+      "securityUiTlserror",
+      "loadAbouttlserror",
+      this.errorInfo
+    );
+    const code = this.errorInfo.errorCodeString;
+    this.showTlsNotice =
+      code === "SSL_ERROR_UNSUPPORTED_VERSION" ||
+      code === "SSL_ERROR_PROTOCOL_VERSION_ALERT";
+    if (
+      this.showTlsNotice ||
+      code === "SSL_ERROR_NO_CIPHERS_SUPPORTED" ||
+      code === "SSL_ERROR_NO_CYPHER_OVERLAP" ||
+      code === "SSL_ERROR_SSL_DISABLED"
+    ) {
+      RPMAddMessageListener("HasChangedCertPrefs", msg => {
+        this.showPrefReset = msg.data.hasChangedCertPrefs;
+      });
+      RPMSendAsyncMessage("GetChangedCertPrefs");
+    }
   }
 
   introContentTemplate() {
@@ -1058,13 +1058,7 @@ export class NetErrorCard extends MozLitElement {
     const category = gIsCertError
       ? "securityUiCerterror"
       : "securityUiNeterror";
-    let errorInfo = this.errorInfo;
-    if (!gIsCertError && !errorInfo.errorCodeString) {
-      errorInfo = Object.assign({}, errorInfo, {
-        errorCodeString: gErrorCode,
-      });
-    }
-    void recordSecurityUITelemetry(category, metric, errorInfo);
+    void recordSecurityUITelemetry(category, metric, this.errorInfo);
   }
 
   containerContentTemplate(title) {
