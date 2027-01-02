@@ -717,6 +717,7 @@ export class NetErrorCard extends MozLitElement {
       ${!this.hideExceptionButton
         ? html` <moz-button
             id="exception-button"
+            disabled
             data-l10n-id="fp-certerror-override-exception-button-2"
             data-l10n-args=${JSON.stringify({ hostname: this.hostname })}
             data-telemetry-id="exception_button"
@@ -1078,6 +1079,9 @@ export class NetErrorCard extends MozLitElement {
   }
 
   handleProceedToUrlClick(e) {
+    if (e.currentTarget.disabled) {
+      return;
+    }
     this.handleTelemetryClick(e);
     addCertException();
   }
@@ -1094,40 +1098,18 @@ export class NetErrorCard extends MozLitElement {
 
     this.advancedShowing = !this.advancedShowing;
 
-    if (!this.advancedShowing) {
-      return;
+    this.certErrorDebugInfoShowing = false;
+    if (this.advancedShowing) {
+      this.revealAdvancedContainer();
     }
-
-    this.revealAdvancedContainer();
   }
 
   async revealAdvancedContainer() {
     await this.getUpdateComplete();
-
-    // Toggling the advanced panel must ensure that the debugging
-    // information panel is hidden as well, since it's opened by the
-    // error code link in the advanced panel.
-    this.certErrorDebugInfoShowing = false;
-
-    if (!this.exceptionButton) {
-      this.resetReveal = null;
+    const button = this.exceptionButton;
+    if (!button) {
       return;
     }
-
-    // Reveal, but disabled (and grayed-out) for 3.0s.
-    if (this.exceptionButton) {
-      this.exceptionButton.disabled = true;
-    }
-
-    // -
-
-    if (this.resetReveal) {
-      this.resetReveal(); // Reset if previous is pending.
-    }
-    let wasReset = false;
-    this.resetReveal = () => {
-      wasReset = true;
-    };
 
     // Wait for 10 frames to ensure that the warning text is rendered
     // and gets all the way to the screen for the user to read it.
@@ -1145,14 +1127,8 @@ export class NetErrorCard extends MozLitElement {
     const securityDelayMs = RPMGetIntPref("security.dialog_enable_delay", 1000);
     await new Promise(go => setTimeout(go, securityDelayMs));
 
-    if (wasReset || !this.advancedShowing) {
-      this.resetReveal = null;
-      return;
-    }
-
-    // Enable and un-gray-out.
-    if (this.exceptionButton) {
-      this.exceptionButton.disabled = false;
+    if (button.isConnected && this.advancedShowing) {
+      button.disabled = false;
     }
   }
 

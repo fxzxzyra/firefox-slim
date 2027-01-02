@@ -4,7 +4,6 @@
 "use strict";
 
 add_task(async function test_certificateExceptions() {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
   const tab = await openErrorPage("https://expired.example.com/");
   try {
     await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
@@ -35,10 +34,11 @@ add_task(async function test_certificateExceptions() {
           "Details identify the failed certificate check"
         );
         if (expectException) {
-          Assert.ok(
-            ContentTaskUtils.isVisible(card.exceptionButton) &&
+          await ContentTaskUtils.waitForCondition(
+            () =>
+              ContentTaskUtils.isVisible(card.exceptionButton) &&
               !card.exceptionButton.disabled,
-            code + " allows an exception"
+            code + " allows an exception after the warning"
           );
         } else {
           Assert.ok(!card.exceptionButton, code + " forbids an exception");
