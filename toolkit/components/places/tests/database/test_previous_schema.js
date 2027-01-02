@@ -58,42 +58,40 @@ let gVisits;
 let gBookmarks;
 
 add_task(async function setup() {
-  let path = await setupPlacesDatabase("places_previous.sqlite");
+  const path = await setupPlacesDatabase("places_previous.sqlite");
 
-  let db = await Sqlite.openConnection({ path });
+  await withFixtureConnection(path, async db => {
+    Assert.equal(
+      await db.getSchemaVersion(),
+      FIRST_DOWNSTREAM_SCHEMA_VERSION,
+      "The fixture should be at the first downstream schema"
+    );
 
-  Assert.equal(
-    await db.getSchemaVersion(),
-    FIRST_DOWNSTREAM_SCHEMA_VERSION,
-    "The fixture should be at the first downstream schema"
-  );
-
-  await db.execute(`UPDATE moz_historyvisits SET userContextId = 2
+    await db.execute(`UPDATE moz_historyvisits SET userContextId = 2
                     WHERE id = (SELECT MIN(id) FROM moz_historyvisits)`);
-  gVisits = await fetchVisits(db);
-  Assert.deepEqual(
-    [...new Set(gVisits.map(([, , id]) => id))].sort(),
-    [0, 2],
-    "Migrate both default and container visits"
-  );
+    gVisits = await fetchVisits(db);
+    Assert.deepEqual(
+      [...new Set(gVisits.map(([, , id]) => id))].sort(),
+      [0, 2],
+      "Migrate both default and container visits"
+    );
 
-  // Only page annotations still need their attribute after migration.
-  await db.execute(`INSERT INTO moz_anno_attributes(name)
+    // Only page annotations still need their attribute after migration.
+    await db.execute(`INSERT INTO moz_anno_attributes(name)
                     VALUES ('test/page'), ('test/item')`);
-  await db.execute(`INSERT INTO moz_annos(place_id, anno_attribute_id, content)
+    await db.execute(`INSERT INTO moz_annos(place_id, anno_attribute_id, content)
                     SELECT (SELECT MIN(place_id) FROM moz_historyvisits), id, 'preserved'
                     FROM moz_anno_attributes WHERE name = 'test/page'`);
-  await db.execute(`INSERT INTO moz_items_annos(item_id, anno_attribute_id)
+    await db.execute(`INSERT INTO moz_items_annos(item_id, anno_attribute_id)
                     SELECT (SELECT MIN(id) FROM moz_bookmarks WHERE type = 1), id
                     FROM moz_anno_attributes WHERE name = 'test/item'`);
 
-  gBookmarks = await fetchBookmarks(db);
-  await db.execute(
-    "INSERT INTO moz_meta(key, value) VALUES " +
-      "('sync/bookmarks/syncId', 'obsolete'), ('test/local', 'preserved')"
-  );
-
-  await db.close();
+    gBookmarks = await fetchBookmarks(db);
+    await db.execute(
+      "INSERT INTO moz_meta(key, value) VALUES " +
+        "('sync/bookmarks/syncId', 'obsolete'), ('test/local', 'preserved')"
+    );
+  });
 });
 
 add_task(async function database_is_valid() {
@@ -184,8 +182,11 @@ add_task(async function local_bookmarks_survive_sync_metadata_removal() {
     Assert.ok(!(await db.tableExists(table)), `${table} should be removed`);
   }
   Assert.equal(
-    (await db.execute("SELECT key FROM moz_meta WHERE key LIKE 'sync/%'"))
-      .length,
+    (
+      await db.execute("SELECT key FROM moz_meta WHERE key LIKE :pattern", {
+        pattern: "sync/%",
+      })
+    ).length,
     0
   );
   Assert.equal(
