@@ -8,7 +8,6 @@
 
 import atexit
 import os
-import platform
 import re
 import sys
 import threading
@@ -52,8 +51,6 @@ def initFixStacks(jsonMode, slowWarning, breakpadSymsDir, hide_errors):
         os.environ.get("MOZBUILD_STATE_PATH", os.path.expanduser("~/.mozbuild")),
     )
     fix_stacks_exe = base + "/fix-stacks/fix-stacks"
-    if platform.system() == "Windows":
-        fix_stacks_exe = fix_stacks_exe + ".exe"
 
     if not (os.path.isfile(fix_stacks_exe) and os.access(fix_stacks_exe, os.X_OK)):
         try:
