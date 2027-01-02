@@ -50,36 +50,19 @@ export class NetErrorChild extends RemotePageChild {
     this.exportFunctions(exportableFunctions);
   }
 
-  getHandshakeCertificates(docShell) {
-    let securityInfo =
-      docShell.failedChannel && docShell.failedChannel.securityInfo;
-    if (!securityInfo) {
-      return [];
+  handleEvent(event) {
+    if (event.type != "click" || event.originalTarget.id != "viewCertificate") {
+      return;
     }
-    return securityInfo.handshakeCertificates.map(cert =>
-      cert.getBase64DERString()
-    );
-  }
 
-  handleEvent(aEvent) {
-    // Documents have a null ownerDocument.
-    let doc = aEvent.originalTarget.ownerDocument || aEvent.originalTarget;
-
-    switch (aEvent.type) {
-      case "click": {
-        let elem = aEvent.originalTarget;
-        if (elem.id == "viewCertificate") {
-          // Call through the superclass to avoid the security check.
-          this.sendAsyncMessage("Browser:CertExceptionError", {
-            location: doc.location.href,
-            elementId: elem.id,
-            handshakeCertificates: this.getHandshakeCertificates(
-              doc.defaultView.docShell
-            ),
-          });
-        }
-        break;
-      }
+    const chain =
+      this.contentWindow.docShell.failedChannel?.securityInfo
+        ?.handshakeCertificates;
+    if (chain?.length) {
+      this.sendAsyncMessage(
+        "NetError:ViewCertificate",
+        chain.map(cert => cert.getBase64DERString())
+      );
     }
   }
 

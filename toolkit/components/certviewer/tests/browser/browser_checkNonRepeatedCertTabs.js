@@ -14,48 +14,6 @@ function checkCertTabs() {
   Assert.equal(certificatePages, 1, "Do not open repeated certificate pages!");
 }
 
-// Security CertError Felt Privacy set to false
-add_task(async function testBadCert_feltPrivacyToFalse() {
-  // This will set the correct preference and automatically handle cleanup
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.certerrors.felt-privacy-v1", false]],
-  });
-
-  info("Testing bad cert");
-
-  let tab = await openErrorPage();
-
-  let loaded = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
-  for (let i = 0; i < 2; i++) {
-    // try opening two certificates that are the same
-    await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-      let advancedButton = content.document.getElementById("advancedButton");
-      Assert.ok(advancedButton, "advancedButton found");
-      Assert.equal(
-        advancedButton.hasAttribute("disabled"),
-        false,
-        "advancedButton should be clickable"
-      );
-      advancedButton.click();
-      let viewCertificate = content.document.getElementById("viewCertificate");
-      Assert.ok(viewCertificate, "viewCertificate found");
-      Assert.equal(
-        viewCertificate.hasAttribute("disabled"),
-        false,
-        "viewCertificate should be clickable"
-      );
-
-      viewCertificate.click();
-    });
-    await loaded;
-  }
-  checkCertTabs();
-
-  gBrowser.removeCurrentTab(); // closes about:certificate
-  gBrowser.removeCurrentTab(); // closes https://expired.example.com/
-  await SpecialPowers.popPrefEnv();
-});
-
 add_task(async function testGoodCert() {
   info("Testing page info");
   let url = "https://example.com/";
@@ -91,82 +49,28 @@ add_task(async function testGoodCert() {
   gBrowser.removeCurrentTab();
 });
 
-// Security CertError Felt Privacy set to true
-add_task(async function testBadCert_feltPrivacyToTrue() {
-  // This will set the correct preference and automatically handle cleanup
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.certerrors.felt-privacy-v1", true]],
-  });
-
-  info("Testing bad cert");
-
-  let tab = await openErrorPage();
-  let loaded = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
-
-  for (let i = 0; i < 2; i++) {
-    gBrowser.selectedTab = tab;
-    // try opening two certificates that are the same
-    await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-      const netErrorCard =
-        content.document.querySelector("net-error-card").wrappedJSObject;
-      await netErrorCard.getUpdateComplete();
-
-      Assert.ok(
-        netErrorCard.advancedButton,
-        "The advanced button should exist."
-      );
-
-      // Click the advancedButton to show the advanced section if it is not
-      // already showing
-      if (!netErrorCard.advancedShowing) {
-        EventUtils.synthesizeMouseAtCenter(
-          netErrorCard.advancedButton,
-          {},
-          content
-        );
-      }
-
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          netErrorCard.viewCertificate &&
-          ContentTaskUtils.isVisible(netErrorCard.viewCertificate),
-        "Wait for the viewCertificate link."
-      );
-
-      Assert.ok(
-        netErrorCard.advancedShowing,
-        "Advanced showing attribute should be true"
-      );
-
-      Assert.ok(
-        netErrorCard.viewCertificate,
-        "The viewCertificate button should exist."
-      );
-
-      EventUtils.synthesizeMouseAtCenter(
-        netErrorCard.viewCertificate,
-        {},
-        content
-      );
-    });
-
-    let certTab = await loaded;
-
+add_task(async function testBadCert() {
+  const tab = await openErrorPage();
+  const context = tab.linkedBrowser.browsingContext;
+  const loaded = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
+  await viewFailedCertificate(context);
+  const certTab = await loaded;
+  try {
+    await BrowserTestUtils.switchTab(gBrowser, tab);
+    const switched = BrowserTestUtils.switchTab(gBrowser, () => {});
+    await viewFailedCertificate(context);
     Assert.equal(
-      gBrowser.selectedTab,
+      await switched,
       certTab,
-      "The selected tab should be the about:certificate tab."
+      "The original viewer tab is selected"
     );
+    checkCertTabs();
+  } finally {
+    BrowserTestUtils.removeTab(certTab);
+    BrowserTestUtils.removeTab(tab);
   }
-
-  checkCertTabs();
-
-  gBrowser.removeCurrentTab(); // closes about:certificate
-  gBrowser.removeCurrentTab(); // closes https://expired.example.com/
-  await SpecialPowers.popPrefEnv();
 });
 
-// Works for both Security CertError Felt Privacy set to true and false
 add_task(async function testPreferencesCert() {
   info("Testing preferences cert");
   let url = "about:preferences#privacy";

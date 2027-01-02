@@ -70,28 +70,18 @@ function promiseLoadSubDialog(aURL) {
 }
 
 async function injectErrorPageFrame(tab, src) {
-  await SpecialPowers.spawn(
+  const loaded = BrowserTestUtils.browserLoaded(
     tab.linkedBrowser,
-    [{ frameSrc: src }],
-    async function ({ frameSrc }) {
-      let loaded = ContentTaskUtils.waitForEvent(
-        content.wrappedJSObject,
-        "DOMFrameContentLoaded"
-      );
-      let iframe = content.document.createElement("iframe");
-      iframe.src = frameSrc;
-      content.document.body.appendChild(iframe);
-      await loaded;
-      // We will have race conditions when accessing the frame content after setting a src,
-      // so we can't wait for AboutNetErrorLoad. Let's wait for the certerror class to
-      // appear instead (which should happen at the same time as AboutNetErrorLoad).
-      await ContentTaskUtils.waitForCondition(
-        () =>
-          iframe.contentDocument.body.classList.contains("certerror") ||
-          iframe.contentDocument.body.classList.contains("felt-privacy-body")
-      );
-    }
+    true,
+    null,
+    true
   );
+  await SpecialPowers.spawn(tab.linkedBrowser, [src], frameSrc => {
+    const iframe = content.document.createElement("iframe");
+    iframe.src = frameSrc;
+    content.document.body.appendChild(iframe);
+  });
+  await loaded;
   await BrowserTestUtils.waitForPaintingUnsuppressed(
     tab.linkedBrowser.browsingContext.children[0]
   );
@@ -126,4 +116,28 @@ async function openErrorPage(useFrame = false) {
   }
 
   return tab;
+}
+
+async function viewFailedCertificate(context) {
+  return SpecialPowers.spawn(context, [], async () => {
+    const card =
+      content.document.querySelector("net-error-card").wrappedJSObject;
+    await card.getUpdateComplete();
+    if (!card.viewCertificate) {
+      card.advancedButton.click();
+      await card.getUpdateComplete();
+    }
+    const link = card.viewCertificate;
+    Assert.ok(
+      ContentTaskUtils.isVisible(link),
+      "The certificate can be inspected"
+    );
+    const chain =
+      content.docShell.failedChannel.securityInfo.handshakeCertificates.map(
+        cert => cert.getBase64DERString()
+      );
+    link.scrollIntoView();
+    EventUtils.synthesizeMouseAtCenter(link, {}, content);
+    return chain;
+  });
 }

@@ -590,18 +590,17 @@ export class NetErrorParent extends EscapablePageParent {
       case "DisplayOfflineSupportPage":
         this.displayOfflineSupportPage(message.data.supportPageSlug);
         break;
-      case "Browser:CertExceptionError":
-        if (message.data.elementId == "viewCertificate") {
-          const params = message.data.handshakeCertificates
-            .map(cert => `cert=${encodeURIComponent(cert)}`)
-            .join("&");
-          this.browser.documentGlobal.switchToTabHavingURI(
-            `about:certificate?${params}`,
-            true,
-            {}
-          );
+      case "NetError:ViewCertificate": {
+        const params = new URLSearchParams();
+        for (const cert of message.data) {
+          params.append("cert", cert);
         }
+        this.browser.documentGlobal.switchToTabHavingURI(
+          `about:certificate?${params}`,
+          true
+        );
         break;
+      }
       case "SearchCTA:GetInfo":
         return this.getSearchCTAInfo(message.data.url);
       case "SearchCTA:Search":
