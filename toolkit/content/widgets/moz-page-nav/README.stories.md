@@ -44,7 +44,7 @@ intended to change the selected view, provide a heading, and have links to exter
 
 * Use moz-page-nav for single-page navigation to switch between different views.
 * moz-page-nav also supports footer buttons for external and support links
-* This component is intended to be used in about: pages such as about:firefoxview, about:preferences, about:addons, about:debugging, etc.
+* This component is intended to be used in about: pages such as about:views, about:preferences, about:addons, about:debugging, etc.
 
 ## When not to use
 
@@ -55,7 +55,7 @@ intended to change the selected view, provide a heading, and have links to exter
 The source for `moz-page-nav` and `moz-page-nav-button` can be found under
 [toolkit/content/widgets/moz-page-nav](https://searchfox.org/firefox-main/source/toolkit/content/widgets/moz-page-nav).
 You can find an examples of `moz-page-nav` in use in the Firefox codebase in
-[about:firefoxview](https://searchfox.org/mozilla-central/rev/9783996dbd86f999cab50ea426079a7b10f28a2f/browser/components/firefoxview/firefoxview.html#53-88).
+[Firefox View](https://searchfox.org/mozilla-central/rev/9783996dbd86f999cab50ea426079a7b10f28a2f/browser/components/firefoxview/firefoxview.html#53-88).
 
 `moz-page-nav` can be imported into `.html`/`.xhtml` files:
 

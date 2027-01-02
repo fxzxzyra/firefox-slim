@@ -40,11 +40,7 @@ function preferencePane(pane, { group, button } = {}) {
     async applyConfig() {
       const { selectedBrowser } =
         Services.wm.getMostRecentWindow("navigator:browser").gBrowser;
-      if (
-        !["about:preferences", "about:settings"].includes(
-          selectedBrowser.currentURI.specIgnoringRef
-        )
-      ) {
+      if (selectedBrowser.currentURI.specIgnoringRef !== "about:preferences") {
         const initialized = BrowserTestUtils.waitForEvent(
           selectedBrowser,
           "Initialized",

@@ -13,12 +13,34 @@ const { AboutAddonsTestUtils } = ChromeUtils.importESModule(
   "resource://testing-common/AboutAddonsTestUtils.sys.mjs"
 );
 
+add_task(async function test_downloads_reuses_view() {
+  FirefoxViewHandler.openTab("history");
+  const viewTab = FirefoxViewHandler.tab;
+  try {
+    await TestUtils.waitForCondition(
+      () => viewTab.linkedBrowser.currentURI.spec === "about:views#history"
+    );
+    await BrowserTestUtils.withNewTab("about:blank", async () => {
+      await UrlbarTestUtils.promiseAutocompleteResultPopup({
+        window,
+        value: "downloads",
+      });
+      EventUtils.synthesizeKey("KEY_Tab", {}, window);
+      EventUtils.synthesizeKey("KEY_Enter", {}, window);
+      await TestUtils.waitForCondition(
+        () =>
+          gBrowser.selectedBrowser.contentDocument?.querySelector("named-deck")
+            ?.selectedViewName === "downloads"
+      );
+      Assert.equal(gBrowser.selectedTab, viewTab, "Reuse the management tab");
+    });
+  } finally {
+    BrowserTestUtils.removeTab(viewTab);
+  }
+});
+
 add_task(async function test_about_pages() {
   const testData = [
-    {
-      firstInput: "downloads",
-      uri: "about:downloads",
-    },
     {
       firstInput: "settings",
       uri: "about:preferences",

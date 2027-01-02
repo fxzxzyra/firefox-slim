@@ -94,11 +94,11 @@ async function withDefaultHistoryView(options, callback) {
   const saved = new Map(
     ["columns", "sort"].map(attribute => [
       attribute,
-      Services.xulStore.getValue("about:firefoxview", "history", attribute),
+      Services.xulStore.getValue("about:views", "history", attribute),
     ])
   );
   for (const attribute of saved.keys()) {
-    Services.xulStore.removeValue("about:firefoxview", "history", attribute);
+    Services.xulStore.removeValue("about:views", "history", attribute);
   }
   try {
     return await withFirefoxView(options, callback);
@@ -106,14 +106,14 @@ async function withDefaultHistoryView(options, callback) {
     for (const [attribute, value] of saved) {
       if (value) {
         Services.xulStore.setValue(
-          "about:firefoxview",
+          "about:views",
           "history",
           attribute,
           value
         );
       } else {
         Services.xulStore.removeValue(
-          "about:firefoxview",
+          "about:views",
           "history",
           attribute
         );

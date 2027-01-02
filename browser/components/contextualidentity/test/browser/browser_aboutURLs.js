@@ -20,8 +20,6 @@ add_task(async function () {
     // about:telemetry will fetch Telemetry asynchronously and takes longer,
     // so we skip this for now.
     "telemetry",
-    // about:downloads causes a shutdown leak with stylo-chrome. bug 1419943.
-    "downloads",
     // about:debugging requires specific wait code for internal pending RDP requests.
     "debugging",
     "debugging-new",

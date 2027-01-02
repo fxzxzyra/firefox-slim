@@ -113,7 +113,6 @@ class MigrationUtils {
       allFrames: true,
       matches: [
         "about:preferences",
-        "about:settings",
         "chrome://browser/content/migration/migration-dialog-window.html",
       ],
       remoteTypes: ["parent", "privilegedabout"],

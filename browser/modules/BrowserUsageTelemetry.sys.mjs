@@ -895,10 +895,7 @@ export let BrowserUsageTelemetry = {
     if (url == AppConstants.BROWSER_CHROME_URL) {
       return this._getBrowserWidgetContainer(node);
     }
-    if (
-      url.startsWith("about:preferences") ||
-      url.startsWith("about:settings")
-    ) {
+    if (url.startsWith("about:preferences")) {
       // Find the element's category.
       let container = node.closest("[data-category]");
       if (!container) {
@@ -977,8 +974,7 @@ export let BrowserUsageTelemetry = {
         : sourceEvent.target;
 
     const isAboutPreferences =
-      node.ownerDocument.URL.startsWith("about:preferences") ||
-      node.ownerDocument.URL.startsWith("about:settings");
+      node.ownerDocument.URL.startsWith("about:preferences");
     let targetElements = UI_TARGET_ELEMENTS.get(event.type);
 
     while (

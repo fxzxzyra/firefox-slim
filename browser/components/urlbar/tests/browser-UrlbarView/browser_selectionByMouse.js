@@ -38,7 +38,7 @@ add_setup(async function () {
     onPick: () =>
       BrowserTestUtils.startLoadingURIString(
         gBrowser.selectedBrowser,
-        "about:downloads"
+        "about:views#downloads"
       ),
   });
 

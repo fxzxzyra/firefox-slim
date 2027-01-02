@@ -146,16 +146,13 @@ export let HomePage = {
   },
 
   /**
-   * Determine if a tab is set to about:preferences or about:settings.
+   * Determine if a tab is set to about:preferences.
    *
    * @param {Element} tab
    * @returns {boolean}
    */
   isPreferencesOrSettingsTab(tab) {
-    return (
-      tab.linkedBrowser.currentURI.spec.startsWith("about:preferences") ||
-      tab.linkedBrowser.currentURI.spec.startsWith("about:settings")
-    );
+    return tab.linkedBrowser.currentURI.spec.startsWith("about:preferences");
   },
 
   /**

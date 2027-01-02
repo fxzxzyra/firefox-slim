@@ -1218,7 +1218,6 @@ nsString nsContentSecurityUtils::GetIsElementNonceableNonce(
 //  This is more or less the same as allowing arbitrary inline styles.
 static nsLiteralCString sStyleSrcDataAllowList[] = {
     "about:preferences"_ns,
-    "about:settings"_ns,
     // STOP! Do not add anything to this list.
 };
 // style-src 'unsafe-inline'
@@ -1226,7 +1225,6 @@ static nsLiteralCString sStyleSrcUnsafeInlineAllowList[] = {
     // Bug 1579160: Remove 'unsafe-inline' from style-src within
     // about:preferences
     "about:preferences"_ns,
-    "about:settings"_ns,
     // Bug 1571346: Remove 'unsafe-inline' from style-src within about:addons
     "about:addons"_ns,
     "chrome://browser/content/pageinfo/pageInfo.xhtml"_ns,
@@ -1273,10 +1271,9 @@ static nsLiteralCString sStyleSrcUnsafeInlineAllowList[] = {
 };
 // img-src moz-remote-image:
 static nsLiteralCString sImgSrcMozRemoteImageAllowList[] = {
-    "about:firefoxview"_ns,
     "about:preferences"_ns,
     "about:processes"_ns,
-    "about:settings"_ns,
+    "about:views"_ns,
     "chrome://browser/content/firefoxview/firefoxview.html"_ns,
     "chrome://browser/content/preferences/dialogs/applicationManager.xhtml"_ns,
     "chrome://global/content/aboutProcesses.html"_ns,
@@ -1289,7 +1286,6 @@ static nsLiteralCString sImgSrcDataBlobAllowList[] = {
     "about:deleteprofile"_ns,
     "about:devtools-toolbox"_ns,
     "about:editprofile"_ns,
-    "about:firefoxview"_ns,
     "about:newprofile"_ns,
     "about:opentabs"_ns,
     "about:preferences"_ns,
@@ -1299,7 +1295,7 @@ static nsLiteralCString sImgSrcDataBlobAllowList[] = {
     "about:protections"_ns,
     "about:reader"_ns,
     "about:sessionrestore"_ns,
-    "about:settings"_ns,
+    "about:views"_ns,
     "chrome://browser/content/aboutDialog.xhtml"_ns,
     "chrome://browser/content/qrcode/qrcode-dialog.html"_ns,
     "chrome://browser/content/preferences/dialogs/permissions.xhtml"_ns,
@@ -1324,7 +1320,6 @@ static nsLiteralCString sImgSrcHttpsAllowList[] = {
     "about:addons"_ns,
     "about:debugging"_ns,
     "about:preferences"_ns,
-    "about:settings"_ns,
     "chrome://devtools/content/application/index.html"_ns,
     "chrome://devtools/content/framework/browser-toolbox/window.html"_ns,
     "chrome://devtools/content/framework/toolbox-window.xhtml"_ns,

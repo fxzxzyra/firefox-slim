@@ -20,7 +20,7 @@ import "chrome://browser/content/backup/disable-backup-encryption.mjs";
 
 /**
  * The widget for managing the BackupService that is embedded within the main
- * document of about:settings / about:preferences.
+ * document of about:preferences.
  */
 export default class BackupSettings extends MozLitElement {
   inProgressTimeout = null;

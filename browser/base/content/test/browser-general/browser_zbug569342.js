@@ -25,12 +25,7 @@ async function checkFindEnabled(url) {
 add_task(async function findBarDisabledOnSomePages() {
   await checkFindEnabled("about:addons");
 
-  for (let url of [
-    "about:preferences",
-    "about:settings",
-    "about:firefoxview",
-    "about:downloads",
-  ]) {
+  for (let url of ["about:preferences", "about:views"]) {
     await BrowserTestUtils.withNewTab(url, async browser => {
       ok(
         document.getElementById("cmd_find").hasAttribute("disabled"),

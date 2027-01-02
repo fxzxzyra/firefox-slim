@@ -434,7 +434,7 @@ add_task(async function test_empty_states() {
 
   await withFirefoxView({}, async browser => {
     const { document } = browser.contentWindow;
-    is(document.location.href, "about:firefoxview");
+    is(document.location.href, "about:views");
 
     await navigateToViewAndWait(document, "recentlyclosed");
     let recentlyClosedComponent = document.querySelector(
@@ -448,9 +448,9 @@ add_task(async function test_empty_states() {
     await recentlyClosedComponent.emptyState.updateComplete;
     ok(
       Array.from(recentlyClosedComponent.emptyState.descriptionEls).some(el =>
-        el.querySelector('a[href="about:firefoxview#history"]')
+        el.querySelector('a[href="about:views#history"]')
       ),
-      "The empty view links to about:firefoxview#history"
+      "The empty view links to about:views#history"
     );
 
     // Test empty state when History mode is set to never remember

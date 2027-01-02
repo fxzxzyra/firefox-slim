@@ -3,10 +3,7 @@
 
 "use strict";
 
-/**
- * Ensure about:downloads actually works.
- */
-add_task(async function test_about_downloads() {
+add_task(async function test_downloads_list() {
   await task_resetState();
   registerCleanupFunction(task_resetState);
 
@@ -18,14 +15,14 @@ add_task(async function test_about_downloads() {
   ]);
 
   await BrowserTestUtils.withNewTab("about:blank", async browser => {
-    BrowserTestUtils.startLoadingURIString(browser, "about:downloads");
+    BrowserTestUtils.startLoadingURIString(browser, "about:views#downloads");
     await TestUtils.waitForCondition(
       () =>
         browser.contentDocument
           ?.querySelector("view-downloads")
           ?.downloadsWindow?.document.getElementById("downloadsListBox")
           ?._placesView?._waitingForInitialData === false,
-      "The downloads alias loads the unified management page and list"
+      "The downloads list has loaded"
     );
     ok(
       document.getElementById("cmd_find").hasAttribute("disabled"),

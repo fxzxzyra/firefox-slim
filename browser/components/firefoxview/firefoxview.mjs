@@ -25,9 +25,7 @@ let activeComponent = null;
 let searchKeyboardShortcut = null;
 
 const { topChromeWindow } = window.browsingContext;
-const DEFAULT_VIEW = document.documentURI.startsWith("about:downloads")
-  ? "downloads"
-  : "recentbrowsing";
+const DEFAULT_VIEW = "recentbrowsing";
 
 function onHashChange() {
   let view = document.location?.hash.substring(1);
@@ -197,7 +195,7 @@ function onCommand(e) {
     e.target.closest("#context-openlinkinusercontext-menu") || e.target;
   Glean.firefoxviewNext.browserContextMenuTabs.record({
     menu_action: item.id,
-    page: location.hash?.substring(1) || "recentbrowsing",
+    page: location.hash?.substring(1) || DEFAULT_VIEW,
   });
 }
 

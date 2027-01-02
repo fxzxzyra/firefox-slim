@@ -4,7 +4,7 @@
 
 import { html, styleMap } from "chrome://global/content/vendor/lit.all.mjs";
 
-const STORE_URI = "about:firefoxview";
+const STORE_URI = "about:views";
 const CHANGE_TOPIC = "firefoxview-management-columns-changed";
 const DATE_FIELDS = new Set(["lastVisitTime", "dateAdded", "lastModified"]);
 

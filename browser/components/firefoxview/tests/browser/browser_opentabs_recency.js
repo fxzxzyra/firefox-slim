@@ -2,7 +2,7 @@
  * http://creativecommons.org/publicdomain/zero/1.0/ */
 
 /*
-   This test checks that the recent-browsing view of open tabs in about:firefoxview
+   This test checks that the recent-browsing view of open tabs in about:views
    presents the correct tab data in the correct order.
 */
 SimpleTest.requestCompleteLog();

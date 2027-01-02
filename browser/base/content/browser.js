@@ -598,7 +598,7 @@ var gPageIcons = {
 var gInitialPages = [
   "about:blank",
   "about:home",
-  "about:firefoxview",
+  "about:views",
   "about:newtab",
   "about:opentabs",
   "about:privatebrowsing",
@@ -4472,7 +4472,7 @@ var FirefoxViewHandler = {
     }
   },
   openTab(section) {
-    let viewURL = "about:firefoxview";
+    let viewURL = "about:views";
     if (section) {
       viewURL = `${viewURL}#${section}`;
     }
@@ -4484,7 +4484,7 @@ var FirefoxViewHandler = {
       !this.tab.linkedBrowser.browsingContext.currentWindowGlobal
         .isInitialDocument &&
       this.tab.linkedBrowser.currentURI.spec.split("#")[0] !=
-        "about:firefoxview"
+        "about:views"
     ) {
       gBrowser.removeTab(this.tab);
       this.tab = null;
@@ -4508,7 +4508,7 @@ var FirefoxViewHandler = {
     const browser = this.tab.linkedBrowser;
     if (
       browser.contentDocument?.readyState !== "complete" ||
-      !browser.currentURI.spec.startsWith("about:firefoxview")
+      !browser.currentURI.spec.startsWith("about:views")
     ) {
       await new Promise(resolve => {
         const onLoad = event => {

@@ -253,7 +253,7 @@ quickactions-cmd-bookmarks = bookmarks
 quickactions-clearrecenthistory = Clear recent history
 quickactions-cmd-clearrecenthistory2 = cookies, clear cookies, cache, clear cache, browsing data, clear browsing data, history, clear recent history
 
-# Opens about:downloads page
+# Opens the downloads section of Firefox View
 quickactions-downloads2 = View downloads
 quickactions-cmd-downloads = downloads
 

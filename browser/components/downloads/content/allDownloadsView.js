@@ -890,7 +890,7 @@ document.addEventListener("DOMContentLoaded", function () {
     this._placesView.onDragStart(event);
   });
   let dropNode = richListBox;
-  // In about:downloads, also allow drops if the list is empty, by
+  // Also allow drops if the list is empty, by
   // adding the listener to the document, as the richlistbox is
   // hidden when it is empty.
   if (document.documentElement.id == "contentAreaDownloadsView") {

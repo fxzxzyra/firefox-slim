@@ -160,7 +160,7 @@ let JSWINDOWACTORS = {
     },
     includeChrome: true,
     allFrames: true,
-    matches: ["about:preferences*", "about:settings*"],
+    matches: ["about:preferences*"],
     remoteTypes: ["parent", "privilegedabout"],
   },
 
@@ -401,8 +401,7 @@ let JSWINDOWACTORS = {
     allFrames: true,
     matches: [
       "chrome://browser/content/sidebar/sidebar-customize.html",
-      "about:downloads",
-      "about:firefoxview",
+      "about:views",
       "about:editprofile",
       "about:deleteprofile",
       "about:newprofile",

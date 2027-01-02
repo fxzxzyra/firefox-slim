@@ -929,7 +929,7 @@ add_task(async function test_context_command_only_affects_owning_view() {
 
     otherTab = await BrowserTestUtils.openNewForegroundTab(
       gBrowser,
-      "about:firefoxview#bookmarks"
+      "about:views#bookmarks"
     );
     const view = await TestUtils.waitForCondition(() => {
       const element =
@@ -1448,7 +1448,7 @@ add_task(
     const emptyFolder = await addFolder("Empty folder name");
     await addBookmark({ parentGuid: folder.guid });
     const originalColumns = Services.xulStore.getValue(
-      "about:firefoxview",
+      "about:views",
       "bookmarks",
       "columns"
     );
@@ -1488,14 +1488,14 @@ add_task(
       ]);
       if (originalColumns) {
         Services.xulStore.setValue(
-          "about:firefoxview",
+          "about:views",
           "bookmarks",
           "columns",
           originalColumns
         );
       } else {
         Services.xulStore.removeValue(
-          "about:firefoxview",
+          "about:views",
           "bookmarks",
           "columns"
         );

@@ -395,8 +395,8 @@ async function openPreferences(paneID, extraArgs) {
       ? "whenComparingAndReplace"
       : "whenComparing";
     newLoad = !win.switchToTabHavingURI(
-      "about:settings" + preferencesURLSuffix,
-      false,
+      "about:preferences" + preferencesURLSuffix,
+      true,
       {
         ignoreFragment: shouldReplaceFragment,
         replaceQueryString: true,
@@ -404,18 +404,6 @@ async function openPreferences(paneID, extraArgs) {
           Services.scriptSecurityManager.getSystemPrincipal(),
       }
     );
-    if (newLoad) {
-      newLoad = !win.switchToTabHavingURI(
-        "about:preferences" + preferencesURLSuffix,
-        true,
-        {
-          ignoreFragment: shouldReplaceFragment,
-          replaceQueryString: true,
-          triggeringPrincipal:
-            Services.scriptSecurityManager.getSystemPrincipal(),
-        }
-      );
-    }
     browser = win.gBrowser.selectedBrowser;
   }
 

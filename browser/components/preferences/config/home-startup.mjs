@@ -630,7 +630,7 @@ function setupCustomHomepageGroup(prefWindow) {
       }
     },
     disabled: ({ disableCurrentPagesButton, homepageDisplayPref }) =>
-      // Disable this button if the only open tab is `about:preferences`/`about:settings`
+      // Disable this button if the only open tab is `about:preferences`
       // or when an enterprise policy sets a special pref to true
       lazy.HomePage.getTabsForCustomHomepage().length < 1 ||
       disableCurrentPagesButton?.value === true ||

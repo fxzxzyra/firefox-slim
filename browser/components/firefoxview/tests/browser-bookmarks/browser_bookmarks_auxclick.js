@@ -132,7 +132,7 @@ add_task(async function test_primary_click_preserves_management_tab() {
     );
     Assert.equal(
       managementTab.linkedBrowser.currentURI.spec,
-      "about:firefoxview#bookmarks",
+      "about:views#bookmarks",
       "Opening a bookmark does not navigate the management page"
     );
   } finally {

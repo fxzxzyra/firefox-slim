@@ -412,7 +412,7 @@ async function openDownloadsPage() {
   );
   registerCleanupFunction(() => BrowserTestUtils.removeTab(tab));
   const browser = tab.linkedBrowser;
-  BrowserTestUtils.startLoadingURIString(browser, "about:downloads");
+  BrowserTestUtils.startLoadingURIString(browser, "about:views#downloads");
   await TestUtils.waitForCondition(
     () =>
       browser.contentDocument

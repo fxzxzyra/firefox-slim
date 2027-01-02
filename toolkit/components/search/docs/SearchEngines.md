@@ -107,7 +107,7 @@ See the [Autodiscovery MDN Documentation] for more information on Autodiscovery.
 ## User Search Engines
 
 User Search Engines represent search engines that can be manually specified in
-`about:settings`. Users can enter any URL with a `%s` that will be replaced
+`about:preferences`. Users can enter any URL with a `%s` that will be replaced
 by the search terms. They allow users to add websites that do not support OpenSearch
 and do not have search add-ons.
 

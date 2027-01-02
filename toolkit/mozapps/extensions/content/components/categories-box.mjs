@@ -14,7 +14,7 @@ import {
   AddonManagerListenerHandler,
   getUpdateInstall,
   isManualUpdate,
-  openAboutSettingsInTab,
+  openAboutPreferencesInTab,
   PREF_UI_LASTCATEGORY,
 } from "../aboutaddons-utils.mjs";
 import { gViewController } from "../view-controller.mjs";
@@ -351,16 +351,11 @@ class CategoriesBox extends MozLitElement {
   }
 
   #handlePreferencesButton(e) {
-    // NOTE: When the preferences button is clicked, it is currently
-    // expected that we would switch to an existing about:settings or
-    // an about:preferences tab (and browser_sidebar_preferences_button.js
-    // covers this behavior explicitly).
-    //
-    // If openAboutSettingsInTab returns false then it means that
+    // If openAboutPreferencesInTab returns false then it means that
     // a switchToTabHavingURI helper function was not found and we leave
     // the Firefox Settings page to be opened using the logic provided
     // by default by the moz-page-nav component instead.
-    if (openAboutSettingsInTab()) {
+    if (openAboutPreferencesInTab()) {
       e.preventDefault();
     }
   }

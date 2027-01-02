@@ -22,7 +22,7 @@ async function promiseDownloadFinished(list) {
 
 /**
  * Check that both in the download "what do you want to do with this file"
- * dialog and in the about:downloads download list, we represent blob URL
+ * dialog and in the downloads list, we represent blob URL
  * download sources using the principal (origin) that generated the blob.
  */
 add_task(async function test_check_blob_origin_representation() {
@@ -94,25 +94,33 @@ async function check_blob_origin(pageURL, expectedSource, expectedListOrigin) {
       await IOUtils.remove(target);
     });
 
-    // Check that the same download is displayed correctly in about:downloads.
-    await BrowserTestUtils.withNewTab("about:downloads", async dlBrowser => {
-      let doc = dlBrowser.contentDocument;
-      let listNode = doc.getElementById("downloadsListBox");
-      await BrowserTestUtils.waitForMutationCondition(
-        listNode,
-        { childList: true, subtree: true, attributeFilter: ["value"] },
-        () =>
-          listNode.firstElementChild
-            ?.querySelector(".downloadDetailsNormal")
-            ?.getAttribute("value")
-      );
-      let download = listNode.firstElementChild;
-      let detailString = download.querySelector(".downloadDetailsNormal").value;
-      Assert.stringContains(
-        detailString,
-        expectedListOrigin,
-        "Should list origin in download list if available."
-      );
-    });
+    // Check that the same download is displayed correctly in Firefox View.
+    await BrowserTestUtils.withNewTab(
+      "about:views#downloads",
+      async browser => {
+        const listNode = await TestUtils.waitForCondition(() =>
+          browser.contentDocument
+            .querySelector("view-downloads")
+            ?.downloadsWindow?.document.getElementById("downloadsListBox")
+        );
+        await BrowserTestUtils.waitForMutationCondition(
+          listNode,
+          { childList: true, subtree: true, attributeFilter: ["value"] },
+          () =>
+            listNode.firstElementChild
+              ?.querySelector(".downloadDetailsNormal")
+              ?.getAttribute("value")
+        );
+        let download = listNode.firstElementChild;
+        let detailString = download.querySelector(
+          ".downloadDetailsNormal"
+        ).value;
+        Assert.stringContains(
+          detailString,
+          expectedListOrigin,
+          "Should list origin in download list if available."
+        );
+      }
+    );
   });
 }

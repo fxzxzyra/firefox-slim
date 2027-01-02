@@ -75,7 +75,7 @@ add_task(async function test_closedId_order() {
     ],
   });
 
-  let tab = await add_new_tab("about:firefoxview");
+  let tab = await add_new_tab("about:views");
 
   is(
     SessionStore.getClosedTabCountForWindow(window),

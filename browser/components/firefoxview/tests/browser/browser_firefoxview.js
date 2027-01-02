@@ -14,7 +14,7 @@ add_task(async function about_firefoxview_smoke_test() {
 add_task(async function test_aria_roles() {
   await withFirefoxView({}, async browser => {
     const { document } = browser.contentWindow;
-    is(document.location.href, "about:firefoxview");
+    is(document.location.href, "about:views");
 
     is(
       document.querySelector("main").getAttribute("role"),

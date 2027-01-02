@@ -55,8 +55,6 @@ add_task(async function chromeUITest() {
     "certificate",
     "compat",
     "config",
-    "downloads",
-    "firefoxview",
     "license",
     "performance",
     "policies",
@@ -69,6 +67,7 @@ add_task(async function chromeUITest() {
     "studies",
     "support",
     "telemetry",
+    "views",
     "welcomeback",
   ];
 

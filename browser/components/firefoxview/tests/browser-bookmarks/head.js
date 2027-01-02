@@ -10,11 +10,11 @@ const BOOKMARKS_TEST_URL = "https://example.com/";
 const originalBookmarkViewState = new Map(
   ["columns", "sort"].map(attribute => [
     attribute,
-    Services.xulStore.getValue("about:firefoxview", "bookmarks", attribute),
+    Services.xulStore.getValue("about:views", "bookmarks", attribute),
   ])
 );
 for (const attribute of originalBookmarkViewState.keys()) {
-  Services.xulStore.removeValue("about:firefoxview", "bookmarks", attribute);
+  Services.xulStore.removeValue("about:views", "bookmarks", attribute);
 }
 
 registerCleanupFunction(() => {
@@ -23,14 +23,14 @@ registerCleanupFunction(() => {
   for (const [attribute, value] of originalBookmarkViewState) {
     if (value) {
       Services.xulStore.setValue(
-        "about:firefoxview",
+        "about:views",
         "bookmarks",
         attribute,
         value
       );
     } else {
       Services.xulStore.removeValue(
-        "about:firefoxview",
+        "about:views",
         "bookmarks",
         attribute
       );

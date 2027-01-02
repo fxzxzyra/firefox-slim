@@ -17,18 +17,14 @@ add_task(async function testNoOtherTabsPresent() {
 
   let preferencesTab = await preferencesPromise;
 
-  is(
-    gBrowser.currentURI.spec,
-    "about:preferences",
-    "about:preferences should open if neither it nor about:settings are present"
-  );
+  is(gBrowser.currentURI.spec, "about:preferences", "Open a new settings tab");
 
   gBrowser.removeTab(preferencesTab);
 
   await closeView(addonsWin);
 });
 
-async function ensurePreferencesButtonFocusesTab(expectedUri) {
+async function ensurePreferencesButtonFocusesTab() {
   let addonsWin = await loadInitialView("extension");
   let preferencesButton =
     addonsWin.document.querySelector("#preferencesButton");
@@ -44,7 +40,7 @@ async function ensurePreferencesButtonFocusesTab(expectedUri) {
   );
   is(
     gBrowser.currentURI.spec,
-    expectedUri,
+    "about:preferences",
     "the correct tab should be focused"
   );
 
@@ -54,20 +50,6 @@ async function ensurePreferencesButtonFocusesTab(expectedUri) {
 
 add_task(async function testAboutPreferencesPresent() {
   await BrowserTestUtils.withNewTab("about:preferences", async () => {
-    await ensurePreferencesButtonFocusesTab("about:preferences");
-  });
-});
-
-add_task(async function testAboutSettingsPresent() {
-  await BrowserTestUtils.withNewTab("about:settings", async () => {
-    await ensurePreferencesButtonFocusesTab("about:settings");
-  });
-});
-
-add_task(async function testAboutSettingsAndPreferencesPresent() {
-  await BrowserTestUtils.withNewTab("about:settings", async () => {
-    await BrowserTestUtils.withNewTab("about:preferences", async () => {
-      await ensurePreferencesButtonFocusesTab("about:settings");
-    });
+    await ensurePreferencesButtonFocusesTab();
   });
 });

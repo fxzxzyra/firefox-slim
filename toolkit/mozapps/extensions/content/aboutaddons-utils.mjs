@@ -201,23 +201,13 @@ export function openOptionsInTab(optionsURL) {
   return false;
 }
 
-export function openAboutSettingsInTab() {
+export function openAboutPreferencesInTab() {
   let mainWindow = window.windowRoot.window;
   if ("switchToTabHavingURI" in mainWindow) {
-    let hasAboutSettings = mainWindow.switchToTabHavingURI(
-      "about:settings",
-      false,
-      {
-        ignoreFragment: "whenComparing",
-      }
-    );
-    if (!hasAboutSettings) {
-      let systemPrincipal = Services.scriptSecurityManager.getSystemPrincipal();
-      mainWindow.switchToTabHavingURI("about:preferences", true, {
-        ignoreFragment: "whenComparing",
-        triggeringPrincipal: systemPrincipal,
-      });
-    }
+    mainWindow.switchToTabHavingURI("about:preferences", true, {
+      ignoreFragment: "whenComparing",
+      triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+    });
     return true;
   }
   return false;

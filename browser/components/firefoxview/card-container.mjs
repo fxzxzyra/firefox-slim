@@ -157,7 +157,7 @@ class CardContainer extends MozLitElement {
               <slot name="secondary-header"></slot>
             </span>
             <a
-              href="about:firefoxview#${this.shortPageName}"
+              href="about:views#${this.shortPageName}"
               @click=${this.viewAllClicked}
               class="view-all-link"
               data-l10n-id="firefoxview-view-all-link"
@@ -194,7 +194,7 @@ class CardContainer extends MozLitElement {
               <slot name="secondary-header"></slot>
             </summary>
             <a
-              href="about:firefoxview#${this.shortPageName}"
+              href="about:views#${this.shortPageName}"
               @click=${this.viewAllClicked}
               class="view-all-link"
               data-l10n-id="firefoxview-view-all-link"

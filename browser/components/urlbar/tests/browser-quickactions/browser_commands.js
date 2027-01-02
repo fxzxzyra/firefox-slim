@@ -103,12 +103,12 @@ async function loadInCurrentTab(uri) {
 let COMMANDS_TESTS = [
   {
     cmd: "open view",
-    uri: "about:firefoxview",
+    uri: "about:views",
     loadType: LOAD_TYPE.PRE_LOADED,
     testFun: async () => {
       await TestUtils.waitForCondition(() => {
         return (
-          window.gBrowser.selectedBrowser.currentURI.spec == "about:firefoxview"
+          window.gBrowser.selectedBrowser.currentURI.spec == "about:views"
         );
       });
       return true;
@@ -116,7 +116,7 @@ let COMMANDS_TESTS = [
   },
   {
     cmd: "bookmarks",
-    uri: "about:firefoxview#bookmarks",
+    uri: "about:views#bookmarks",
     loadType: LOAD_TYPE.PRE_LOADED,
     setup: () => SidebarController.hide(),
     testFun: async () => {

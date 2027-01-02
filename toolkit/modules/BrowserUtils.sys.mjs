@@ -382,9 +382,7 @@ export var BrowserUtils = {
   canFindInPage(location) {
     return (
       !location.startsWith("about:preferences") &&
-      !location.startsWith("about:settings") &&
-      !location.startsWith("about:downloads") &&
-      !location.startsWith("about:firefoxview")
+      !location.startsWith("about:views")
     );
   },
 

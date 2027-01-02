@@ -104,7 +104,9 @@ const DEFAULT_ACTIONS = {
     l10nCommands: ["quickactions-cmd-downloads"],
     icon: "chrome://browser/skin/downloads/downloads.svg",
     label: "quickactions-downloads2",
-    onPick: openUrlFun("about:downloads"),
+    onPick: (_queryContext, controller) => {
+      controller.browserWindow.BrowserCommands.downloadsUI();
+    },
   },
   extensions: {
     l10nCommands: ["quickactions-cmd-extensions2"],
