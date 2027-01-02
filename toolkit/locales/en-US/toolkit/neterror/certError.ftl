@@ -124,7 +124,6 @@ internet-connection-offline-title = Looks like there’s a problem with your int
 fileNotFound-title = File not found
 fileAccessDenied-title = Access to the file was denied
 generic-title = Oops.
-captivePortal-title = Log in to network
 # "Hmm" is a sound made when considering or puzzling over something.
 # You don't have to include it in your translation if your language does not have a written word like this.
 malformedURI-title = Hmm. That address doesn’t look right.

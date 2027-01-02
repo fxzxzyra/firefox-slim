@@ -58,13 +58,18 @@ add_task(async function checkCaptivePortalCertErrorUI() {
     "Waiting for error tab to be reloaded after the captive portal was freed."
   );
   await errorTabReloaded;
-  await SpecialPowers.spawn(browser, [], () => {
-    let doc = content.document;
+  await SpecialPowers.spawn(browser, [], async () => {
+    const root = await ContentTaskUtils.waitForCondition(
+      () => content.document.querySelector("net-error-card")?.shadowRoot,
+      "The error card is attached after reload"
+    );
+    await ContentTaskUtils.waitForCondition(
+      () => root.getElementById("returnButton"),
+      "The ordinary certificate actions are available"
+    );
     ok(
-      !ContentTaskUtils.isVisible(
-        doc.getElementById("openPortalLoginPageButton")
-      ),
-      "Captive portal error page UI is not visible."
+      !root.getElementById("openPortalLoginPageButton"),
+      "Login is no longer offered"
     );
   });
 
@@ -84,39 +89,29 @@ add_task(async function testCaptivePortalAdvancedPanel() {
     await BrowserTestUtils.waitForLocationChange(gBrowser, BAD_CERT_PAGE);
     info("(waitForLocationChange resolved)");
   })();
-  await SpecialPowers.spawn(browser, [BAD_CERT_PAGE], async () => {
-    const doc = content.document;
-    let advancedButton = doc.getElementById("advancedButton");
-    await ContentTaskUtils.waitForCondition(
-      () => ContentTaskUtils.isVisible(advancedButton),
-      "Captive portal UI is visible"
-    );
-
-    info("Clicking on the advanced button");
-    const advPanel = doc.getElementById("badCertAdvancedPanel");
+  await SpecialPowers.spawn(browser, [], async () => {
+    const root = content.document.querySelector("net-error-card").shadowRoot;
+    const advancedButton = root.getElementById("advanced-button");
     ok(
-      !ContentTaskUtils.isVisible(advPanel),
-      "Advanced panel is not yet visible"
+      !root.querySelector(".advanced-container"),
+      "Certificate details start collapsed"
     );
+    const clickTime = content.performance.now();
     EventUtils.synthesizeMouseAtCenter(advancedButton, {}, content);
-    ok(ContentTaskUtils.isVisible(advPanel), "Advanced panel is now visible");
-
-    let advPanelContent = doc.getElementById("badCertTechnicalInfo");
-    ok(
-      ContentTaskUtils.isVisible(advPanelContent) &&
-        advPanelContent.textContent.includes("expired.example.com"),
-      "Advanced panel text content is visible"
+    const advPanel = await ContentTaskUtils.waitForCondition(
+      () => root.querySelector(".advanced-container"),
+      "Certificate details are expanded"
     );
-
-    let advPanelErrorCode = doc.getElementById("errorCode");
     ok(
-      advPanelErrorCode.textContent,
-      "Cert error code is visible in the advanced panel"
+      ContentTaskUtils.isVisible(root.getElementById("viewCertificate")),
+      "The certificate can be viewed"
     );
-
-    // -
-
-    const advPanelExceptionButton = doc.getElementById("exceptionDialogButton");
+    ok(
+      ContentTaskUtils.isVisible(root.getElementById("errorCode")),
+      "The error code can be inspected"
+    );
+    const advPanelExceptionButton =
+      root.getElementById("exception-button").wrappedJSObject;
 
     function isOnCertErrorPage() {
       return ContentTaskUtils.isVisible(advPanel);
@@ -128,7 +123,6 @@ add_task(async function testCaptivePortalAdvancedPanel() {
       "Exception button should start disabled"
     );
     EventUtils.synthesizeMouseAtCenter(advPanelExceptionButton, {}, content); // Click
-    const clickTime = content.performance.now();
     ok(
       isOnCertErrorPage(),
       "Still on cert error page because clicked too early"

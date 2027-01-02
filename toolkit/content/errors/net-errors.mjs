@@ -443,28 +443,6 @@ export const NET_ERRORS = [
     hasNoUserFix: true,
   },
   {
-    id: "captivePortal",
-    errorCode: "captivePortal",
-    category: "net",
-    bodyTitleL10nId: "neterror-captive-portal-page-title",
-    introContent: {
-      dataL10nId: "fp-neterror-offline-intro",
-      dataL10nArgs: { hostname: null },
-    },
-    descriptionParts: [{ tag: "p", dataL10nId: "neterror-captive-portal" }],
-    buttons: {
-      showTryAgain: false,
-      showGoBack: false,
-      showOpenPortal: true,
-    },
-    customNetError: {
-      titleL10nId: "neterror-captive-portal-page-title",
-      whatCanYouDoL10nId: "neterror-captive-portal",
-    },
-    hasNoUserFix: false,
-    isCaptivePortal: true,
-  },
-  {
     id: "contentEncodingError",
     errorCode: "contentEncodingError",
     category: "net",

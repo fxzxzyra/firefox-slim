@@ -36,6 +36,7 @@ import "chrome://global/content/elements/moz-button.mjs";
 import "chrome://global/content/elements/moz-support-link.mjs";
 
 const HOST_NAME = getHostName();
+const CAPTIVE_PORTAL = gIsCertError && isCaptive();
 const EXPERT_BAD_CERT = getCSSClass() === "expertBadCert";
 const SEARCH_CTA_ENABLED = RPMGetBoolPref(
   "browser.netError.searchCTA.enabled",
@@ -82,6 +83,7 @@ export class NetErrorCard extends MozLitElement {
     errorTitle: "#error-title",
     responseStatusLabel: "#response-status-label",
     returnButton: "#returnButton",
+    openPortalLoginPageButton: "#openPortalLoginPageButton",
     learnMoreLink: "#error-learn-more-link",
     whatCanYouDo: "#whatCanYouDo",
     whyDangerous: "#fp-why-site-dangerous",
@@ -218,7 +220,9 @@ export class NetErrorCard extends MozLitElement {
     };
     document.l10n.setAttributes(
       document.querySelector("title"),
-      titles[this.errorConfig.category] ?? "fp-certerror-page-title"
+      CAPTIVE_PORTAL
+        ? "neterror-captive-portal-page-title"
+        : (titles[this.errorConfig.category] ?? "fp-certerror-page-title")
     );
 
     // Record telemetry when the error page loads
@@ -250,6 +254,7 @@ export class NetErrorCard extends MozLitElement {
       "security.certerrors.mitm.priming.enabled"
     );
     if (
+      !CAPTIVE_PORTAL &&
       mitmPrimingEnabled &&
       this.errorConfig.errorCode == "SEC_ERROR_UNKNOWN_ISSUER" &&
       // Only do this check for top-level failures.
@@ -333,7 +338,9 @@ export class NetErrorCard extends MozLitElement {
     // Reload is first when the search action is unavailable.
     const target = showSearch
       ? (this.searchCTAButton ?? this.reloadButton)
-      : (this.tryAgainButton ?? this.returnButton);
+      : (this.openPortalLoginPageButton ??
+        this.tryAgainButton ??
+        this.returnButton);
     if (!target) {
       return;
     }
@@ -471,6 +478,20 @@ export class NetErrorCard extends MozLitElement {
       filePath: getFilePath(),
       loopback: gErrorCode === "connectionFailure" ? getLoopbackInfo() : null,
     });
+
+    if (CAPTIVE_PORTAL) {
+      return {
+        ...errorConfig,
+        bodyTitleL10nId: "neterror-captive-portal-page-title",
+        introContent: { dataL10nId: "neterror-captive-portal" },
+        advanced:
+          errorConfig.advanced ??
+          getResolvedErrorConfig("nssBadCert", {
+            hostname: this.hostname,
+            cssClass: getCSSClass(),
+          }).advanced,
+      };
+    }
 
     if (errorConfig.checkClockSkew && gIsCertError) {
       const now = Date.now();
@@ -767,6 +788,15 @@ export class NetErrorCard extends MozLitElement {
       },
       useAdvancedSection: config.buttons?.showAdvanced,
     };
+  }
+
+  portalLoginButtonTemplate() {
+    return html`<moz-button
+      id="openPortalLoginPageButton"
+      type="primary"
+      data-l10n-id="neterror-open-portal-login-page-button"
+      @click=${() => RPMSendAsyncMessage("Browser:OpenCaptivePortalPage")}
+    ></moz-button>`;
   }
 
   returnButtonTemplate() {
@@ -1184,7 +1214,9 @@ export class NetErrorCard extends MozLitElement {
     return html`<h1 id="error-title" data-l10n-id=${title}></h1>
       ${this.introContentTemplate()}
       <moz-button-group
-        >${this.returnButtonTemplate()}${EXPERT_BAD_CERT
+        >${CAPTIVE_PORTAL
+          ? this.portalLoginButtonTemplate()
+          : this.returnButtonTemplate()}${EXPERT_BAD_CERT
           ? null
           : html`<moz-button
               id="advanced-button"

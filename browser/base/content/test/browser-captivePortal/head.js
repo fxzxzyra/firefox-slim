@@ -227,13 +227,18 @@ async function openCaptivePortalErrorTab() {
   info("A cert error page was opened");
   await SpecialPowers.spawn(errorTab.linkedBrowser, [], async () => {
     let doc = content.document;
-    let loginButton = doc.getElementById("openPortalLoginPageButton");
-    await ContentTaskUtils.waitForCondition(
-      () =>
-        ContentTaskUtils.isVisible(loginButton) &&
-        doc.activeElement === loginButton,
-      "The portal login button is visible and has initial focus"
+    const card = await ContentTaskUtils.waitForCondition(
+      () => doc.querySelector("net-error-card")?.shadowRoot,
+      "The error card is attached"
     );
+    await ContentTaskUtils.waitForCondition(() => {
+      const button = card.getElementById("openPortalLoginPageButton");
+      return (
+        button &&
+        ContentTaskUtils.isVisible(button) &&
+        card.activeElement === button
+      );
+    }, "The portal login button is visible and has initial focus");
   });
   info("Captive portal error page UI is visible");
 
@@ -241,11 +246,11 @@ async function openCaptivePortalErrorTab() {
 }
 
 function clickPortalLoginButton(errorTab) {
-  return BrowserTestUtils.synthesizeMouseAtCenter(
-    "#openPortalLoginPageButton",
-    {},
-    errorTab.linkedBrowser
-  );
+  return SpecialPowers.spawn(errorTab.linkedBrowser, [], () => {
+    const card = content.document.querySelector("net-error-card");
+    const button = card.shadowRoot.getElementById("openPortalLoginPageButton");
+    EventUtils.synthesizeMouseAtCenter(button, {}, content);
+  });
 }
 
 async function openCaptivePortalLoginTab(

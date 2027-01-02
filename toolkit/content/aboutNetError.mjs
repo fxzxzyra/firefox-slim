@@ -45,7 +45,6 @@ const KNOWN_ERROR_TITLE_IDS = new Set([
   "fileNotFound-title",
   "fileAccessDenied-title",
   "generic-title",
-  "captivePortal-title",
   "malformedURI-title",
   "netInterrupt-title",
   "notCached-title",
@@ -369,30 +368,16 @@ function initPage() {
     const bodyTitle = document.querySelector(".title-text");
     const isStsError = window !== window.top || gHasSts;
     const errArgs = { hostname: HOST_NAME };
-    if (isCaptive()) {
-      document.l10n.setAttributes(
-        docTitle,
-        "neterror-captive-portal-page-title"
-      );
-      document.l10n.setAttributes(bodyTitle, "captivePortal-title");
-      document.l10n.setAttributes(
-        shortDesc,
-        "neterror-captive-portal",
-        errArgs
-      );
-      initPageCaptivePortal();
+    if (isStsError) {
+      document.l10n.setAttributes(docTitle, "certerror-sts-page-title");
+      document.l10n.setAttributes(bodyTitle, "nssBadCert-sts-title");
+      document.l10n.setAttributes(shortDesc, "certerror-sts-intro", errArgs);
     } else {
-      if (isStsError) {
-        document.l10n.setAttributes(docTitle, "certerror-sts-page-title");
-        document.l10n.setAttributes(bodyTitle, "nssBadCert-sts-title");
-        document.l10n.setAttributes(shortDesc, "certerror-sts-intro", errArgs);
-      } else {
-        document.l10n.setAttributes(docTitle, "certerror-page-title");
-        document.l10n.setAttributes(bodyTitle, "nssBadCert-title");
-        document.l10n.setAttributes(shortDesc, "certerror-intro", errArgs);
-      }
-      initPageCertError();
+      document.l10n.setAttributes(docTitle, "certerror-page-title");
+      document.l10n.setAttributes(bodyTitle, "nssBadCert-title");
+      document.l10n.setAttributes(shortDesc, "certerror-intro", errArgs);
     }
+    initPageCertError();
 
     initCertErrorPageActions();
     setTechnicalDetailsOnCertError();
@@ -563,26 +548,6 @@ function setNetErrorMessageFromCode() {
   });
 }
 
-function initPageCaptivePortal() {
-  document.body.className = "captiveportal";
-  document.getElementById("returnButton").hidden = true;
-  const openButton = document.getElementById("openPortalLoginPageButton");
-  openButton.hidden = false;
-  openButton.addEventListener("click", () => {
-    RPMSendAsyncMessage("Browser:OpenCaptivePortalPage");
-  });
-
-  setFocus("#openPortalLoginPageButton");
-  setupAdvancedButton();
-  disallowCertOverridesIfNeeded();
-
-  // When the portal is freed, an event is sent by the parent process
-  // that we can pick up and attempt to reload the original page.
-  RPMAddMessageListener("AboutNetErrorCaptivePortalFreed", () => {
-    document.location.reload();
-  });
-}
-
 function initPageCertError() {
   document.body.classList.add("certerror");
 
@@ -633,8 +598,7 @@ function recordClickTelemetry(e) {
 }
 
 function initCertErrorPageActions() {
-  document.getElementById("certErrorAndCaptivePortalButtonContainer").hidden =
-    false;
+  document.getElementById("certErrorButtonContainer").hidden = false;
   document
     .getElementById("returnButton")
     .addEventListener("click", onReturnButtonClick);
@@ -1117,10 +1081,11 @@ async function main() {
   }
 
   initializeRegistry();
-  if (
-    !RPMGetBoolPref("security.certerrors.felt-privacy-v1", false) ||
-    (gIsCertError && isCaptive())
-  ) {
+  if (gIsCertError && isCaptive()) {
+    RPMAddMessageListener("AboutNetErrorCaptivePortalFreed", () => {
+      document.location.reload();
+    });
+  } else if (!RPMGetBoolPref("security.certerrors.felt-privacy-v1", false)) {
     for (let button of document.querySelectorAll(".try-again")) {
       button.addEventListener("click", function () {
         retryThis(this);
@@ -1133,14 +1098,16 @@ async function main() {
     document.dispatchEvent(
       new CustomEvent("AboutNetErrorLoad", { bubbles: true })
     );
-  } else {
-    customElements.define("net-error-card", NetErrorCard);
-    document.body.classList.add("felt-privacy-body");
-    const warning = document.getElementById("sslKeyLoggingWarning");
-    document.body.replaceChildren(document.createElement("net-error-card"));
-    if (warning) {
-      document.body.prepend(warning);
-    }
+    maybeShowSSLKeyLoggingWarning();
+    return;
+  }
+
+  customElements.define("net-error-card", NetErrorCard);
+  document.body.classList.add("felt-privacy-body");
+  const warning = document.getElementById("sslKeyLoggingWarning");
+  document.body.replaceChildren(document.createElement("net-error-card"));
+  if (warning) {
+    document.body.prepend(warning);
   }
   maybeShowSSLKeyLoggingWarning();
 }
