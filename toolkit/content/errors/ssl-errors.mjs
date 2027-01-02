@@ -16,11 +16,6 @@ export const SSL_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: ({ domainMismatchNames }) =>
@@ -53,11 +48,6 @@ export const SSL_ERRORS = [
       dataL10nId: "fp-neterror-connection-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "fp-neterror-cypher-overlap-why-dangerous-body",
@@ -85,11 +75,6 @@ export const SSL_ERRORS = [
         dataL10nId: "ssl-error-rx-malformed-handshake",
       },
     ],
-    buttons: {
-      showTryAgain: true,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "neterror-nss-failure-not-verified",
@@ -118,11 +103,6 @@ export const SSL_ERRORS = [
         dataL10nId: "ssl-error-unsupported-version",
       },
     ],
-    buttons: {
-      showTryAgain: true,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "neterror-nss-failure-not-verified",
@@ -151,11 +131,6 @@ export const SSL_ERRORS = [
         dataL10nId: "ssl-error-rx-record-too-long",
       },
     ],
-    buttons: {
-      showTryAgain: true,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "neterror-nss-failure-not-verified",
@@ -184,11 +159,6 @@ export const SSL_ERRORS = [
         dataL10nId: "ssl-error-protocol-version-alert",
       },
     ],
-    buttons: {
-      showTryAgain: true,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "neterror-nss-failure-not-verified",

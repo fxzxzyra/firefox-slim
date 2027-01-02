@@ -16,11 +16,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "fp-certerror-unknown-issuer-why-dangerous-body",
@@ -43,11 +38,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
@@ -72,11 +62,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "fp-certerror-invalid-cert-why-dangerous",
@@ -99,11 +84,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
@@ -143,11 +123,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-expired-into",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "fp-certerror-expired-why-dangerous-body",
@@ -176,11 +151,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "fp-certerror-revoked-why-dangerous-body",
@@ -205,11 +175,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -225,11 +190,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -247,11 +207,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -267,11 +222,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -289,11 +239,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -309,11 +254,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -331,11 +271,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -351,11 +286,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -373,11 +303,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -393,11 +318,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -415,11 +335,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -435,11 +350,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -459,11 +369,6 @@ export const CERT_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -479,11 +384,6 @@ export const CERT_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
@@ -513,7 +413,6 @@ export const CERT_ERRORS = [
     buttons: {
       showTryAgain: true,
       showGoBack: false,
-      showAdvanced: false,
     },
     advanced: null,
     customNetError: {

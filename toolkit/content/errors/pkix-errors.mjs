@@ -16,11 +16,6 @@ export const PKIX_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "fp-certerror-self-signed-why-dangerous-body",
@@ -40,11 +35,6 @@ export const PKIX_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-transparency-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
@@ -68,11 +58,6 @@ export const PKIX_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
@@ -100,11 +85,6 @@ export const PKIX_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
@@ -134,11 +114,6 @@ export const PKIX_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -154,11 +129,6 @@ export const PKIX_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
@@ -176,11 +146,6 @@ export const PKIX_ERRORS = [
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       titleL10nId: "fp-certerror-body-title",
       whyDangerous: {
@@ -196,11 +161,6 @@ export const PKIX_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       titleL10nId: "fp-certerror-body-title",

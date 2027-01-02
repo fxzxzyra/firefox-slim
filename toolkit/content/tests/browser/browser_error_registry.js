@@ -40,10 +40,6 @@ add_task(async function test_register_and_get_error() {
     category: "cert",
     pageTitleL10nId: "test-page-title",
     bodyTitleL10nId: "test-body-title",
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-    },
     hasNoUserFix: true,
   };
 
@@ -75,7 +71,6 @@ add_task(async function test_is_error_supported() {
     category: "net",
     pageTitleL10nId: "test-title",
     bodyTitleL10nId: "test-body",
-    buttons: {},
   });
 
   Assert.ok(
@@ -126,7 +121,6 @@ add_task(async function test_get_resolved_error_config() {
       dataL10nId: "test-intro",
       dataL10nArgs: { hostname: null },
     },
-    buttons: {},
     hasNoUserFix: false,
   });
 
@@ -152,7 +146,6 @@ add_task(async function test_get_errors_by_category() {
       category: "cert",
       pageTitleL10nId: "t1",
       bodyTitleL10nId: "b1",
-      buttons: {},
     },
     {
       id: "CERT_ERROR_2",
@@ -160,7 +153,6 @@ add_task(async function test_get_errors_by_category() {
       category: "cert",
       pageTitleL10nId: "t2",
       bodyTitleL10nId: "b2",
-      buttons: {},
     },
     {
       id: "NET_ERROR_1",
@@ -168,7 +160,6 @@ add_task(async function test_get_errors_by_category() {
       category: "net",
       pageTitleL10nId: "t3",
       bodyTitleL10nId: "b3",
-      buttons: {},
     },
   ]);
 
@@ -203,7 +194,6 @@ add_task(async function test_registered_config_is_frozen() {
     category: "cert",
     pageTitleL10nId: "test-title",
     bodyTitleL10nId: "test-body",
-    buttons: {},
   });
 
   const config = getErrorConfig("FROZEN_TEST_ERROR");
@@ -224,7 +214,6 @@ add_task(async function test_duplicate_registration_throws() {
     category: "cert",
     pageTitleL10nId: "test-title",
     bodyTitleL10nId: "test-body",
-    buttons: {},
   });
 
   Assert.throws(
@@ -235,7 +224,6 @@ add_task(async function test_duplicate_registration_throws() {
         category: "net",
         pageTitleL10nId: "test-title-2",
         bodyTitleL10nId: "test-body-2",
-        buttons: {},
       }),
     /Duplicate error registration/,
     "registerError should throw when a duplicate id is registered"
@@ -354,7 +342,6 @@ add_task(async function test_resolve_advanced_config() {
     category: "cert",
     pageTitleL10nId: "test-title",
     bodyTitleL10nId: "test-body",
-    buttons: {},
     advanced: {
       whyDangerous: { dataL10nId: "x", dataL10nArgs: { hostname: null } },
       whatCanYouDo: { dataL10nId: "y", dataL10nArgs: { hostname: null } },
@@ -549,7 +536,6 @@ add_task(async function test_sec_error_ca_cert_invalid_registered() {
   const config = getErrorConfig("SEC_ERROR_CA_CERT_INVALID");
   Assert.ok(config, "SEC_ERROR_CA_CERT_INVALID should be registered");
   Assert.equal(config.category, "cert", "Should be in the cert category");
-  Assert.ok(config.buttons.showAdvanced, "Should show the advanced section");
   Assert.equal(config.hasNoUserFix, false, "Should have a user fix");
   Assert.ok(config.advanced.whyDangerous);
   Assert.ok(config.advanced.whatCanYouDo);

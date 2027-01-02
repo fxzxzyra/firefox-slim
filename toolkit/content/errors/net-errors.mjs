@@ -146,11 +146,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-neterror-http-auth-disabled-intro",
     },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
-    },
     advanced: {
       whyDangerous: {
         dataL10nId: "fp-neterror-http-auth-disabled-why-dangerous-body",
@@ -173,11 +168,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "fp-certerror-intro",
       dataL10nArgs: { hostname: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
@@ -466,11 +456,6 @@ export const NET_ERRORS = [
     introContent: {
       dataL10nId: "certerror-mitm",
       dataL10nArgs: { hostname: null, mitm: null },
-    },
-    buttons: {
-      showTryAgain: false,
-      showGoBack: true,
-      showAdvanced: true,
     },
     advanced: {
       whyDangerous: {
