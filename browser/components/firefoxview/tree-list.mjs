@@ -25,7 +25,6 @@ export class TreeList extends FxviewTabListBase {
     super();
     // Panel is open, assume we always want to react to updates.
     this.updatesPaused = false;
-    this.multiSelect = true;
     this.inTree = false;
     this.level = 1;
   }
@@ -217,9 +216,7 @@ export class TreeList extends FxviewTabListBase {
         class="fxview-tab-list"
         role=${this.level > 1 ? "group" : "tree"}
         aria-label=${ifDefined(this.label)}
-        aria-multiselectable=${this.level > 1
-          ? ifDefined(undefined)
-          : !!this.treeView?.multiSelect}
+        aria-multiselectable=${this.level > 1 ? ifDefined(undefined) : true}
         @keydown=${this.handleFocusElementInRow}
       >
         <virtual-list

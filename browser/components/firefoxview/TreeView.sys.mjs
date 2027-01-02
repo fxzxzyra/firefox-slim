@@ -7,11 +7,10 @@
  *
  * @typedef {object} TreeViewNode
  *
- * @property {"card-summary" | "folder" | "row" | "separator" | "empty-folder"} type
- * @property {Element} [list] - The parent `<tab-list>`.
- * @property {Element} [card] - The parent `<moz-card>`.
- * @property {object} [item] - The object from `tabItems`.
- * @property {number} [index] - The item's index within its list's `tabItems`.
+ * @property {"folder" | "row" | "separator" | "empty-folder"} type
+ * @property {TreeList} list - The list containing the item.
+ * @property {object} item - The object from `tabItems`.
+ * @property {number} index - The item's index within its list's `tabItems`.
  * @property {Element} domNode - The rendered DOM element, or null if not rendered.
  */
 
@@ -59,11 +58,10 @@ export class TreeView {
   #forcedVirtualList = null;
   #focusGeneration = 0;
 
-  constructor(host, { multiSelect = true, selectAllInView = false } = {}) {
+  constructor(host, { selectAllInView = false } = {}) {
     this.host = host;
     host.addController(this);
 
-    this.multiSelect = multiSelect;
     this.selectAllInView = selectAllInView;
     this.selectedRows = new Map();
   }
@@ -217,7 +215,7 @@ export class TreeView {
 
     const from = event.originalTarget;
     const navigateOpts = {
-      shift: event.shiftKey && this.multiSelect,
+      shift: event.shiftKey,
       keepSelection: accel,
       from,
     };
@@ -238,12 +236,12 @@ export class TreeView {
         break;
       case "ArrowLeft":
         event.preventDefault();
-        this.#collapseOrMoveUpToHeader(from);
+        this.#collapseOrFocusParent(from);
         break;
       case "ArrowRight":
         event.preventDefault();
         if (from.localName === "summary") {
-          this.#expandOrMoveDownFromHeader(from);
+          this.#expandOrFocusChild(from);
         }
         break;
       case "Home":
@@ -284,15 +282,12 @@ export class TreeView {
    *   Keyboard shortcut which invoked the Select All command.
    */
   #selectAll(event) {
-    if (!this.multiSelect) {
-      return;
-    }
     const list = event.originalTarget.getRootNode().host;
     if (list?.tabItems) {
       event.preventDefault();
       if (this.selectAllInView) {
         for (const visibleList of new Set(
-          this.treeNodes.map(node => node.list).filter(Boolean)
+          this.treeNodes.map(node => node.list)
         )) {
           this.selectAllInList(visibleList);
         }
@@ -302,56 +297,28 @@ export class TreeView {
     }
   }
 
-  /**
-   * If the focused element is expanded, collapse it. Otherwise, focus the
-   * nearest containing folder summary or card header.
-   *
-   * @param {Element} from
-   */
-  #collapseOrMoveUpToHeader(from) {
+  #collapseOrFocusParent(from) {
     const node = this.#findNode(this.treeNodes, from);
-    const expandStateChanged = node && this.host.setExpanded(node, false);
-    if (expandStateChanged) {
+    if (
+      !node ||
+      (node.type === "folder" && this.host.setExpanded(node, false))
+    ) {
       return;
     }
-
-    const container = from.getRootNode().host;
-
-    // If we're on a nested card header, move up one level.
-    if (container.localName === "moz-card") {
-      if (container.classList.contains("nested-card")) {
-        this.#focusElement(
-          container.parentElement.closest("moz-card").summaryEl
-        );
+    const parent = node.list.closest("details")?.querySelector("summary");
+    if (parent) {
+      const folder = this.#findNode(this.treeNodes, parent);
+      if (folder) {
+        this.#focusNode(folder);
       }
-      return;
-    }
-
-    // If we're in a tab list, move up to the closest header.
-    const parentDetails = container.closest("details");
-    if (parentDetails) {
-      this.#focusElement(parentDetails.querySelector("summary"));
-      return;
-    }
-    const parentCard = container.closest("moz-card");
-    if (parentCard?.summaryEl) {
-      this.#focusElement(parentCard.summaryEl);
     }
   }
 
-  /**
-   * From the card header, expand the card. If is already expanded, focus the
-   * first item in the list.
-   *
-   * @param {Element} header
-   */
-  #expandOrMoveDownFromHeader(header) {
-    const node = this.#findNode(this.treeNodes, header);
-    const expandStateChanged = node && this.host.setExpanded(node, true);
-    if (expandStateChanged) {
-      return;
+  #expandOrFocusChild(from) {
+    const node = this.#findNode(this.treeNodes, from);
+    if (node?.type === "folder" && !this.host.setExpanded(node, true)) {
+      this.#navigate({ direction: "down", keepSelection: true, from });
     }
-    this.#navigate({ direction: "down", keepSelection: true, from: header });
   }
 
   /**
@@ -366,25 +333,19 @@ export class TreeView {
       return false;
     }
     const previousForced = this.#forcedVirtualList;
-    const prevList =
-      this.#tabStopNode?.type !== "card-summary"
-        ? this.#tabStopNode?.list
-        : null;
+    const prevList = this.#tabStopNode?.list;
     this.#activeNode = node;
-    const newList = node.type !== "card-summary" ? node.list : null;
+    const newList = node.list;
     const isCurrent = () =>
       generation === this.#focusGeneration &&
       this.host.isConnected &&
-      (!newList || newList.isConnected) &&
+      newList.isConnected &&
       isSameNode(this.#activeNode, node);
     let forcedList = null;
     let focused = false;
     try {
-      if (newList) {
-        newList.activeIndex = node.index;
-      }
       this.#updateTabStop();
-      if (newList && !node.domNode) {
+      if (!node.domNode) {
         await newList.updateComplete;
         if (!isCurrent()) {
           return false;
@@ -407,13 +368,15 @@ export class TreeView {
       if (!isCurrent() || !el?.isConnected) {
         return false;
       }
-      prevList?.requestVirtualListUpdate();
-      newList?.requestVirtualListUpdate();
+      if (prevList !== newList) {
+        prevList?.requestVirtualListUpdate();
+      }
+      newList.requestVirtualListUpdate();
       el.focus({ preventScroll: true });
       el.scrollIntoView({ block: "nearest" });
       if (
         previousForced &&
-        previousForced.root !== newList?.rootVirtualListEl &&
+        previousForced.root !== newList.rootVirtualListEl &&
         this.#forcedVirtualList === previousForced
       ) {
         this.#forcedVirtualList = null;
@@ -434,18 +397,6 @@ export class TreeView {
           forced.root.isAlwaysVisible = false;
         }
       }
-    }
-  }
-
-  /**
-   * Find and focus the node corresponding to this element.
-   *
-   * @param {Element} element
-   */
-  #focusElement(element) {
-    const node = this.#findNode(this.treeNodes, element);
-    if (node) {
-      this.#focusNode(node);
     }
   }
 
@@ -472,12 +423,9 @@ export class TreeView {
   #findNodeIndex(nodes, element) {
     const elementHost = element.getRootNode().host;
     const elementGuid = element.dataset.guid;
-    return nodes.findIndex(node => {
-      if (node.type === "card-summary") {
-        return node.card?.summaryEl === element;
-      }
-      return node.list === elementHost && node.item.guid === elementGuid;
-    });
+    return nodes.findIndex(
+      node => node.list === elementHost && node.item.guid === elementGuid
+    );
   }
 
   /**
@@ -510,7 +458,7 @@ export class TreeView {
       return;
     }
 
-    const nodes = this.treeNodes.filter(({ type }) => type !== "card-summary");
+    const nodes = this.treeNodes;
     const anchorIndex = nodes.findIndex(
       row => row.list === anchorList && row.item.guid === anchorGuid
     );
@@ -528,8 +476,7 @@ export class TreeView {
       return;
     }
 
-    const selectedLists = [...this.selectedRows.keys()];
-    const listsToUpdate = new Set();
+    const listsToUpdate = new Set(this.selectedRows.keys());
     this.selectedRows.clear();
 
     const start = Math.min(anchorIndex, targetIndex);
@@ -537,9 +484,6 @@ export class TreeView {
     for (let i = start; i <= end; i++) {
       const { list, item } = nodes[i];
       this.#getSelectedGuids(list).add(item.guid);
-      listsToUpdate.add(list);
-    }
-    for (const list of selectedLists) {
       listsToUpdate.add(list);
     }
     for (const list of listsToUpdate) {
@@ -602,17 +546,10 @@ export class TreeView {
       return;
     }
 
-    const newSelectionIsItem = newSelection.type !== "card-summary";
     if (shift) {
-      const boundary = newSelectionIsItem ? newSelection : prevSelection;
-      if (boundary.type !== "card-summary") {
-        this.#extendSelection(boundary.list, boundary.item.guid);
-      }
-      return;
-    }
-
-    this.#clearSelection();
-    if (newSelectionIsItem) {
+      this.#extendSelection(newSelection.list, newSelection.item.guid);
+    } else {
+      this.#clearSelection();
       this.#setAnchor(newSelection.list, newSelection.item.guid);
     }
   }
@@ -626,14 +563,11 @@ export class TreeView {
     const node = this.treeNodes.find(
       candidate =>
         candidate.list === event.originalTarget &&
-        candidate.item?.guid === event.detail.guid
+        candidate.item.guid === event.detail.guid
     );
     if (node && !isSameNode(this.#activeNode, node)) {
       ++this.#focusGeneration;
       this.#activeNode = node;
-      if (node.type !== "card-summary" && node.list) {
-        node.list.activeIndex = node.index;
-      }
       if (
         this.#forcedVirtualList &&
         this.#forcedVirtualList.owner !== node.list
@@ -659,7 +593,7 @@ export class TreeView {
       return [];
     }
     return this.treeNodes
-      .filter(node => node.item && this.isSelected(node.list, node.item.guid))
+      .filter(node => this.isSelected(node.list, node.item.guid))
       .map(node => node.item);
   }
 
@@ -756,17 +690,10 @@ export class TreeView {
    */
   #updateTabStop() {
     const nodes = this.treeNodes;
-    let newTabStop = this.#activeNode;
-    if (!newTabStop || !nodes.some(node => isSameNode(node, newTabStop))) {
-      // Tab stop defaults to the first card header.
-      newTabStop = nodes[0];
-    }
-    this.#tabStopNode = newTabStop;
-
-    // Update tabindex for card headers. (Should be -1 unless actively selected.)
-    const cardHeaders = nodes.filter(({ type }) => type === "card-summary");
-    for (const header of cardHeaders) {
-      header.card.summaryTabIndex = isSameNode(header, newTabStop) ? 0 : -1;
+    this.#tabStopNode =
+      nodes.find(node => isSameNode(node, this.#activeNode)) ?? nodes[0];
+    if (this.#tabStopNode) {
+      this.#tabStopNode.list.activeIndex = this.#tabStopNode.index;
     }
   }
 }
@@ -782,8 +709,5 @@ function isSameNode(a, b) {
   if (!a || !b) {
     return false;
   }
-  if (a.type === "card-summary" || b.type === "card-summary") {
-    return a.type === b.type && a.card === b.card;
-  }
-  return a.list === b.list && a.item?.guid === b.item?.guid;
+  return a.list === b.list && a.item.guid === b.item.guid;
 }

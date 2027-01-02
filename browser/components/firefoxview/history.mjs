@@ -245,10 +245,6 @@ class HistoryInView extends ViewPage {
     return nodes;
   }
 
-  setExpanded() {
-    return false;
-  }
-
   onCardToggle(event) {
     if (!event.target.isExpanded) {
       for (const list of event.target.querySelectorAll("view-tree-list")) {
