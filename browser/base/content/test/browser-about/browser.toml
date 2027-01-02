@@ -11,17 +11,6 @@ support-files = [
 
 ["browser_aboutCertError_clockSkew.js"]
 
-["browser_aboutCertError_coep.js"]
-support-files = [
-  "sandbox_corp_iframe.sjs",
-]
-
-["browser_aboutCertError_coop.js"]
-support-files = [
-  "sandbox_corp_iframe.sjs",
-  "sandbox_corp_popup.html",
-]
-
 ["browser_aboutCertError_exception.js"]
 
 ["browser_aboutCertError_exceptionPolicy.js"]
@@ -67,6 +56,8 @@ support-files = [
 ["browser_aboutNetError_framePolicy.js"]
 support-files = [
   "csp_iframe.sjs",
+  "sandbox_corp_iframe.sjs",
+  "sandbox_corp_popup.html",
   "xfo_iframe.sjs",
 ]
 
