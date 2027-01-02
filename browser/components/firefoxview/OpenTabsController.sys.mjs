@@ -10,53 +10,24 @@ ChromeUtils.defineESModuleGetters(lazy, {
 });
 
 export class OpenTabsController {
-  /**
-   * Checks if a given tab is within a container (contextual identity)
-   *
-   * @param {MozTabbrowserTab[]} tab
-   *   Tab to fetch container info on.
-   * @returns {object[]}
-   *   Container object.
-   */
-  #getContainerObj(tab) {
-    let userContextId = tab.getAttribute("usercontextid");
-    let containerObj = null;
-    if (userContextId) {
-      containerObj =
-        lazy.ContextualIdentityService.getPublicIdentityFromId(userContextId);
-    }
-    return containerObj;
-  }
-
-  /**
-   * Gets an array of tab indicators (if any) when normalizing for fxview-tab-list
-   *
-   * @param {MozTabbrowserTab[]} tab
-   *   Tab to fetch container info on.
-   * @returns {Array[]}
-   *  Array of named tab indicators
-   */
-  #getIndicatorsForTab(tab) {
+  #getIndicatorsForTab(tab, containerObj) {
     let tabIndicators = [];
-    let hasAttention =
-      (tab.pinned &&
-        (tab.hasAttribute("attention") || tab.hasAttribute("titlechanged"))) ||
-      (!tab.pinned && tab.hasAttribute("attention"));
-
     if (tab.pinned) {
       tabIndicators.push("pinned");
     }
-    if (this.#getContainerObj(tab)) {
+    if (containerObj) {
       tabIndicators.push("container");
     }
-    if (hasAttention) {
+    if (
+      tab.hasAttribute("attention") ||
+      (tab.pinned && tab.hasAttribute("titlechanged"))
+    ) {
       tabIndicators.push("attention");
-    }
-    if (tab.hasAttribute("soundplaying") && !tab.hasAttribute("muted")) {
-      tabIndicators.push("soundplaying");
     }
     if (tab.hasAttribute("muted")) {
       tabIndicators.push("muted");
+    } else if (tab.hasAttribute("soundplaying")) {
+      tabIndicators.push("soundplaying");
     }
 
     return tabIndicators;
@@ -67,43 +38,22 @@ export class OpenTabsController {
    *
    * @param {boolean} isRecentBrowsing
    *   Whether the tabs are going to be displayed on the Recent Browsing page or not
-   * @param {Array[]} tabIndicators
+   * @param {string[]} tabIndicators
    *   Array of tab indicators for the given tab
    * @returns {string}
    *  L10n ID string
    */
   getPrimaryL10nId(isRecentBrowsing, tabIndicators) {
-    let indicatorL10nId = null;
     if (isRecentBrowsing) {
-      return indicatorL10nId;
+      return null;
     }
-    if (
-      tabIndicators?.includes("pinned") &&
-      tabIndicators?.includes("bookmark")
-    ) {
-      indicatorL10nId = "firefoxview-opentabs-bookmarked-pinned-tab";
-    } else if (tabIndicators?.includes("pinned")) {
-      indicatorL10nId = "firefoxview-opentabs-pinned-tab";
-    } else if (tabIndicators?.includes("bookmark")) {
-      indicatorL10nId = "firefoxview-opentabs-bookmarked-tab";
+    const bookmarked = tabIndicators.includes("bookmark");
+    if (tabIndicators.includes("pinned")) {
+      return bookmarked
+        ? "firefoxview-opentabs-bookmarked-pinned-tab"
+        : "firefoxview-opentabs-pinned-tab";
     }
-    return indicatorL10nId;
-  }
-
-  /**
-   * Gets the primary l10n args for a tab when normalizing for fxview-tab-list
-   *
-   * @param {MozTabbrowserTab[]} tab
-   *   Tab to fetch container info on.
-   * @param {boolean} isRecentBrowsing
-   *   Whether the tabs are going to be displayed on the Recent Browsing page or not
-   * @param {string} url
-   *   URL for the given tab
-   * @returns {string}
-   *  L10n ID args
-   */
-  #getPrimaryL10nArgs(tab, isRecentBrowsing, url) {
-    return JSON.stringify({ tabTitle: tab.label, url });
+    return bookmarked ? "firefoxview-opentabs-bookmarked-tab" : null;
   }
 
   /**
@@ -118,34 +68,30 @@ export class OpenTabsController {
    *   Formatted objects.
    */
   getTabListItems(tabs, isRecentBrowsing) {
-    let filtered = tabs?.filter(tab => !tab.closing && !tab.hidden);
-
-    return filtered.map(tab => {
-      let tabIndicators = this.#getIndicatorsForTab(tab);
-      let containerObj = this.#getContainerObj(tab);
-      const url = tab?.linkedBrowser?.currentURI?.spec || "";
+    const visibleTabs = tabs.filter(tab => !tab.closing && !tab.hidden);
+    return visibleTabs.map(tab => {
+      const userContextId = tab.getAttribute("usercontextid");
+      const containerObj = userContextId
+        ? lazy.ContextualIdentityService.getPublicIdentityFromId(userContextId)
+        : null;
+      const indicators = this.#getIndicatorsForTab(tab, containerObj);
+      const url = tab.linkedBrowser?.currentURI?.spec || "";
+      const showActions = isRecentBrowsing || !tab.pinned;
+      const actionArgs = showActions
+        ? JSON.stringify({ tabTitle: tab.label })
+        : null;
       return {
         containerObj,
-        indicators: tabIndicators,
+        indicators,
         icon: tab.getAttribute("image"),
-        primaryL10nId: this.getPrimaryL10nId(isRecentBrowsing, tabIndicators),
-        primaryL10nArgs: this.#getPrimaryL10nArgs(tab, isRecentBrowsing, url),
-        secondaryL10nId:
-          isRecentBrowsing || (!isRecentBrowsing && !tab.pinned)
-            ? "fxviewtabrow-options-menu-button"
-            : null,
-        secondaryL10nArgs:
-          isRecentBrowsing || (!isRecentBrowsing && !tab.pinned)
-            ? JSON.stringify({ tabTitle: tab.label })
-            : null,
-        tertiaryL10nId:
-          isRecentBrowsing || (!isRecentBrowsing && !tab.pinned)
-            ? "fxviewtabrow-close-tab-button"
-            : null,
-        tertiaryL10nArgs:
-          isRecentBrowsing || (!isRecentBrowsing && !tab.pinned)
-            ? JSON.stringify({ tabTitle: tab.label })
-            : null,
+        primaryL10nId: this.getPrimaryL10nId(isRecentBrowsing, indicators),
+        primaryL10nArgs: JSON.stringify({ tabTitle: tab.label, url }),
+        secondaryL10nId: showActions
+          ? "fxviewtabrow-options-menu-button"
+          : null,
+        secondaryL10nArgs: actionArgs,
+        tertiaryL10nId: showActions ? "fxviewtabrow-close-tab-button" : null,
+        tertiaryL10nArgs: actionArgs,
         tabElement: tab,
         time: tab.lastSeenActive,
         title: tab.label,

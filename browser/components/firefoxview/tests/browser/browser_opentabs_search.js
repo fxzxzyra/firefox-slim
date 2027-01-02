@@ -92,7 +92,12 @@ add_task(async function search_open_tabs_recent_browsing() {
   await switchToWindow(win2);
   await NonPrivateTabs.readyWindowsPromise;
 
-  for (let i = 0; i < NUMBER_OF_TABS; i++) {
+  const pinnedTab = await BrowserTestUtils.openNewForegroundTab(
+    win2.gBrowser,
+    TEST_URL
+  );
+  win2.gBrowser.pinTab(pinnedTab);
+  for (let i = 1; i < NUMBER_OF_TABS; i++) {
     await BrowserTestUtils.openNewForegroundTab(win2.gBrowser, TEST_URL);
   }
   await openFirefoxViewTab(window).then(async viewTab => {
@@ -135,6 +140,21 @@ add_task(async function search_open_tabs_recent_browsing() {
     );
     is(showAllLink.role, "link", "The show all control is a link.");
     ok(BrowserTestUtils.isHidden(showAllLink), "The show all link is hidden.");
+
+    const list = slot.viewCards[0].tabList;
+    const pinnedRow = Array.from(list.rowEls).find(
+      row => row.tabElement === pinnedTab
+    );
+    ok(pinnedRow.secondaryButtonEl, "The pinned result has a menu");
+    const tabClosed = BrowserTestUtils.waitForTabClosing(pinnedTab);
+    EventUtils.synthesizeMouseAtCenter(pinnedRow.tertiaryButtonEl, {}, content);
+    await tabClosed;
+    await TestUtils.waitForCondition(
+      () =>
+        list.rowEls.length === NUMBER_OF_TABS - 1 &&
+        Array.from(list.rowEls).every(row => row.tabElement !== pinnedTab),
+      "Closing the pinned result keeps the other matches"
+    );
   });
   await cleanup();
 });

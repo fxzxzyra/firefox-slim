@@ -92,7 +92,7 @@ class OpenTabsInView extends ViewPage {
         return;
       }
       this.initialWindowsReady = true;
-      this._updateWindowList();
+      this.windows = this.openTabsTarget.currentWindows;
     });
 
     for (let card of this.viewCards) {
@@ -306,7 +306,7 @@ class OpenTabsInView extends ViewPage {
 
   /**
    * Render a template for the 'Recent browsing' page, which shows a shorter list of
-   * open tabs in the current window.
+   * open tabs ordered by recent activity.
    *
    * @returns {TemplateResult}
    *   The recent browsing template.
@@ -326,43 +326,9 @@ class OpenTabsInView extends ViewPage {
     return Array.from(this.viewCards, card => card.tabList).filter(Boolean);
   }
 
-  handleEvent({ detail, type }) {
-    let windowIds;
-    switch (type) {
-      case "TabRecencyChange":
-      case "TabChange":
-        windowIds = detail.windowIds;
-        this._updateWindowList();
-        this.bookmarkList.setTrackedUrls(this.#getAllTabUrls());
-        break;
-    }
-    if (this.recentBrowsing) {
-      return;
-    }
-    if (windowIds?.length) {
-      // there were tab changes to one or more windows
-      for (let winId of windowIds) {
-        const cardForWin = this.shadowRoot.querySelector(
-          `view-opentabs-card[data-inner-id="${winId}"]`
-        );
-        if (this.searchQuery) {
-          cardForWin?.updateSearchResults();
-        }
-        cardForWin?.requestUpdate();
-      }
-    } else {
-      let winId = window.windowGlobalChild.innerWindowId;
-      let cardForWin = this.shadowRoot.querySelector(
-        `view-opentabs-card[data-inner-id="${winId}"]`
-      );
-      if (this.searchQuery) {
-        cardForWin?.updateSearchResults();
-      }
-    }
-  }
-
-  async _updateWindowList() {
+  handleEvent() {
     this.windows = this.openTabsTarget.currentWindows;
+    this.bookmarkList.setTrackedUrls(this.#getAllTabUrls());
   }
 }
 customElements.define("view-opentabs", OpenTabsInView);
@@ -379,6 +345,7 @@ customElements.define("view-opentabs", OpenTabsInView);
  */
 class OpenTabsInViewCard extends ViewPageContent {
   #bookmarkUpdate = 0;
+  #tabItems = [];
 
   static properties = {
     showMore: { type: Boolean },
@@ -386,7 +353,6 @@ class OpenTabsInViewCard extends ViewPageContent {
     title: { type: String },
     recentBrowsing: { type: Boolean },
     searchQuery: { type: String },
-    searchResults: { type: Array },
     showAll: { type: Boolean },
     cumulativeSearches: { type: Number },
     bookmarkList: { type: Object },
@@ -400,7 +366,6 @@ class OpenTabsInViewCard extends ViewPageContent {
     this.title = "";
     this.recentBrowsing = false;
     this.searchQuery = "";
-    this.searchResults = null;
     this.showAll = false;
     this.cumulativeSearches = 0;
     this.controller = new lazy.OpenTabsController();
@@ -433,7 +398,7 @@ class OpenTabsInViewCard extends ViewPageContent {
     return (
       this.recentBrowsing &&
       this.searchQuery &&
-      this.searchResults.length > MAX_TABS_FOR_RECENT_BROWSING &&
+      this.#tabItems.length > MAX_TABS_FOR_RECENT_BROWSING &&
       !this.showAll
     );
   }
@@ -443,8 +408,8 @@ class OpenTabsInViewCard extends ViewPageContent {
       return false;
     }
 
-    let tabCount = (this.searchQuery ? this.searchResults : this.tabs).length;
-    return tabCount > OpenTabsInViewCard.MAX_TABS_FOR_COMPACT_HEIGHT;
+    const unpinned = this.#tabItems.filter(item => !item.tabElement.pinned);
+    return unpinned.length > OpenTabsInViewCard.MAX_TABS_FOR_COMPACT_HEIGHT;
   }
 
   toggleShowMore(event) {
@@ -550,8 +515,7 @@ class OpenTabsInViewCard extends ViewPageContent {
             secondaryActionClass="options-button"
             tertiaryActionClass="dismiss-button"
             .maxTabsLength=${this.getMaxTabsLength()}
-            .tabItems=${this.searchResults ||
-            this.controller.getTabListItems(this.tabs, this.recentBrowsing)}
+            .tabItems=${this.#tabItems}
             .searchQuery=${this.searchQuery}
             .pinnedTabsGridView=${!this.recentBrowsing}
             ><view-opentabs-contextmenu slot="menu"></view-opentabs-contextmenu>
@@ -593,18 +557,19 @@ class OpenTabsInViewCard extends ViewPageContent {
         ? this.cumulativeSearches + 1
         : 0;
     }
-    if (changedProperties.has("searchQuery") || changedProperties.has("tabs")) {
-      this.updateSearchResults();
+    if (
+      changedProperties.has("searchQuery") ||
+      changedProperties.has("tabs") ||
+      changedProperties.has("recentBrowsing")
+    ) {
+      const items = this.controller.getTabListItems(
+        this.tabs,
+        this.recentBrowsing
+      );
+      this.#tabItems = this.searchQuery
+        ? searchTabList(this.searchQuery, items)
+        : items;
     }
-  }
-
-  updateSearchResults() {
-    this.searchResults = this.searchQuery
-      ? searchTabList(
-          this.searchQuery,
-          this.controller.getTabListItems(this.tabs)
-        )
-      : null;
   }
 
   updated() {
@@ -619,6 +584,9 @@ class OpenTabsInViewCard extends ViewPageContent {
     }
     const bookmarkStates = new Map();
     for (const { url } of tabList.tabItems) {
+      if (bookmarkStates.has(url)) {
+        continue;
+      }
       const isBookmark = await bookmarkList.isBookmark(url);
       if (
         update !== this.#bookmarkUpdate ||
