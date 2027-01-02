@@ -51,8 +51,6 @@ MOZ_SRC_FILES += [
     "FinderChild.sys.mjs",
     "InlineSpellCheckerChild.sys.mjs",
     "InlineSpellCheckerParent.sys.mjs",
-    "InputPickerChildCommon.sys.mjs",
-    "InputPickerParentCommon.sys.mjs",
     "KeyPressEventModelCheckerChild.sys.mjs",
     "NetErrorChild.sys.mjs",
     "NetErrorParent.sys.mjs",

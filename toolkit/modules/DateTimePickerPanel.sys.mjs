@@ -2,10 +2,6 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-import { InputPickerPanelCommon } from "./InputPickerPanelCommon.sys.mjs";
-
-/** @import {OpenPickerInfo} from "./InputPickerPanelCommon.sys.mjs" */
-
 const TIME_PICKER_WIDTH = "12.8em";
 const TIME_PICKER_HEIGHT = "22.8em";
 const DATE_PICKER_WIDTH = "24em";
@@ -16,10 +12,68 @@ const DATETIME_PICKER_HEIGHT = "26.9em";
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 
-export class DateTimePickerPanel extends InputPickerPanelCommon {
+export class DateTimePickerPanel {
+  #element;
+  #type;
+  #detail;
+  /** @type {AbortController} */
+  #abortController;
+
+  /**
+   * @param {XULElement} element
+   */
   constructor(element) {
-    super(element, "chrome://global/content/datetimepicker.xhtml");
+    this.#element = element;
   }
+
+  get #popupFrame() {
+    const id = `${this.#element.id}PopupFrame`;
+    let frame = this.#element.ownerDocument.getElementById(id);
+    if (!frame) {
+      frame = this.#element.ownerDocument.createXULElement("iframe");
+      frame.id = id;
+      this.#element.appendChild(frame);
+    }
+    return frame;
+  }
+
+  openPicker(type, rect, detail, isDarkBackground) {
+    const info = this.#getPickerInfo(type);
+    // TODO: Resize picker according to content zoom level
+    this.#element.style.fontSize = "10px";
+    // The color scheme is inherited by the popup frame's document, so the
+    // picker's system colors match the input's.
+    this.#element.style.colorScheme = isDarkBackground ? "dark" : "light";
+    this.#type = info.type;
+    this.#detail = detail;
+    this.#abortController = new AbortController();
+    this.#popupFrame.addEventListener("load", this, {
+      capture: true,
+      signal: this.#abortController.signal,
+    });
+    this.#popupFrame.setAttribute(
+      "src",
+      "chrome://global/content/datetimepicker.xhtml"
+    );
+    this.#popupFrame.style.width = info.width;
+    this.#popupFrame.style.height = info.height;
+    this.#element.openPopupAtScreenRect(
+      "after_start",
+      rect.left,
+      rect.top,
+      rect.width,
+      rect.height,
+      false,
+      false
+    );
+  }
+
+  /**
+   * @typedef {object} OpenPickerInfo
+   * @property {string} type The picker type
+   * @property {string} width The picker width in CSS value
+   * @property {string} height The picker height in CSS value
+   */
 
   /**
    * Picker window initialization function called when opening the picker
@@ -27,7 +81,7 @@ export class DateTimePickerPanel extends InputPickerPanelCommon {
    * @param {string} type The input element type
    * @returns {OpenPickerInfo}
    */
-  openPickerImpl(type) {
+  #getPickerInfo(type) {
     if (
       type == "datetime-local" &&
       !Services.prefs.getBoolPref("dom.forms.datetime.timepicker")
@@ -60,14 +114,23 @@ export class DateTimePickerPanel extends InputPickerPanelCommon {
     throw new Error(`Unexpected type ${type}`);
   }
 
+  closePicker(clear) {
+    if (clear) {
+      this.#element.dispatchEvent(new CustomEvent("InputPickerValueCleared"));
+    }
+    this.#type = undefined;
+    this.#abortController.abort();
+    this.#popupFrame.setAttribute("src", "");
+    this.#element.hidePopup();
+  }
+
   /**
    * Popup frame initialization function called when the picker window is loaded
    *
-   * @param {string} type The picker type
-   * @param {object} detail The argument from the child actor's openPickerImpl
-   * @returns An argument object to pass to the popup frame
+   * @param {object} detail Input constraints and value from the child actor
    */
-  initPickerImpl(type, detail) {
+  initPicker(detail) {
+    const type = this.#type;
     let locale = new Services.intl.Locale(
       Services.locale.webExposedLocales[0],
       {
@@ -149,7 +212,16 @@ export class DateTimePickerPanel extends InputPickerPanelCommon {
         weekdayStrings,
       });
     }
-    return flattenDetail;
+    this.postMessageToPicker({ name: "PickerInit", detail: flattenDetail });
+  }
+
+  sendPickerValueChanged(value) {
+    let detail = this.#getInputValue(this.#type, value);
+    this.#element.dispatchEvent(
+      new CustomEvent("InputPickerValueChanged", {
+        detail,
+      })
+    );
   }
 
   /**
@@ -158,7 +230,7 @@ export class DateTimePickerPanel extends InputPickerPanelCommon {
    * @param {string} type
    * @param {object} pickerState
    */
-  sendPickerValueChangedImpl(type, pickerState) {
+  #getInputValue(type, pickerState) {
     let { year, month, day, hour, minute, second, millisecond } = pickerState;
     if (month !== undefined) {
       // Month value from input box starts from 1 instead of 0
@@ -197,5 +269,44 @@ export class DateTimePickerPanel extends InputPickerPanelCommon {
       firstDayOfWeek,
       weekends,
     };
+  }
+
+  handleEvent(aEvent) {
+    switch (aEvent.type) {
+      case "load": {
+        this.initPicker(this.#detail);
+        this.#popupFrame.contentWindow.addEventListener("message", this, {
+          signal: this.#abortController.signal,
+        });
+        break;
+      }
+      case "message": {
+        this.handleMessage(aEvent);
+        break;
+      }
+    }
+  }
+
+  handleMessage(aEvent) {
+    if (!this.#popupFrame.contentDocument.nodePrincipal.isSystemPrincipal) {
+      return;
+    }
+
+    switch (aEvent.data.name) {
+      case "PickerPopupChanged": {
+        this.sendPickerValueChanged(aEvent.data.detail);
+        break;
+      }
+      case "ClosePopup": {
+        this.closePicker(aEvent.data.detail);
+        break;
+      }
+    }
+  }
+
+  postMessageToPicker(data) {
+    if (this.#popupFrame.contentDocument.nodePrincipal.isSystemPrincipal) {
+      this.#popupFrame.contentWindow.postMessage(data, "*");
+    }
   }
 }

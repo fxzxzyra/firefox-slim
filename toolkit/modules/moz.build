@@ -135,7 +135,6 @@ MOZ_SRC_FILES += [
     "AuthLogger.sys.mjs",
     "DateTimePickerPanel.sys.mjs",
     "FaviconUtils.sys.mjs",
-    "InputPickerPanelCommon.sys.mjs",
     "PrefUtils.sys.mjs",
     "WebAuthnPromptHelper.sys.mjs",
 ]
