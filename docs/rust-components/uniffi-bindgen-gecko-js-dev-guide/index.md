@@ -13,7 +13,6 @@ This means the `uniffi-bindgen-gecko-js` code may look different than other bind
 :titlesonly:
 :maxdepth: 1
 
-js-and-cpp-layers
 lifting-and-lowering
 rust-calls
 js-callback-interfaces

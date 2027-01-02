@@ -1,5 +1,8 @@
 # Rust Calls from JavaScript
 
+The UniFFI generator produces JavaScript modules and C++ dispatch code that share a numeric ID for each Rust function.
+Gecko's {doc}`Web IDL bindings </dom/webIdlBindings/index>` expose the C++ entry points to privileged JavaScript through the `UniFFIScaffolding` namespace in `dom/chrome-webidl/UniFFI.webidl`.
+
 ## Background
 
 * [UniFFI general documentation](https://mozilla.github.io/uniffi-rs/latest/internals/rust_calls.html).
@@ -8,7 +11,7 @@
 
 ## Sync Rust calls
 
-* The generated JavaScript code calls [UniffiScaffolding.callSync()](https://searchfox.org/firefox-main/source/dom/chrome-webidl/UniFFI.webidl).
+* The generated JavaScript code calls [UniFFIScaffolding.callSync()](https://searchfox.org/firefox-main/source/dom/chrome-webidl/UniFFI.webidl).
   * The first argument to `callSync()` is a numeric identifier for the FFI call, known to both the JavaScript and C++ code generators.
   * That is followed by lowered argument from the JavaScript call.
 * The generated C++ code then performs the second phase of argument lowering and makes the Rust call.
@@ -18,7 +21,7 @@
 
 ## Wrapped-async calls
 
-* `UniffiScaffolding.callAsyncWrapper` is called instead of `UniffiScaffolding.callSync`.
+* `UniFFIScaffolding.callAsyncWrapper` is called instead of `UniFFIScaffolding.callSync`.
 * The generated C++ code schedules the Rust call in a worker thread.
 * The generated C++ code returns a `Promise` to JavaScript
 * The generated C++ code resolves that promise using the returned Rust value.
@@ -26,7 +29,7 @@
 
 ## Async calls
 
-* Use `UniffiScaffolding.callAsync()` is used to make the Rust call
+* The generated JavaScript calls `UniFFIScaffolding.callAsync()`.
 * The generated C++ code returns a `Promise` to JavaScript
 * The generated C++ code implements the future callback and polls the Rust function as described in the [UniFFI async overview](https://mozilla.github.io/uniffi-rs/latest/internals/async-overview.html).
 * Once the Rust future is complete, the C++ code resolves the JavaScript promise with the result
