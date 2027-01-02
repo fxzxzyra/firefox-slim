@@ -21,28 +21,24 @@ as the copy of libxul used for gtests. (Even though Rust 2018 mostly doesn't
 require `extern crate` declarations, these ones are necessary because the
 gkrust setup is non-typical.)
 
-After adding your crate, execute `cargo update -p gkrust-shared` to update
-the `Cargo.lock` file. You will also need to do this any time you change the
-dependencies in a `Cargo.toml` file. If you don't, you will get a build error
-saying **"error: the lock file /home/njn/moz/mc3/Cargo.lock needs to be updated
-but --frozen was passed to prevent this"**.
+The root {searchfox}`Cargo.toml` defines the workspace. Its `members`
+list includes top-level build and test targets. In-tree path dependencies
+can also become members automatically. Check the workspace's `exclude`
+list before adding a crate. Excluding a crate from membership does not
+prevent another crate from depending on it.
 
-By default, all Cargo packages in the mozilla-central repository are part of
-the same
-{searchfox}`workspace <toolkit/library/rust/shared/lib.rs>`
-and will share the `Cargo.lock` file and `target` directory in the root of
-the repository. You can change this behavior by adding a path to the
-`exclude` list in the top-level `Cargo.toml` file. You may want to do
-this if your package's development workflow includes dev-dependencies that
-aren't needed by general Firefox developers or test infrastructure.
+Workspace members share the root `Cargo.lock`. After changing dependencies,
+update the lockfile and review the resulting dependency graph. Once all
+sources are available locally, verify the lockfile from the source root:
 
-The actual build mechanism is as follows. The build system generates a special
-'Rust unified library' crate, compiles that to a static library
-(`libgkrust.a`), and links that into libxul, so all public symbols will be
-available to C++ code. Building a static library that is linked into a dynamic
-library is easier than building dynamic libraries directly, and it also avoids
-some subtle issues around how mozalloc works that make the Rust dynamic library
-path a little wonky.
+```sh
+cargo --config .cargo/config.toml.in metadata --locked --offline --format-version 1 --all-features
+```
+
+The `gkrust` crate in `toolkit/library/rust` depends on `gkrust-shared`.
+Cargo builds `gkrust` as a static library (`libgkrust.a`) for linking
+into libxul. Use an explicit FFI boundary for functions called from C++.
+See [Rust/C++ interop](/writing-rust-code/cpp-interop.md).
 
 ## Linking Rust crates into something else
 
@@ -54,9 +50,7 @@ RustLibrary("crate_name")
 ```
 
 where `crate_name` matches the name from the `[package]` section of your
-`Cargo.toml`. You can refer to {searchfox}`the moz.build file <mozilla-central/rev/603b9fded7a11ff213c0f415198cd637b7c86614:toolkit/library/rust/moz.build#9>` and {searchfox}`the Cargo.toml file <mozilla-central/rev/603b9fded7a11ff213c0f415198cd637b7c86614:toolkit/library/rust/Cargo.toml>` that are used for libxul.
-
-You can then add `USE_LIBS += ['crate_name']` to the `moz.build` file
+`Cargo.toml`. You can then add `USE_LIBS += ['crate_name']` to the `moz.build` file
 that defines the binary as you would with any other library in the tree.
 
 :::{important}
@@ -65,12 +59,12 @@ eventually linked into libxul. The build system enforces that only a single
 `RustLibrary` may be linked into a binary. If you need to do this, you
 will have to add a `RustLibrary` to link to any standalone binaries that
 link the intermediate library, and also add the Rust crate to the libxul
-dependencies as in [linking Rust Crates into libxul].
+dependencies as in [Linking Rust crates into libxul](#linking-rust-crates-into-libxul).
 :::
 
 ## Conditional compilation
 
-Edit {searchfox}`tool/library/rust/gkrust-features.mozbuild <toolkit/library/rust/gkrust-features.mozbuild>`
+Edit {searchfox}`toolkit/library/rust/gkrust-features.mozbuild`
 to expose build flags as Cargo features.
 
 ## Standalone Rust programs
@@ -84,15 +78,12 @@ because it's shipped with Firefox) then add this rule to the `moz.build`
 file:
 
 ```python
-RUST_PROGRAMS = ["prog_name"]
+RustProgram("prog_name")
 ```
 
-where *prog_name* is the name of the executable as specified in the
-`Cargo.toml` (and probably also matches the name of the directory).
-
-Otherwise, if the standalone Rust program must run on the compile host (e.g.
-because it's used to build Firefox but not shipped with Firefox) then do the
-same thing, but use `HOST_RUST_PROGRAMS` instead of `RUST_PROGRAMS`.
+Use the executable name from `Cargo.toml`. For a build tool that runs
+on the host, use `HostRustProgram("prog_name")` instead. Include the new
+directory in the parent build file so the build visits it.
 
 ## Where should I put my crate?
 
@@ -116,9 +107,7 @@ each third-party crate's code is committed into mozilla-central. As a result,
 building Firefox does not involve downloading any third-party crates.
 
 If you add a dependency on a new crate you must run `mach vendor rust` to
-vendor the dependencies into that directory. (Note that `mach vendor rust`
-[may not work as well on Windows](https://bugzilla.mozilla.org/show_bug.cgi?id=1938341)
-as on other platforms.)
+vendor the dependencies into that directory.
 
 When it comes to checking the suitability of third-party code for inclusion
 into mozilla-central, keep the following in mind.
@@ -143,28 +132,7 @@ vendored into mozilla-central.
 
 ## Patching third-party crates
 
-Sometimes you might want to temporarily patch a third-party crate, for local
-builds or for a try push.
-
-To do this, first add an entry to the `[patch.crates-io]` section of the
-top-level `Cargo.toml` that points to the crate within `third_party`. For
-example
-
-```toml
-bitflags = { path = "third_party/rust/bitflags" }
-```
-
-Next, run `cargo update -p $CRATE_NAME --precise $VERSION`, where
-`$CRATE_NAME` is the name of the patched crate, and `$VERSION` is its
-version number. This will update the `Cargo.lock` file.
-
-Then, make the local changes to the crate.
-
-Finally, make sure you don't accidentally land the changes to the crate or the
-`Cargo.lock` file.
-
-For an example of a more complex workflow involving a third-party crate, see
-{searchfox}`mp4parse-rust/README.md <media/mp4parse-rust/README.md>`.
-It describes the workflow for a crate that is hosted on GitHub, and for which
-changes are made via GitHub pull requests, but all pull requests must also be
-tested within mozilla-central before being merged.
+Keep imported sources intact. Prefer changes in the calling crate or
+the Firefox build integration. If a dependency itself needs a fix,
+develop it in a separate checkout and work with the upstream project.
+For an example, see {searchfox}`media/mp4parse-rust/README.md`.

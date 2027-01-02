@@ -10,20 +10,21 @@ To format all the Rust code within a directory `$DIR`, run:
 
 ## Using Cargo
 
-Many Cargo commands can be run on individual crates. Change into the directory
-containing the crate's `Cargo.toml` file, and then run the command with
-`MOZ_TOPOBJDIR` and `MOZ_TOPSRCDIR` set appropriately. For example, to generate
-and view rustdocs for the `xpcom` crate, run these commands:
+Run Cargo from the source root and pass the repository's source
+configuration to use vendored dependencies. For example, generate the
+API documentation for the language identifier wrapper:
 
-```
-cd xpcom/rust/xpcom
-MOZ_TOPOBJDIR=$OBJDIR MOZ_TOPSRCDIR=$SRCDIR cargo doc
-cd -
-firefox target/doc/xpcom/index.html
+```sh
+cargo --config .cargo/config.toml.in doc --offline --locked --no-deps -p unic-langid-ffi
 ```
 
-where `$OBJDIR` is the path to the object directory and `$SRCDIR` the path to
-the source directory.
+Open the `unic_langid_ffi/index.html` path printed by Cargo. The output
+directory depends on `CARGO_TARGET_DIR`.
+
+Crates that consume Gecko build outputs, such as `xpcom`, also need
+generated files and the `MOZ_TOPOBJDIR` and `MOZ_TOPSRCDIR` paths.
+Use the [Rust test instructions](/testing-rust-code/index.md) to run
+tests with the build prerequisites in place.
 
 ## Using static prefs
 

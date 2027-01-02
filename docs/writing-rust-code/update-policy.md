@@ -1,11 +1,9 @@
 # Rust Update Policy
 
-We document here the decision making and planning around when we update the
-Rust toolchains used and required to build Firefox.
-
-This allows contributors to know when new features will be usable, and
-downstream packagers to know what toolchain will be required for each Firefox
-release. Both benefit from the predictability of a schedule.
+This page describes the upstream Firefox release policy. For this checkout,
+check `workspace.package.rust-version` in the root `Cargo.toml` and
+`MINIMUM_RUST_VERSION` in `python/mozboot/mozboot/util.py`. The latter
+is used by the configure check in `build/moz.configure/rust.configure`.
 
 ## Policy
 
@@ -23,9 +21,7 @@ We don't upgrade the Rust version in the beta or release branches of Firefox.
 The following exceptions apply:
 
 - We may use a Rust version from the Rust beta or nightly channels for new
-  platforms (e.g. we did so for Android, arm64 Windows and arm64 macOS), and
-  later upgrade when that Rust version becomes stable (we may even do so on the
-  Firefox beta branch).
+  platforms and switch back when that version becomes stable.
 
 - We may skip the update (or backout the update) if major problems are
   encountered (typically, we've had to do so because of build problems, crash

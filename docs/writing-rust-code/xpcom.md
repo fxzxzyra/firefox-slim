@@ -11,9 +11,7 @@ following dependencies in its `Cargo.toml` file.
 
 ```toml
 [dependencies]
-libc = "0.2"
 nserror = { path = "../../../xpcom/rust/nserror" }
-nsstring = { path = "../../../xpcom/rust/nsstring" }
 xpcom = { path = "../../../xpcom/rust/xpcom" }
 ```
 
@@ -27,10 +25,10 @@ The Rust code will need to import some basic types. `xpcom::interfaces`
 contains all the usual `nsI` interfaces.
 
 ```rust
-use libc::c_char;
+use std::ffi::c_char;
 use nserror::nsresult;
 use std::sync::atomic::{AtomicBool, Ordering};
-use xpcom::{interfaces::nsISupports, RefPtr};
+use xpcom::{interfaces::nsISupports, xpcom};
 ```
 
 The next part declares the implementation.
@@ -72,7 +70,7 @@ XPCOM methods are unsafe by default, but the
 [xpcom_method!](https://searchfox.org/firefox-main/source/xpcom/rust/xpcom/src/method.rs)
 macro can be used to clean this up. It also takes care of null-checking and
 hiding pointers behind references, lets you return a `Result` instead of an
-`nsresult,` and so on.
+`nsresult`, and so on.
 
 To use this type within Rust code, do something like the following.
 
@@ -81,29 +79,24 @@ let observer = MyObserver::allocate(InitMyObserver {
   ran: AtomicBool::new(false),
 });
 let rv = unsafe {
-  observer.Observe(x.coerce(),
-                   cstr!("some-topic").as_ptr(),
-                   ptr::null())
+    observer.Observe(std::ptr::null(), c"some-topic".as_ptr(), std::ptr::null())
 };
 assert!(rv.succeeded());
+assert!(observer.ran.load(Ordering::SeqCst));
 ```
 
-The implementation has an (auto-generated) `allocate` method that takes in an
-initialization struct, and returns a `RefPtr` to the instance.
-
-`coerce` casts any XPCOM object to one of its base interfaces; in this case,
-the base interface is `nsISupports`. In C++, this would be handled
-automatically through inheritance, but Rust doesn’t have inheritance, so the
-conversion must be explicit.
+`allocate` returns a `RefPtr<MyObserver>`. This example calls the method
+directly. To register an observer with the service, use
+`observer.coerce::<xpcom::interfaces::nsIObserver>()`. See
+`Rust_ObserveFromRust` in `xpcom/rust/gtest/xpcom/test.rs` for registration,
+notification and removal.
 
 ## Bigger examples
 
 The following XPCOM components are written in Rust.
 
 - [kvstore](https://searchfox.org/firefox-main/source/toolkit/components/kvstore),
-  which exposes the LMDB key-value store (via the [Rkv
-  library](https://docs.rs/rkv)) The API is asynchronous, using `moz_task` to
-  schedule all I/O on a background thread, and supports getting, setting, and
-  iterating over keys.
+  which provides asynchronous key-value operations. The service uses
+  `moz_task` to schedule I/O on a background thread.
 - [cert_storage](https://searchfox.org/firefox-main/source/security/manager/ssl/cert_storage),
   which stores lists of [revoked intermediate certificates](https://blog.mozilla.org/security/2015/03/03/revoking-intermediate-certificates-introducing-onecrl/).
