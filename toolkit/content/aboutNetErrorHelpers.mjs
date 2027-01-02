@@ -99,9 +99,8 @@ export function addCertException() {
   );
 }
 
-export async function getFailedCertificatesAsPEMString() {
+export async function getFailedCertificatesAsPEMString(failedCertInfo) {
   let locationUrl = document.location.href;
-  let failedCertInfo = document.getFailedCertSecurityInfo();
   let errorMessage = failedCertInfo.errorMessage;
   let hasHSTS = failedCertInfo.hasHSTS.toString();
   let hasHPKP = failedCertInfo.hasHPKP.toString();
@@ -112,7 +111,7 @@ export async function getFailedCertificatesAsPEMString() {
       { id: "cert-error-details-cert-chain-label" },
     ]);
 
-  let certStrings = failedCertInfo.certChainStrings;
+  let certStrings = failedCertInfo.certChainStrings ?? [];
   let failedChainCertificates = "";
   for (let der64 of certStrings) {
     let wrapped = der64.replace(/(\S{64}(?!$))/g, "$1\r\n");

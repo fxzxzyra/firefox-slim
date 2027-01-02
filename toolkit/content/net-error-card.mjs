@@ -59,7 +59,6 @@ export class NetErrorCard extends MozLitElement {
     certificateErrorText: { type: String },
     showPrefReset: { type: Boolean },
     showTlsNotice: { type: Boolean },
-    searchCTAResolved: { type: Boolean },
     searchCTAHasEngine: { type: Boolean },
     searchCTAQuery: { type: String },
     searchCTAAction: { type: String },
@@ -101,11 +100,8 @@ export class NetErrorCard extends MozLitElement {
     this.advancedShowing = false;
     this.certErrorDebugInfoShowing = false;
     this.certificateErrorText = null;
-    this.domainMismatchNamesPromise = null;
-    this.certificateErrorTextPromise = null;
     this.showPrefReset = false;
     this.showTlsNotice = false;
-    this.searchCTAResolved = false;
     this.searchCTAHasEngine = false;
     this.searchCTAQuery = "";
     this.searchCTAAction = "";
@@ -120,37 +116,16 @@ export class NetErrorCard extends MozLitElement {
     this.onShadowClick = e => this.handleShadowClick(e);
   }
 
-  async getUpdateComplete() {
-    // Fetch domain mismatch names and cert error text before rendering
-    // to ensure Fluent localization has all required variables
-    const promises = [
-      document.getFailedCertSecurityInfo &&
-        !this.certificateErrorText &&
-        this.getCertificateErrorText(),
-      this.domainMismatchNamesPromise,
-      this.certificateErrorTextPromise,
-    ].filter(Boolean);
-
-    if (promises.length) {
-      await Promise.all(promises);
+  async scheduleUpdate() {
+    if (!this.hasUpdated) {
+      await this.init();
     }
-
-    return super.getUpdateComplete();
-  }
-
-  // Hold the first render until the parent's Search CTA decision is in, so the
-  // page appears once, with its final hint wording and buttons, rather than
-  // rendering a placeholder and swapping it out a frame later (bug 2067882).
-  scheduleUpdate() {
-    if (!this.hasUpdated && this.searchCTAInfoPromise) {
-      return this.searchCTAInfoPromise.then(() => super.scheduleUpdate());
+    if (this.certErrorDebugInfoShowing && !this.certificateErrorText) {
+      this.certificateErrorText = await getFailedCertificatesAsPEMString(
+        this.errorInfo
+      );
     }
     return super.scheduleUpdate();
-  }
-
-  connectedCallback() {
-    super.connectedCallback();
-    this.init();
   }
 
   async updated(changedProperties) {
@@ -219,9 +194,17 @@ export class NetErrorCard extends MozLitElement {
     return gHasSts || !this.errorInfo.errorIsOverridable || isIframed;
   }
 
-  init() {
+  async init() {
     this.hostname = HOST_NAME;
     this.errorInfo = this.getErrorInfo();
+    for (
+      let i = 0;
+      gIsCertError && !this.errorInfo.errorCodeString && i < 3;
+      i++
+    ) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      this.errorInfo = this.getErrorInfo();
+    }
     this.resolvedErrorId = resolveErrorID({
       errorCodeString: this.errorInfo.errorCodeString,
       gErrorCode,
@@ -230,7 +213,7 @@ export class NetErrorCard extends MozLitElement {
     this.errorConfig = this.getErrorConfig();
     this.hideExceptionButton = this.shouldHideExceptionButton();
     if (this.errorConfig.advanced?.requiresDomainMismatchNames) {
-      this.domainMismatchNamesPromise = this.getDomainMismatchNames();
+      await this.getDomainMismatchNames();
     }
 
     const titles = {
@@ -274,7 +257,7 @@ export class NetErrorCard extends MozLitElement {
     // Eligibility rather than shouldShowSearchCTA(): a frame still asks, so its
     // decision is still recorded, and only the layout is suppressed.
     if (this.isSearchCTAEligible()) {
-      this.searchCTAInfoPromise = this.requestSearchCTAInfo();
+      await this.requestSearchCTAInfo();
     }
   }
 
@@ -307,9 +290,7 @@ export class NetErrorCard extends MozLitElement {
   // Whether the Search button itself will render, once the parent has answered.
   hasSearchCTAButton() {
     return (
-      this.searchCTAResolved &&
-      this.searchCTAHasEngine &&
-      this.searchCTAAction !== SEARCH_CTA_ACTION_NONE
+      this.searchCTAHasEngine && this.searchCTAAction !== SEARCH_CTA_ACTION_NONE
     );
   }
 
@@ -323,8 +304,6 @@ export class NetErrorCard extends MozLitElement {
     } catch (e) {
       // If the parent can't answer, fall back to a Reload-only page.
       this.searchCTAHasEngine = false;
-    } finally {
-      this.searchCTAResolved = true;
     }
   }
 
@@ -334,9 +313,6 @@ export class NetErrorCard extends MozLitElement {
     }
 
     const showSearch = this.shouldShowSearchCTA();
-    if (showSearch) {
-      await this.searchCTAInfoPromise;
-    }
     await this.getUpdateComplete();
 
     // Reload is first when the search action is unavailable.
@@ -604,7 +580,7 @@ export class NetErrorCard extends MozLitElement {
   }
 
   certErrorCodeTemplate() {
-    if (!this.errorConfig?.errorCode || !gIsCertError) {
+    if (!gIsCertError || !this.errorInfo.errorCodeString) {
       return null;
     }
     return html`<p>
@@ -613,7 +589,7 @@ export class NetErrorCard extends MozLitElement {
         data-l10n-id="fp-cert-error-code"
         data-l10n-name="error-code-link"
         data-l10n-args=${JSON.stringify({
-          error: this.errorInfo.errorCodeString || this.errorConfig.errorCode,
+          error: this.errorInfo.errorCodeString,
         })}
         @click=${this.toggleCertErrorDebugInfoShowing}
         href="#certificateErrorDebugInformation"
@@ -935,22 +911,8 @@ export class NetErrorCard extends MozLitElement {
     this.errorConfig = this.getErrorConfig();
   }
 
-  async getCertificateErrorText() {
-    if (this.certificateErrorTextPromise) {
-      return;
-    }
-
-    this.certificateErrorTextPromise = getFailedCertificatesAsPEMString();
-    this.certificateErrorText = await this.certificateErrorTextPromise;
-  }
-
   certErrorDebugInfoTemplate() {
     if (!this.certErrorDebugInfoShowing) {
-      return null;
-    }
-
-    if (!this.certificateErrorText) {
-      this.getCertificateErrorText();
       return null;
     }
 
@@ -961,13 +923,15 @@ export class NetErrorCard extends MozLitElement {
       <moz-button
         id="copyToClipboardTop"
         data-l10n-id="neterror-copy-to-clipboard-button"
-        @click=${() => this.copyCertErrorTextToClipboard("clickClipboardButtonTop")}
+        @click=${() =>
+          this.copyCertErrorTextToClipboard("clickClipboardButtonTop")}
       ></moz-button>
       <div id="certificateErrorText">${this.certificateErrorText}</div>
       <moz-button
         id="copyToClipboardBot"
         data-l10n-id="neterror-copy-to-clipboard-button"
-        @click=${() => this.copyCertErrorTextToClipboard("clickClipboardButtonBot")}
+        @click=${() =>
+          this.copyCertErrorTextToClipboard("clickClipboardButtonBot")}
       ></moz-button>
     </div>`;
   }
@@ -1041,6 +1005,9 @@ export class NetErrorCard extends MozLitElement {
 
     if (this.certErrorDebugInfoShowing) {
       await this.getUpdateComplete();
+      if (!this.copyButtonTop?.isConnected) {
+        return;
+      }
       this.copyButtonTop.scrollIntoView({
         block: "start",
         behavior: "smooth",

@@ -20,34 +20,6 @@ document.getElementById("favicon").href =
     ? "chrome://global/skin/icons/warning.svg"
     : "chrome://global/skin/icons/info.svg";
 
-async function getCertErrorCode() {
-  try {
-    return document.getFailedCertSecurityInfo().errorCodeString;
-  } catch (e) {
-    return undefined;
-  }
-}
-
-async function retryCertErrorCode() {
-  return new Promise(res => {
-    setTimeout(() => {
-      res(getCertErrorCode());
-    }, 100);
-  });
-}
-
-async function ensureCertErrorCode() {
-  if (!gIsCertError) {
-    return;
-  }
-  let errorCode = await getCertErrorCode();
-  let i = 0;
-  while (!errorCode && i < 3) {
-    i++;
-    errorCode = await retryCertErrorCode();
-  }
-}
-
 function maybeShowSSLKeyLoggingWarning() {
   if (!RPMIsSSLKeyLoggingEnabled()) {
     return;
@@ -58,8 +30,7 @@ function maybeShowSSLKeyLoggingWarning() {
   }
 }
 
-async function main() {
-  await ensureCertErrorCode();
+function main() {
   if (document.location.href.startsWith(SUPPORT_BASE_URL)) {
     RPMSendAsyncMessage("DisplayOfflineSupportPage", {
       supportPageSlug: document.location.pathname.split("/").pop(),

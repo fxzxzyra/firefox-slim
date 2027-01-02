@@ -172,18 +172,12 @@ async function withErrorPageLinkTab(browser, clickQuery, task) {
 async function waitForSettledNetErrorCard(browser, { clickQuery = null } = {}) {
   await SpecialPowers.spawn(browser, [clickQuery], async query => {
     const card = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("net-error-card")?.wrappedJSObject,
-      "The net-error-card is present"
+      () => {
+        const el = content.document.querySelector("net-error-card:defined");
+        return el?.wrappedJSObject;
+      },
+      "The error card is defined"
     );
-    // Eligibility, not shouldShowSearchCTA(): a frame suppresses the CTA but
-    // still awaits the parent's decision, and callers assert on that decision's
-    // telemetry (bug 2063091).
-    if (card.isSearchCTAEligible()) {
-      await ContentTaskUtils.waitForCondition(
-        () => card.searchCTAResolved,
-        "The search CTA decision came back from the parent"
-      );
-    }
     await card.updateComplete;
     if (query) {
       card[query].click();
