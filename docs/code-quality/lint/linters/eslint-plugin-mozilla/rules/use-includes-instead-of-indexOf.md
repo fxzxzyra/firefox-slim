@@ -7,12 +7,12 @@ or string.
 
 ```js
 let a = foo.indexOf(bar) >= 0;
-let a = foo.indexOf(bar) == -1;
+let missing = foo.indexOf(bar) == -1;
 ```
 
 ## Examples of correct code for this rule
 
 ```js
 let a = foo.includes(bar);
-let a = foo.indexOf(bar) > 0;
+let missing = !foo.includes(bar);
 ```

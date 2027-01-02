@@ -5,7 +5,6 @@
 // Requirements
 // ------------------------------------------------------------------------------
 
-import os from "os";
 import rule from "../lib/rules/valid-ci-uses.mjs";
 import { RuleTester } from "eslint";
 
@@ -21,9 +20,19 @@ function invalidCode(code, messageId, data) {
 
 process.env.MOZ_XPT_ARTIFACTS_DIR = `${import.meta.dirname}/xpidl`;
 
-const tests = {
-  valid: ["Ci.nsIURIFixup", "Ci.nsIURIFixup.FIXUP_FLAG_NONE"],
+ruleTester.run("valid-ci-uses", rule, {
+  valid: [
+    "Ci.nsIURIFixup",
+    "Ci.nsIURIFixup.FIXUP_FLAG_NONE",
+    "Ci.nsIDocShell.typeContent",
+    "Ci.mozISandboxReporter",
+    "Ci.nsICodeCoverage",
+  ],
   invalid: [
+    invalidCode("Ci.nsIDocShell.UNKNOWN_CONSTANT", "unknownProperty", {
+      interface: "nsIDocShell",
+      property: "UNKNOWN_CONSTANT",
+    }),
     invalidCode("Ci.nsIURIFixup.UNKNOWN_CONSTANT", "unknownProperty", {
       interface: "nsIURIFixup",
       property: "UNKNOWN_CONSTANT",
@@ -31,17 +40,8 @@ const tests = {
     invalidCode("Ci.nsIFoo", "unknownInterface", {
       interface: "nsIFoo",
     }),
+    invalidCode("Ci.nsIGNOMEShellService", "unknownInterface", {
+      interface: "nsIGNOMEShellService",
+    }),
   ],
-};
-
-// For ESLint tests, we only have a couple of xpt examples in the xpidl directory.
-// Therefore we can pretend that these interfaces no longer exist.
-if (os.platform() === "linux") {
-  tests.invalid.push(
-    invalidCode("Ci.mozISandboxReporter", "missingInterface", {
-      interface: "mozISandboxReporter",
-    })
-  );
-}
-
-ruleTester.run("valid-ci-uses", rule, tests);
+});

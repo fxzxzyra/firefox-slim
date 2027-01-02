@@ -13,8 +13,15 @@ ChromeUtils.defineESModuleGetters(lazy, {
 
 ## Examples of correct code for this rule
 
+In a system module:
+
 ```js
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+```
+
+In a script:
+
+```js
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs"
 );

@@ -14,8 +14,8 @@ function bar() { return foo.length > 0 }
 ## Examples of correct code for this rule
 
 ```js
-if (foo.length && foo.length) {}
+if (foo.length) {}
 if (!foo.length) {}
-var a = foo.length > 0
+if (foo && !foo.length) {}
 function bar() { return !!foo.length }
 ```

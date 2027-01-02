@@ -1,8 +1,7 @@
 # no-browser-refs-in-toolkit
 
-Rejects for using any code from `browser/` (Desktop Firefox) inside
-`toolkit`, as `toolkit` is for code shared with other Gecko consumers
-like Firefox on Android, Thunderbird, etc.
+Keeps `toolkit/` independent of the desktop browser by rejecting references
+to scripts, resources and localization files provided by `browser/`.
 
 ## Examples of incorrect code for this rule
 

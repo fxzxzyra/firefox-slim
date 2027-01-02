@@ -1,7 +1,7 @@
 # reject-top-level-await
 
 Rejects `await` at the top-level of code in modules. Top-level `await` is
-not currently support in Gecko's component modules, so this is rejected.
+not currently supported in Gecko's component modules, so this is rejected.
 
 ## Examples of incorrect code for this rule
 
@@ -18,6 +18,6 @@ for await (let x of [1, 2, 3]) { }
 ## Examples of correct code for this rule
 
 ```js
-async function() { await foo; }
-async function() { for await (let x of [1, 2, 3]) { } }
+async function read() { await foo; }
+async function iterate() { for await (let x of [1, 2, 3]) { } }
 ```

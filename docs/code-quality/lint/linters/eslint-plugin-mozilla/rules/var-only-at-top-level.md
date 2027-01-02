@@ -6,7 +6,7 @@ Marks all var declarations that are not at the top level invalid.
 
 ```js
 { var foo; }
-function() { var bar; }
+function example() { var bar; }
 ```
 
 ## Examples of correct code for this rule
@@ -14,5 +14,5 @@ function() { var bar; }
 ```js
 var foo;
 { let foo; }
-function () { let bar; }
+function example() { let bar; }
 ```

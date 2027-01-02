@@ -1,20 +1,18 @@
 # no-arbitrary-setTimeout
 
-Disallows setTimeout with non-zero values in tests. Using arbitrary times for
-setTimeout may cause intermittent failures in tests. A value of zero is allowed
-as this is letting the event stack unwind, however also consider the use
-of `TestUtils.waitForTick`.
+In browser and xpcshell tests, wait for the event that signals completion.
+An arbitrary delay can make the test intermittent. A zero delay is allowed
+when the test only needs to yield to the event loop. For that case, consider
+`TestUtils.waitForTick()`.
 
 ## Examples of incorrect code for this rule
 
 ```js
-function(aFoo, aBar) {}
-(aFoo, aBar) => {}
+setTimeout(checkResult, 500);
 ```
 
 ## Examples of correct code for this rule
 
 ```js
-function(foo, bar) {}
-(foo, bar) => {})
+setTimeout(checkResult, 0);
 ```

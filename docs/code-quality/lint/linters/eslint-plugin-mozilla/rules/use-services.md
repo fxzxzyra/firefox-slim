@@ -13,6 +13,6 @@ Components.classes["@mozilla.org/toolkit/app-startup;1"].getService(Components.i
 ## Examples of correct code for this rule
 
 ```js
-Services.wm.addListener()
-Cc["@mozilla.org/uuid-generator;1"].getService(Ci.nsIUUIDGenerator)
+Services.wm.addListener(listener);
+Services.uuid.generateUUID();
 ```

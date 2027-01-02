@@ -15,6 +15,5 @@ reduce localization overheads.
 ## Examples of correct code for this rule
 
 ```js
-document.l10n.formatValue('foobar');
-document.l10n.formatValues(['foobar', 'foobaz']);
+document.l10n.formatValues([{ id: "foobar" }, { id: "foobaz" }]);
 ```

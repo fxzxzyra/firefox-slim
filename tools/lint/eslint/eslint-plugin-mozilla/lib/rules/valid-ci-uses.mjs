@@ -7,28 +7,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-import os from "os";
 import helpers from "../helpers.mjs";
 
-// These interfaces are all platform specific, so may be not present
-// on all platforms.
-const platformSpecificInterfaces = new Map([
-  ["mozISandboxReporter", "linux"],
-  ["nsIApplicationChooser", "linux"],
-  ["nsIAvailableMemoryWatcherTestingLinux", "linux"],
-  ["nsIGNOMEShellService", "linux"],
-  ["nsIGtkTaskbarProgress", "linux"],
-
-  // These are used in the ESLint test code.
-  ["amIFoo", "any"],
-  ["nsIMeh", "any"],
-  // Code coverage is enabled only for certain builds (MOZ_CODE_COVERAGE).
-  ["nsICodeCoverage", "any"],
-  // Layout debugging is enabled only for certain builds (MOZ_LAYOUT_DEBUGGER).
-  ["nsILayoutDebuggingTools", "any"],
-  // Sandbox test is only enabled for certain configurations (MOZ_SANDBOX,
-  // MOZ_DEBUG, ENABLE_TESTS).
-  ["mozISandboxTest", "any"],
+const optionalInterfaces = new Set([
+  "nsICodeCoverage",
+  "nsILayoutDebuggingTools",
+  "mozISandboxReporter",
+  "mozISandboxTest",
 ]);
 
 function interfaceHasProperty(interfaceName, propertyName) {
@@ -47,7 +32,7 @@ function interfaceHasProperty(interfaceName, propertyName) {
   // any parents as well.
   if (!interfaceInfo.consts.find(e => e.name === propertyName)) {
     if (interfaceInfo.parent && interfaceInfo.parent != "nsISupports") {
-      return interfaceHasProperty(interfaceName.parent, propertyName);
+      return interfaceHasProperty(interfaceInfo.parent, propertyName);
     }
     return false;
   }
@@ -60,8 +45,6 @@ export default {
       url: "https://firefox-source-docs.mozilla.org/code-quality/lint/linters/eslint-plugin-mozilla/rules/valid-ci-uses.html",
     },
     messages: {
-      missingInterface:
-        "{{ interface }} is defined in this rule's platform specific list, but is not available",
       unknownInterface: "Use of unknown interface Ci.{{ interface }}",
       unknownProperty:
         "Use of unknown property Ci.{{ interface }}.{{ property }}",
@@ -79,30 +62,17 @@ export default {
           node.object.type === "Identifier" &&
           node.object.name === "Ci" &&
           node.property.type === "Identifier" &&
-          node.property.name.includes("I")
+          node.property.name.includes("I") &&
+          !helpers.xpidlData.has(node.property.name) &&
+          !optionalInterfaces.has(node.property.name)
         ) {
-          if (!helpers.xpidlData.get(node.property.name)) {
-            let platformSpecific = platformSpecificInterfaces.get(
-              node.property.name
-            );
-            if (!platformSpecific) {
-              context.report({
-                node,
-                messageId: "unknownInterface",
-                data: {
-                  interface: node.property.name,
-                },
-              });
-            } else if (platformSpecific == os.platform()) {
-              context.report({
-                node,
-                messageId: "missingInterface",
-                data: {
-                  interface: node.property.name,
-                },
-              });
-            }
-          }
+          context.report({
+            node,
+            messageId: "unknownInterface",
+            data: {
+              interface: node.property.name,
+            },
+          });
         }
 
         if (

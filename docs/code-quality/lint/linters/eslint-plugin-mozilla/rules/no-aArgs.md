@@ -7,13 +7,13 @@ first letter is a prefix that indicates the type or intended use of a variable.
 ## Examples of incorrect code for this rule
 
 ```js
-function(aFoo, aBar) {}
-(aFoo, aBar) => {}
+function example(aFoo, aBar) {}
+(aFoo, aBar) => {};
 ```
 
 ## Examples of correct code for this rule
 
 ```js
-function(foo, bar) {}
-(foo, bar) => {})
+function example(foo, bar) {}
+(foo, bar) => {};
 ```

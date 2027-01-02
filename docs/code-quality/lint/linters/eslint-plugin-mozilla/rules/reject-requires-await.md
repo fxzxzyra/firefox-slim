@@ -1,4 +1,4 @@
-# reject-requires-await
+# rejects-requires-await
 
 `Assert.rejects` must be preceded by an `await`, otherwise the assertion
 may not be completed before the test finishes, might not be caught

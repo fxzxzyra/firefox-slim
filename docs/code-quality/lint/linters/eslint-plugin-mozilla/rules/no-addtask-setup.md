@@ -11,14 +11,14 @@ This option can be autofixed (`--fix`).
 ## Examples of incorrect code for this rule
 
 ```js
-add_task(async function setup() { ... });
-add_task(function setup() { ... });
-add_task(function init() { ... });
+add_task(async function setup() {});
+add_task(function setup() {});
+add_task(function init() {});
 ```
 
 ## Examples of correct code for this rule
 
 ```js
-add_setup(async function() { ... });
-add_setup(function() { ... });
+add_setup(async function() {});
+add_setup(function() {});
 ```
