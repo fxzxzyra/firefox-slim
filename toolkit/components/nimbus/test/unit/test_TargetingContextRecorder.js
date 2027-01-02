@@ -300,48 +300,41 @@ add_task(async function testNimbusTargetingEnvironmentPrefValues() {
   info("testing nimbus.targetingContext.pref_values collects pref values");
 
   const { cleanup } = await setupTest();
-  const PREF = "messaging-system-action.testday";
-  const PREF_KEY = "messaging_system_action__testday";
+  const pref = "nimbus.qa.pref-1";
+  const key = "nimbus__qa__pref_1";
+  const defaults = Services.prefs.getDefaultBranch(null);
+  const original = defaults.getStringPref(pref);
 
-  await GleanPings.nimbusTargetingContext.testSubmission(() => {
-    assertRecordingFailures();
+  async function checkValue(expected, prefTypeErrors = []) {
+    await GleanPings.nimbusTargetingContext.testSubmission(() => {
+      assertRecordingFailures({ prefTypeErrors });
+      const values = Glean.nimbusTargetingEnvironment.prefValues.testGetValue();
+      if (expected === undefined) {
+        Assert.ok(!Object.hasOwn(values, key));
+      } else {
+        Assert.equal(values[key], expected);
+      }
+    }, recordTargetingContextAndSubmit);
+  }
 
-    const prefs = Glean.nimbusTargetingEnvironment.prefValues.testGetValue();
-    Assert.ok(
-      !Object.hasOwn(prefs, PREF_KEY),
-      `${PREF} not set and not present in telemetry`
-    );
-  }, recordTargetingContextAndSubmit);
+  try {
+    Services.prefs.deleteBranch(pref);
+    await checkValue(undefined);
 
-  Services.prefs.getDefaultBranch(null).setStringPref(PREF, "default");
+    defaults.setStringPref(pref, "default");
+    await checkValue("default");
 
-  await GleanPings.nimbusTargetingContext.testSubmission(() => {
-    assertRecordingFailures();
+    Services.prefs.setStringPref(pref, "user");
+    await checkValue("user");
 
-    const prefs = Glean.nimbusTargetingEnvironment.prefValues.testGetValue();
-    Assert.equal(
-      prefs[PREF_KEY],
-      "default",
-      `${PREF} set on the default branch and present in telemetry`
-    );
-  }, recordTargetingContextAndSubmit);
-
-  Services.prefs.setStringPref(PREF, "user");
-
-  await GleanPings.nimbusTargetingContext.testSubmission(() => {
-    assertRecordingFailures();
-
-    const prefs = Glean.nimbusTargetingEnvironment.prefValues.testGetValue();
-    Assert.equal(
-      prefs[PREF_KEY],
-      "user",
-      `${PREF} set on the user branch and present in telemetry`
-    );
-  }, recordTargetingContextAndSubmit);
-
-  Services.prefs.deleteBranch(PREF);
-
-  await cleanup();
+    Services.prefs.deleteBranch(pref);
+    Services.prefs.setIntPref(pref, 123);
+    await checkValue(undefined, [pref]);
+  } finally {
+    Services.prefs.deleteBranch(pref);
+    defaults.setStringPref(pref, original);
+    await cleanup();
+  }
 });
 
 add_task(async function testExperimentMetrics() {
@@ -433,57 +426,8 @@ add_task(async function testExperimentMetrics() {
   await cleanup();
 });
 
-add_task(async function testErrorMetrics() {
-  info(
-    "testing nimbus_targeting_environment.{attr_eval_errors,pref_type_errors} telemetry"
-  );
-
+add_task(async function testAttributeEvaluationErrors() {
   const { cleanup, manager, sandbox } = await setupTest();
-  const PREF = "messaging-system-action.testday";
-  const PREF_KEY = "messaging_system_action__testday";
-
-  Assert.ok(
-    !Services.prefs.prefHasUserValue(PREF),
-    `${PREF} not set on user branch`
-  );
-  Assert.ok(
-    !Services.prefs.prefHasDefaultValue(PREF),
-    `${PREF} not set on default branch`
-  );
-
-  await GleanPings.nimbusTargetingContext.testSubmission(() => {
-    assertRecordingFailures();
-
-    const prefs = Glean.nimbusTargetingEnvironment.prefValues.testGetValue();
-    Assert.ok(
-      !Object.hasOwn(prefs, PREF_KEY),
-      `${PREF_KEY} not set and not present in telemetry`
-    );
-  }, recordTargetingContextAndSubmit);
-
-  info(
-    "testing prefs with the wrong type are recorded in the pref_type_errors metric"
-  );
-
-  Services.prefs.setIntPref(PREF, 123);
-
-  await GleanPings.nimbusTargetingContext.testSubmission(() => {
-    assertRecordingFailures({
-      prefTypeErrors: [PREF],
-    });
-
-    const prefs = Glean.nimbusTargetingEnvironment.prefValues.testGetValue();
-    Assert.ok(
-      !Object.hasOwn(prefs, PREF_KEY),
-      "nimbus.qa.pref-1 not set and not present in telemetry"
-    );
-  }, recordTargetingContextAndSubmit);
-
-  Services.prefs.deleteBranch(PREF);
-
-  info(
-    "testing values from the context that throw are recorded in the attr_eval_errors metric"
-  );
 
   sandbox.stub(manager, "createTargetingContext").callsFake(function () {
     return {
@@ -504,8 +448,6 @@ add_task(async function testErrorMetrics() {
   }, recordTargetingContextAndSubmit);
 
   await cleanup();
-
-  Services.prefs.deleteBranch(PREF);
 });
 
 add_task(async function testRecordingErrors() {

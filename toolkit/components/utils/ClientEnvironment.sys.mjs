@@ -192,7 +192,7 @@ export class ClientEnvironmentBase {
       isLinux: true,
 
       get name() {
-        return ClientEnvironmentBase.appinfo.OS;
+        return Services.appinfo.OS;
       },
 
       get version() {
