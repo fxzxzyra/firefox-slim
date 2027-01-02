@@ -8,6 +8,8 @@ const { PrivateBrowsingUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/PrivateBrowsingUtils.sys.mjs"
 );
 
+const viewId = Symbol();
+
 var ContentAreaDownloadsView = {
   ownerVisible: !window.frameElement,
 
@@ -18,13 +20,12 @@ var ContentAreaDownloadsView = {
 
   updateAttentionSuppression() {
     const indicator = DownloadsCommon.getIndicatorData(window);
-    const flag = DownloadsCommon.SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN;
-    if (this.ownerVisible && document.visibilityState === "visible") {
-      indicator.attentionSuppressed |= flag;
-    } else {
-      indicator.attentionSuppressed &= ~flag;
-    }
+    indicator.setDownloadsViewVisible(
+      viewId,
+      this.ownerVisible && document.visibilityState === "visible"
+    );
   },
+
   init() {
     let box = document.getElementById("downloadsListBox");
     document
@@ -32,7 +33,6 @@ var ContentAreaDownloadsView = {
       .addEventListener("MozInputSearch:search", event => {
         box._placesView.searchTerm = event.detail.query;
       });
-    let suppressionFlag = DownloadsCommon.SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN;
     box.addEventListener(
       "InitialDownloadsLoaded",
       () => {
@@ -47,9 +47,11 @@ var ContentAreaDownloadsView = {
     );
     new DownloadsPlacesView(
       box,
-      !PrivateBrowsingUtils.isContentWindowPrivate(window),
-      suppressionFlag
+      !PrivateBrowsingUtils.isContentWindowPrivate(window)
     );
+    window.addEventListener("unload", () => this.setOwnerVisible(false), {
+      once: true,
+    });
     document.addEventListener("visibilitychange", () => {
       this.updateAttentionSuppression();
     });

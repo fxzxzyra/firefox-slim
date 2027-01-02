@@ -71,15 +71,46 @@ add_task(async function test_downloads_reuses_management_tab() {
       tab,
       "Management navigation reuses the existing tab"
     );
-    const downloads = browser.contentDocument.querySelector("view-downloads");
-    await TestUtils.waitForCondition(
-      () => downloads.downloadsWindow?.ContentAreaDownloadsView?.ownerVisible,
-      "The complete downloads view is loaded"
+    const { DownloadsCommon } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/downloads/DownloadsCommon.sys.mjs"
     );
-    const controller = downloads.downloadsWindow.ContentAreaDownloadsView;
-    ok(
-      controller.ownerVisible,
-      "The selected downloads view suppresses attention"
+    const indicator = DownloadsCommon.getIndicatorData(win);
+    const isSuppressed = () =>
+      !!(
+        indicator.attentionSuppressed &
+        DownloadsCommon.SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN
+      );
+    await TestUtils.waitForCondition(
+      isSuppressed,
+      "Opening downloads suppresses attention"
+    );
+
+    await withFirefoxView({ openNewWindow: true }, async otherBrowser => {
+      const otherWindow = otherBrowser.ownerGlobal;
+      const view = await otherWindow.FirefoxViewHandler.getView("downloads");
+      await TestUtils.waitForCondition(
+        () =>
+          view.downloadsWindow?.document.readyState === "complete" &&
+          view.downloadsWindow.document.getElementById("downloadsListBox"),
+        "The second downloads page has loaded"
+      );
+      await otherWindow.FirefoxViewHandler.getView("history");
+      ok(isSuppressed(), "Downloads are still visible in the first window");
+    });
+    ok(isSuppressed(), "Closing the second window keeps attention suppressed");
+
+    await BrowserTestUtils.withNewTab(
+      { gBrowser: win.gBrowser, url: "about:blank" },
+      async () => {
+        await TestUtils.waitForCondition(
+          () => !isSuppressed(),
+          "Background downloads do not suppress attention"
+        );
+      }
+    );
+    await TestUtils.waitForCondition(
+      isSuppressed,
+      "Returning to downloads suppresses attention"
     );
     win.FirefoxViewHandler.openTab("history");
     await TestUtils.waitForCondition(
@@ -94,7 +125,7 @@ add_task(async function test_downloads_reuses_management_tab() {
       "Changing sections keeps the management tab"
     );
     ok(
-      !controller.ownerVisible,
+      !isSuppressed(),
       "A hidden downloads section no longer suppresses attention"
     );
   });

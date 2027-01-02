@@ -32,17 +32,6 @@ export class ViewPageContent extends MozLitElement {
     this.paused = true;
   }
 
-  get ownerViewPage() {
-    return this.closest("[type='page']") || this;
-  }
-
-  get isVisible() {
-    if (!this.isConnected || this.ownerDocument.visibilityState != "visible") {
-      return false;
-    }
-    return this.ownerViewPage.selectedTab;
-  }
-
   /**
    * Override this function to run a callback whenever this content is visible.
    */
@@ -95,41 +84,17 @@ export class ViewPage extends ViewPageContent {
     super();
     this.selectedTab = false;
     this.recentBrowsing = !!this.closest("view-recentbrowsing");
-    this.onTabSelect = this.onTabSelect.bind(this);
-  }
-
-  onTabSelect() {
-    let selfBrowser = window.docShell?.chromeEventHandler;
-    const { gBrowser } = this.getWindow();
-    let isForegroundTab = gBrowser.selectedBrowser == selfBrowser;
-
-    if (isForegroundTab) {
-      this.paused = false;
-      this.viewVisibleCallback();
-    } else {
-      this.paused = true;
-      this.viewHiddenCallback();
-    }
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    this.getWindow().removeEventListener("TabSelect", this.onTabSelect);
   }
 
   enter() {
     this.selectedTab = true;
-    if (this.isVisible) {
-      this.paused = false;
-      this.viewVisibleCallback();
-      this.getWindow().addEventListener("TabSelect", this.onTabSelect);
-    }
+    this.paused = false;
+    this.viewVisibleCallback();
   }
 
   exit() {
     this.selectedTab = false;
     this.paused = true;
     this.viewHiddenCallback();
-    this.getWindow().removeEventListener("TabSelect", this.onTabSelect);
   }
 }

@@ -41,17 +41,17 @@ function changeView(view) {
 }
 
 function onViewsDeckViewChange() {
-  for (const child of viewsDeck.children) {
-    if (
-      child.getAttribute("name") == viewsDeck.selectedViewName &&
-      document.visibilityState === "visible"
-    ) {
-      child.enter?.();
-      activeComponent = child;
-    } else {
-      child.exit?.();
-    }
+  const next = document.hidden
+    ? null
+    : Array.from(viewsDeck.children).find(
+        child => child.getAttribute("name") === viewsDeck.selectedViewName
+      );
+  if (next === activeComponent) {
+    return;
   }
+  activeComponent?.exit();
+  activeComponent = next;
+  activeComponent?.enter();
 }
 
 function recordNavigationTelemetry(source, eventTarget) {
@@ -156,6 +156,8 @@ topChromeWindow.addEventListener("keydown", onSearchShortcut, true);
 window.addEventListener(
   "unload",
   () => {
+    activeComponent?.exit();
+    activeComponent = null;
     // Clear out the document so the disconnectedCallback will trigger
     // properly and all of the custom elements can cleanup.
     document.body.textContent = "";

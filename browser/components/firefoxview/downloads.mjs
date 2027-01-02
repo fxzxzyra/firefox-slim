@@ -6,21 +6,12 @@ import { html } from "chrome://global/content/vendor/lit.all.mjs";
 import { ViewPage } from "./viewpage.mjs";
 
 class ViewDownloads extends ViewPage {
-  static properties = {
-    loaded: { type: Boolean },
-  };
-
   get downloadsWindow() {
     return this.renderRoot.querySelector("iframe")?.contentWindow;
   }
 
   get searchTextbox() {
     return this.downloadsWindow?.document.getElementById("downloadsSearch");
-  }
-
-  enter() {
-    this.loaded = true;
-    super.enter();
   }
 
   viewVisibleCallback() {
@@ -31,15 +22,7 @@ class ViewDownloads extends ViewPage {
     this.downloadsWindow?.ContentAreaDownloadsView?.setOwnerVisible(false);
   }
 
-  disconnectedCallback() {
-    this.viewHiddenCallback();
-    super.disconnectedCallback();
-  }
-
   render() {
-    if (!this.loaded) {
-      return null;
-    }
     return html`
       <link
         rel="stylesheet"
@@ -50,8 +33,8 @@ class ViewDownloads extends ViewPage {
         src="chrome://browser/content/downloads/contentAreaDownloadsView.xhtml"
         data-l10n-id="downloads-window"
         @load=${() =>
-          this.downloadsWindow.ContentAreaDownloadsView.setOwnerVisible(
-            this.isVisible
+          this.downloadsWindow?.ContentAreaDownloadsView?.setOwnerVisible(
+            !this.paused
           )}
       ></iframe>
     `;

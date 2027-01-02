@@ -213,7 +213,7 @@ var DownloadsView = {
  * as they exist they "collapses" their history "counterpart" (So we don't show two
  * items for every download).
  */
-function DownloadsPlacesView(aRichListBox, aIncludeHistory, aSuppressionFlag) {
+function DownloadsPlacesView(aRichListBox, aIncludeHistory) {
   this._richlistbox = aRichListBox;
   this._includeHistory = aIncludeHistory;
   this._richlistbox._placesView = this;
@@ -237,9 +237,6 @@ function DownloadsPlacesView(aRichListBox, aIncludeHistory, aSuppressionFlag) {
     "unload",
     () => {
       window.controllers.removeController(this);
-      // Unpause the main window's download indicator.
-      DownloadsCommon.getIndicatorData(window).attentionSuppressed &=
-        ~aSuppressionFlag;
       this._downloadsData.removeView(this);
     },
     true

@@ -6,10 +6,6 @@ import { html } from "chrome://global/content/vendor/lit.all.mjs";
 import { ViewPage } from "./viewpage.mjs";
 
 class ViewBookmarks extends ViewPage {
-  static properties = {
-    loaded: { type: Boolean },
-  };
-
   #updateHistoryVisibility = () => {
     this.bookmarksWindow?.document
       .querySelector("bookmarks-tree")
@@ -47,15 +43,7 @@ class ViewBookmarks extends ViewPage {
     return tree;
   }
 
-  enter() {
-    this.loaded = true;
-    super.enter();
-  }
-
   render() {
-    if (!this.loaded) {
-      return null;
-    }
     return html`
       <link
         rel="stylesheet"

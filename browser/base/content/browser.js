@@ -4550,7 +4550,6 @@ var FirefoxViewHandler = {
         contentDocument.addEventListener("visibilitychange", onVisible);
       });
     }
-    view.enter?.();
     await view.updateComplete;
     return view;
   },

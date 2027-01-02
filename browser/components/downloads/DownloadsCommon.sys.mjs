@@ -1243,6 +1243,7 @@ const DownloadsViewPrototype = {
  * the main browser window until the autostart timeout elapses.
  */
 function DownloadsIndicatorDataCtor(aPrivate) {
+  this._visibleDownloadsViews = new Set();
   this._oldDownloadStates = new WeakMap();
   this._isPrivate = aPrivate;
   this._views = [];
@@ -1354,6 +1355,19 @@ DownloadsIndicatorDataCtor.prototype = {
     this._updateViews();
   },
   _attention: DownloadsCommon.ATTENTION_NONE,
+
+  setDownloadsViewVisible(viewId, visible) {
+    const views = this._visibleDownloadsViews;
+    const flag = DownloadsCommon.SUPPRESS_CONTENT_AREA_DOWNLOADS_OPEN;
+    if (visible && !views.has(viewId)) {
+      views.add(viewId);
+      if (views.size === 1) {
+        this.attentionSuppressed |= flag;
+      }
+    } else if (!visible && views.delete(viewId) && !views.size) {
+      this.attentionSuppressed &= ~flag;
+    }
+  },
 
   /**
    * Indicates whether the user is interacting with downloads, thus the
