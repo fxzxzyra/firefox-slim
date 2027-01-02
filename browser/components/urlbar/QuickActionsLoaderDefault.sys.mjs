@@ -65,12 +65,6 @@ let unmutedAudioTabs = () =>
   );
 
 const DEFAULT_ACTIONS = {
-  addons: {
-    l10nCommands: ["quickactions-cmd-addons3"],
-    icon: "chrome://mozapps/skin/extensions/category-extensions.svg",
-    label: "quickactions-addons",
-    onPick: openAddonsUrl("addons://list/extension"),
-  },
   bookmarks: {
     l10nCommands: ["quickactions-cmd-bookmarks", "quickactions-bookmarks2"],
     icon: "chrome://browser/skin/bookmark.svg",

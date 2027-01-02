@@ -238,13 +238,6 @@ search-one-offs-actions =
 ## The -cmd- strings are comma separated list of keywords that will match
 ## the action. English commas should be used, i.e. ,
 
-# Opens the about:addons page in the extensions section
-quickactions-addons = View add-ons
-# In English we provide multiple spellings for "add-ons". If that's not
-# applicable to your language, only use the correct spelling (don't repeat the
-# same word).
-quickactions-cmd-addons3 = extensions, themes, addons, add-ons
-
 # Opens bookmarks management in Firefox View
 quickactions-bookmarks2 = Manage bookmarks
 quickactions-cmd-bookmarks = bookmarks
@@ -259,6 +252,9 @@ quickactions-cmd-downloads = downloads
 
 # Opens about:addons page in the extensions section
 quickactions-extensions = Manage extensions
+# In English we provide multiple spellings for "add-ons". If that's not
+# applicable to your language, only use the correct spelling (don't repeat the
+# same word).
 quickactions-cmd-extensions2 = extensions, addons, add-ons
 
 # Opens Firefox View

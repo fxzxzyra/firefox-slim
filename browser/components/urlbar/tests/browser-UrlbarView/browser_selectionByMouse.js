@@ -23,9 +23,9 @@ add_setup(async function () {
 
   await SearchTestUtils.installSearchExtension({}, { setAsDefault: true });
 
-  ActionsProviderQuickActions.addAction("test-addons", {
-    commands: ["test-addons"],
-    label: "quickactions-addons",
+  ActionsProviderQuickActions.addAction("test-extensions", {
+    commands: ["test-extensions"],
+    label: "quickactions-extensions",
     onPick: () =>
       BrowserTestUtils.startLoadingURIString(
         gBrowser.selectedBrowser,
@@ -43,7 +43,7 @@ add_setup(async function () {
   });
 
   registerCleanupFunction(function () {
-    ActionsProviderQuickActions.removeAction("test-addons");
+    ActionsProviderQuickActions.removeAction("test-extensions");
     ActionsProviderQuickActions.removeAction("test-downloads");
   });
 });
@@ -52,13 +52,13 @@ add_task(async function basic() {
   const testData = [
     {
       description: "Quick action button to normal result",
-      mousedown: ".urlbarView-action-btn[data-action=test-addons]",
+      mousedown: ".urlbarView-action-btn[data-action=test-extensions]",
       mouseup: ".urlbarView-row:nth-child(1)",
       expected: "https://example.com/?q=test",
     },
     {
       description: "Quick action button to out of result",
-      mousedown: ".urlbarView-action-btn[data-action=test-addons]",
+      mousedown: ".urlbarView-action-btn[data-action=test-extensions]",
       mouseup: "body",
       expected: false,
     },
@@ -130,7 +130,7 @@ add_task(async function outOfBrowser() {
     },
     {
       description: "Quick action button to out of browser",
-      mousedown: ".urlbarView-action-btn[data-action=test-addons]",
+      mousedown: ".urlbarView-action-btn[data-action=test-extensions]",
     },
   ];
 
@@ -193,14 +193,14 @@ add_task(async function withSelectionByKeyboard() {
       },
     },
     {
-      description: "Select normal result, then click on about:addons",
-      mousedown: ".urlbarView-action-btn[data-action=test-addons]",
-      mouseup: ".urlbarView-action-btn[data-action=test-addons]",
+      description: "Select normal result, then click the extensions test action",
+      mousedown: ".urlbarView-action-btn[data-action=test-extensions]",
+      mouseup: ".urlbarView-action-btn[data-action=test-extensions]",
       expected: {
         selectedElementByKey:
           "#urlbar-results .urlbarView-row > .urlbarView-row-inner[selected]",
         selectedElementAfterMouseDown:
-          ".urlbarView-action-btn[data-action=test-addons]",
+          ".urlbarView-action-btn[data-action=test-extensions]",
         actionedPage: "about:about",
       },
     },
