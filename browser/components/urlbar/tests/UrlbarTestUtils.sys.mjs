@@ -1221,7 +1221,7 @@ export class UrlbarInputBaseTestUtils {
       "Expected searchMode"
     );
 
-    if (urlbar.sapName == "urlbar" && expectedSearchMode.engineName) {
+    if (expectedSearchMode.engineName) {
       this.Assert.equal(
         urlbar._searchModeIndicatorTitle.textContent,
         expectedSearchMode.engineName,
@@ -1497,24 +1497,10 @@ export class UrlbarInputBaseTestUtils {
    * @returns {UrlbarChildController} A new controller.
    */
   mockChildController(options = {}) {
-    let sapName = options.sapName || "urlbar";
-    // Ensure a sapName is defined, as otherwise we'd not get the same
-    // ProvidersManager instance across tests.
-    if (options.input && !options.input.sapName) {
-      Object.defineProperty(options.input, "sapName", {
-        get() {
-          return sapName;
-        },
-        configurable: true,
-      });
-    }
     let parentOptions = Object.assign(
       {
         input: {
           isPrivate: false,
-          get sapName() {
-            return sapName;
-          },
           getSearchSource() {
             return "dummy-search-source";
           },

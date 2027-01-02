@@ -44,12 +44,6 @@ export class UrlbarProviderRecentSearches extends UrlbarProvider {
   }
 
   async isActive(queryContext) {
-    if (queryContext.isSearchbarSAP) {
-      // In a search bar, we show recent searches of all engines, regardless of
-      // searchmode or prefs.
-      return !queryContext.searchString;
-    }
-
     return (
       lazy.UrlbarPrefs.get(ENABLED_PREF) &&
       lazy.UrlbarPrefs.get(SUGGEST_PREF) &&
@@ -113,27 +107,21 @@ export class UrlbarProviderRecentSearches extends UrlbarProvider {
 
     let results = await lazy.FormHistory.search(["value", "lastUsed"], {
       fieldname: lazy.DEFAULT_FORM_HISTORY_PARAM,
-      // Use undefined to show recent searches of all engines.
-      source: queryContext.isSearchbarSAP ? undefined : engine.name,
+      source: engine.name,
     });
 
     let now = Date.now();
 
-    let expiration;
-    if (!queryContext.isSearchbarSAP) {
-      expiration = parseInt(lazy.UrlbarPrefs.get(EXPIRATION_PREF), 10);
-      let lastDefaultChanged = parseInt(
-        lazy.UrlbarPrefs.get(LASTDEFAULTCHANGED_PREF),
-        10
-      );
-      // We only want to show searches since the last engine change, if we
-      // havent changed the engine we expire the display of the searches
-      // after a period of time.
-      if (lastDefaultChanged != -1) {
-        expiration = Math.min(expiration, now - lastDefaultChanged);
-      }
-    } else {
-      expiration = Infinity;
+    let expiration = parseInt(lazy.UrlbarPrefs.get(EXPIRATION_PREF), 10);
+    let lastDefaultChanged = parseInt(
+      lazy.UrlbarPrefs.get(LASTDEFAULTCHANGED_PREF),
+      10
+    );
+    // We only want to show searches since the last engine change, if we
+    // havent changed the engine we expire the display of the searches
+    // after a period of time.
+    if (lastDefaultChanged != -1) {
+      expiration = Math.min(expiration, now - lastDefaultChanged);
     }
 
     results = results.filter(
@@ -141,10 +129,7 @@ export class UrlbarProviderRecentSearches extends UrlbarProvider {
     );
     results.sort((a, b) => b.lastUsed - a.lastUsed);
 
-    if (
-      !queryContext.isSearchbarSAP &&
-      results.length > lazy.UrlbarPrefs.get("recentsearches.maxResults")
-    ) {
+    if (results.length > lazy.UrlbarPrefs.get("recentsearches.maxResults")) {
       results.length = lazy.UrlbarPrefs.get("recentsearches.maxResults");
     }
 

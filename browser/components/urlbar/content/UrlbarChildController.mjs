@@ -75,7 +75,7 @@ export class UrlbarChildController {
     this.#input = options.input;
 
     this.#parentController = new lazy.UrlbarParentController({
-      sapName: options.input.sapName,
+      sapName: "urlbar",
       isPrivate: options.input.isPrivate,
       browserWindow: options.input.browserWindow,
     });

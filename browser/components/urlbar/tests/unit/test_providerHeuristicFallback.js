@@ -142,23 +142,6 @@ add_task(async function () {
     ],
   });
 
-  info("visit url on searchbar (should search)");
-  query = "https://mozilla.org";
-  context = createContext(query, {
-    isPrivate: false,
-    sapName: "searchbar",
-  });
-  await check_results({
-    context,
-    matches: [
-      makeSearchResult(context, {
-        engineName: SUGGESTIONS_ENGINE_NAME,
-        heuristic: true,
-        query,
-      }),
-    ],
-  });
-
   info("visit url, about: protocol (no host)");
   query = "about:nonexistent";
   context = createContext(query, { isPrivate: false });
@@ -391,20 +374,6 @@ add_task(async function () {
       isGeneralPurposeEngine: false,
     },
   });
-  await check_results({
-    context,
-    matches: [
-      makeSearchResult(context, {
-        engineName: SUGGESTIONS_ENGINE_NAME,
-        heuristic: true,
-        query: "bacon",
-      }),
-    ],
-  });
-
-  info("Forced search through searchbar, keyword.enabled = false");
-  query = "bacon";
-  context = createContext(query, { isPrivate: false, sapName: "searchbar" });
   await check_results({
     context,
     matches: [
@@ -901,23 +870,6 @@ add_task(async function url_in_search_mode() {
     sources: [UrlbarShared.RESULT_SOURCE.BOOKMARKS],
   });
   await check_results({ context, matches: [] });
-
-  info("A URL is searched for in the search bar's engine search mode");
-  context = createContext(query, {
-    isPrivate: false,
-    sapName: "searchbar",
-    searchMode: engineSearchMode,
-    sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-  });
-  await check_results({
-    context,
-    matches: [
-      makeSearchResult(context, {
-        engineName: SUGGESTIONS_ENGINE_NAME,
-        heuristic: true,
-      }),
-    ],
-  });
 
   Services.prefs.clearUserPref("browser.urlbar.unifiedSearchButton.always");
 });

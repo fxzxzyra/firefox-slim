@@ -197,9 +197,7 @@ add_task(function test_fix_unknown_schemes() {
   }
 });
 
-// FIXUP_FLAG_FORCE_KEYWORD_LOOKUP overrides keyword.enabled for a caller whose
-// input is expected to be a search string rather than an address.
-add_task(function test_force_keyword_lookup() {
+add_task(function test_disabled_keyword_lookup() {
   Services.prefs.setBoolPref("keyword.enabled", false);
   registerCleanupFunction(() => {
     Services.prefs.clearUserPref("keyword.enabled");
@@ -208,9 +206,6 @@ add_task(function test_force_keyword_lookup() {
   let flags =
     Services.uriFixup.FIXUP_FLAG_FIX_SCHEME_TYPOS |
     Services.uriFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP;
-  let forced =
-    Services.uriFixup.FIXUP_FLAG_FIX_SCHEME_TYPOS |
-    Services.uriFixup.FIXUP_FLAG_FORCE_KEYWORD_LOOKUP;
   let scheme = "whatever://this/is/a/test.html";
 
   Assert.equal(
@@ -219,18 +214,8 @@ add_task(function test_force_keyword_lookup() {
     "A keyword is a host with keyword.enabled off"
   );
   Assert.equal(
-    Services.uriFixup.getFixupURIInfo("firefox", forced).preferredURI.spec,
-    kSearchEngineURL.replace("{searchTerms}", "firefox"),
-    "A keyword is a search when the lookup is forced"
-  );
-  Assert.equal(
     Services.uriFixup.getFixupURIInfo(scheme, flags).preferredURI.spec,
     scheme,
     "An unknown scheme is left alone with keyword.enabled off"
-  );
-  Assert.equal(
-    Services.uriFixup.getFixupURIInfo(scheme, forced).preferredURI.spec,
-    kSearchEngineURL.replace("{searchTerms}", encodeURIComponent(scheme)),
-    "An unknown scheme is a search when the lookup is forced"
   );
 });

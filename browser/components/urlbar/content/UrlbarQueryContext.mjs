@@ -296,48 +296,22 @@ export class UrlbarQueryContext {
   sapName;
 
   /**
-   * Whether the query runs in a bar dedicated to search.
-   *
-   * See `UrlbarShared.isSearchbarSAP`.
-   *
-   * @type {boolean}
-   */
-  get isSearchbarSAP() {
-    return UrlbarShared.isSearchbarSAP(this.sapName);
-  }
-
-  /**
    * Whether a string that isn't a URL may be searched for.
-   *
-   * See `UrlbarShared.keywordEnabled`.
    *
    * @type {boolean}
    */
   get keywordEnabled() {
-    return UrlbarShared.keywordEnabled(this.sapName);
-  }
-
-  /**
-   * Whether a string that is a URL may be navigated to.
-   *
-   * See `UrlbarShared.navigationEnabled`.
-   *
-   * @type {boolean}
-   */
-  get navigationEnabled() {
-    return UrlbarShared.navigationEnabled(this.sapName);
+    return UrlbarPrefs.get("keyword.enabled");
   }
 
   /**
    * Whether a string that is a URL may be navigated to in an engine search
    * mode.
    *
-   * See `UrlbarShared.navigationInSearchModeEnabled`.
-   *
    * @type {boolean}
    */
   get navigationInSearchModeEnabled() {
-    return UrlbarShared.navigationInSearchModeEnabled(this.sapName);
+    return UrlbarPrefs.get("unifiedSearchButton.always");
   }
 
   /**
@@ -416,9 +390,6 @@ export class UrlbarQueryContext {
       let flags =
         Ci.nsIURIFixup.FIXUP_FLAG_FIX_SCHEME_TYPOS |
         Ci.nsIURIFixup.FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP;
-      if (this.isSearchbarSAP) {
-        flags |= Ci.nsIURIFixup.FIXUP_FLAG_FORCE_KEYWORD_LOOKUP;
-      }
       if (this.isPrivate) {
         flags |= Ci.nsIURIFixup.FIXUP_FLAG_PRIVATE_CONTEXT;
       }
@@ -497,13 +468,7 @@ export class UrlbarQueryContext {
 
     // Disallow remote results for strings containing tokens that look like URIs
     // to avoid disclosing information about networks and passwords.
-    // A SAP that can't navigate has nothing to disclose: a URL typed there is
-    // only ever a search string.
-    if (
-      this.navigationEnabled &&
-      this.fixupInfo?.href &&
-      !this.fixupInfo?.isSearch
-    ) {
+    if (this.fixupInfo?.href && !this.fixupInfo?.isSearch) {
       return false;
     }
 

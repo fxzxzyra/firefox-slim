@@ -119,9 +119,6 @@ export class UrlbarView {
   }
 
   get oneOffSearchButtons() {
-    if (this.input.sapName != "urlbar") {
-      return null;
-    }
     if (!this.#oneOffSearchButtons) {
       this.#oneOffSearchButtons = new lazy.UrlbarSearchOneOffs(this);
       this.#oneOffSearchButtons.addEventListener(
@@ -886,13 +883,11 @@ export class UrlbarView {
     // their search rather than navigating to a website matching the search
     // term. If they do want to navigate directly, users can modify their
     // search, which resets persistence and re-enables autofill.
-    if (this.input.sapName == "urlbar") {
-      let state = this.input.getBrowserState(
-        this.input.browserWindow.gBrowser.selectedBrowser
-      );
-      if (state.persist?.shouldPersist) {
-        queryOptions.allowAutofill = false;
-      }
+    let state = this.input.getBrowserState(
+      this.input.browserWindow.gBrowser.selectedBrowser
+    );
+    if (state.persist?.shouldPersist) {
+      queryOptions.allowAutofill = false;
     }
 
     this.controller.engagementEvent.discard();
@@ -1281,16 +1276,6 @@ export class UrlbarView {
     return this.#rawSelectedElement?.isConnected
       ? this.#rawSelectedElement
       : null;
-  }
-
-  /**
-   * Whether rows show action labels, e.g. "Search with Google". This doesn't
-   * apply to secondary action buttons.
-   *
-   * @returns {boolean}
-   */
-  get #showsActionLabels() {
-    return this.input.sapName != "searchbar";
   }
 
   #openPanel() {
@@ -1875,10 +1860,7 @@ export class UrlbarView {
       item
     );
     item.toggleAttribute("has-url", classes.has("urlbarView-url"));
-    item.toggleAttribute(
-      "has-action",
-      this.#showsActionLabels && classes.has("urlbarView-action")
-    );
+    item.toggleAttribute("has-action", classes.has("urlbarView-action"));
     this.#setRowSelectable(item, item._content.hasAttribute("selectable"));
   }
 
@@ -2744,18 +2726,16 @@ export class UrlbarView {
       };
     }
 
-    if (this.#showsActionLabels) {
-      item.toggleAttribute("has-action", !!actionSetter);
-      if (actionSetter) {
-        actionSetter();
-        item._originalActionSetter = actionSetter;
-      } else {
-        item._originalActionSetter = () => {
-          this.#l10nCache.removeElementL10n(action);
-          action.textContent = "";
-        };
-        item._originalActionSetter();
-      }
+    item.toggleAttribute("has-action", !!actionSetter);
+    if (actionSetter) {
+      actionSetter();
+      item._originalActionSetter = actionSetter;
+    } else {
+      item._originalActionSetter = () => {
+        this.#l10nCache.removeElementL10n(action);
+        action.textContent = "";
+      };
+      item._originalActionSetter();
     }
 
     if (!title.hasAttribute("is-url")) {

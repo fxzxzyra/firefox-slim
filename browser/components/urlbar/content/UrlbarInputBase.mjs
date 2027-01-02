@@ -158,8 +158,7 @@ function parseMarkupToFragment(markup) {
 }
 
 /**
- * Implements the text input part of search access points. Each access point
- * extends this class (e.g. `UrlbarInput`, `SearchbarInput`).
+ * Implements the address bar text input.
  */
 export class UrlbarInputBase extends HTMLElement {
   static get #markup() {
@@ -281,19 +280,6 @@ ${
   #popoverAllowed = false;
 
   #gBrowserListenersAdded = false;
-  #isAddressbar = false;
-  /**
-   * @see {UrlbarShared.navigationEnabled}
-   */
-  #navigationEnabled = false;
-  /**
-   * The search access point name of the UrlbarInput for use with telemetry or
-   * logging.
-   *
-   * @type {UrlbarSapName}
-   */
-  #sapName;
-  _userTypedValue = "";
   _actionOverrideKeyCount = 0;
   _lastValidURLStr = "";
   _valueOnLastSearch = "";
@@ -336,8 +322,6 @@ ${
   /**
    * The browser window or null in a child process.
    *
-   * For the addressbar and searchbar, this is the same as the global `window`.
-   *
    * @type {?BrowserWindow}
    */
   // @ts-expect-error bug 1957626
@@ -350,8 +334,6 @@ ${
 
     UrlbarPrefs.addObserver(this);
     window.addEventListener("unload", () => {
-      // Stop listening to pref changes to make sure we don't init the new
-      // searchbar in closed windows that have not been gc'd yet.
       UrlbarPrefs.removeObserver(this);
     });
   }
@@ -375,8 +357,6 @@ ${
       slot.remove();
     }
 
-    // Slotted elements only used by the addressbar.
-    // Will be null for searchbar and others.
     this._identityBox = this.querySelector(".identity-box");
     this._revertButton = this.querySelector(".urlbar-revert-button");
     // Pre scotch bonnet search mode indicator (addressbar only).
@@ -395,12 +375,6 @@ ${
    * Initialization that happens once on the first connect.
    */
   #init() {
-    this.#sapName = /** @type {UrlbarSapName} */ (
-      this.getAttribute("sap-name")
-    );
-    this.#isAddressbar = this.#sapName == "urlbar";
-    this.#navigationEnabled = UrlbarShared.navigationEnabled(this.#sapName);
-
     this.appendChild(UrlbarInputBase.fragment);
 
     // Make sure all children have been parsed before calling #populateSlots.
@@ -420,25 +394,23 @@ ${
       this.querySelector(".urlbar-input")
     );
 
-    let resultListboxId = this.#sapName + "-results";
+    let resultListboxId = "urlbar-results";
     this.querySelector(".urlbarView-results").id = resultListboxId;
     this.inputField.setAttribute("aria-controls", resultListboxId);
 
-    if (this.#isAddressbar) {
-      this.inputField.id = "urlbar-input";
-      // A URL is inherently LTR, so the value's own direction lays the field
-      // out. Elsewhere the field holds free-form text and takes the locale's
-      // direction like any other text input.
-      this.inputField.dir = "auto";
-      // A chrome-only input mode: it offers the on-screen keyboard's URL keys
-      // without the IME-closing effect that "url" has.
-      this.inputField.inputMode = "mozAwesomebar";
+    this.inputField.id = "urlbar-input";
+    // A URL is inherently LTR, so the value's own direction lays the field
+    // out. Elsewhere the field holds free-form text and takes the locale's
+    // direction like any other text input.
+    this.inputField.dir = "auto";
+    // A chrome-only input mode: it offers the on-screen keyboard's URL keys
+    // without the IME-closing effect that "url" has.
+    this.inputField.inputMode = "mozAwesomebar";
 
-      let schemeField = document.createElement("input");
-      schemeField.id = "urlbar-scheme";
-      schemeField.required = true;
-      this.inputField.before(schemeField);
-    }
+    let schemeField = document.createElement("input");
+    schemeField.id = "urlbar-scheme";
+    schemeField.required = true;
+    this.inputField.before(schemeField);
     this.sapInit();
 
     this.controller = new UrlbarChildController({ input: this });
@@ -452,7 +424,7 @@ ${
 
     searchModeSwitcherDescription.setAttribute(
       "data-l10n-id",
-      this.#isAddressbar && !UrlbarPrefs.get("browser.nova.enabled")
+      !UrlbarPrefs.get("browser.nova.enabled")
         ? "urlbar-searchmode-popup-one-off-header"
         : "urlbar-searchmode-popup-header"
     );
@@ -671,9 +643,7 @@ ${
 
     this.#initPasteAndGo();
     this._initStripOnShare();
-    if (this.#isAddressbar) {
-      this._initAutofillDismiss();
-    }
+    this._initAutofillDismiss();
     this.initSapContextMenuItems();
     this.#initAddSearchEngines();
   }
@@ -754,21 +724,6 @@ ${
     return (this.#valueFormatter ??= new lazy.UrlbarValueFormatter(this));
   }
 
-  get sapName() {
-    return this.#sapName;
-  }
-
-  /**
-   * Whether this is a bar dedicated to search.
-   *
-   * See `UrlbarShared.isSearchbarSAP`.
-   *
-   * @type {boolean}
-   */
-  get isSearchbarSAP() {
-    return UrlbarShared.isSearchbarSAP(this.#sapName);
-  }
-
   /**
    * Gets the window mode for telemetry.
    *
@@ -840,7 +795,7 @@ ${
    */
   formatValue() {
     // The editor may not exist if the toolbar is not visible.
-    if (this.#isAddressbar && this.editor) {
+    if (this.editor) {
       this.#getValueFormatter().update();
     }
   }
@@ -952,11 +907,6 @@ ${
     hideSearchTerms = false,
     isSameDocument = false,
   } = {}) {
-    if (!this.#isAddressbar) {
-      throw new Error(
-        "Cannot set URI for UrlbarInput that is not an address bar"
-      );
-    }
     if (
       window.browsingContext.isDocumentPiP &&
       uri.spec.startsWith("about:blank")
@@ -1284,11 +1234,6 @@ ${
    */
   #searchModeEngineForEnterKey(result, isComposing, oneOffParams) {
     if (
-      // Only the address bar opens the engine's search URL directly on Enter.
-      // The searchbar has no URL-loading path -- its input is always a search
-      // term -- so it routes the engine search through its result-pick path;
-      // handing it a URL here would get re-searched as a query.
-      !this.#isAddressbar ||
       isComposing ||
       oneOffParams?.engine ||
       !this.searchMode?.engineName ||
@@ -1300,7 +1245,7 @@ ${
     if (
       !result &&
       this._resultForCurrentValue?.type == UrlbarShared.RESULT_TYPE.URL &&
-      UrlbarShared.navigationInSearchModeEnabled(this.#sapName)
+      UrlbarPrefs.get("unifiedSearchButton.always")
     ) {
       return null;
     }
@@ -1526,7 +1471,6 @@ ${
     let url = this.untrimmedValue;
 
     if (!url) {
-      this.handleEmptyValueNavigation(event);
       return;
     }
 
@@ -1566,7 +1510,7 @@ ${
     // leaves the target to the parent (its own tab).
     let browserId = this.#selectedBrowserId;
 
-    if (this.#isAddressbar && URL.canParse(url)) {
+    if (URL.canParse(url)) {
       // Annotate if the untrimmed value contained a scheme, to later potentially
       // be upgraded by schemeless HTTPS-First.
       openParams.schemelessInput = this.#getSchemelessInput(
@@ -1638,26 +1582,10 @@ ${
     // resolveFallbackNavigation is the last resort; nothing more to handle here.
   }
 
-  /**
-   * Handles navigation when there is no URL to load. The base does nothing;
-   * subclasses such as the searchbar open the search engine page for the
-   * active or default engine.
-   *
-   * @param {Event} [_event]
-   *   The event triggering the open.
-   */
-  handleEmptyValueNavigation(_event) {}
-
   handleRevert() {
     this.userTypedValue = null;
     // Nullify search mode before setURI so it won't try to restore it.
     this.searchMode = null;
-    if (!this.#isAddressbar) {
-      this.value = "";
-      this.toggleAttribute("usertyping", false);
-      return;
-    }
-
     this.setURI({
       dueToTabSwitch: true,
       hideSearchTerms: true,
@@ -2000,7 +1928,6 @@ ${
 
         // TODO (bug 2058937): Consider removing this check.
         if (
-          this.#isAddressbar &&
           !this.searchMode &&
           result.heuristic &&
           // If we asked the DNS earlier, avoid the post-facto check.
@@ -2069,11 +1996,7 @@ ${
           // be reverted when they're notified of the engagement, but before
           // reverting, copy the search mode since it's nulled on revert.
           const { searchMode } = this;
-          if (!this.isSearchbarSAP) {
-            // A search bar is not reverted so providers enabled in a search bar
-            // should be able to handle both cases.
-            this.handleRevert();
-          }
+          this.handleRevert();
           this.controller.engagementEvent.record(event, {
             result,
             element,
@@ -2656,9 +2579,7 @@ ${
       };
     }
 
-    let mode =
-      this.#isAddressbar &&
-      UrlbarShared.LOCAL_SEARCH_MODES.find(m => m.restrict == token);
+    let mode = UrlbarShared.LOCAL_SEARCH_MODES.find(m => m.restrict == token);
     if (mode) {
       // Return a copy so callers don't modify the object in LOCAL_SEARCH_MODES.
       return { ...mode };
@@ -2698,10 +2619,7 @@ ${
       });
 
       if (where == "current") {
-        // Enter search mode so:
-        // - in the urlbar, persisted search terms work
-        // - in the searchbar, the engine stays selected
-        //
+        // Enter search mode for persisted search terms.
         // Note that this will also record telemetry and
         // search mode will be exited on the urlbar if the
         // engine does not support persisted search terms
@@ -2766,12 +2684,10 @@ ${
   }
 
   /**
-   * Addressbar: Gets the search mode for a specific browser instance.
-   * Searchbar: Gets the window-global search mode.
+   * Gets the search mode for a specific browser instance.
    *
    * @param {MozBrowser} browser
    *   The search mode for this browser will be returned.
-   *   Pass the selected browser for the searchbar.
    * @param {boolean} [confirmedOnly]
    *   Normally, if the browser has both preview and confirmed modes, preview
    *   mode will be returned since it takes precedence.  If this argument is
@@ -2794,15 +2710,13 @@ ${
   }
 
   /**
-   * Addressbar: Sets the search mode for a specific browser instance.
-   * Searchbar: Sets the window-global search mode.
+   * Sets the search mode for a specific browser instance.
    * If the given browser is selected, then this will also enter search mode.
    *
    * @param {?SearchModeInput} searchMode
    *   The search mode to enter, or null to exit search mode.
    * @param {MozBrowser} browser
    *   The browser for which to set search mode.
-   *   Pass the selected browser for the searchbar.
    */
   async setSearchMode(searchMode, browser) {
     let currentSearchMode = this.getSearchMode(browser);
@@ -2882,12 +2796,7 @@ ${
       delete modes.confirmed;
     }
 
-    // The address bar keeps a search mode per browser, so it only enters search
-    // mode for the selected one. Every other input keeps a single search mode.
-    if (
-      !this.#isAddressbar ||
-      browser == this.browserWindow.gBrowser.selectedBrowser
-    ) {
+    if (browser == this.browserWindow.gBrowser.selectedBrowser) {
       this._updateSearchModeUI(newSearchMode);
       if (newSearchMode) {
         // Set userTypedValue to the query string so that it's properly restored
@@ -2911,31 +2820,13 @@ ${
    */
 
   /**
-   * The (lazily initialized) search mode object for the searchbar.
-   * This is needed because the searchbar has one search mode per window that
-   * shouldn't change when switching tabs. For the address bar, the search mode
-   * is stored per browser in #browserStates and this is always undefined.
-   *
-   * @type {SearchModesObject|undefined}
-   */
-  #searchbarSearchModes;
-
-  /**
-   * Addressbar: Gets the search modes object for a specific browser instance.
-   * Searchbar: Gets the window-global search modes object.
+   * Gets the search modes object for a specific browser instance.
    *
    * @param {MozBrowser} browser
    *   The browser to get the search modes object for.
-   *   Pass the selected browser for the searchbar.
    * @returns {SearchModesObject}
    */
   #getSearchModesObject(browser) {
-    if (!this.#isAddressbar) {
-      // The passed browser doesn't matter here, but it does in setSearchMode.
-      this.#searchbarSearchModes ??= {};
-      return this.#searchbarSearchModes;
-    }
-
     let state = this.getBrowserState(browser);
     state.searchModes ??= {};
     return state.searchModes;
@@ -3020,17 +2911,11 @@ ${
   }
 
   get userTypedValue() {
-    return this.#isAddressbar
-      ? this.browserWindow.gBrowser.userTypedValue
-      : this._userTypedValue;
+    return this.browserWindow.gBrowser.userTypedValue;
   }
 
   set userTypedValue(val) {
-    if (this.#isAddressbar) {
-      this.browserWindow.gBrowser.userTypedValue = val;
-    } else {
-      this._userTypedValue = val;
-    }
+    this.browserWindow.gBrowser.userTypedValue = val;
   }
 
   get lastSearchString() {
@@ -3048,10 +2933,8 @@ ${
 
   /** @returns {?SearchMode} */
   get searchMode() {
-    if (this.#isAddressbar && !this.browserWindow.gBrowser) {
-      // Only the address bar keys search mode by browser, and it has no
-      // browser before DOMContentLoaded; #browserStates is a WeakMap, so
-      // there'd be nothing to look up.
+    if (!this.browserWindow.gBrowser) {
+      // No browser is available before DOMContentLoaded.
       return null;
     }
     return this.getSearchMode(this.browserWindow?.gBrowser?.selectedBrowser);
@@ -3264,39 +3147,36 @@ ${
    *   The source name.
    */
   getSearchSource(event) {
-    if (this.#isAddressbar) {
-      if (this._isHandoffSession) {
-        return "urlbar_handoff";
-      }
-
-      if (this.searchModeSwitcher?.eventTargetIsPanelItem(event)) {
-        // The search mode switcher doesn't have its own search source yet.
-        return "urlbar_searchmode";
-      }
-
-      const isOneOff =
-        this.view.oneOffSearchButtons?.eventTargetIsAOneOff(event);
-      if (this.searchMode && !isOneOff) {
-        // Without checking !isOneOff, we might record the string
-        // oneoff_urlbar-searchmode in the SEARCH_COUNTS probe (in addition to
-        // oneoff_urlbar and oneoff_searchbar). The extra information is not
-        // necessary; the intent is the same regardless of whether the user is
-        // in search mode when they do a key-modified click/enter on a one-off.
-        return "urlbar_searchmode";
-      }
-
-      let state = this.getBrowserState(
-        this.browserWindow.gBrowser.selectedBrowser
-      );
-      if (state.persist?.searchTerms && !isOneOff) {
-        // Normally, we use state.persist.shouldPersist to check if search terms
-        // persisted. However when the user modifies the search term, the boolean
-        // will become false. Thus, we check the presence of the search terms to
-        // know whether or not search terms ever persisted in the address bar.
-        return "urlbar_persisted";
-      }
+    if (this._isHandoffSession) {
+      return "urlbar_handoff";
     }
-    return this.#sapName;
+
+    if (this.searchModeSwitcher?.eventTargetIsPanelItem(event)) {
+      // The search mode switcher doesn't have its own search source yet.
+      return "urlbar_searchmode";
+    }
+
+    const isOneOff = this.view.oneOffSearchButtons?.eventTargetIsAOneOff(event);
+    if (this.searchMode && !isOneOff) {
+      // Without checking !isOneOff, we might record the string
+      // oneoff_urlbar-searchmode in the SEARCH_COUNTS probe (in addition to
+      // oneoff_urlbar). The extra information is not
+      // necessary; the intent is the same regardless of whether the user is
+      // in search mode when they do a key-modified click/enter on a one-off.
+      return "urlbar_searchmode";
+    }
+
+    let state = this.getBrowserState(
+      this.browserWindow.gBrowser.selectedBrowser
+    );
+    if (state.persist?.searchTerms && !isOneOff) {
+      // Normally, we use state.persist.shouldPersist to check if search terms
+      // persisted. However when the user modifies the search term, the boolean
+      // will become false. Thus, we check the presence of the search terms to
+      // know whether or not search terms ever persisted in the address bar.
+      return "urlbar_persisted";
+    }
+    return "urlbar";
   }
 
   // Private methods below.
@@ -3400,7 +3280,7 @@ ${
     this._wwwIsTrimmed = false;
     // `_trimValue` only trims in the address bar, so elsewhere there is no
     // prefix to derive and `BrowserUIUtils` (chrome-only) is not needed.
-    if (allowTrim && this.#isAddressbar) {
+    if (allowTrim) {
       let oldVal = val;
       val = this._trimValue(val);
       // Derive what was trimmed from the authoritative prefix logic (a "www."
@@ -3514,7 +3394,6 @@ ${
     // trim the http protocol from the input value, as https-first may upgrade
     // it to https, breaking user expectations.
     let stripHttp =
-      this.#isAddressbar &&
       result.heuristic &&
       result.payload.url.startsWith("http://") &&
       this.userTypedValue &&
@@ -3644,14 +3523,6 @@ ${
    * attributes to appear at the proper side of the urlbar.
    */
   updateTextOverflow() {
-    if (!this.#isAddressbar) {
-      // The main purpose of overflow fading is to make it clear when URLs
-      // overflow. We don't need this in more traditional search inputs where
-      // the text is controlled by the users. Fading also doesn't work correctly
-      // when the search input has a clear button.
-      return;
-    }
-
     if (!this._overflowing) {
       this.removeAttribute("textoverflow");
       return;
@@ -3897,9 +3768,6 @@ ${
    *   The trimmed string
    */
   _trimValue(val) {
-    if (!this.#isAddressbar) {
-      return val;
-    }
     let trimmedValue = UrlbarPrefs.get("trimURLs")
       ? lazy.BrowserUIUtils.trimURL(val)
       : val;
@@ -4116,7 +3984,7 @@ ${
     }
 
     let userTypedValue;
-    if (this.#isAddressbar && where == "current") {
+    if (where == "current") {
       if (loadRequest.engineSearch) {
         this.value = loadRequest.engineSearch.query;
       } else {
@@ -4135,7 +4003,7 @@ ${
 
     if (where == "current") {
       params.indicateErrorPageLoad = true;
-      params.allowPinnedTabHostChange = this.#isAddressbar;
+      params.allowPinnedTabHostChange = true;
       params.allowPopups =
         loadRequest.urlLoad?.url.startsWith("javascript:") ?? false;
     }
@@ -4149,11 +4017,11 @@ ${
     // Make sure the domain name stays visible for spoof protection and
     // usability. The browser itself is focused parent-side, where the load
     // runs against the chrome window.
-    if (this.#isAddressbar && !params.avoidBrowserFocus) {
+    if (!params.avoidBrowserFocus) {
       this.inputField.setSelectionRange(0, 0);
     }
 
-    if (where != "current" && !this.isSearchbarSAP) {
+    if (where != "current") {
       this.handleRevert();
     }
 
@@ -4186,9 +4054,6 @@ ${
   _initCopyCutController() {
     // This exists to put an untrimmed URL on the clipboard, and only the address
     // bar trims. Every other input keeps its native copy/cut.
-    if (!this.#isAddressbar) {
-      return;
-    }
     if (this._copyCutController) {
       return;
     }
@@ -4462,9 +4327,9 @@ ${
         }
 
         let l10nId;
-        if (!this.#navigationEnabled || this.searchMode) {
+        if (this.searchMode) {
           l10nId = "urlbar-menuitem-paste-and-search";
-        } else if (!UrlbarShared.keywordEnabled(this.#sapName)) {
+        } else if (!UrlbarPrefs.get("keyword.enabled")) {
           l10nId = "urlbar-menuitem-paste-and-go";
         } else {
           let text = await UrlbarContentUtils.getClipboardTextIfSmallerThan(
@@ -4599,12 +4464,10 @@ ${
    *   Details of the result that was selected, if any.
    */
   #notifyStartNavigation(result) {
-    if (this.#isAddressbar) {
-      Services.obs.notifyObservers(
-        /** @type {any} */ ({ result }),
-        "urlbar-user-start-navigation"
-      );
-    }
+    Services.obs.notifyObservers(
+      /** @type {any} */ ({ result }),
+      "urlbar-user-start-navigation"
+    );
   }
 
   /**
@@ -4694,36 +4557,34 @@ ${
       return;
     }
 
-    if (this.#navigationEnabled) {
-      if (engineName) {
-        // Set text content for the search mode indicator.
-        if (this._searchModeIndicatorTitle) {
-          this._searchModeIndicatorTitle.textContent = engineName;
-        }
-        document.l10n.setAttributes(
-          this.inputField,
-          isGeneralPurposeEngine
-            ? "urlbar-placeholder-search-mode-web-2"
-            : "urlbar-placeholder-search-mode-other-engine",
-          { name: engineName }
-        );
-      } else if (source) {
-        const messageIDs = {
-          actions: "urlbar-placeholder-search-mode-other-actions",
-          bookmarks: "urlbar-placeholder-search-mode-other-bookmarks",
-          engine: "urlbar-placeholder-search-mode-other-engine",
-          history: "urlbar-placeholder-search-mode-other-history",
-          tabs: "urlbar-placeholder-search-mode-other-tabs",
-        };
-        let sourceName = UrlbarShared.getResultSourceName(source);
-        if (this._searchModeIndicatorTitle) {
-          document.l10n.setAttributes(
-            this._searchModeIndicatorTitle,
-            `urlbar-search-mode-${sourceName}`
-          );
-        }
-        document.l10n.setAttributes(this.inputField, messageIDs[sourceName]);
+    if (engineName) {
+      // Set text content for the search mode indicator.
+      if (this._searchModeIndicatorTitle) {
+        this._searchModeIndicatorTitle.textContent = engineName;
       }
+      document.l10n.setAttributes(
+        this.inputField,
+        isGeneralPurposeEngine
+          ? "urlbar-placeholder-search-mode-web-2"
+          : "urlbar-placeholder-search-mode-other-engine",
+        { name: engineName }
+      );
+    } else if (source) {
+      const messageIDs = {
+        actions: "urlbar-placeholder-search-mode-other-actions",
+        bookmarks: "urlbar-placeholder-search-mode-other-bookmarks",
+        engine: "urlbar-placeholder-search-mode-other-engine",
+        history: "urlbar-placeholder-search-mode-other-history",
+        tabs: "urlbar-placeholder-search-mode-other-tabs",
+      };
+      let sourceName = UrlbarShared.getResultSourceName(source);
+      if (this._searchModeIndicatorTitle) {
+        document.l10n.setAttributes(
+          this._searchModeIndicatorTitle,
+          `urlbar-search-mode-${sourceName}`
+        );
+      }
+      document.l10n.setAttributes(this.inputField, messageIDs[sourceName]);
     }
 
     this.toggleAttribute("searchmode", true);
@@ -4835,7 +4696,7 @@ ${
    * placeholder is a string which doesn't have the engine name.
    */
   #initPlaceholderFromPref() {
-    if (!this.#navigationEnabled || this.controller.engineStore.failed) {
+    if (this.controller.engineStore.failed) {
       return;
     }
 
@@ -4894,12 +4755,7 @@ ${
       // entered in the bar, or if there is a tab switch to a tab which has a url
       // loaded. We delay the update until the user is out of search mode since
       // an alternative placeholder is used in search mode.
-      // A tab switch only hides the placeholder in the address bar, whose value
-      // comes from the selected tab. Every other input keeps its own value, so
-      // typing is its one cue that the user has looked away.
-      let tabContainer = this.#isAddressbar
-        ? this.browserWindow.gBrowser.tabContainer
-        : null;
+      let tabContainer = this.browserWindow.gBrowser.tabContainer;
       let updateListener = () => {
         if (this.value && !this.searchMode) {
           // By the time the user has switched, they may have changed the engine
@@ -4909,12 +4765,12 @@ ${
           this.searchModeSwitcher.updateSearchIcon().catch(console.error);
           this.updatePlaceholder();
           this.inputField.removeEventListener("input", updateListener);
-          tabContainer?.removeEventListener("TabSelect", updateListener);
+          tabContainer.removeEventListener("TabSelect", updateListener);
         }
       };
 
       this.inputField.addEventListener("input", updateListener);
-      tabContainer?.addEventListener("TabSelect", updateListener);
+      tabContainer.addEventListener("TabSelect", updateListener);
     } else {
       this.updatePlaceholder();
     }
@@ -4926,8 +4782,7 @@ ${
    * @param {boolean} available If true Unified Search Button will be available.
    */
   setUnifiedSearchButtonAvailability(available) {
-    available ||=
-      this.isSearchbarSAP || UrlbarPrefs.get("unifiedSearchButton.always");
+    available ||= UrlbarPrefs.get("unifiedSearchButton.always");
     const switcher = this.querySelector(".searchmode-switcher");
     switcher.toggleAttribute("offscreen", !available);
     if (available) {
@@ -4935,20 +4790,16 @@ ${
     } else {
       switcher.setAttribute("aria-hidden", "true");
     }
-    // Only the address bar keeps the availability per tab, to restore it on a
-    // tab switch.
-    if (this.#isAddressbar) {
-      this.getBrowserState(
-        this.browserWindow.gBrowser.selectedBrowser
-      ).isUnifiedSearchButtonAvailable = available;
-    }
+    this.getBrowserState(
+      this.browserWindow.gBrowser.selectedBrowser
+    ).isUnifiedSearchButtonAvailable = available;
   }
 
   /**
    * Updates the urlbar placeholder based on the default engine.
    */
   updatePlaceholder() {
-    if (this.searchMode || !this.#navigationEnabled) {
+    if (this.searchMode) {
       return;
     }
 
@@ -4973,7 +4824,7 @@ ${
    */
   _setPlaceholder(engineName) {
     let l10nId;
-    if (UrlbarShared.keywordEnabled(this.#sapName)) {
+    if (UrlbarPrefs.get("keyword.enabled")) {
       l10nId = engineName
         ? "urlbar-placeholder-with-name"
         : "urlbar-placeholder";
@@ -5174,7 +5025,7 @@ ${
     // value would execute a search instead of visiting the typed url.
     // When "www." was trimmed we always untrim, so the user sees the full URL
     // and has to explicitly remove the prefix to load the bare domain.
-    if (this.#isAddressbar && (this._protocolIsTrimmed || this._wwwIsTrimmed)) {
+    if (this._protocolIsTrimmed || this._wwwIsTrimmed) {
       let untrim = this._wwwIsTrimmed;
       if (!untrim) {
         let fixedDisplaySpec = UrlbarContentUtils.getFixupPrimitives(
@@ -5377,18 +5228,16 @@ ${
       this.setPageProxyState("invalid", true);
     }
 
-    if (this.#isAddressbar) {
-      // Search-terms persistence is an address bar feature.
-      let state = this.getBrowserState(
-        this.browserWindow.gBrowser.selectedBrowser
-      );
-      if (
-        state.persist?.shouldPersist &&
-        this.value !== state.persist.searchTerms
-      ) {
-        state.persist.shouldPersist = false;
-        this.removeAttribute("persistsearchterms");
-      }
+    // Search-terms persistence is an address bar feature.
+    let state = this.getBrowserState(
+      this.browserWindow.gBrowser.selectedBrowser
+    );
+    if (
+      state.persist?.shouldPersist &&
+      this.value !== state.persist.searchTerms
+    ) {
+      state.persist.shouldPersist = false;
+      this.removeAttribute("persistsearchterms");
     }
 
     if (this.view.isOpen) {
@@ -5592,7 +5441,7 @@ ${
     let options = {
       allowAutofill,
       isPrivate: this.isPrivate,
-      sapName: this.sapName,
+      sapName: "urlbar",
       maxResults,
       searchString,
       prohibitRemoteResults: !!(
@@ -5779,11 +5628,7 @@ ${
           // focusBrowser resolves asynchronously; if the user began a fresh
           // search since this Enter (a later input bumped the epoch), its
           // caret must be left alone -- only keep the domain visible for our load.
-          if (
-            this.#isAddressbar &&
-            focused &&
-            keyDownEnterDeferred.inputEpoch === this.#inputEpoch
-          ) {
+          if (focused && keyDownEnterDeferred.inputEpoch === this.#inputEpoch) {
             // Make sure the domain name stays visible for spoof protection and usability.
             this.inputField.setSelectionRange(0, 0);
           }
@@ -5926,13 +5771,6 @@ ${
    * @param {DragEvent} event
    */
   _on_dragover(event) {
-    if (!this.#isAddressbar) {
-      if (!event.dataTransfer.types.includes("text/plain")) {
-        event.dataTransfer.dropEffect = "none";
-      }
-      return;
-    }
-
     if (!Services.droppedLinkHandler.canDropLink(event, true)) {
       event.dataTransfer.dropEffect = "none";
     }
@@ -5944,17 +5782,7 @@ ${
    * @param {DragEvent} event
    */
   _on_drop(event) {
-    if (!this.#isAddressbar) {
-      // If we're a search bar, allow for getting search suggestions, changing
-      // the search engine, or modifying the search term before submitting.
-      // _on_input will start the query so we just clear the value to
-      // make sure the dropped value replaces the old one.
-      this.value = "";
-      return;
-    }
-
-    // If we're an address bar, we try to detect whether the dropped item was
-    // intended as a URL or a search and submit immediately.
+    // Detect a dropped URL or search and submit immediately.
     let droppedData = getDroppableData(event);
     if (!droppedData) {
       return;
@@ -6328,7 +6156,6 @@ class CopyCutController {
 class AddSearchEngineHelper {
   /**
    * The one-off search buttons in the urlbar.
-   * This will be null for the search bar.
    *
    * @type {?UrlbarSearchOneOffs}
    */

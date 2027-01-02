@@ -159,16 +159,11 @@ export class UrlbarProviderSearchSuggestions extends UrlbarProvider {
     if (
       // If the user typed a restriction token or token alias, we ignore the
       // pref to disable suggestions in the Urlbar.
-      (queryContext.sapName == "urlbar" &&
-        !lazy.UrlbarPrefs.get("suggest.searches") &&
+      (!lazy.UrlbarPrefs.get("suggest.searches") &&
         !this._isTokenOrRestrictionPresent(queryContext)) ||
-      // In a search bar, `browser.search.suggest.enabled` turns off only the
-      // remote suggestions, which `SearchSuggestionController` takes care of,
-      // and form history is shown regardless.
-      (!queryContext.isSearchbarSAP &&
-        (!lazy.UrlbarPrefs.get("browser.search.suggest.enabled") ||
-          (queryContext.isPrivate &&
-            !lazy.UrlbarPrefs.get("browser.search.suggest.enabled.private"))))
+      !lazy.UrlbarPrefs.get("browser.search.suggest.enabled") ||
+      (queryContext.isPrivate &&
+        !lazy.UrlbarPrefs.get("browser.search.suggest.enabled.private"))
     ) {
       return false;
     }
@@ -444,10 +439,7 @@ export class UrlbarProviderSearchSuggestions extends UrlbarProvider {
       }
     }
 
-    // Show local results of all engines in search bar.
-    let restrictToEngine =
-      queryContext.sapName != "searchbar" &&
-      this._isTokenOrRestrictionPresent(queryContext);
+    let restrictToEngine = this._isTokenOrRestrictionPresent(queryContext);
 
     // See `SearchSuggestionsController.fetch` documentation for a description
     // of `fetchData`.

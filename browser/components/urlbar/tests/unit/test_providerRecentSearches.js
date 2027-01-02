@@ -77,19 +77,7 @@ add_task(async function test_disabled() {
     context: createContext("", { isPrivate: false }),
     matches: [],
   });
-
-  for (let sapName of UrlbarShared.SEARCHBAR_SAPS) {
-    info(`Check whether prefs don't disable it in ${sapName}`);
-    let context = createContext("", { isPrivate: false, sapName });
-    await check_results({
-      context,
-      matches: [
-        makeRecentSearchResult(context, defaultEngine, "Joy Formidable"),
-        makeRecentSearchResult(context, defaultEngine, "Glasgow Weather"),
-        makeRecentSearchResult(context, defaultEngine, "Bob Vylan"),
-      ],
-    });
-  }
+  await UrlbarTestUtils.formHistory.clear();
 });
 
 add_task(async function test_most_recent_shown() {
@@ -109,35 +97,6 @@ add_task(async function test_most_recent_shown() {
     ],
   });
   await UrlbarTestUtils.formHistory.clear();
-});
-
-add_task(async function test_most_recent_shown_searchbar() {
-  UrlbarPrefs.set(ENABLED_PREF, true);
-  UrlbarPrefs.set(SUGGESTS_PREF, true);
-
-  info(
-    "Check that browser.urlbar.recentsearches.maxResults doesn't affect a search bar"
-  );
-  for (let sapName of UrlbarShared.SEARCHBAR_SAPS) {
-    await addSearches(Array.from(Array(12).keys()).map(i => `Search ${i}`));
-    let context = createContext("", { isPrivate: false, sapName });
-    await check_results({
-      context,
-      matches: [
-        makeRecentSearchResult(context, defaultEngine, "Search 11"),
-        makeRecentSearchResult(context, defaultEngine, "Search 10"),
-        makeRecentSearchResult(context, defaultEngine, "Search 9"),
-        makeRecentSearchResult(context, defaultEngine, "Search 8"),
-        makeRecentSearchResult(context, defaultEngine, "Search 7"),
-        makeRecentSearchResult(context, defaultEngine, "Search 6"),
-        makeRecentSearchResult(context, defaultEngine, "Search 5"),
-        makeRecentSearchResult(context, defaultEngine, "Search 4"),
-        makeRecentSearchResult(context, defaultEngine, "Search 3"),
-        makeRecentSearchResult(context, defaultEngine, "Search 2"),
-      ],
-    });
-    await UrlbarTestUtils.formHistory.clear();
-  }
 });
 
 add_task(async function test_per_engine() {
@@ -181,33 +140,6 @@ add_task(async function test_per_engine() {
     context,
     matches: [],
   });
-  info("We show recent searches of all engines in the searchbar");
-  context = createContext("", {
-    isPrivate: false,
-    sapName: "searchbar",
-  });
-  await check_results({
-    context,
-    matches: [
-      makeRecentSearchResult(context, defaultEngine, "Joy Formidable"),
-      makeRecentSearchResult(context, defaultEngine, "Glasgow Weather"),
-      makeRecentSearchResult(context, defaultEngine, "Bob Vylan"),
-    ],
-  });
-  info("Use engine from searchmode in searchbar");
-  context = createContext("", {
-    isPrivate: false,
-    sapName: "searchbar",
-    searchMode: { engineName: oldEngine.name },
-  });
-  await check_results({
-    context,
-    matches: [
-      makeRecentSearchResult(context, oldEngine, "Joy Formidable"),
-      makeRecentSearchResult(context, oldEngine, "Glasgow Weather"),
-      makeRecentSearchResult(context, oldEngine, "Bob Vylan"),
-    ],
-  });
   await UrlbarTestUtils.formHistory.clear();
 });
 
@@ -233,15 +165,5 @@ add_task(async function test_expiry() {
   await check_results({
     context: createContext("", { isPrivate: false }),
     matches: [],
-  });
-
-  // On the searchbar, EXPIRE_PREF should be ignored.
-  await check_results({
-    context: createContext("", { isPrivate: false, sapName: "searchbar" }),
-    matches: [
-      makeRecentSearchResult(context, defaultEngine, "Joy Formidable"),
-      makeRecentSearchResult(context, defaultEngine, "Glasgow Weather"),
-      makeRecentSearchResult(context, defaultEngine, "Bob Vylan"),
-    ],
   });
 });

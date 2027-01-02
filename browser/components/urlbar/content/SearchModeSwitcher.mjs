@@ -94,7 +94,7 @@ export class SearchModeSwitcher {
     this.#closebutton = input.querySelector(".searchmode-switcher-close");
 
     // MozButton and PanelList have to be hooked up via id.
-    this.#panelList.id = "searchmode-switcher-panel-list-" + input.sapName;
+    this.#panelList.id = "searchmode-switcher-panel-list-urlbar";
     this.#button.setAttribute("menuid", this.#panelList.id);
 
     // In chrome documents, wrap in a XUL panel to make sure it's
@@ -108,7 +108,7 @@ export class SearchModeSwitcher {
       panel.appendChild(this.#panelList);
     }
 
-    if (!UrlbarShared.keywordEnabled(this.#input.sapName)) {
+    if (!UrlbarPrefs.get("keyword.enabled")) {
       // Show the keyword disabled icon immediately. For keyword enabled,
       // the icon is updated by the input once the engine store is initialized.
       this.updateSearchIcon();
@@ -147,9 +147,7 @@ export class SearchModeSwitcher {
     this.#input.view.close({ showFocusBorder: false });
     await this.#buildSearchModeList();
 
-    if (this.#input.sapName == "urlbar") {
-      Glean.urlbarUnifiedsearchbutton.opened.add(1);
-    }
+    Glean.urlbarUnifiedsearchbutton.opened.add(1);
   }
 
   /**
@@ -162,9 +160,7 @@ export class SearchModeSwitcher {
   #openPreferences() {
     this.#input.parentController.openPreferences("paneSearch");
 
-    if (this.#input.sapName == "urlbar") {
-      Glean.urlbarUnifiedsearchbutton.picked.settings.add(1);
-    }
+    Glean.urlbarUnifiedsearchbutton.picked.settings.add(1);
   }
 
   /**
@@ -471,11 +467,7 @@ export class SearchModeSwitcher {
       // Search service failed but we still offer local search modes.
     }
 
-    if (this.#input.sapName != "urlbar") {
-      this.#engines = searchEngines;
-    } else {
-      this.#engines = searchEngines.concat(UrlbarShared.LOCAL_SEARCH_MODES);
-    }
+    this.#engines = searchEngines.concat(UrlbarShared.LOCAL_SEARCH_MODES);
   }
 
   /**
@@ -607,7 +599,7 @@ export class SearchModeSwitcher {
       labelEl.replaceChildren();
     }
 
-    if (!UrlbarShared.keywordEnabled(this.#input.sapName)) {
+    if (!UrlbarPrefs.get("keyword.enabled")) {
       await this.#setButtonTitle("urlbar-searchmode-no-keyword2");
     } else if (label) {
       await this.#setButtonTitle("urlbar-searchmode-button3", {
@@ -645,7 +637,7 @@ export class SearchModeSwitcher {
   async #getSearchIcon({ searchModeChanged = false }) {
     let searchMode = this.#input.searchMode;
 
-    if (!UrlbarShared.keywordEnabled(this.#input.sapName) && !searchMode) {
+    if (!UrlbarPrefs.get("keyword.enabled") && !searchMode) {
       return { icon: SearchModeSwitcher.ICON_GLOBE };
     }
 
@@ -884,9 +876,7 @@ export class SearchModeSwitcher {
       searchModeEntry: "searchbutton",
     });
 
-    if (this.#input.sapName == "urlbar") {
-      Glean.urlbarUnifiedsearchbutton.picked.local_search.add(1);
-    }
+    Glean.urlbarUnifiedsearchbutton.picked.local_search.add(1);
   }
 
   /**
@@ -922,12 +912,10 @@ export class SearchModeSwitcher {
       });
     }
 
-    if (this.#input.sapName == "urlbar") {
-      // TODO do we really need to distinguish here?
-      Glean.urlbarUnifiedsearchbutton.picked[
-        searchEngine.isConfigEngine ? "builtin_search" : "addon_search"
-      ].add(1);
-    }
+    // TODO do we really need to distinguish here?
+    Glean.urlbarUnifiedsearchbutton.picked[
+      searchEngine.isConfigEngine ? "builtin_search" : "addon_search"
+    ].add(1);
   }
 
   /**
@@ -1058,9 +1046,7 @@ export class SearchModeSwitcher {
       this.#input.controller.engineStore.removeObserver(observer);
     };
     this.#input.controller.engineStore.addObserver(observer);
-    if (this.#input.sapName == "urlbar") {
-      Glean.urlbarUnifiedsearchbutton.picked.addon_search.add(1);
-    }
+    Glean.urlbarUnifiedsearchbutton.picked.addon_search.add(1);
 
     await lazy.SearchUIUtils.addOpenSearchEngine(
       engine.uri,

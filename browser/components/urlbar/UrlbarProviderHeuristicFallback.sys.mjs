@@ -67,41 +67,38 @@ export class UrlbarProviderHeuristicFallback extends UrlbarProvider {
   async startQuery(queryContext, addCallback) {
     let instance = this.queryInstance;
 
-    if (queryContext.navigationEnabled) {
-      let result =
-        UrlbarProviderHeuristicFallback.matchUnknownUrl(queryContext);
-      if (result) {
-        addCallback(this, result);
-        // Since we can't tell if this is a real URL and whether the user wants
-        // to visit or search for it, we provide an alternative searchengine
-        // match if the string looks like an alphanumeric origin or an e-mail,
-        // or always when in search mode.
-        let str = queryContext.searchString;
-        let inSearchMode = !!queryContext.searchMode;
-        if (
-          inSearchMode ||
-          (!URL.canParse(str) &&
-            queryContext.keywordEnabled &&
-            (lazy.UrlUtils.looksLikeOrigin(str, {
-              noIp: true,
-              noPort: true,
-            }) ||
-              lazy.UrlUtils.REGEXP_COMMON_EMAIL.test(str)))
-        ) {
-          let searchResult = await this._engineSearchResult({
-            queryContext,
-            suggestedIndex: inSearchMode ? 1 : undefined,
-          });
-          if (instance != this.queryInstance) {
-            return;
-          }
-          addCallback(this, searchResult);
+    let result = UrlbarProviderHeuristicFallback.matchUnknownUrl(queryContext);
+    if (result) {
+      addCallback(this, result);
+      // Since we can't tell if this is a real URL and whether the user wants
+      // to visit or search for it, we provide an alternative searchengine
+      // match if the string looks like an alphanumeric origin or an e-mail,
+      // or always when in search mode.
+      let str = queryContext.searchString;
+      let inSearchMode = !!queryContext.searchMode;
+      if (
+        inSearchMode ||
+        (!URL.canParse(str) &&
+          queryContext.keywordEnabled &&
+          (lazy.UrlUtils.looksLikeOrigin(str, {
+            noIp: true,
+            noPort: true,
+          }) ||
+            lazy.UrlUtils.REGEXP_COMMON_EMAIL.test(str)))
+      ) {
+        let searchResult = await this._engineSearchResult({
+          queryContext,
+          suggestedIndex: inSearchMode ? 1 : undefined,
+        });
+        if (instance != this.queryInstance) {
+          return;
         }
-        return;
+        addCallback(this, searchResult);
       }
+      return;
     }
 
-    let result = await this._searchModeKeywordResult(queryContext);
+    result = await this._searchModeKeywordResult(queryContext);
     if (instance != this.queryInstance) {
       return;
     }

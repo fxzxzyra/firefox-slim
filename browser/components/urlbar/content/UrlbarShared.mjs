@@ -570,65 +570,6 @@ export const UrlbarShared = {
     );
   },
   /**
-   * The SAPs that are inputs dedicated to querying a search engine -- the
-   * toolbar search bar and New Tab's -- as opposed to the address bar and its
-   * variants, whose search also covers history and bookmarks.
-   */
-  SEARCHBAR_SAPS: ["searchbar"],
-  /**
-   * Whether a SAP is one of SEARCHBAR_SAPS.
-   *
-   * @param {UrlbarSapName} sapName
-   *   The SAP name to check.
-   * @returns {boolean}
-   *   Whether the SAP is dedicated to search-engine queries.
-   */
-  isSearchbarSAP(sapName) {
-    return this.SEARCHBAR_SAPS.includes(sapName);
-  },
-  /**
-   * Whether a string that isn't a URL may be searched for. `keyword.enabled`
-   * disambiguates input in a bar that also takes an address, so a search bar
-   * searches whatever the pref says.
-   *
-   * @param {UrlbarSapName} sapName
-   *   The SAP name to check.
-   * @returns {boolean}
-   *   Whether a keyword search is enabled.
-   */
-  keywordEnabled(sapName) {
-    return this.isSearchbarSAP(sapName) || UrlbarPrefs.get("keyword.enabled");
-  },
-  /**
-   * Whether a string that is a URL may be navigated to. The toolbar search bar
-   * only searches; the address bar and New Tab's bar both navigate.
-   *
-   * @param {UrlbarSapName} sapName
-   *   The SAP name to check.
-   * @returns {boolean}
-   *   Whether navigation is enabled.
-   */
-  navigationEnabled(sapName) {
-    return sapName != "searchbar";
-  },
-  /**
-   * Whether a string that is a URL may be navigated to in an engine search
-   * mode, as it would be outside of search mode, rather than searched for. This
-   * holds where the unified search button is always available.
-   *
-   * @param {UrlbarSapName} sapName
-   *   The SAP name to check.
-   * @returns {boolean}
-   *   Whether navigation is enabled in an engine search mode.
-   */
-  navigationInSearchModeEnabled(sapName) {
-    return (
-      this.navigationEnabled(sapName) &&
-      (this.isSearchbarSAP(sapName) ||
-        UrlbarPrefs.get("unifiedSearchButton.always"))
-    );
-  },
-  /**
    * Gets a default icon for a URL.
    *
    * @param {string|URL} url

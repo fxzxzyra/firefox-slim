@@ -41,40 +41,21 @@ add_task(async function test_allowRemoteSuggestions() {
     "Remote suggestions should be disabled with keyword disabled"
   );
 
-  for (let sapName of UrlbarShared.SEARCHBAR_SAPS) {
-    context = createContext("bacon", {
-      isPrivate: false,
-      sapName,
-      sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-    });
-    Assert.ok(
-      suggestionsProvider._allowRemoteSuggestions(context),
-      `Remote suggestions should still be enabled on ${sapName}`
-    );
-  }
-
   Services.prefs.clearUserPref(KEYWORD_ENABLED);
 });
 
-// The address bar treats a URL as navigation; the search bar searches it.
 add_task(async function test_allowRemoteSuggestionsForURL() {
   let suggestionsProvider = new UrlbarProviderSearchSuggestions();
 
-  for (let [sapName, expected] of [
-    ["searchbar", true],
-    ["urlbar", false],
-  ]) {
-    let context = createContext("https://example.com/", {
-      isPrivate: false,
-      sapName,
-      sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-    });
-    Assert.equal(
-      suggestionsProvider._allowRemoteSuggestions(context),
-      expected,
-      `Remote suggestions for a URL on ${sapName}`
-    );
-  }
+  let context = createContext("https://example.com/", {
+    isPrivate: false,
+    sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
+  });
+  Assert.equal(
+    suggestionsProvider._allowRemoteSuggestions(context),
+    false,
+    "Do not send URLs to the suggestions provider"
+  );
 });
 
 add_task(async function test_allowSuggestions() {
@@ -90,18 +71,6 @@ add_task(async function test_allowSuggestions() {
     "Suggestions in the urlbar should be enabled by default"
   );
 
-  for (let sapName of UrlbarShared.SEARCHBAR_SAPS) {
-    context = createContext("bacon eggs", {
-      isPrivate: false,
-      sapName,
-      sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-    });
-    Assert.ok(
-      suggestionsProvider._allowSuggestions(context),
-      `Suggestions in the ${sapName} should be enabled by default`
-    );
-  }
-
   info("Setting " + URLBAR_SUGGEST + "=false");
   Services.prefs.setBoolPref(URLBAR_SUGGEST, false);
 
@@ -115,18 +84,6 @@ add_task(async function test_allowSuggestions() {
     "Suggestions in the urlbar should be disabled"
   );
 
-  for (let sapName of UrlbarShared.SEARCHBAR_SAPS) {
-    context = createContext("bacon eggs", {
-      isPrivate: false,
-      sapName,
-      sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-    });
-    Assert.ok(
-      suggestionsProvider._allowSuggestions(context),
-      `Suggestions in the ${sapName} should still be enabled`
-    );
-  }
-
   info("Setting " + SUGGEST_ENABLED + "=false");
   Services.prefs.setBoolPref(SUGGEST_ENABLED, false);
 
@@ -139,28 +96,6 @@ add_task(async function test_allowSuggestions() {
     !suggestionsProvider._allowSuggestions(context),
     "Suggestions in the urlbar should be disabled"
   );
-
-  for (let sapName of UrlbarShared.SEARCHBAR_SAPS) {
-    context = createContext("bacon eggs", {
-      isPrivate: false,
-      sapName,
-      sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-    });
-    Assert.ok(
-      suggestionsProvider._allowSuggestions(context),
-      `Form history in the ${sapName} should still be enabled`
-    );
-
-    context = createContext("bacon eggs", {
-      isPrivate: true,
-      sapName,
-      sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-    });
-    Assert.ok(
-      suggestionsProvider._allowSuggestions(context),
-      `Form history in the ${sapName} should still be enabled in private windows`
-    );
-  }
 
   Services.prefs.clearUserPref(SUGGEST_ENABLED);
   Services.prefs.clearUserPref(URLBAR_SUGGEST);

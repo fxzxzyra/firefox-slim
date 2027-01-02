@@ -90,7 +90,6 @@ const {
   FIXUP_FLAGS_MAKE_ALTERNATE_URI,
   FIXUP_FLAG_PRIVATE_CONTEXT,
   FIXUP_FLAG_FIX_SCHEME_TYPOS,
-  FIXUP_FLAG_FORCE_KEYWORD_LOOKUP,
 } = Ci.nsIURIFixup;
 
 const COMMON_PROTOCOLS = ["http", "https", "file"];
@@ -345,7 +344,7 @@ URIFixup.prototype = {
     // instead of FIXUP_FLAG_FIX_SCHEME_TYPOS.
     if (
       info.fixedURI &&
-      keywordFixupEnabled(fixupFlags) &&
+      lazy.keywordEnabled &&
       fixupFlags & FIXUP_FLAG_FIX_SCHEME_TYPOS &&
       scheme &&
       !canHandleProtocol
@@ -1067,30 +1066,13 @@ function makeURIWithFixedLocalHosts(uriString, fixupFlags) {
 
 function keywordLookupRequested(fixupFlags) {
   return (
-    keywordFixupEnabled(fixupFlags) &&
-    !!(
-      fixupFlags &
-      (FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP | FIXUP_FLAG_FORCE_KEYWORD_LOOKUP)
-    )
+    lazy.keywordEnabled && !!(fixupFlags & FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP)
   );
 }
 
 function isWwwOnlyHostname(host) {
   return (
     host?.length > 4 && host.startsWith("www.") && host.lastIndexOf(".") == 3
-  );
-}
-
-/**
- * Whether keyword lookup is enabled, either by the keyword.enabled pref or
- * because it's forced via fixup flags.
- *
- * @param {number} fixupFlags The fixup flags.
- * @returns {boolean} Whether keyword lookup is enabled.
- */
-function keywordFixupEnabled(fixupFlags) {
-  return (
-    lazy.keywordEnabled || !!(fixupFlags & FIXUP_FLAG_FORCE_KEYWORD_LOOKUP)
   );
 }
 
@@ -1261,9 +1243,7 @@ function extractScheme(uriString, fixupFlags = FIXUP_FLAG_NONE) {
 function fixupViewSource(uriString, fixupFlags) {
   // We disable keyword lookup and alternate URIs so that small typos don't
   // cause us to look at very different domains.
-  let newFixupFlags =
-    fixupFlags &
-    ~(FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP | FIXUP_FLAG_FORCE_KEYWORD_LOOKUP);
+  let newFixupFlags = fixupFlags & ~FIXUP_FLAG_ALLOW_KEYWORD_LOOKUP;
   let innerURIString = uriString.substring(12).trim();
 
   // Prevent recursion.
