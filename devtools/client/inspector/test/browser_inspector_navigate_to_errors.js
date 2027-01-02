@@ -36,16 +36,7 @@ add_task(async function () {
     "Inspector actor is no longer able to reach previous page DOM node"
   );
 
-  let errorSelector = "#error-intro";
-  let hasNetErrorNode = await getNodeFront(errorSelector, inspector);
-  if (!hasNetErrorNode) {
-    errorSelector = "#errorShortDesc";
-    hasNetErrorNode = await getNodeFront(errorSelector, inspector);
-  }
-  if (!hasNetErrorNode) {
-    errorSelector = "body";
-    hasNetErrorNode = await getNodeFront(errorSelector, inspector);
-  }
+  const hasNetErrorNode = await getNodeFront("net-error-card", inspector);
   ok(hasNetErrorNode, "Inspector actor is able to reach error page DOM node");
 
   const bodyNode = await getNodeFront("body", inspector);

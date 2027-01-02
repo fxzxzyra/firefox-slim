@@ -137,10 +137,8 @@ export class NetErrorChild extends RemotePageChild {
         let span = doc.createElement("span");
         span.id = "dns-suggestion";
         span.appendChild(link);
-        // The suggestion is injected after page setup, so neither renderer has
-        // a delegated click recorder to pick up a data-telemetry-id, and it
-        // needs its own listener (bug 2058380). It goes on the span, not the
-        // link: L10nOverlays replaces a data-l10n-name child with a shallow
+        // Record clicks on the span (bug 2058380).
+        // L10nOverlays replaces a data-l10n-name child with a shallow
         // clone when the translation applies, which keeps the attributes but
         // drops any listener. The span is the overlay root and survives.
         span.addEventListener("click", () => recordDnsSuggestionClick(doc));
@@ -148,18 +146,12 @@ export class NetErrorChild extends RemotePageChild {
           hostAndPath: displayHost + pathQueryRef,
         });
 
-        const shortDesc = doc.getElementById("errorShortDesc");
-        if (shortDesc) {
-          shortDesc.textContent += " ";
-          shortDesc.appendChild(span);
-        } else {
-          const intro =
-            doc.querySelector("net-error-card")?.wrappedJSObject?.errorIntro;
-          if (!intro) {
-            return;
-          }
-          intro.after(span);
+        const intro =
+          doc.querySelector("net-error-card")?.wrappedJSObject?.errorIntro;
+        if (!intro) {
+          return;
         }
+        intro.after(span);
 
         Glean.securityUiNeterror.alternateHostSuggested.add(1);
       },

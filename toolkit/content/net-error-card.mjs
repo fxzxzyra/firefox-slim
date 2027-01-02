@@ -286,7 +286,7 @@ export class NetErrorCard extends MozLitElement {
       RPMSendAsyncMessage("Browser:PrimeMitm");
     }
 
-    if (getCSSClass() == "expertBadCert") {
+    if (EXPERT_BAD_CERT) {
       this.toggleAdvancedShowing();
     }
 
@@ -1236,7 +1236,7 @@ export class NetErrorCard extends MozLitElement {
         href="chrome://global/skin/aboutNetError.css"
       />
       <article
-        class="felt-privacy-container"
+        class="net-error-container"
         aria-labelledby="error-title"
         aria-describedby="error-intro whatCanYouDo"
       >

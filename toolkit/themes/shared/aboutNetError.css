@@ -4,26 +4,6 @@
 
 @import url("chrome://global/skin/error-pages.css");
 
-body {
-  --warning-color: #ffa436;
-}
-
-@media (prefers-color-scheme: dark) {
-  body {
-    --warning-color: #ffbd4f;
-  }
-}
-
-@media (prefers-contrast) {
-  body {
-    --warning-color: var(--text-color);
-  }
-}
-
-body.certerror {
-  width: 100%;
-}
-
 /* Normally, setting e.g. `display: flex` overrides the hidden attribute.
  * This allows for element hiding to be controlled entirely in HTML & JS. */
 [hidden] {
@@ -40,59 +20,6 @@ body.certerror {
   --message-bar-background-color: var(--background-color-warning);
   --message-bar-icon-background-color: var(--background-color-warning);
   --message-bar-icon-color: var(--icon-color-warning);
-}
-
-body.certerror .title {
-  background-image: url("chrome://global/skin/icons/warning.svg");
-  fill: var(--warning-color);
-}
-
-body.blocked .title {
-  background-image: url("chrome://global/skin/icons/blocked.svg");
-}
-
-body.clockSkewError .title {
-  background-image: none;
-  background-repeat: no-repeat;
-}
-
-/* Pressing the retry button will cause the cursor to flicker from a pointer to
- * not-allowed. Override the disabled cursor behaviour since we will never show
- * the button disabled as the initial state. */
-button:disabled {
-  cursor: pointer;
-}
-
-#errorWhatToDoTitle {
-  font-weight: var(--font-weight-bold);
-  margin-top: 2em;
-}
-
-#advancedPanelButtonContainer {
-  background-color: rgba(128, 128, 147, 0.1);
-  display: flex;
-  justify-content: end;
-  padding: 5px;
-  margin-top: 2em;
-}
-
-#certErrorButtonContainer {
-  display: flex;
-}
-
-#netErrorButtonContainer > button {
-  margin-top: 1.2em;
-}
-
-.advanced-panel-container {
-  width: 100%;
-  position: absolute;
-  left: 0;
-}
-
-#badCertAdvancedPanel {
-  background-color: var(--background-color-box);
-  border: 1px solid var(--border-color);
 }
 
 .advanced-panel {
@@ -160,16 +87,6 @@ button:disabled {
   white-space: nowrap;
 }
 
-#viewCertificate {
-  margin: 0 3em;
-}
-
-#badCertTechnicalInfo {
-  margin: 3em 3em 1em;
-  overflow: auto;
-  white-space: pre-wrap;
-}
-
 #certificateErrorDebugInformation {
   background-color: var(--background-color-box-info) !important;
   border-top: 1px solid var(--border-color);
@@ -186,111 +103,83 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-#cert_domain_link:not([href]) {
-  color: var(--text-color);
-  text-decoration: none;
-}
-
-.clockSkewError .try-again {
-  margin-top: 0.3em;
-}
-
-#errorLongDesc strong {
-  font-weight: var(--font-weight-semibold);
-}
-
-#errorShortDesc {
-  font-size: 1.15em;
-  line-height: 1.3;
-  font-weight: normal;
-  margin-top: 10px;
-}
-
 #prefChangeContainer {
   margin-block-end: var(--space-large);
 }
 
-/* Felt Privacy v1 LARGER SCREEN! */
-@media -moz-pref("security.certerrors.felt-privacy-v1") {
-  .felt-privacy-body {
-    justify-content: start;
+body {
+  justify-content: start;
+
+  /* Narrow viewports buy width back with padding rather than by shrinking type. */
+  @media (max-width: 640px) {
+    padding-inline: var(--space-xxlarge);
   }
 
-  net-error-card {
-    width: min(100%, 720px);
-    min-width: min-content;
-    margin-top: calc(150px - var(--error-page-padding, 0px));
-    padding-block-end: var(--space-xxlarge);
-
-    @media (max-width: 640px) {
-      /* min-content holds the card wider than a narrow viewport, which is what
-         forces a horizontal scrollbar. */
-      min-width: 0;
-      margin-top: var(--space-xxlarge);
-    }
+  @media (max-width: 480px) {
+    padding-inline: var(--space-large);
   }
 
-  /* Narrow viewports buy width back with padding rather than by shrinking type.
-     This selector matches the page itself, and the card's own rules below reach
-     into its shadow tree. */
-  /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector */
-  body:has(net-error-card) {
-    @media (max-width: 640px) {
-      padding-inline: var(--space-xxlarge);
-    }
+  @media (max-width: 320px) {
+    padding-inline: var(--space-small);
+  }
+}
 
-    @media (max-width: 480px) {
-      padding-inline: var(--space-large);
-    }
+net-error-card {
+  width: min(100%, 720px);
+  min-width: min-content;
+  margin-top: calc(150px - var(--error-page-padding, 0px));
+  padding-block-end: var(--space-xxlarge);
 
-    @media (max-width: 320px) {
-      padding-inline: var(--space-small);
-    }
+  @media (max-width: 640px) {
+    /* min-content holds the card wider than a narrow viewport, which is what
+       forces a horizontal scrollbar. */
+    min-width: 0;
+    margin-top: var(--space-xxlarge);
+  }
+}
+
+.net-error-container {
+  display: flex;
+  flex-direction: row;
+
+  > .container {
+    width: 100%;
   }
 
-  .felt-privacy-container {
-    display: flex;
-    flex-direction: row;
+  /* Without the illustration, shrink the text to its widest line and center
+     it, so short messages do not sit left of center in the full-width card. */
+  @media not -moz-pref("browser.netError.illustration.enabled") {
+    justify-content: center;
 
     > .container {
-      width: 100%;
-    }
-
-    /* Without the illustration, shrink the text to its widest line and center
-       it, so short messages do not sit left of center in the full-width card. */
-    @media not -moz-pref("browser.netError.illustration.enabled") {
-      justify-content: center;
-
-      > .container {
-        width: fit-content;
-      }
-    }
-
-    /* Stack the illustration above the text, both left aligned. */
-    @media (max-width: 640px) {
-      flex-direction: column;
-      align-items: start;
+      width: fit-content;
     }
   }
 
-  .img-container > img {
-    width: 8.75em;
-    margin-block-start: 2em;
-    margin-inline-end: 2.5em;
+  /* Stack the illustration above the text, both left aligned. */
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: start;
+  }
+}
 
-    &.no-connection {
-      width: 13em;
-    }
+.img-container > img {
+  width: 8.75em;
+  margin-block-start: 2em;
+  margin-inline-end: 2.5em;
 
-    @media (max-width: 640px) {
-      margin-block: 0 var(--space-large);
-      margin-inline-end: 0;
-    }
+  &.no-connection {
+    width: 13em;
   }
 
-  #viewCertificate {
-    margin: 0;
+  @media (max-width: 640px) {
+    margin-block: 0 var(--space-large);
+    margin-inline-end: 0;
   }
+}
+
+#viewCertificate {
+  margin: 0;
 }
 
 @media only screen and (max-width: 959px) {
@@ -303,10 +192,6 @@ button:disabled {
 }
 
 @media only screen and (max-width: 480px) {
-  #badCertTechnicalInfo {
-    margin: 10px 10px 5px;
-  }
-
   #viewCertificate {
     margin: 0 10px;
   }
@@ -315,26 +200,5 @@ button:disabled {
     /* Break the error code to avoid long codes overflowing the screen */
     white-space: normal;
     word-wrap: anywhere;
-  }
-}
-
-@media (max-width: 970px) {
-  body.certerror .title {
-    /* !important is necessary here until Bug 1723718 is resolved */
-    background-image: url("chrome://global/skin/icons/warning.svg") !important;
-    background-position: top left;
-    padding-top: 60px;
-    margin-top: -60px;
-  }
-  /* Reduce the negative margin on small viewport sizes to avoid exceeding the
-   * 38px body vertical padding error-pages.css sets, leaving 8px space: */
-  @media (max-height: 480px) {
-    body.certerror .title {
-      margin-top: -30px;
-    }
-  }
-
-  body.certerror .title:dir(rtl) {
-    background-position-x: right;
   }
 }

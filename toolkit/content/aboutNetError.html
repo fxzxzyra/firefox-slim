@@ -22,7 +22,6 @@
     <link rel="localization" href="toolkit/neterror/netError.ftl" />
     <link rel="localization" href="toolkit/global/mozMessageBar.ftl" />
     <link rel="localization" href="toolkit/global/mozSupportLink.ftl" />
-    <link rel="localization" href="toolkit/neterror/nsserrors.ftl" />
   </head>
   <body>
     <moz-message-bar
@@ -33,140 +32,11 @@
       supportpage="sslkeylogfile-warning"
       hidden=""
     ></moz-message-bar>
-    <div class="container">
-      <div id="text-container">
-        <!-- Error Title -->
-        <div class="title">
-          <h1 class="title-text"></h1>
-        </div>
-
-        <!-- Short Description -->
-        <p id="errorShortDesc"></p>
-        <p id="errorShortDesc2"></p>
-
-        <div id="errorWhatToDo" hidden="">
-          <p
-            id="errorWhatToDoTitle"
-            data-l10n-id="certerror-what-can-you-do-about-it-title"
-          ></p>
-          <p id="badStsCertExplanation" hidden=""></p>
-          <p id="errorWhatToDoText"></p>
-        </div>
-
-        <!-- Long Description -->
-        <div id="errorLongDesc"></div>
-
-
-        <p id="tlsVersionNotice" hidden=""></p>
-
-        <p id="learnMoreContainer" hidden="">
-          <a
-            id="learnMoreLink"
-            target="_blank"
-            rel="noopener noreferrer"
-            data-telemetry-id="learn_more_link"
-            data-l10n-id="neterror-learn-more-link"
-          ></a>
-        </p>
-
-        <!-- UI for option to report certificate errors to Mozilla. Removed on
-             init for other error types .-->
-        <div id="prefChangeContainer" class="button-container" hidden="">
-          <p data-l10n-id="neterror-pref-reset"></p>
-          <button
-            id="prefResetButton"
-            class="primary"
-            data-l10n-id="neterror-pref-reset-button"
-          ></button>
-        </div>
-
-        <div
-          id="certErrorButtonContainer"
-          class="button-container"
-          hidden=""
-        >
-          <button
-            id="returnButton"
-            class="primary"
-            data-telemetry-id="return_button_top"
-            data-l10n-id="neterror-return-to-previous-page-recommended-button"
-          ></button>
-          <button
-            id="certErrorTryAgainButton"
-            class="primary try-again"
-            data-l10n-id="neterror-try-again-button-2"
-            hidden=""
-          ></button>
-          <button
-            id="advancedButton"
-            data-telemetry-id="advanced_button"
-            data-l10n-id="neterror-advanced-button"
-          ></button>
-        </div>
-      </div>
-
-      <div id="netErrorButtonContainer" class="button-container" hidden="">
-        <button
-          id="neterrorTryAgainButton"
-          class="primary try-again"
-          data-l10n-id="neterror-try-again-button-2"
-          data-telemetry-id="try_again_button"
-        ></button>
-      </div>
-
-      <div class="advanced-panel-container">
-        <div id="badCertAdvancedPanel" class="advanced-panel" hidden="">
-          <p id="badCertTechnicalInfo"></p>
-          <a
-            id="viewCertificate"
-            href="javascript:void(0)"
-            data-l10n-id="neterror-view-certificate-link"
-          ></a>
-          <div id="advancedPanelButtonContainer" class="button-container">
-            <button
-              id="advancedPanelReturnButton"
-              class="primary"
-              data-telemetry-id="return_button_adv"
-              data-l10n-id="neterror-return-to-previous-page-recommended-button"
-            ></button>
-            <button
-              id="advancedPanelTryAgainButton"
-              class="primary try-again"
-              data-l10n-id="neterror-try-again-button-2"
-              hidden=""
-            ></button>
-            <button
-              id="exceptionDialogButton"
-              data-telemetry-id="exception_button"
-              data-l10n-id="neterror-override-exception-button"
-            ></button>
-          </div>
-        </div>
-
-        <div
-          id="certificateErrorDebugInformation"
-          class="advanced-panel"
-          hidden=""
-        >
-          <button
-            id="copyToClipboardTop"
-            data-telemetry-id="clipboard_button_top"
-            data-l10n-id="neterror-copy-to-clipboard-button"
-          ></button>
-          <div id="certificateErrorText"></div>
-          <button
-            id="copyToClipboardBottom"
-            data-telemetry-id="clipboard_button_bot"
-            data-l10n-id="neterror-copy-to-clipboard-button"
-          ></button>
-        </div>
-      </div>
-    </div>
+    <net-error-card></net-error-card>
     <script
       type="module"
       src="chrome://global/content/elements/moz-message-bar.mjs"
     ></script>
-    <script src="chrome://global/content/neterror/aboutNetErrorCodes.js"></script>
     <script
       type="module"
       src="chrome://global/content/aboutNetError.mjs"

@@ -62,9 +62,3 @@ with Files("jsconfig.json"):
 
 with Files("figma.config.json"):
     BUG_COMPONENT = ("Toolkit", "UI Widgets")
-
-GeneratedFile(
-    "content/neterror/aboutNetErrorCodes.js",
-    script="content/neterror/gen_aboutneterror_codes.py",
-    inputs=["/toolkit/locales/en-US/toolkit/neterror/nsserrors.ftl"],
-)
