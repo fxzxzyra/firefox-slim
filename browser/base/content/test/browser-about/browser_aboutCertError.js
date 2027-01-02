@@ -15,174 +15,139 @@ const { TabStateFlusher } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sessionstore/TabStateFlusher.sys.mjs"
 );
 
-// Security CertError Felt Privacy set to false & true
-// checked in one checkReturnToAboutHome to avoid duplicating code
 add_task(async function checkReturnToAboutHome() {
   info(
     "Loading a bad cert page directly and making sure 'return to previous page' goes to about:home"
   );
-  for (const useCard of [false, true]) {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.certerrors.felt-privacy-v1", useCard]],
+  for (let useFrame of [false, true]) {
+    let tab = await openErrorPage(BAD_CERT, useFrame);
+    let browser = tab.linkedBrowser;
+    await SpecialPowers.spawn(browser, [], () => {
+      content.document.notifyUserGestureActivation();
     });
 
-    for (let useFrame of [false, true]) {
-      let tab = await openErrorPage(BAD_CERT, useFrame);
-      let browser = tab.linkedBrowser;
-      await SpecialPowers.spawn(browser, [], () => {
-        content.document.notifyUserGestureActivation();
-      });
+    is(browser.webNavigation.canGoBack, false, "!webNavigation.canGoBack");
+    is(
+      browser.webNavigation.canGoForward,
+      false,
+      "!webNavigation.canGoForward"
+    );
 
-      is(browser.webNavigation.canGoBack, false, "!webNavigation.canGoBack");
-      is(
-        browser.webNavigation.canGoForward,
-        false,
-        "!webNavigation.canGoForward"
-      );
+    // Populate the shistory entries manually, since it happens asynchronously
+    // and the following tests will be too soon otherwise.
+    await TabStateFlusher.flush(browser);
+    let { entries } = JSON.parse(SessionStore.getTabState(tab));
+    is(entries.length, 1, "there is one shistory entry");
 
-      // Populate the shistory entries manually, since it happens asynchronously
-      // and the following tests will be too soon otherwise.
-      await TabStateFlusher.flush(browser);
-      let { entries } = JSON.parse(SessionStore.getTabState(tab));
-      is(entries.length, 1, "there is one shistory entry");
-
-      info("Clicking the go back button on about:certerror");
-      let bc = browser.browsingContext;
-      if (useFrame) {
-        bc = bc.children[0];
-      }
-      let locationChangePromise = BrowserTestUtils.waitForLocationChange(
-        gBrowser,
-        "about:home"
-      );
-
-      await SpecialPowers.spawn(
-        bc,
-        [useFrame, useCard],
-        async (subFrame, cardLayout) => {
-          let button;
-          if (cardLayout) {
-            const card = await ContentTaskUtils.waitForCondition(
-              () =>
-                content.document.querySelector("net-error-card")
-                  ?.wrappedJSObject,
-              "Waiting for net-error-card"
-            );
-            await card.getUpdateComplete();
-            button = card.returnButton;
-          } else {
-            button = content.document.getElementById("returnButton");
-          }
-
-          const root = button.getRootNode();
-          if (subFrame) {
-            Assert.notEqual(
-              root.activeElement,
-              button,
-              "Subframes do not take focus"
-            );
-          } else {
-            await ContentTaskUtils.waitForCondition(
-              () => root.activeElement === button,
-              "The return button takes initial focus"
-            );
-          }
-          // Going back to about:newtab can cause a process flip.
-          button.scrollIntoView(true);
-          EventUtils.synthesizeMouseAtCenter(button, {}, content);
-        }
-      );
-
-      await locationChangePromise;
-
-      is(browser.webNavigation.canGoBack, true, "webNavigation.canGoBack");
-      is(
-        browser.webNavigation.canGoForward,
-        false,
-        "!webNavigation.canGoForward"
-      );
-      is(gBrowser.currentURI.spec, "about:home", "Went back");
-
-      BrowserTestUtils.removeTab(gBrowser.selectedTab);
+    info("Clicking the go back button on about:certerror");
+    let bc = browser.browsingContext;
+    if (useFrame) {
+      bc = bc.children[0];
     }
-    await SpecialPowers.popPrefEnv();
+    let locationChangePromise = BrowserTestUtils.waitForLocationChange(
+      gBrowser,
+      "about:home"
+    );
+
+    await SpecialPowers.spawn(bc, [useFrame], async subFrame => {
+      const card = await ContentTaskUtils.waitForCondition(
+        () => content.document.querySelector("net-error-card")?.wrappedJSObject,
+        "Waiting for net-error-card"
+      );
+      await card.getUpdateComplete();
+      const button = card.returnButton;
+
+      const root = button.getRootNode();
+      if (subFrame) {
+        Assert.notEqual(
+          root.activeElement,
+          button,
+          "Subframes do not take focus"
+        );
+      } else {
+        await ContentTaskUtils.waitForCondition(
+          () => root.activeElement === button,
+          "The return button takes initial focus"
+        );
+      }
+      // Going back to about:newtab can cause a process flip.
+      button.scrollIntoView(true);
+      EventUtils.synthesizeMouseAtCenter(button, {}, content);
+    });
+
+    await locationChangePromise;
+
+    is(browser.webNavigation.canGoBack, true, "webNavigation.canGoBack");
+    is(
+      browser.webNavigation.canGoForward,
+      false,
+      "!webNavigation.canGoForward"
+    );
+    is(gBrowser.currentURI.spec, "about:home", "Went back");
+
+    BrowserTestUtils.removeTab(tab);
   }
 });
 
 add_task(async function checkReturnToPreviousPage() {
-  for (const useCard of [false, true]) {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.certerrors.felt-privacy-v1", useCard]],
-    });
+  for (const useFrame of [false, true]) {
+    const tab = await BrowserTestUtils.openNewForegroundTab(
+      gBrowser,
+      GOOD_PAGE
+    );
+    const browser = tab.linkedBrowser;
     try {
-      for (const useFrame of [false, true]) {
-        const tab = await BrowserTestUtils.openNewForegroundTab(
-          gBrowser,
-          GOOD_PAGE
+      await SpecialPowers.spawn(browser, [], () => {
+        content.document.notifyUserGestureActivation();
+      });
+      if (useFrame) {
+        const loaded = BrowserTestUtils.browserLoaded(
+          browser,
+          false,
+          GOOD_PAGE_2
         );
-        const browser = tab.linkedBrowser;
-        try {
-          await SpecialPowers.spawn(browser, [], () => {
-            content.document.notifyUserGestureActivation();
-          });
-          if (useFrame) {
-            const loaded = BrowserTestUtils.browserLoaded(
-              browser,
-              false,
-              GOOD_PAGE_2
-            );
-            BrowserTestUtils.startLoadingURIString(browser, GOOD_PAGE_2);
-            await loaded;
-            await injectErrorPageFrame(tab, BAD_CERT);
-          } else {
-            const failed = BrowserTestUtils.waitForErrorPage(browser);
-            BrowserTestUtils.startLoadingURIString(browser, BAD_CERT);
-            await failed;
-          }
-          Assert.ok(browser.webNavigation.canGoBack);
-          Assert.ok(!browser.webNavigation.canGoForward);
-          // Populate the shistory entries manually, since it happens asynchronously
-          // and the following tests will be too soon otherwise.
-          await TabStateFlusher.flush(browser);
-          const { entries } = JSON.parse(SessionStore.getTabState(tab));
-          Assert.equal(entries.length, 2, "There are two history entries");
-
-          const shown = BrowserTestUtils.waitForContentEvent(
-            browser,
-            "pageshow",
-            true
-          );
-          const context = browser.browsingContext;
-          await SpecialPowers.spawn(
-            useFrame ? context.children[0] : context,
-            [useCard],
-            async cardEnabled => {
-              const doc = content.document;
-              if (cardEnabled) {
-                const card =
-                  doc.querySelector("net-error-card").wrappedJSObject;
-                await card.getUpdateComplete();
-                card.returnButton.click();
-              } else {
-                doc.getElementById("returnButton").click();
-              }
-            }
-          );
-          await shown;
-          Assert.ok(!browser.webNavigation.canGoBack);
-          Assert.ok(browser.webNavigation.canGoForward);
-          Assert.equal(browser.currentURI.spec, GOOD_PAGE, "Went back");
-        } finally {
-          BrowserTestUtils.removeTab(tab);
-        }
+        BrowserTestUtils.startLoadingURIString(browser, GOOD_PAGE_2);
+        await loaded;
+        await injectErrorPageFrame(tab, BAD_CERT);
+      } else {
+        const failed = BrowserTestUtils.waitForErrorPage(browser);
+        BrowserTestUtils.startLoadingURIString(browser, BAD_CERT);
+        await failed;
       }
+      Assert.ok(browser.webNavigation.canGoBack);
+      Assert.ok(!browser.webNavigation.canGoForward);
+      // Populate the shistory entries manually, since it happens asynchronously
+      // and the following tests will be too soon otherwise.
+      await TabStateFlusher.flush(browser);
+      const { entries } = JSON.parse(SessionStore.getTabState(tab));
+      Assert.equal(entries.length, 2, "There are two history entries");
+
+      const shown = BrowserTestUtils.waitForContentEvent(
+        browser,
+        "pageshow",
+        true
+      );
+      const context = browser.browsingContext;
+      await SpecialPowers.spawn(
+        useFrame ? context.children[0] : context,
+        [],
+        async () => {
+          const doc = content.document;
+          const card = doc.querySelector("net-error-card").wrappedJSObject;
+          await card.getUpdateComplete();
+          card.returnButton.click();
+        }
+      );
+      await shown;
+      Assert.ok(!browser.webNavigation.canGoBack);
+      Assert.ok(browser.webNavigation.canGoForward);
+      Assert.equal(browser.currentURI.spec, GOOD_PAGE, "Went back");
     } finally {
-      await SpecialPowers.popPrefEnv();
+      BrowserTestUtils.removeTab(tab);
     }
   }
 });
 
-// Works for both Security CertError Felt Privacy set to true and false
 // This checks that the appinfo.appBuildID starts with a date string,
 // which is required for the misconfigured system time check.
 add_task(async function checkAppBuildIDIsDate() {
@@ -220,13 +185,10 @@ async function checkCertificateViewer(tab, chain, commonName) {
 async function checkAdvancedDetails(
   url,
   errorCode,
-  useCard,
   useFrame,
   sandboxed = false
 ) {
-  info(
-    `Checking ${url} (card=${useCard}, frame=${useFrame}, sandboxed=${sandboxed})`
-  );
+  info(`Checking ${url} (frame=${useFrame}, sandboxed=${sandboxed})`);
   const tab = await openErrorPage(url, useFrame, sandboxed);
   let viewer;
   try {
@@ -235,53 +197,27 @@ async function checkAdvancedDetails(
     const pinned = url == BAD_STS_CERT;
     const details = await SpecialPowers.spawn(
       bc,
-      [useCard, new URL(url).hostname, errorCode, pinned, !pinned && !useFrame],
-      async (cardEnabled, host, code, hasPins, allowException) => {
+      [new URL(url).hostname, errorCode, pinned, !pinned && !useFrame],
+      async (host, code, hasPins, allowException) => {
         const doc = content.document;
-        const card = cardEnabled
-          ? doc.querySelector("net-error-card").wrappedJSObject
-          : null;
-        if (card) {
-          await card.getUpdateComplete();
-          Assert.ok(!card.advancedContainer, "Details start collapsed");
-        } else {
-          Assert.ok(doc.getElementById("badCertAdvancedPanel").hidden);
-          if (code == "MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT") {
-            Assert.ok(
-              doc
-                .getElementById("learnMoreLink")
-                .href.endsWith("security-error")
-            );
-          }
-        }
-        if (card || code == "SEC_ERROR_EXPIRED_CERTIFICATE") {
-          const intro = card
-            ? card.errorIntro
-            : doc.getElementById("errorShortDesc");
-          Assert.equal(
-            JSON.parse(intro.dataset.l10nArgs).hostname,
-            host,
-            "The warning identifies the failed host"
-          );
-        }
-        const advanced = card
-          ? card.advancedButton
-          : doc.getElementById("advancedButton");
+        const card = doc.querySelector("net-error-card").wrappedJSObject;
+        await card.getUpdateComplete();
+        Assert.ok(!card.advancedContainer, "Details start collapsed");
+        Assert.equal(
+          JSON.parse(card.errorIntro.dataset.l10nArgs).hostname,
+          host,
+          "The warning identifies the failed host"
+        );
+        const advanced = card.advancedButton;
         advanced.scrollIntoView();
         EventUtils.synthesizeMouseAtCenter(advanced, {}, content);
-        if (card) {
-          await card.getUpdateComplete();
-        }
-        const panel = card
-          ? card.advancedContainer
-          : doc.getElementById("badCertAdvancedPanel");
+        await card.getUpdateComplete();
+        const panel = card.advancedContainer;
         Assert.ok(
           ContentTaskUtils.isVisible(panel),
           "Advanced details are visible"
         );
-        const button = card
-          ? card.exceptionButton
-          : doc.getElementById("exceptionDialogButton");
+        const button = card.exceptionButton;
         if (allowException) {
           await ContentTaskUtils.waitForCondition(
             () =>
@@ -295,21 +231,20 @@ async function checkAdvancedDetails(
           );
         }
         const link = await ContentTaskUtils.waitForCondition(() => {
-          const error = card ? card.errorCode : doc.getElementById("errorCode");
+          const error = card.errorCode;
           return error?.textContent.includes(code) && error;
         }, "The advanced panel identifies " + code);
-        if (hasPins && !card) {
-          const domain = doc.getElementById("cert_domain_link");
-          Assert.equal(domain.localName, "a");
-          Assert.equal(domain.textContent, host.slice(host.indexOf(".") + 1));
+        if (hasPins) {
+          const domain = card.whyDangerous.querySelector("a");
+          Assert.equal(
+            domain?.href,
+            "https://" + host.slice(host.indexOf(".") + 1) + "/",
+            "The suggestion opens the certified parent domain over HTTPS"
+          );
         }
         link.click();
-        if (card) {
-          await card.getUpdateComplete();
-        }
-        const diagnostic = card
-          ? card.certErrorText
-          : doc.getElementById("certificateErrorText");
+        await card.getUpdateComplete();
+        const diagnostic = card.certErrorText;
         await ContentTaskUtils.waitForCondition(
           () =>
             diagnostic.textContent && ContentTaskUtils.isVisible(diagnostic),
@@ -345,7 +280,7 @@ async function checkAdvancedDetails(
       }
     );
     Assert.ok(
-      details.text.includes(url),
+      details.text.includes(new URL(url).href),
       "Diagnostics include the failed address"
     );
     Assert.ok(
@@ -354,14 +289,12 @@ async function checkAdvancedDetails(
       "Diagnostics include the failed handshake chain"
     );
 
-    // Bug 1573502 prevents opening the legacy viewer in a frame.
-    if (!sandboxed && (useCard || (!useFrame && url == UNKNOWN_ISSUER))) {
+    if (!sandboxed) {
       const opened = BrowserTestUtils.waitForNewTab(gBrowser, null, true);
-      await SpecialPowers.spawn(bc, [useCard], cardEnabled => {
+      await SpecialPowers.spawn(bc, [], () => {
         const doc = content.document;
-        const view = cardEnabled
-          ? doc.querySelector("net-error-card").wrappedJSObject.viewCertificate
-          : doc.getElementById("viewCertificate");
+        const view =
+          doc.querySelector("net-error-card").wrappedJSObject.viewCertificate;
         view.scrollIntoView();
         EventUtils.synthesizeMouseAtCenter(view, {}, content);
       });
@@ -377,42 +310,29 @@ async function checkAdvancedDetails(
 }
 
 add_task(async function test_advancedDetails() {
-  for (const useCard of [false, true]) {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.certerrors.felt-privacy-v1", useCard]],
-    });
-    try {
-      for (const useFrame of [false, true]) {
-        await checkAdvancedDetails(
-          BAD_CERT,
-          "SEC_ERROR_EXPIRED_CERTIFICATE",
-          useCard,
-          useFrame
-        );
-        await checkAdvancedDetails(
-          BAD_STS_CERT,
-          "SSL_ERROR_BAD_CERT_DOMAIN",
-          useCard,
-          useFrame
-        );
-        await checkAdvancedDetails(
-          UNKNOWN_ISSUER,
-          "MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT",
-          useCard,
-          useFrame
-        );
-      }
-      await checkAdvancedDetails(
-        BAD_CERT,
-        "SEC_ERROR_EXPIRED_CERTIFICATE",
-        useCard,
-        true,
-        true
-      );
-    } finally {
-      await SpecialPowers.popPrefEnv();
-    }
+  for (const useFrame of [false, true]) {
+    await checkAdvancedDetails(
+      BAD_CERT,
+      "SEC_ERROR_EXPIRED_CERTIFICATE",
+      useFrame
+    );
+    await checkAdvancedDetails(
+      BAD_STS_CERT,
+      "SSL_ERROR_BAD_CERT_DOMAIN",
+      useFrame
+    );
+    await checkAdvancedDetails(
+      UNKNOWN_ISSUER,
+      "MOZILLA_PKIX_ERROR_SELF_SIGNED_CERT",
+      useFrame
+    );
   }
+  await checkAdvancedDetails(
+    BAD_CERT,
+    "SEC_ERROR_EXPIRED_CERTIFICATE",
+    true,
+    true
+  );
 });
 
 add_task(async function test_viewSourceException() {
@@ -420,65 +340,45 @@ add_task(async function test_viewSourceException() {
   const overrides = Cc["@mozilla.org/security/certoverride;1"].getService(
     Ci.nsICertOverrideService
   );
-  for (const useCard of [false, true]) {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.certerrors.felt-privacy-v1", useCard]],
-    });
-    let tab;
+  const tab = await openErrorPage(url);
+  try {
+    const browser = tab.linkedBrowser;
     try {
-      tab = await openErrorPage(url);
-      const browser = tab.linkedBrowser;
-      try {
-        const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
-        await SpecialPowers.spawn(browser, [useCard], async cardEnabled => {
-          const doc = content.document;
-          const card = cardEnabled
-            ? doc.querySelector("net-error-card").wrappedJSObject
-            : null;
-          if (card) {
-            await card.getUpdateComplete();
-          }
-          const advanced = card
-            ? card.advancedButton
-            : doc.getElementById("advancedButton");
-          advanced.click();
-          if (card) {
-            await card.getUpdateComplete();
-          }
-          const button = card
-            ? card.exceptionButton
-            : doc.getElementById("exceptionDialogButton");
-          await ContentTaskUtils.waitForCondition(
-            () =>
-              button && ContentTaskUtils.isVisible(button) && !button.disabled,
-            "The source view permits a certificate exception"
-          );
-          const error = card ? card.errorCode : doc.getElementById("errorCode");
-          await ContentTaskUtils.waitForCondition(
-            () => error.textContent.includes("SEC_ERROR_EXPIRED_CERTIFICATE"),
-            "Source view identifies the expired certificate"
-          );
-          button.click();
-        });
-        await loaded;
-        await SpecialPowers.spawn(browser, [], () => {
-          Assert.ok(
-            !content.document.documentURI.startsWith("about:certerror"),
-            "Source loads after adding the exception"
-          );
-        });
-      } finally {
-        overrides.clearValidityOverride(new URL(BAD_CERT).hostname, -1, {});
-      }
-      const failed = BrowserTestUtils.waitForErrorPage(browser);
-      BrowserCommands.reloadSkipCache();
-      await failed;
+      const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
+      await SpecialPowers.spawn(browser, [], async () => {
+        const card =
+          content.document.querySelector("net-error-card").wrappedJSObject;
+        await card.getUpdateComplete();
+        card.advancedButton.click();
+        await card.getUpdateComplete();
+        const button = card.exceptionButton;
+        await ContentTaskUtils.waitForCondition(
+          () =>
+            button && ContentTaskUtils.isVisible(button) && !button.disabled,
+          "The source view permits a certificate exception"
+        );
+        const error = card.errorCode;
+        await ContentTaskUtils.waitForCondition(
+          () => error.textContent.includes("SEC_ERROR_EXPIRED_CERTIFICATE"),
+          "Source view identifies the expired certificate"
+        );
+        button.click();
+      });
+      await loaded;
+      await SpecialPowers.spawn(browser, [], () => {
+        Assert.ok(
+          !content.document.documentURI.startsWith("about:certerror"),
+          "Source loads after adding the exception"
+        );
+      });
     } finally {
-      if (tab) {
-        BrowserTestUtils.removeTab(tab);
-      }
-      await SpecialPowers.popPrefEnv();
+      overrides.clearValidityOverride(new URL(BAD_CERT).hostname, -1, {});
     }
+    const failed = BrowserTestUtils.waitForErrorPage(browser);
+    BrowserCommands.reloadSkipCache();
+    await failed;
+  } finally {
+    BrowserTestUtils.removeTab(tab);
   }
 });
 
@@ -499,175 +399,59 @@ add_task(async function testCertificateTransparency() {
     ],
   });
 
-  for (let useFrame of [false, true]) {
-    let tab;
-    let browser;
-    if (useFrame) {
-      tab = await BrowserTestUtils.openNewForegroundTab(
-        gBrowser,
-        "about:blank"
-      );
-      browser = tab.linkedBrowser;
-
-      // injectErrorPageFrame is a helper from head.js for this purpose
-      await injectErrorPageFrame(tab, GOOD_PAGE, useFrame);
-    } else {
-      tab = await openErrorPage(GOOD_PAGE, useFrame);
-      browser = tab.linkedBrowser;
+  try {
+    for (const useFrame of [false, true]) {
+      const tab = useFrame
+        ? await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:blank")
+        : await openErrorPage(GOOD_PAGE);
+      try {
+        if (useFrame) {
+          await injectErrorPageFrame(tab, GOOD_PAGE, true);
+        }
+        const context = tab.linkedBrowser.browsingContext;
+        await SpecialPowers.spawn(
+          useFrame ? context.children[0] : context,
+          [GOOD_PAGE],
+          async url => {
+            const card = await ContentTaskUtils.waitForCondition(
+              () =>
+                content.document.querySelector("net-error-card")
+                  ?.wrappedJSObject
+            );
+            await card.getUpdateComplete();
+            card.advancedButton.click();
+            await card.getUpdateComplete();
+            Assert.equal(
+              JSON.parse(card.whyDangerous.dataset.l10nArgs).hostname,
+              new URL(url).hostname,
+              "The warning identifies the affected host"
+            );
+            Assert.ok(
+              !card.exceptionButton,
+              "Transparency violations cannot be overridden"
+            );
+            Assert.equal(
+              JSON.parse(card.errorCode.dataset.l10nArgs).error,
+              "MOZILLA_PKIX_ERROR_INSUFFICIENT_CERTIFICATE_TRANSPARENCY",
+              "The panel identifies a certificate transparency failure"
+            );
+            card.errorCode.click();
+            await card.getUpdateComplete();
+            await ContentTaskUtils.waitForCondition(
+              () =>
+                card.certErrorText?.textContent.includes(url) &&
+                ContentTaskUtils.isVisible(card.certErrorText),
+              "The diagnostic shows the affected address"
+            );
+          }
+        );
+      } finally {
+        BrowserTestUtils.removeTab(tab);
+      }
     }
-
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    let message = await SpecialPowers.spawn(bc, [], async function () {
-      const doc = content.document;
-      const shortDesc = doc.getElementById("errorShortDesc");
-      const sdArgs = JSON.parse(shortDesc.dataset.l10nArgs);
-      Assert.equal(
-        sdArgs.hostname,
-        "example.com",
-        "Should list hostname in error message."
-      );
-      const advancedButton = doc.getElementById("advancedButton");
-      advancedButton.scrollIntoView(true);
-      EventUtils.synthesizeMouseAtCenter(advancedButton, {}, content);
-
-      // Wait until fluent sets the errorCode inner text.
-      let errorCode;
-      await ContentTaskUtils.waitForCondition(() => {
-        errorCode = doc.getElementById("errorCode");
-        return errorCode && errorCode.textContent != "";
-      }, "error code has been set inside the advanced button panel");
-
-      return {
-        textContent: errorCode.textContent,
-        tagName: errorCode.tagName.toLowerCase(),
-      };
-    });
-
-    Assert.equal(
-      message.textContent,
-      "MOZILLA_PKIX_ERROR_INSUFFICIENT_CERTIFICATE_TRANSPARENCY",
-      "Correct error message found"
-    );
-    Assert.equal(message.tagName, "a", "Error message is a link");
-
-    message = await SpecialPowers.spawn(bc, [], async function () {
-      const doc = content.document;
-      const errorCode = doc.getElementById("errorCode");
-      errorCode.scrollIntoView(true);
-      EventUtils.synthesizeMouseAtCenter(errorCode, {}, content);
-      const text = doc.getElementById("certificateErrorText");
-      return {
-        text: text.textContent,
-      };
-    });
-    Assert.ok(message.text.includes(GOOD_PAGE), "Correct URL found");
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-    BrowserTestUtils.removeTab(tab);
+  } finally {
+    await SpecialPowers.popPrefEnv();
   }
-
-  await SpecialPowers.popPrefEnv();
-
-  // Certificate transparency can only be enforced for our test certificates in
-  // debug builds.
-}).skip(!AppConstants.DEBUG);
-
-add_task(async function testCertificateTransparency_feltPrivacyTrue() {
-  info(
-    "Test that when certificate transparency is enforced, the right error page is shown."
-  );
-  // Enforce certificate transparency for certificates issued by our test root.
-  // This is only possible in debug builds, hence skipping this test in
-  // non-debug builds (see below).
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      ["security.pki.certificate_transparency.mode", 2],
-      [
-        "security.test.built_in_root_hash",
-        "8D:9D:57:09:E5:7D:D5:C6:4B:BE:24:70:E9:E5:BF:FF:16:F6:F2:C2:49:4E:0F:B9:37:1C:DD:3A:0E:10:45:F4",
-      ],
-      ["security.certerrors.felt-privacy-v1", true],
-    ],
-  });
-
-  for (let useFrame of [false, true]) {
-    const tab = await openErrorPage(GOOD_PAGE, useFrame);
-    const browser = tab.linkedBrowser;
-
-    let bc = browser.browsingContext;
-    if (useFrame) {
-      bc = bc.children[0];
-    }
-
-    const message = await SpecialPowers.spawn(bc, [], async function () {
-      const doc = content.document;
-
-      const netErrorCard = await ContentTaskUtils.waitForCondition(
-        () => doc.querySelector("net-error-card")?.wrappedJSObject,
-        "Waiting for net-error-card"
-      );
-      await netErrorCard.getUpdateComplete();
-
-      netErrorCard.advancedButton.scrollIntoView();
-      EventUtils.synthesizeMouseAtCenter(
-        netErrorCard.advancedButton,
-        {},
-        content
-      );
-
-      await ContentTaskUtils.waitForCondition(() => {
-        return (
-          netErrorCard.whyDangerous &&
-          netErrorCard.whyDangerous.textContent != ""
-        );
-      }, "Waiting for why dangerous text");
-      const args = JSON.parse(netErrorCard.whyDangerous.dataset.l10nArgs);
-      Assert.strictEqual(
-        args.hostname,
-        "example.com",
-        "Should list hostname in error message."
-      );
-
-      // Wait until fluent sets the errorCode inner text.
-      await ContentTaskUtils.waitForCondition(() => {
-        return (
-          netErrorCard.errorCode && netErrorCard.errorCode.textContent != ""
-        );
-      }, "error code has been set inside the advanced button panel");
-
-      netErrorCard.errorCode.scrollIntoView();
-      EventUtils.synthesizeMouseAtCenter(netErrorCard.errorCode, {}, content);
-      await ContentTaskUtils.waitForCondition(() => {
-        return (
-          netErrorCard.certErrorText &&
-          netErrorCard.certErrorText.textContent != ""
-        );
-      }, "Certificate Error is showing");
-
-      return {
-        certText: netErrorCard.certErrorText.textContent,
-        errorCode: netErrorCard.errorCode.textContent,
-        tagName: netErrorCard.errorCode.tagName.toLowerCase(),
-      };
-    });
-
-    Assert.ok(
-      message.errorCode.includes(
-        "MOZILLA_PKIX_ERROR_INSUFFICIENT_CERTIFICATE_TRANSPARENCY"
-      ),
-      "Correct error message found"
-    );
-    Assert.strictEqual(message.tagName, "a", "Error message is a link");
-    Assert.ok(message.certText.includes(GOOD_PAGE), "Correct URL found");
-
-    BrowserTestUtils.removeTab(gBrowser.selectedTab);
-  }
-
-  await SpecialPowers.popPrefEnv();
 
   // Certificate transparency can only be enforced for our test certificates in
   // debug builds.
