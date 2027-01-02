@@ -263,7 +263,6 @@ export const NET_ERRORS = [
         dataL10nId: "fp-learn-more-about-cert-issues",
         supportPage: "connection-not-secure",
       },
-      showViewCertificate: true,
       showDateTime: true,
     },
     hasNoUserFix: false,
@@ -562,8 +561,8 @@ export const NET_ERRORS = [
     category: "cert",
     bodyTitleL10nId: "certerror-mitm-title",
     introContent: {
-      dataL10nId: "fp-certerror-intro",
-      dataL10nArgs: { hostname: null },
+      dataL10nId: "certerror-mitm",
+      dataL10nArgs: { hostname: null, mitm: null },
     },
     descriptionParts: [
       {
@@ -582,15 +581,22 @@ export const NET_ERRORS = [
         dataL10nId: "cert-error-mitm-connection",
       },
       whatCanYouDo: {
-        dataL10nId: "certerror-mitm-what-can-you-do-about-it-antivirus",
+        dataL10nId: ({ cssClass }) =>
+          cssClass === "badStsCert"
+            ? "certerror-mitm-what-can-you-do-about-it-attack-sts"
+            : "certerror-mitm-what-can-you-do-about-it-attack",
+        dataL10nArgs: { mitm: null },
       },
+      importantNotes: [
+        "certerror-mitm-what-can-you-do-about-it-antivirus",
+        "certerror-mitm-what-can-you-do-about-it-corporate",
+      ],
       learnMore: {
         dataL10nId: "fp-learn-more-about-cert-issues",
         supportPage: "connection-not-secure",
       },
     },
     hasNoUserFix: false,
-    checkMitm: true,
   },
   {
     id: "netOffline",

@@ -603,10 +603,9 @@ export class NetErrorCard extends MozLitElement {
       whyDangerousL10nArgs: advancedConfig.whyDangerous?.dataL10nArgs,
       whatCanYouDoL10nId: advancedConfig.whatCanYouDo?.dataL10nId,
       whatCanYouDoL10nArgs: advancedConfig.whatCanYouDo?.dataL10nArgs,
-      importantNote: advancedConfig.importantNote,
+      importantNotes: advancedConfig.importantNotes,
       learnMoreL10nId: advancedConfig.learnMore?.dataL10nId,
       learnMoreSupportPage: advancedConfig.learnMore?.supportPage,
-      viewCert: advancedConfig.showViewCertificate,
       viewDateTime: advancedConfig.showDateTime,
     };
   }
@@ -664,10 +663,9 @@ export class NetErrorCard extends MozLitElement {
       whyDangerousL10nArgs,
       whatCanYouDoL10nId,
       whatCanYouDoL10nArgs,
-      importantNote,
+      importantNotes,
       learnMoreL10nId,
       learnMoreSupportPage,
-      viewCert,
       viewDateTime,
     } = params;
     return html`<div>
@@ -704,9 +702,9 @@ export class NetErrorCard extends MozLitElement {
             ></p>
           </div>`
         : null}
-      ${importantNote ? html`<p data-l10n-id=${importantNote}></p>` : null}
+      ${importantNotes?.map(id => html`<p data-l10n-id=${id}></p>`)}
       ${this.prefResetContainerTemplate()} ${this.tlsNoticeTemplate()}
-      ${viewCert
+      ${gIsCertError && this.errorInfo.certChainStrings?.length
         ? html`<p>
             <a
               id="viewCertificate"

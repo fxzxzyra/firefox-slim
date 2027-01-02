@@ -41,7 +41,6 @@ export const SSL_ERRORS = [
         dataL10nId: "fp-learn-more-about-secure-connection-failures",
         supportPage: "connection-not-secure",
       },
-      showViewCertificate: true,
       showDateTime: true,
       requiresDomainMismatchNames: true,
     },

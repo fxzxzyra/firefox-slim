@@ -28,6 +28,11 @@ add_task(async function test_certificateExceptions() {
         await card.getUpdateComplete();
 
         Assert.ok(ContentTaskUtils.isVisible(card.advancedContainer), code);
+        Assert.ok(
+          ContentTaskUtils.isVisible(card.viewCertificate),
+          code +
+            " allows inspecting the certificate regardless of override policy"
+        );
         Assert.equal(
           JSON.parse(card.errorCode.dataset.l10nArgs).error,
           code,
