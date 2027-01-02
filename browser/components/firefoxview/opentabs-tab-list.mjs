@@ -82,7 +82,6 @@ export class OpenTabsTabList extends FxviewTabListBase {
   async focusIndex(index) {
     if (index >= 0 && index < this.pinnedTabs.length) {
       this.rowEls[index]?.focus();
-      this.activeIndex = index;
       return;
     }
     await super.focusIndex(index);
@@ -90,6 +89,7 @@ export class OpenTabsTabList extends FxviewTabListBase {
 
   itemTemplate = (tabItem, i) => {
     return html`<opentabs-tab-row
+      .itemIndex=${i}
       ?active=${i == this.activeIndex}
       class=${classMap({
         pinned:
@@ -219,57 +219,24 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
     }
   }
 
-  moveFocusRight() {
-    let tabList = this.getRootNode().host;
-    if (this.pinnedTabsGridView && this.indicators?.includes("pinned")) {
-      tabList.focusNextRow();
-    } else if (
-      (this.indicators?.includes("soundplaying") ||
-        this.indicators?.includes("muted")) &&
-      this.currentActiveElementId === "fxview-tab-row-main"
-    ) {
-      this.focusMediaButton();
-    } else if (
-      this.currentActiveElementId === "fxview-tab-row-media-button" ||
-      this.currentActiveElementId === "fxview-tab-row-main"
-    ) {
-      this.focusSecondaryButton();
-    } else if (
-      this.tertiaryButtonEl &&
-      this.currentActiveElementId === "fxview-tab-row-secondary-button"
-    ) {
-      this.focusTertiaryButton();
-    }
+  get currentFocusable() {
+    return this.pinnedTabButtonEl ?? super.currentFocusable;
   }
 
-  moveFocusLeft() {
-    let tabList = this.getRootNode().host;
-    if (
-      this.pinnedTabsGridView &&
-      (this.indicators?.includes("pinned") ||
-        (tabList.currentActiveElementId === "fxview-tab-row-main" &&
-          tabList.activeIndex === tabList.pinnedTabs.length))
+  moveFocus(direction) {
+    const tabList = this.getRootNode().host;
+    if (this.pinnedTabButtonEl) {
+      tabList.focusIndex(this.itemIndex + direction);
+    } else if (
+      direction < 0 &&
+      tabList.pinnedTabs.length &&
+      this.itemIndex === tabList.pinnedTabs.length &&
+      this.renderRoot.activeElement === this.mainEl
     ) {
       tabList.focusPrevRow();
-    } else if (
-      tabList.currentActiveElementId === "fxview-tab-row-tertiary-button"
-    ) {
-      this.focusSecondaryButton();
-    } else if (
-      (this.indicators?.includes("soundplaying") ||
-        this.indicators?.includes("muted")) &&
-      tabList.currentActiveElementId === "fxview-tab-row-secondary-button"
-    ) {
-      this.focusMediaButton();
     } else {
-      this.focusLink();
+      super.moveFocus(direction);
     }
-  }
-
-  focusMediaButton() {
-    let tabList = this.getRootNode().host;
-    this.mediaButtonEl.focus();
-    tabList.currentActiveElementId = this.mediaButtonEl.id;
   }
 
   #secondaryActionHandler(event) {
@@ -331,26 +298,21 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
     </span>`;
   }
 
+  willUpdate(changes) {
+    super.willUpdate(changes);
+    if (
+      changes.has("indicators") &&
+      !this.indicators.includes("muted") &&
+      !this.indicators.includes("soundplaying") &&
+      this.mediaButtonEl &&
+      this.renderRoot.activeElement === this.mediaButtonEl
+    ) {
+      (this.secondaryButtonEl ?? this.mainEl).focus();
+    }
+  }
+
   muteOrUnmuteTab(e) {
     e?.preventDefault();
-    // If the tab has no sound playing, the mute/unmute button will be removed when toggled.
-    // We should move the focus to the right in that case. This does not apply to pinned tabs
-    // on the Open Tabs page.
-    let shouldMoveFocus =
-      (!this.pinnedTabsGridView ||
-        (!this.indicators.includes("pinned") && this.pinnedTabsGridView)) &&
-      this.mediaButtonEl &&
-      !this.indicators.includes("soundplaying") &&
-      this.currentActiveElementId === "fxview-tab-row-media-button";
-
-    // detail=0 is from keyboard
-    if (e?.type == "click" && !e?.detail && shouldMoveFocus) {
-      if (document.dir == "rtl") {
-        this.moveFocusLeft();
-      } else {
-        this.moveFocusRight();
-      }
-    }
     this.tabElement.toggleMuteAudio();
   }
 
@@ -363,6 +325,7 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
           type="icon ghost"
           class="fxview-tab-row-button"
           id="fxview-tab-row-media-button"
+          @focus=${this.onControlFocus}
           data-l10n-id=${this.indicators?.includes("muted")
             ? "fxviewtabrow-unmute-tab-button-no-context"
             : "fxviewtabrow-mute-tab-button-no-context"}
@@ -384,13 +347,11 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
       <moz-button
         type="icon ghost"
         id="fxview-tab-row-main"
+        @focus=${() => this.getRootNode().host.setActiveControl(this.itemIndex)}
         aria-haspopup=${ifDefined(this.hasPopup)}
         data-l10n-id=${ifDefined(this.primaryL10nId)}
         data-l10n-args=${ifDefined(this.primaryL10nArgs)}
-        tabindex=${this.active &&
-        this.currentActiveElementId === "fxview-tab-row-main"
-          ? "0"
-          : "-1"}
+        tabindex=${this.active ? "0" : "-1"}
         role="tab"
         @click=${this.primaryActionHandler}
         @keydown=${this.primaryActionHandler}
@@ -406,6 +367,7 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
         href=${ifDefined(this.url)}
         class="fxview-tab-row-main"
         id="fxview-tab-row-main"
+        @focus=${this.onControlFocus}
         tabindex=${this.active &&
         this.currentActiveElementId === "fxview-tab-row-main"
           ? "0"

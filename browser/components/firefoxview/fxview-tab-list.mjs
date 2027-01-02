@@ -183,41 +183,28 @@ export class FxviewTabListBase extends MozLitElement {
     );
   }
 
-  /**
-   * Focuses the expected element (either the link or button) within fxview-tab-row
-   * The currently focused/active element ID within a row is stored in this.currentActiveElementId
-   */
+  setActiveControl(index, id = this.currentActiveElementId) {
+    if (index !== this.activeIndex || id !== this.currentActiveElementId) {
+      this.activeIndex = index;
+      this.currentActiveElementId = id;
+      this.requestVirtualListUpdate();
+    }
+  }
+
   handleFocusElementInRow(e) {
     if (e.defaultPrevented || hasModifierKey(e)) {
       return;
     }
-    let fxviewTabRow = e.target;
     if (e.code == "ArrowUp") {
-      // Focus either the link or button of the previous row based on this.currentActiveElementId
       e.preventDefault();
       this.focusPrevRow();
     } else if (e.code == "ArrowDown") {
-      // Focus either the link or button of the next row based on this.currentActiveElementId
       e.preventDefault();
       this.focusNextRow();
-    } else if (e.code == "ArrowRight") {
-      // Focus either the link or the button in the current row and
-      // set this.currentActiveElementId to that element's ID
+    } else if (e.code == "ArrowRight" || e.code == "ArrowLeft") {
       e.preventDefault();
-      if (document.dir == "rtl") {
-        fxviewTabRow.moveFocusLeft();
-      } else {
-        fxviewTabRow.moveFocusRight();
-      }
-    } else if (e.code == "ArrowLeft") {
-      // Focus either the link or the button in the current row and
-      // set this.currentActiveElementId to that element's ID
-      e.preventDefault();
-      if (document.dir == "rtl") {
-        fxviewTabRow.moveFocusRight();
-      } else {
-        fxviewTabRow.moveFocusLeft();
-      }
+      const forward = (e.code == "ArrowRight") != (document.dir == "rtl");
+      e.target.moveFocus(forward ? 1 : -1);
     }
   }
 
@@ -271,6 +258,7 @@ export class FxviewTabListBase extends MozLitElement {
   itemTemplate = (tabItem, i) => {
     return html`
       <fxview-tab-row
+        .itemIndex=${i}
         ?active=${i == this.activeIndex}
         ?compact=${this.compactRows}
         .currentActiveElementId=${this.currentActiveElementId}
@@ -427,40 +415,23 @@ export class FxviewTabRowBase extends MozLitElement {
     this.currentFocusable.focus();
   }
 
-  focusSecondaryButton() {
-    let tabList = this.getRootNode().host;
-    this.secondaryButtonEl.focus();
-    tabList.currentActiveElementId = this.secondaryButtonEl.id;
+  onControlFocus(event) {
+    this.getRootNode().host.setActiveControl(
+      this.itemIndex,
+      event.currentTarget.id
+    );
   }
 
-  focusTertiaryButton() {
-    let tabList = this.getRootNode().host;
-    this.tertiaryButtonEl.focus();
-    tabList.currentActiveElementId = this.tertiaryButtonEl.id;
-  }
-
-  focusLink() {
-    let tabList = this.getRootNode().host;
-    this.mainEl.focus();
-    tabList.currentActiveElementId = this.mainEl.id;
-  }
-
-  moveFocusRight() {
-    if (this.currentActiveElementId === "fxview-tab-row-main") {
-      this.focusSecondaryButton();
-    } else if (
-      this.tertiaryButtonEl &&
-      this.currentActiveElementId === "fxview-tab-row-secondary-button"
-    ) {
-      this.focusTertiaryButton();
-    }
-  }
-
-  moveFocusLeft() {
-    if (this.currentActiveElementId === "fxview-tab-row-tertiary-button") {
-      this.focusSecondaryButton();
-    } else {
-      this.focusLink();
+  moveFocus(direction) {
+    const controls = [
+      this.mainEl,
+      this.mediaButtonEl,
+      this.secondaryButtonEl,
+      this.tertiaryButtonEl,
+    ].filter(Boolean);
+    const index = controls.indexOf(this.renderRoot.activeElement);
+    if (index >= 0) {
+      controls[index + direction]?.focus();
     }
   }
 
@@ -761,6 +732,7 @@ export class FxviewTabRowBase extends MozLitElement {
             [this.secondaryActionClass]: this.secondaryActionClass,
           })}
           id="fxview-tab-row-secondary-button"
+          @focus=${this.onControlFocus}
           data-l10n-id=${this.secondaryL10nId}
           data-l10n-args=${ifDefined(this.secondaryL10nArgs)}
           aria-haspopup=${ifDefined(this.hasPopup)}
@@ -785,6 +757,7 @@ export class FxviewTabRowBase extends MozLitElement {
             [this.tertiaryActionClass]: this.tertiaryActionClass,
           })}
           id="fxview-tab-row-tertiary-button"
+          @focus=${this.onControlFocus}
           data-l10n-id=${this.tertiaryL10nId}
           data-l10n-args=${ifDefined(this.tertiaryL10nArgs)}
           aria-haspopup=${ifDefined(this.hasPopup)}
@@ -807,6 +780,7 @@ export class FxviewTabRow extends FxviewTabRowBase {
         href=${ifDefined(this.url)}
         class="fxview-tab-row-main"
         id="fxview-tab-row-main"
+        @focus=${this.onControlFocus}
         tabindex=${this.active &&
         this.currentActiveElementId === "fxview-tab-row-main"
           ? "0"

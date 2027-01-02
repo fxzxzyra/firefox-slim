@@ -74,90 +74,47 @@ add_task(async function test_focus_moves_after_unmute() {
     );
     await openTabs.openTabsTarget.readyWindowsPromise;
     let card = openTabs.viewCards[0];
-    let openTabEl = card.tabList.rowEls[0];
-    let tabChangeRaised = BrowserTestUtils.waitForEvent(
-      NonPrivateTabs,
-      "TabChange"
-    );
+    const row = () => card.tabList.rowEls[0];
+    for (const navigate of [false, true]) {
+      row().muteOrUnmuteTab();
+      await TestUtils.waitForCondition(
+        () => row()?.indicators.includes("muted") && row().mediaButtonEl,
+        "The muted tab has a media button."
+      );
 
-    // Mute tab
-    openTabEl.muteOrUnmuteTab();
-
-    await tabChangeRaised;
-    await openTabs.updateComplete;
-
-    let mutedTab = card.tabList.rowEls[0];
-    await TestUtils.waitForCondition(
-      () => mutedTab.indicators.includes("muted"),
-      "The tab has been muted."
-    );
-
-    // Unmute using keyboard
-    mutedTab.focusMediaButton();
-    isActiveElement(mutedTab.mediaButtonEl);
-    info("The media button has focus.");
-
-    tabChangeRaised = BrowserTestUtils.waitForEvent(
-      NonPrivateTabs,
-      "TabChange"
-    );
-    EventUtils.synthesizeKey("KEY_Enter", {}, win);
-
-    await tabChangeRaised;
-    await openTabs.updateComplete;
-
-    let unmutedTab = card.tabList.rowEls[0];
-    await TestUtils.waitForCondition(
-      () => !unmutedTab.indicators.includes("muted"),
-      "The tab is no longer muted."
-    );
-    isActiveElement(unmutedTab.secondaryButtonEl);
-    info(
-      "Focus should be on the tab's secondary button element after unmuting."
-    );
-
-    // Mute tab again and check that only Enter keys will toggle it
-    unmutedTab.muteOrUnmuteTab();
-    await TestUtils.waitForCondition(
-      () => mutedTab.indicators.includes("muted"),
-      "The tab has been muted."
-    );
-    mutedTab = card.tabList.rowEls[0];
-
-    mutedTab.focusLink();
-    isActiveElement(mutedTab.mainEl);
-    info("The 'main' element has focus.");
-
-    EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-    isActiveElement(mutedTab.mediaButtonEl);
-    info("The media button has focus.");
-
-    EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-    isActiveElement(mutedTab.secondaryButtonEl);
-    info("The secondary/more button has focus.");
-
-    ok(
-      mutedTab.indicators.includes("muted"),
-      "The muted tab is still muted after arrowing past it."
-    );
-
-    EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
-    isActiveElement(mutedTab.mediaButtonEl);
-    info("The media button has focus.");
-
-    EventUtils.synthesizeKey("KEY_Enter", {}, win);
-    await tabChangeRaised;
-    await openTabs.updateComplete;
-
-    unmutedTab = card.tabList.rowEls[0];
-    await TestUtils.waitForCondition(
-      () => !unmutedTab.indicators.includes("muted"),
-      "The tab is no longer muted."
-    );
-    isActiveElement(unmutedTab.secondaryButtonEl);
-    info(
-      "Focus should be on the tab's secondary button element after unmuting."
-    );
+      if (navigate) {
+        row().mainEl.focus();
+        ok(isActiveElement(row().mainEl), "The main link has focus.");
+        EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
+        ok(
+          isActiveElement(row().mediaButtonEl),
+          "Focus moves to the media button."
+        );
+        EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
+        ok(
+          isActiveElement(row().secondaryButtonEl),
+          "Focus moves to the menu."
+        );
+        ok(
+          row().indicators.includes("muted"),
+          "Navigation does not unmute the tab."
+        );
+        EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
+      } else {
+        row().mediaButtonEl.focus();
+      }
+      ok(isActiveElement(row().mediaButtonEl), "The media button has focus.");
+      EventUtils.synthesizeKey("KEY_Enter", {}, win);
+      await TestUtils.waitForCondition(
+        () =>
+          row() && !row().indicators.includes("muted") && !row().mediaButtonEl,
+        "Unmuting a silent tab removes its media button."
+      );
+      ok(
+        isActiveElement(row().secondaryButtonEl),
+        "Focus moves to the menu after unmuting."
+      );
+    }
   });
 
   cleanupTabs();
@@ -169,165 +126,49 @@ add_task(async function test_open_tab_row_with_sound_navigation() {
     "http://mochi.test:8888/browser/dom/base/test/file_audioLoop.html",
     true
   );
-  const tabsUpdated = await BrowserTestUtils.waitForEvent(
-    NonPrivateTabs,
-    "TabChange"
+  await TestUtils.waitForCondition(
+    () => tabWithSound.hasAttribute("soundplaying"),
+    "Tab is playing sound"
   );
   await withFirefoxView({}, async browser => {
     const { document } = browser.contentWindow;
-    let win = browser.documentGlobal;
-
+    const win = browser.documentGlobal;
     await navigateToViewAndWait(document, "opentabs");
     const openTabs = document.querySelector("view-opentabs[name=opentabs]");
+    const row = () =>
+      Array.from(openTabs.viewCards[0]?.tabList?.rowEls ?? []).find(
+        item => item.tabElement === tabWithSound
+      );
     await TestUtils.waitForCondition(
-      () => tabWithSound.hasAttribute("soundplaying"),
-      "Tab is playing sound"
-    );
-    await tabsUpdated;
-    await openTabs.updateComplete;
-
-    await TestUtils.waitForCondition(
-      () => openTabs.viewCards[0].tabList?.rowEls.length === 2,
-      "The tab list has rendered."
+      () => row()?.mediaButtonEl,
+      "The playing tab has a media button."
     );
 
-    // Focus tab row with sound playing
-    let tabRow;
-    for (const rowEl of openTabs.viewCards[0].tabList.rowEls) {
-      if (rowEl.indicators.includes("soundplaying")) {
-        tabRow = rowEl;
-        break;
-      }
+    row().mainEl.focus();
+    for (const [key, control] of [
+      ["KEY_ArrowRight", "mediaButtonEl"],
+      ["KEY_ArrowRight", "secondaryButtonEl"],
+      ["KEY_ArrowRight", "tertiaryButtonEl"],
+      ["KEY_ArrowLeft", "secondaryButtonEl"],
+      ["KEY_ArrowLeft", "mediaButtonEl"],
+      ["KEY_ArrowLeft", "mainEl"],
+      ["KEY_ArrowRight", "mediaButtonEl"],
+    ]) {
+      EventUtils.synthesizeKey(key, {}, win);
+      ok(isActiveElement(row()[control]), `${key} moves focus to ${control}`);
     }
-    ok(tabRow, "Found a tab row with sound playing.");
-    let tabRowFocused = BrowserTestUtils.waitForEvent(tabRow, "focus", win);
-    tabRow.focus();
-    await tabRowFocused;
-    info("The tab row main element has focus.");
 
-    // Navigate right to media button
-    let mediaButtonFocused = BrowserTestUtils.waitForEvent(
-      tabRow.mediaButtonEl,
-      "focus",
-      win
-    );
-    EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-    await mediaButtonFocused;
-    info("The media button has focus.");
-
-    // Navigate right to context menu button
-    let secondaryButtonFocused = BrowserTestUtils.waitForEvent(
-      tabRow.secondaryButtonEl,
-      "focus",
-      win
-    );
-    EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-    await secondaryButtonFocused;
-    info("The context menu button has focus.");
-
-    // Navigate right to close button
-    let tertiaryButtonFocused = BrowserTestUtils.waitForEvent(
-      tabRow.tertiaryButtonEl,
-      "focus",
-      win
-    );
-    EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-    await tertiaryButtonFocused;
-    info("The close button has focus");
-
-    // Navigate left to context menuo button
-    secondaryButtonFocused = BrowserTestUtils.waitForEvent(
-      tabRow.secondaryButtonEl,
-      "focus",
-      win
-    );
-    EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
-    await secondaryButtonFocused;
-    info("The context menu button has focus.");
-
-    // Navigate left to media button
-    mediaButtonFocused = BrowserTestUtils.waitForEvent(
-      tabRow.mediaButtonEl,
-      "focus",
-      win
-    );
-    EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
-    await mediaButtonFocused;
-    info("The media button has focus.");
-
-    // Navigate left to main element of tab row
-    tabRowFocused = BrowserTestUtils.waitForEvent(tabRow.mainEl, "focus", win);
-    EventUtils.synthesizeKey("KEY_ArrowLeft", {}, win);
-    await tabRowFocused;
-    info("The tab row main element has focus.");
-  });
-
-  cleanupTabs();
-});
-
-add_task(async function test_open_tab_row_with_sound_mute_and_unmute() {
-  const tabWithSound = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    "http://mochi.test:8888/browser/dom/base/test/file_audioLoop.html",
-    true
-  );
-  const tabsUpdated = await BrowserTestUtils.waitForEvent(
-    NonPrivateTabs,
-    "TabChange"
-  );
-  await withFirefoxView({}, async browser => {
-    const { document } = browser.contentWindow;
-    let win = browser.documentGlobal;
-
-    await navigateToViewAndWait(document, "opentabs");
-    const openTabs = document.querySelector("view-opentabs[name=opentabs]");
-    await TestUtils.waitForCondition(
-      () => tabWithSound.hasAttribute("soundplaying"),
-      "Tab is playing sound"
-    );
-    await tabsUpdated;
-    await openTabs.updateComplete;
-
-    await TestUtils.waitForCondition(
-      () => openTabs.viewCards[0].tabList?.rowEls.length === 2,
-      "The tab list has rendered."
-    );
-
-    // Focus tab row with sound playing
-    let tabRow;
-    for (const rowEl of openTabs.viewCards[0].tabList.rowEls) {
-      if (rowEl.indicators.includes("soundplaying")) {
-        tabRow = rowEl;
-        break;
-      }
+    for (const indicator of ["muted", "soundplaying"]) {
+      EventUtils.synthesizeKey("KEY_Enter", {}, win);
+      await TestUtils.waitForCondition(
+        () => row()?.indicators.includes(indicator),
+        `The tab is ${indicator}`
+      );
+      ok(
+        isActiveElement(row().mediaButtonEl),
+        "The media button keeps focus during playback."
+      );
     }
-    ok(tabRow, "Found a tab row with sound playing.");
-    let tabRowFocused = BrowserTestUtils.waitForEvent(tabRow, "focus", win);
-    tabRow.focus();
-    await tabRowFocused;
-    info("The tab row main element has focus.");
-
-    // Navigate right to media button
-    let mediaButtonFocused = BrowserTestUtils.waitForEvent(
-      tabRow.mediaButtonEl,
-      "focus",
-      win
-    );
-    EventUtils.synthesizeKey("KEY_ArrowRight", {}, win);
-    await mediaButtonFocused;
-    info("The media button has focus.");
-
-    EventUtils.synthesizeKey("KEY_Enter", {}, win);
-    await TestUtils.waitForCondition(
-      () => tabRow.indicators.includes("muted"),
-      "Tab has been muted"
-    );
-
-    EventUtils.synthesizeKey("KEY_Enter", {}, win);
-    await TestUtils.waitForCondition(
-      () => tabRow.indicators.includes("soundplaying"),
-      "Tab has been unmuted"
-    );
   });
 
   cleanupTabs();

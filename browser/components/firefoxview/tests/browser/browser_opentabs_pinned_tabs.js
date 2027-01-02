@@ -228,6 +228,16 @@ add_task(async function test_indicator_pinned_tabs_with_keyboard() {
     );
 
     await arrowUp(card.tabList);
+    is(
+      attentionPinnedTab.pinnedTabButtonEl.tabIndex,
+      0,
+      "The pinned tab is the keyboard entry point."
+    );
+    is(
+      firstUnpinnedTab.secondaryButtonEl.tabIndex,
+      -1,
+      "The previous action leaves the tab order."
+    );
     ok(
       isActiveElement(attentionPinnedTab.pinnedTabButtonEl),
       "Focus should be on the second pinned tab's button element."
