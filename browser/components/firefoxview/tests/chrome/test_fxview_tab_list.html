@@ -244,6 +244,12 @@
       "History list has been updated with the expected maxTabsLength."
     )
     fxviewTabList.maxTabsLength = 25;
+    await fxviewTabList.getUpdateComplete();
+    is(
+      fxviewTabList.rowEls.length,
+      5,
+      "Raising the limit restores hidden visits without reloading history"
+    );
   });
 
     /**
@@ -461,7 +467,7 @@
     await import("chrome://browser/content/firefoxview/opentabs-tab-list.mjs");
     const list = document.createElement("opentabs-tab-list");
     list.pinnedTabsGridView = true;
-    list.maxTabsLength = -1;
+    list.maxTabsLength = 1;
     list.updatesPaused = false;
     list.dateTimeFormat = "dateTime";
     const chunkSize = fxviewTabList.rootVirtualListEl.maxRenderCountEstimate;
@@ -499,11 +505,15 @@
         "tab",
         "The pinned button retains its accessible tab role"
       );
+      is(list.rowEls.length, 2, "The limit only applies to unpinned tabs");
       await list.focusIndex(list.pinnedTabs.length);
       ok(
         isActiveElement(root.getItem(0).mainEl),
         "The first unpinned row can receive focus"
       );
+      list.maxTabsLength = -1;
+      await list.getUpdateComplete();
+      await root.updateComplete;
       const target = 2 * root.maxRenderCountEstimate;
       const targetChunk = root.getSubListForItem(target - list.pinnedTabs.length);
       targetChunk.isVisible = false;

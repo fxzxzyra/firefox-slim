@@ -28,7 +28,6 @@ export class OpenTabsTabList extends FxviewTabListBase {
     super();
     this.pinnedTabsGridView = false;
     this.pinnedTabs = [];
-    this.unpinnedTabs = [];
   }
 
   static properties = {
@@ -42,95 +41,46 @@ export class OpenTabsTabList extends FxviewTabListBase {
     },
   };
 
-  willUpdate(changes) {
-    this.activeIndex = Math.min(
-      Math.max(this.activeIndex, 0),
-      this.tabItems.length - 1
-    );
-
-    if (changes.has("dateTimeFormat") || changes.has("updatesPaused")) {
-      this.clearIntervalTimer();
-      if (!this.updatesPaused && this.dateTimeFormat == "relative") {
-        this.startIntervalTimer();
-        this.onIntervalUpdate();
-      }
-    }
-
-    // Move pinned tabs to the beginning of the list
-    if (this.pinnedTabsGridView) {
-      // Can set maxTabsLength to -1 to have no max
-      this.unpinnedTabs = this.tabItems.filter(
-        tab => !tab.indicators.includes("pinned")
-      );
-      this.pinnedTabs = this.tabItems.filter(tab =>
-        tab.indicators.includes("pinned")
-      );
-      if (this.maxTabsLength > 0) {
-        this.unpinnedTabs = this.unpinnedTabs.slice(0, this.maxTabsLength);
-      }
-      this.tabItems = [...this.pinnedTabs, ...this.unpinnedTabs];
-    } else if (this.maxTabsLength > 0) {
-      this.tabItems = this.tabItems.slice(0, this.maxTabsLength);
-    }
+  get itemCount() {
+    return this.pinnedTabs.length + super.itemCount;
   }
 
-  /**
-   * Focuses the expected element (either the link or button) within fxview-tab-row
-   * The currently focused/active element ID within a row is stored in this.currentActiveElementId
-   */
-  handleFocusElementInRow(e) {
-    if (e.defaultPrevented || hasModifierKey(e)) {
+  updateListItems() {
+    this.pinnedTabs = [];
+    if (!this.pinnedTabsGridView) {
+      super.updateListItems();
       return;
     }
-    let fxviewTabRow = e.target;
-    if (e.code == "ArrowUp") {
-      // Focus either the link or button of the previous row based on this.currentActiveElementId
-      e.preventDefault();
-      if (
-        (this.pinnedTabsGridView &&
-          this.activeIndex >= this.pinnedTabs.length) ||
-        !this.pinnedTabsGridView
-      ) {
-        this.focusPrevRow();
-      }
-    } else if (e.code == "ArrowDown") {
-      // Focus either the link or button of the next row based on this.currentActiveElementId
-      e.preventDefault();
-      if (
-        this.pinnedTabsGridView &&
-        this.activeIndex < this.pinnedTabs.length
-      ) {
-        this.focusIndex(this.pinnedTabs.length);
-      } else {
-        this.focusNextRow();
-      }
-    } else if (e.code == "ArrowRight") {
-      // Focus either the link or the button in the current row and
-      // set this.currentActiveElementId to that element's ID
-      e.preventDefault();
-      if (document.dir == "rtl") {
-        fxviewTabRow.moveFocusLeft();
-      } else {
-        fxviewTabRow.moveFocusRight();
-      }
-    } else if (e.code == "ArrowLeft") {
-      // Focus either the link or the button in the current row and
-      // set this.currentActiveElementId to that element's ID
-      e.preventDefault();
-      if (document.dir == "rtl") {
-        fxviewTabRow.moveFocusRight();
-      } else {
-        fxviewTabRow.moveFocusLeft();
-      }
+
+    const unpinned = [];
+    for (const item of this.tabItems) {
+      const group = item.indicators.includes("pinned")
+        ? this.pinnedTabs
+        : unpinned;
+      group.push(item);
     }
+    super.updateListItems(unpinned);
+  }
+
+  handleFocusElementInRow(e) {
+    if (
+      this.activeIndex >= 0 &&
+      this.activeIndex < this.pinnedTabs.length &&
+      (e.code == "ArrowUp" || e.code == "ArrowDown")
+    ) {
+      if (!e.defaultPrevented && !hasModifierKey(e)) {
+        e.preventDefault();
+        if (e.code == "ArrowDown") {
+          this.focusIndex(this.pinnedTabs.length);
+        }
+      }
+      return;
+    }
+    super.handleFocusElementInRow(e);
   }
 
   async focusIndex(index) {
-    if (
-      this.pinnedTabsGridView &&
-      index >= 0 &&
-      index < this.pinnedTabs.length
-    ) {
+    if (index >= 0 && index < this.pinnedTabs.length) {
       this.rowEls[index]?.focus();
       this.activeIndex = index;
       return;
@@ -140,10 +90,7 @@ export class OpenTabsTabList extends FxviewTabListBase {
 
   #getTabListWrapperClasses() {
     let wrapperClasses = ["fxview-tab-list"];
-    let tabsToCheck = this.pinnedTabsGridView
-      ? this.unpinnedTabs
-      : this.tabItems;
-    if (tabsToCheck.some(tab => tab.containerObj)) {
+    if (this.listItems.some(tab => tab.containerObj)) {
       wrapperClasses.push(`hasContainerTab`);
     }
     return wrapperClasses;
@@ -198,17 +145,12 @@ export class OpenTabsTabList extends FxviewTabListBase {
         this.pinnedTabsGridView && this.pinnedTabs.length,
         () => html`
           <div
-            id="fxview-tab-list"
             class="fxview-tab-list pinned"
             data-l10n-id="firefoxview-pinned-tabs"
             role="tablist"
             @keydown=${this.handleFocusElementInRow}
           >
-            ${this.pinnedTabs.map((tabItem, i) =>
-              this.customItemTemplate
-                ? this.customItemTemplate(tabItem, i)
-                : this.itemTemplate(tabItem, i)
-            )}
+            ${this.pinnedTabs.map(this.itemTemplate)}
           </div>
         `
       )}
@@ -221,10 +163,8 @@ export class OpenTabsTabList extends FxviewTabListBase {
       >
         <virtual-list
           .activeIndex=${this.activeIndex}
-          .pinnedTabsIndexOffset=${this.pinnedTabsGridView
-            ? this.pinnedTabs.length
-            : 0}
-          .items=${this.pinnedTabsGridView ? this.unpinnedTabs : this.tabItems}
+          .pinnedTabsIndexOffset=${this.pinnedTabs.length}
+          .items=${this.listItems}
           .template=${this.itemTemplate}
         ></virtual-list>
       </div>
@@ -456,11 +396,8 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
 
   #containerIndicatorTemplate() {
     let tabList = this.getRootNode().host;
-    let tabsToCheck = tabList.pinnedTabsGridView
-      ? tabList.unpinnedTabs
-      : tabList.tabItems;
     return html`${when(
-      tabsToCheck.some(tab => tab.containerObj),
+      tabList.listItems.some(tab => tab.containerObj),
       () => html`<span class=${this.#getContainerClasses().join(" ")}></span>`
     )}`;
   }

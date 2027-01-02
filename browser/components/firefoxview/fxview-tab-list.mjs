@@ -63,6 +63,7 @@ export class FxviewTabListBase extends MozLitElement {
     this.dateTimeFormat = "relative";
     this.maxTabsLength = 25;
     this.tabItems = [];
+    this.listItems = [];
     this.compactRows = false;
     this.updatesPaused = true;
     this.#register();
@@ -92,29 +93,36 @@ export class FxviewTabListBase extends MozLitElement {
   };
 
   willUpdate(changes) {
+    if (
+      changes.has("tabItems") ||
+      changes.has("maxTabsLength") ||
+      changes.has("updatesPaused") ||
+      changes.has("pinnedTabsGridView")
+    ) {
+      this.updateListItems();
+    }
     this.activeIndex = Math.min(
       Math.max(this.activeIndex, 0),
-      this.tabItems.length - 1
+      this.itemCount - 1
     );
 
     if (changes.has("dateTimeFormat") || changes.has("updatesPaused")) {
-      this.clearIntervalTimer();
-      if (
-        !this.updatesPaused &&
-        this.dateTimeFormat == "relative" &&
-        !window.IS_STORYBOOK
-      ) {
-        this.startIntervalTimer();
-        this.onIntervalUpdate();
-      }
-    }
-
-    if (this.maxTabsLength > 0) {
-      this.tabItems = this.tabItems.slice(0, this.maxTabsLength);
+      this.updateIntervalTimer();
     }
   }
 
-  startIntervalTimer() {
+  get itemCount() {
+    return this.listItems.length;
+  }
+
+  updateListItems(items = this.tabItems) {
+    this.listItems =
+      this.maxTabsLength > 0 && items.length > this.maxTabsLength
+        ? items.slice(0, this.maxTabsLength)
+        : items;
+  }
+
+  updateIntervalTimer() {
     this.clearIntervalTimer();
     if (
       !this.isConnected ||
@@ -124,6 +132,7 @@ export class FxviewTabListBase extends MozLitElement {
     ) {
       return;
     }
+    this.onIntervalUpdate();
     this.intervalID = setInterval(
       () => this.onIntervalUpdate(),
       this.timeMsPref
@@ -144,26 +153,15 @@ export class FxviewTabListBase extends MozLitElement {
         "timeMsPref",
         "browser.tabs.firefox-view.updateTimeMs",
         NOW_THRESHOLD_MS,
-        () => {
-          this.clearIntervalTimer();
-          if (!this.isConnected) {
-            return;
-          }
-          this.startIntervalTimer();
-          this.requestUpdate();
-        }
+        () => this.updateIntervalTimer()
       );
     }
   }
 
   connectedCallback() {
     super.connectedCallback();
-    if (
-      !this.updatesPaused &&
-      this.dateTimeFormat === "relative" &&
-      !window.IS_STORYBOOK
-    ) {
-      this.startIntervalTimer();
+    if (this.hasUpdated) {
+      this.updateIntervalTimer();
     }
   }
 
@@ -231,7 +229,7 @@ export class FxviewTabListBase extends MozLitElement {
   }
 
   async focusIndex(index) {
-    if (index < 0 || index >= this.tabItems.length) {
+    if (index < 0 || index >= this.itemCount) {
       return;
     }
     this.activeIndex = index;
@@ -263,10 +261,8 @@ export class FxviewTabListBase extends MozLitElement {
   }
 
   shouldUpdate(changes) {
-    if (changes.has("updatesPaused")) {
-      if (this.updatesPaused) {
-        this.clearIntervalTimer();
-      }
+    if (changes.has("updatesPaused") && this.updatesPaused) {
+      this.clearIntervalTimer();
     }
     return !this.updatesPaused;
   }
@@ -323,7 +319,7 @@ export class FxviewTabListBase extends MozLitElement {
       >
         <virtual-list
           .activeIndex=${this.activeIndex}
-          .items=${this.tabItems}
+          .items=${this.listItems}
           .template=${this.itemTemplate}
           .getItemHeight=${this.getItemHeight}
         ></virtual-list>
