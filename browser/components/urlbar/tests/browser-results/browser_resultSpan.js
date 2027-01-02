@@ -54,7 +54,7 @@ add_task(async function oneTip() {
   );
 
   let provider = new UrlbarTestUtils.TestProvider({ results, priority: 1 });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let context = await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -90,7 +90,7 @@ add_task(async function threeTips() {
   );
 
   let provider = new UrlbarTestUtils.TestProvider({ results, priority: 1 });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let context = await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -132,7 +132,7 @@ add_task(async function oneTip_nonRestricting() {
   expectedResults = expectedResults.slice(0, MAX_RESULTS - TIP_SPAN + 1);
 
   let provider = new UrlbarTestUtils.TestProvider({ results });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let context = await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -177,7 +177,7 @@ add_task(async function threeTips_nonRestricting() {
   expectedResults = expectedResults.slice(0, MAX_RESULTS - 3 * (TIP_SPAN - 1));
 
   let provider = new UrlbarTestUtils.TestProvider({ results });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let context = await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -208,7 +208,7 @@ add_task(async function customValue() {
   expectedResults = expectedResults.slice(0, 6);
 
   let provider = new UrlbarTestUtils.TestProvider({ results });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let context = await UrlbarTestUtils.promiseAutocompleteResultPopup({

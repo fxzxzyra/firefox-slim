@@ -105,7 +105,7 @@ add_task(async function minimum_search_string() {
 });
 
 add_task(async function interventions_disabled() {
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   let interventionsProvider = providersManager.getProvider(
     "UrlbarProviderInterventions"
   );

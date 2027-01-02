@@ -23,7 +23,7 @@ add_task(async function () {
     results: [],
     priority: 999,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   registerCleanupFunction(async function () {
     providersManager.unregisterProvider(provider);

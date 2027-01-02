@@ -630,7 +630,6 @@ add_task(async function appLocalesChanged() {
   Assert.greater(cache.size(), 0, "The cache has messages in it.");
 
   let controller = new UrlbarParentController({
-    sapName: "urlbar",
     manager: {},
   });
   controller.setChild({ view: { clearL10nCache: () => cache.clear() } });

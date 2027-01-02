@@ -79,7 +79,7 @@ add_task(async function engagement_before_showing_results() {
 
   // Add a provider that waits forever in startQuery() to avoid fireing
   // heuristicProviderTimer.
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(noResponseProvider);
 
   // Add a provider that add a result immediately as usual.

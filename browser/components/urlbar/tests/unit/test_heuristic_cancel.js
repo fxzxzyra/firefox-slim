@@ -74,7 +74,7 @@ add_task(async function timerIsCancelled() {
       }),
     ],
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(slowProvider);
 
   // fastProvider is a stand-in for a fast Autofill returning a heuristic
@@ -215,9 +215,8 @@ add_task(async function autofillIsCleared() {
         "The first query should be cancelled."
       );
       Assert.ok(
-        !ProvidersManager.getInstanceForSap("urlbar").getProvider(
-          "UrlbarProviderAutofill"
-        )._autofillData,
+        !ProvidersManager.getInstance().getProvider("UrlbarProviderAutofill")
+          ._autofillData,
         "The first result should not have populated autofill data."
       );
       Assert.ok(!queryCancelled, "No more than one query should be cancelled.");

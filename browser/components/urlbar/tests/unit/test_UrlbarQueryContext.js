@@ -43,23 +43,10 @@ add_task(function test_constructor() {
     "Should throw with a missing allowAutofill parameter"
   );
 
-  Assert.throws(
-    () =>
-      new UrlbarQueryContext({
-        allowAutofill: true,
-        isPrivate: false,
-        maxResults: 1,
-        searchString: "foo",
-      }),
-    /Missing or empty sapName provided to UrlbarQueryContext/,
-    "Should throw with a missing sapName parameter"
-  );
-
   let qc = new UrlbarQueryContext({
     allowAutofill: false,
     isPrivate: true,
     maxResults: 1,
-    sapName: "foo",
     searchString: "bar",
   });
 
@@ -77,11 +64,6 @@ add_task(function test_constructor() {
     qc.maxResults,
     1,
     "Should have saved the correct value for maxResults"
-  );
-  Assert.equal(
-    qc.sapName,
-    "foo",
-    "Should have saved the correct value for searchString"
   );
   Assert.equal(
     qc.searchString,

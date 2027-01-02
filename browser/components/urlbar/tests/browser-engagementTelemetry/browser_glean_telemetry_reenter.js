@@ -35,7 +35,7 @@ add_task(async function () {
       });
     },
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   // This should cover at least engagement and abandonment.
   let engagementSpy = sinon.spy(provider, "onEngagement");

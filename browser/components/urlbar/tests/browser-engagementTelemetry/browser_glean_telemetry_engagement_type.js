@@ -234,7 +234,7 @@ add_task(async function engagement_type_help() {
       }),
     ],
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await doTest(async () => {

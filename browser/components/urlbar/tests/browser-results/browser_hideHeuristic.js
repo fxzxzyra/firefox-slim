@@ -44,7 +44,7 @@ add_task(async function extension() {
           }),
         ],
       });
-      let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+      let providersManager = ProvidersManager.getInstance();
       providersManager.registerProvider(provider);
 
       // Do a search that fetches the provider's result and check it.

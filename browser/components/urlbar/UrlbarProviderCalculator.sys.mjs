@@ -77,10 +77,6 @@ const FULL_NUMBER_MIN_THRESHOLD = 10 ** -5;
  * they have currently typed so they can navigate directly.
  */
 export class UrlbarProviderCalculator extends UrlbarProvider {
-  // Caching the sapName is safe because each supported SAP has its own instance
-  // of this provider.
-  #sapName;
-
   /**
    * @returns {Values<typeof lazy.UrlbarShared.PROVIDER_TYPE>}
    */
@@ -111,7 +107,6 @@ export class UrlbarProviderCalculator extends UrlbarProvider {
    *   Callback invoked by the provider to add a new result.
    */
   async startQuery(queryContext, addCallback) {
-    this.#sapName = queryContext.sapName;
     try {
       // Calculator will throw when given an invalid expression, therefore
       // addCallback will never be called.
@@ -161,7 +156,7 @@ export class UrlbarProviderCalculator extends UrlbarProvider {
       },
       tail150: {
         style: {
-          display: value === "150" && this.#sapName === "urlbar" ? "" : "none",
+          display: value === "150" ? "" : "none",
         },
       },
     };

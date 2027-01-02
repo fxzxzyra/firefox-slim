@@ -4,7 +4,7 @@
 "use strict";
 
 add_setup(async function setup() {
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   let originals = providersManager.providers;
   providersManager.providers = [];
   registerCleanupFunction(() => {
@@ -60,7 +60,7 @@ async function openAndGetTargetRow({
   url = "https://example.com/test",
   title,
 }) {
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   let provider = new UrlbarTestUtils.TestProvider({
     name: "OverflowTestProvider",
     results: [

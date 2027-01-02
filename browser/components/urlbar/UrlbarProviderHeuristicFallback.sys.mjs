@@ -243,7 +243,7 @@ export class UrlbarProviderHeuristicFallback extends UrlbarProvider {
   }
 
   async _searchModeKeywordResult(queryContext) {
-    if (!queryContext.tokens.length || queryContext.sapName != "urlbar") {
+    if (!queryContext.tokens.length) {
       return null;
     }
 

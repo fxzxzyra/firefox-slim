@@ -50,7 +50,7 @@ add_task(async function ui() {
     results: [result],
     priority: 1,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -132,7 +132,7 @@ add_task(async function learn_more() {
       ],
       priority: 1,
     });
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     providersManager.registerProvider(provider);
 
     info("Open urlbar view and find learn more link from 1st row");

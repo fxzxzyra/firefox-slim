@@ -393,7 +393,7 @@ add_task(async function test_heuristic() {
       name: "TestProviderHeuristic",
       priority: Infinity,
     });
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     providersManager.registerProvider(provider);
 
     info("Show results");

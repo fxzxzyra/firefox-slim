@@ -23,7 +23,7 @@ add_task(async function suggestedIndex() {
   let provider = new UrlbarTestUtils.TestProvider({
     results: [result1, result2],
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   async function clean() {
     providersManager.unregisterProvider(provider);
@@ -82,7 +82,7 @@ add_task(async function suggestedIndex_append() {
   });
 
   let provider = new UrlbarTestUtils.TestProvider({ results: [result] });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   async function clean() {
     providersManager.unregisterProvider(provider);

@@ -687,7 +687,7 @@ add_task(async function clear_dynamicType_attribute() {
     Assert.equal(row.getAttribute("dynamicType"), "test");
 
     // Unregister the provider to show normal result.
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     providersManager.unregisterProvider(provider);
     // Do a search again.
     await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -864,7 +864,7 @@ async function withDynamicTypeProvider(
   provider = new TestProvider()
 ) {
   // Add a provider of the dynamic type.
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await callback(provider);

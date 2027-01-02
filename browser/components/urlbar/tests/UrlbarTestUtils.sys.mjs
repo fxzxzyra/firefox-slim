@@ -91,11 +91,8 @@ class UrlbarTestUtilsImpl {
   /**
    * Registers a TestProvider that returns one URL result for empty searches,
    * so the view opens on an empty string.
-   *
-   * @param {UrlbarSapName} [sap]
-   *   The SAP to register the provider for.
    */
-  registerZeroPrefixProvider(sap = "urlbar") {
+  registerZeroPrefixProvider() {
     let provider = new this.TestProvider({
       priority: Infinity,
       results: [
@@ -108,7 +105,7 @@ class UrlbarTestUtilsImpl {
     });
     provider.isActive = async context =>
       !context.searchString && !context.searchMode;
-    let providersManager = lazy.ProvidersManager.getInstanceForSap(sap);
+    let providersManager = lazy.ProvidersManager.getInstance();
     providersManager.registerProvider(provider);
     this.registerCleanupFunction(() =>
       providersManager.unregisterProvider(provider)
@@ -1492,13 +1489,13 @@ class UrlbarTestUtilsImpl {
       isBlankPageURL: () => false,
       gBrowser: { currentURI: Services.io.newURI("https://example.com/") },
     });
-    // A provided `manager` stands in for the per-sap `ProvidersManager` the
+    // A provided `manager` stands in for the `ProvidersManager` the
     // child-built parent controller resolves at construction. Swap it in for the
     // duration of construction so the controller adopts it without touching the
-    // real per-sap instance (and its search-service init).
-    let originalGetInstanceForSap = lazy.ProvidersManager.getInstanceForSap;
+    // real instance (and its search-service init).
+    let originalGetInstance = lazy.ProvidersManager.getInstance;
     if (parentOptions.manager) {
-      lazy.ProvidersManager.getInstanceForSap = () => parentOptions.manager;
+      lazy.ProvidersManager.getInstance = () => parentOptions.manager;
     }
     try {
       let controller = new lazy.UrlbarChildController({
@@ -1509,7 +1506,7 @@ class UrlbarTestUtilsImpl {
       controller.engineStore.initialized = true;
       return controller;
     } finally {
-      lazy.ProvidersManager.getInstanceForSap = originalGetInstanceForSap;
+      lazy.ProvidersManager.getInstance = originalGetInstance;
     }
   }
 

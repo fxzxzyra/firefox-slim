@@ -274,7 +274,7 @@ async function doSuggestedIndexTest({ search1, search2, duringUpdate }) {
   // the heuristic. That lets us avoid any potential races with the built-in
   // providers; testing them is not important here.
   let provider = new DelayingTestProvider({ priority: Infinity });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   registerCleanupFunction(() => {
     providersManager.unregisterProvider(provider);

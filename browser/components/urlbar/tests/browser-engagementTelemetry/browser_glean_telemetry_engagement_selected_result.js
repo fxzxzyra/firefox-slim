@@ -744,7 +744,6 @@ add_task(async function selected_result_tab_to_search() {
       },
     ]);
   });
-
 });
 
 add_task(async function selected_result_calc() {
@@ -799,7 +798,7 @@ add_task(async function selected_result_clipboard() {
   });
 
   SpecialPowers.clipboardCopyString("");
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager
     .getProvider("UrlbarProviderClipboard")
     .setPreviousClipboardValue("");

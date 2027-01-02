@@ -100,9 +100,6 @@ export class UrlbarParentController {
    */
   #child = null;
 
-  // Whether the controller serves the address bar.
-  #isAddressbar = false;
-
   /** @type {BrowserWindow} */
   #browserWindow;
 
@@ -112,8 +109,6 @@ export class UrlbarParentController {
    *
    * @param {object} options
    *   The initial options for UrlbarParentController.
-   * @param {UrlbarSapName} options.sapName
-   *   The search access point name.
    * @param {boolean} [options.isPrivate]
    *   Whether the controller serves a private-browsing input.
    * @param {BrowserWindow} [options.browserWindow]
@@ -122,21 +117,14 @@ export class UrlbarParentController {
    *   Optional fake providers manager to override the built-in providers manager.
    *   Intended for use in unit tests only.
    */
-  constructor({ sapName, isPrivate = false, browserWindow, manager }) {
-    if (!sapName) {
-      throw new Error("Missing options: sapName");
-    }
-
-    this.sapName = sapName;
-    this.#isAddressbar = sapName == "urlbar";
+  constructor({ isPrivate = false, browserWindow, manager }) {
     this.isPrivate = isPrivate;
     this.#browserWindow = browserWindow;
 
     /**
      * @type {ProvidersManager}
      */
-    this.manager =
-      manager || lazy.ProvidersManager.getInstanceForSap(this.sapName);
+    this.manager = manager || lazy.ProvidersManager.getInstance();
 
     this.engagementEvent = new TelemetryEvent(this);
 
@@ -275,7 +263,6 @@ export class UrlbarParentController {
       let options = {
         allowAutofill: false,
         isPrivate: this.isPrivate,
-        sapName: this.sapName,
         maxResults: 1,
         searchString,
         userContextId: parseInt(browser.getAttribute("usercontextid") || "0"),
@@ -489,15 +476,14 @@ export class UrlbarParentController {
   /**
    * Records a visit to an engine's search form. The parent-side counterpart to
    * the content-side `BrowserSearchTelemetry.recordSearchForm()` call; the
-   * engine is shipped by id and resolved here, and the source is this
-   * controller's SAP.
+   * engine is shipped by id and resolved here.
    *
    * @param {string} engineId
    *   The id of the engine whose search form was visited.
    */
   recordSearchForm(engineId) {
     let engine = lazy.SearchService.getEngineById(engineId);
-    lazy.BrowserSearchTelemetry.recordSearchForm(engine, this.sapName);
+    lazy.BrowserSearchTelemetry.recordSearchForm(engine);
   }
 
   /**
@@ -603,13 +589,13 @@ export class UrlbarParentController {
   }
 
   /**
-   * Counts a zero-prefix view event under this input's SAP.
+   * Counts a zero-prefix view event for the address bar.
    *
    * @param {"abandonment"|"engagement"|"exposure"} kind
    *   The zero-prefix event to count.
    */
   recordZeroPrefix(kind) {
-    Glean.urlbarZeroprefix2[kind][this.sapName].add(1);
+    Glean.urlbarZeroprefix2[kind].urlbar.add(1);
   }
 
   /**
@@ -782,7 +768,7 @@ export class UrlbarParentController {
    */
   openSearchForm(engineId, where, inBackground = false, browserId = null) {
     let searchEngine = lazy.SearchService.getEngineById(engineId);
-    lazy.BrowserSearchTelemetry.recordSearchForm(searchEngine, this.sapName);
+    lazy.BrowserSearchTelemetry.recordSearchForm(searchEngine);
     let url = searchEngine.searchForm;
     lazy.URILoadingHelper.openTrustedLinkIn(this.browserWindow, url, where, {
       inBackground,
@@ -981,15 +967,13 @@ export class UrlbarParentController {
     }
     params.postData = postData;
 
-    if (this.#isAddressbar) {
-      this.#prepareAddressbarLoad({
-        browser,
-        url,
-        where,
-        params,
-        userTypedValue,
-      });
-    }
+    this.#prepareAddressbarLoad({
+      browser,
+      url,
+      where,
+      params,
+      userTypedValue,
+    });
 
     if (where == "current") {
       params.targetBrowser = browser;

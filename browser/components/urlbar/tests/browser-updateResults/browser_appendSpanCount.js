@@ -19,7 +19,7 @@ add_task(async function viewUpdateAppendHidden() {
   // We'll use this test provider to test specific results.  We assume that
   // history and bookmarks have been cleared (by init() above).
   let provider = new DelayingTestProvider();
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   registerCleanupFunction(() => {
     providersManager.unregisterProvider(provider);

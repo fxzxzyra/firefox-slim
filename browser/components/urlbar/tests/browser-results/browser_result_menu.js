@@ -231,7 +231,7 @@ add_task(async function localResultHelpAndDismissal() {
     controller.removeResult(details.result);
   };
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   async function openResults() {

@@ -52,7 +52,7 @@ add_task(async function test() {
     priority: 10,
   });
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(slowProvider);
   providersManager.registerProvider(firstProvider);
   function cleanup() {

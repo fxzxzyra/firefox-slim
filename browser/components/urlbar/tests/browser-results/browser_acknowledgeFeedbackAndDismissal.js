@@ -58,7 +58,7 @@ add_setup(async function () {
   });
 
   gTestProvider.commandCount = {};
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(gTestProvider);
 
   await PlacesUtils.history.clear();

@@ -36,7 +36,7 @@ add_setup(async function () {
   Services.fog.testResetFOG();
 
   gProvider = new TestProvider();
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(gProvider);
 
   // This test specifically checks the view's behavior before and after it

@@ -50,7 +50,7 @@ add_setup(async function () {
     providers: [firstProvider.name, secondProvider.name],
   });
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(firstProvider);
   providersManager.registerProvider(secondProvider);
 
@@ -91,7 +91,7 @@ add_task(async function testOnEngagementNotification() {
     },
   });
 
-  await ProvidersManager.getInstanceForSap("urlbar").notifyEngagementChange(
+  await ProvidersManager.getInstance().notifyEngagementChange(
     "engagement",
     context,
     {
@@ -135,7 +135,7 @@ add_task(async function testOnAbandonmentNotification() {
     },
   });
 
-  await ProvidersManager.getInstanceForSap("urlbar").notifyEngagementChange(
+  await ProvidersManager.getInstance().notifyEngagementChange(
     "abandonment",
     context,
     {},
@@ -179,7 +179,7 @@ add_task(async function testOnImpressionNotification() {
     },
   });
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   await providersManager.notifyEngagementChange(
     "engagement",
     context,
@@ -246,7 +246,7 @@ add_task(async function testOnSearchSessionEndNotification() {
     },
   });
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   await providersManager.notifyEngagementChange(
     "engagement",
     context,
@@ -288,7 +288,7 @@ add_task(async function testProviderPresenceInMap() {
     "onSearchSessionEnd",
   ];
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   for (const method of notificationMethods) {
     const providersForMethod =
       providersManager.providersByNotificationType[method];

@@ -19,7 +19,7 @@ add_setup(async function () {
 });
 
 add_task(async function test_muxer() {
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   Assert.throws(
     () => providersManager.registerMuxer(),
     /invalid muxer/,
@@ -128,7 +128,7 @@ add_task(async function test_preselectedHeuristic_singleProvider() {
   });
 
   info("Check results, the order should be: b (heuristic), a, c");
-  await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+  await ProvidersManager.getInstance().startQuery(
     context,
     UrlbarTestUtils.mockChildController().parentController
   );
@@ -181,7 +181,7 @@ add_task(async function test_preselectedHeuristic_multiProviders() {
   });
 
   info("Check results, the order should be: e (heuristic), a, b, c, d, f");
-  await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+  await ProvidersManager.getInstance().startQuery(
     context,
     UrlbarTestUtils.mockChildController().parentController
   );
@@ -249,7 +249,7 @@ add_task(async function test_suggestions() {
   const general = [matches[0], matches[1], matches[4], matches[5]];
   async function checkOrder(expected) {
     const context = createContext("moz", { providers: [provider.name] });
-    await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+    await ProvidersManager.getInstance().startQuery(
       context,
       UrlbarTestUtils.mockChildController().parentController
     );
@@ -306,7 +306,7 @@ add_task(async function test_deduplicate_for_unitConversion() {
     providers: [searchProvider.name, unitConversion.name],
   });
   const controller = UrlbarTestUtils.mockChildController();
-  await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+  await ProvidersManager.getInstance().startQuery(
     context,
     controller.parentController
   );
@@ -605,7 +605,7 @@ async function doBadHeuristicGroupsTest(resultGroups, expectedResults) {
 
   let provider = registerBasicTestProvider(BAD_HEURISTIC_RESULTS);
   let context = createContext("foo", { providers: [provider.name] });
-  await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+  await ProvidersManager.getInstance().startQuery(
     context,
     UrlbarTestUtils.mockChildController().parentController
   );
@@ -778,7 +778,7 @@ add_task(async function test_zeroPrefixResultLimit() {
     );
     const provider = registerBasicTestProvider(results);
     const context = createContext("", { providers: [provider.name] });
-    await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+    await ProvidersManager.getInstance().startQuery(
       context,
       UrlbarTestUtils.mockChildController().parentController
     );

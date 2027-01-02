@@ -819,7 +819,7 @@ async function doDismissalTest({
   let controller = childController.parentController;
   let removeResultStub = sinon.stub(controller, "removeResult");
 
-  let provider = ProvidersManager.getInstanceForSap("urlbar").getProvider(
+  let provider = ProvidersManager.getInstance().getProvider(
     result.providerName
   );
   await provider.onEngagement(context, controller, { result, selType });

@@ -32,7 +32,7 @@ const SIMPLE_GET_VIEW_UPDATE = result => {
 };
 
 add_setup(async function setup() {
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   let originals = providersManager.providers;
   providersManager.providers = [];
   registerCleanupFunction(async function () {
@@ -612,7 +612,7 @@ async function doTest({
   expectedButtons = null,
 }) {
   info("Show the results of first provider");
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(firstProvider);
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
     window,

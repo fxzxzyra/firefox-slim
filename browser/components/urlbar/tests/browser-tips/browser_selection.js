@@ -35,7 +35,7 @@ add_task(async function tipIsSecondResult() {
   ];
 
   let provider = new UrlbarTestUtils.TestProvider({ results, priority: 1 });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -153,7 +153,7 @@ add_task(async function tipIsOnlyResult() {
   ];
 
   let provider = new UrlbarTestUtils.TestProvider({ results, priority: 1 });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -264,7 +264,7 @@ add_task(async function tipHasNoResultMenuButton() {
   ];
 
   let provider = new UrlbarTestUtils.TestProvider({ results, priority: 1 });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({

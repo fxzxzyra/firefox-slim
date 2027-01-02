@@ -138,7 +138,7 @@ add_task(async function testIsActive() {
     },
   ];
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   let interventionsProviderInstance = providersManager.getProvider(
     "UrlbarProviderInterventions"
   );

@@ -20,7 +20,7 @@ add_task(async function test_tall_popup_stays_in_window() {
         })
     ),
   });
-  let manager = ProvidersManager.getInstanceForSap("urlbar");
+  let manager = ProvidersManager.getInstance();
   let win = await BrowserTestUtils.openNewBrowserWindow();
   manager.registerProvider(provider);
   try {

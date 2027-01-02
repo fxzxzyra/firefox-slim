@@ -62,19 +62,8 @@ add_task(function test_constructor_throws() {
     /is undefined/,
     "Should throw when called without arguments (destructuring undefined)"
   );
-  Assert.throws(
-    // @ts-expect-error: deliberately constructed without the required sapName.
-    () => new UrlbarParentController({}),
-    /Missing options: sapName/,
-    "Should throw if sapName is missing"
-  );
-  Assert.throws(
-    () => new UrlbarParentController({ sapName: "" }),
-    /Missing options: sapName/,
-    "Should throw if sapName is empty"
-  );
 
-  new UrlbarParentController({ sapName: "urlbar", isPrivate: false });
+  new UrlbarParentController({ isPrivate: false });
   Assert.ok(true, "Correct call should not throw");
 });
 

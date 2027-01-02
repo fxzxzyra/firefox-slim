@@ -1456,7 +1456,7 @@ function add_resultGroups_task({
     setResultGroups(resultGroups);
     let provider = registerBasicTestProvider(providerResults);
     let context = createContext("foo", { providers: [provider.name] });
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     await providersManager.startQuery(
       context,
       UrlbarTestUtils.mockChildController().parentController

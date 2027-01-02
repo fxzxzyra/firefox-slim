@@ -53,7 +53,7 @@ function registerProvider(payload) {
     ],
     priority: Infinity,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   return provider;
 }
@@ -142,7 +142,7 @@ add_task(async function basic() {
       databaseResults.push({ frecency });
     });
 
-    ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
+    ProvidersManager.getInstance().unregisterProvider(provider);
     await PlacesUtils.history.clear();
     await PlacesUtils.bookmarks.eraseEverything();
   }
@@ -193,7 +193,7 @@ add_task(async function redirection() {
 
   await PlacesUtils.history.clear();
   await PlacesUtils.bookmarks.eraseEverything();
-  ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
+  ProvidersManager.getInstance().unregisterProvider(provider);
 });
 
 add_task(async function search() {
@@ -308,7 +308,7 @@ add_task(async function search() {
         );
       }
 
-      ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
+      ProvidersManager.getInstance().unregisterProvider(provider);
 
       await PlacesUtils.history.clear();
       await PlacesUtils.bookmarks.eraseEverything();

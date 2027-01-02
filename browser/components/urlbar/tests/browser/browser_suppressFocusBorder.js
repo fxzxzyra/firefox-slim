@@ -366,7 +366,7 @@ function getSuppressFocusPromise(win = window) {
 
 async function withAwaitProvider(args, promise, callback) {
   let provider = new AwaitPromiseProvider(args, promise);
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   try {
     await callback();

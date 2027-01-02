@@ -29,7 +29,7 @@ add_task(async function test_slow_heuristic() {
     priority: Infinity,
     addTimeout: timeout,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(heuristicProvider);
   registerCleanupFunction(() => {
     providersManager.unregisterProvider(heuristicProvider);
@@ -70,7 +70,7 @@ add_task(async function test_fast_heuristic() {
     name: "heuristicProvider",
     priority: Infinity,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(heuristicProvider);
   registerCleanupFunction(() => {
     providersManager.unregisterProvider(heuristicProvider);

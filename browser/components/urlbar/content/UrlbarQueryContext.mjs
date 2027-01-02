@@ -31,8 +31,6 @@ export class UrlbarQueryContext {
    *
    * @param {object} options
    *   The initial options for UrlbarQueryContext.
-   * @param {UrlbarSapName} options.sapName
-   *   The search access point name of the UrlbarInput.
    * @param {string} options.searchString
    *   The string the user entered in autocomplete. Could be the empty string
    *   in the case of the user opening the popup via the mouse.
@@ -69,7 +67,6 @@ export class UrlbarQueryContext {
       "allowAutofill",
       "isPrivate",
       "maxResults",
-      "sapName",
       "searchString",
     ]);
 
@@ -211,25 +208,6 @@ export class UrlbarQueryContext {
    * @type {boolean}
    */
   get showSearchSuggestionsFirst() {
-    switch (this.sapName) {
-      case "urlbar":
-        return this._getShowSearchSuggestionsFirst(
-          "showSearchSuggestionsFirst"
-        );
-
-      default:
-        return true;
-    }
-  }
-
-  /**
-   * Returns whether search suggestions should be shown before general results.
-   *
-   * @param {string} pref
-   *   The SAP's `showSearchSuggestionsFirst` pref.
-   * @returns {boolean}
-   */
-  _getShowSearchSuggestionsFirst(pref) {
     let showSearchSuggestionsFirst =
       !!this.searchString ||
       (!UrlbarPrefs.get("suggest.trending") &&
@@ -240,7 +218,9 @@ export class UrlbarQueryContext {
     // If we're in a case were search suggestions would be shown first, but not
     // in search engine mode, then just use the preference.
     if (!inSearchEngineMode && showSearchSuggestionsFirst) {
-      showSearchSuggestionsFirst = UrlbarPrefs.get(pref);
+      showSearchSuggestionsFirst = UrlbarPrefs.get(
+        "showSearchSuggestionsFirst"
+      );
     }
     return showSearchSuggestionsFirst;
   }
@@ -287,13 +267,6 @@ export class UrlbarQueryContext {
    * @type {UrlbarResult[]}
    */
   results;
-
-  /**
-   * The search access point name of the UrlbarInput.
-   *
-   * @type {UrlbarSapName}
-   */
-  sapName;
 
   /**
    * Whether a string that isn't a URL may be searched for.

@@ -51,7 +51,7 @@ add_task(async function () {
     results: [result],
     type: UrlbarShared.PROVIDER_TYPE.HEURISTIC,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(delayedHeuristicProvider);
   registerCleanupFunction(async function () {
     providersManager.unregisterProvider(delayedHeuristicProvider);

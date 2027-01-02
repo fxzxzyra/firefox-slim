@@ -9,7 +9,7 @@ ChromeUtils.defineESModuleGetters(this, {
 });
 
 add_task(async function test_providers() {
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   Assert.throws(
     () => providersManager.registerProvider(),
     /invalid provider/,

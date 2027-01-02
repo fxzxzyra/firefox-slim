@@ -527,7 +527,7 @@ add_task(async function test() {
     );
     let provider = registerBasicTestProvider(results);
     let context = createContext(undefined, { providers: [provider.name] });
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     await providersManager.startQuery(context, parentController);
 
     // Make the list of expected results.

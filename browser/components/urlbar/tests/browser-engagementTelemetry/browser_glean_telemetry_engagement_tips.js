@@ -55,7 +55,7 @@ add_task(async function selected_result_tip() {
         deferred.resolve();
       },
     });
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     providersManager.registerProvider(provider);
 
     await doTest(async () => {
@@ -129,7 +129,7 @@ add_task(async function learn_more_link() {
     ],
     priority: 1,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await doTest(async () => {

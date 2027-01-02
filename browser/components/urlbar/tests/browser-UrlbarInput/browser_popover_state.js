@@ -49,7 +49,7 @@ add_task(async function focus() {
 
 add_task(async function empty_to_some() {
   info("Open view and change the search mode");
-  let manager = ProvidersManager.getInstanceForSap("urlbar");
+  let manager = ProvidersManager.getInstance();
   await UrlbarTestUtils.promiseAutocompleteResultPopup({ value: "", window });
   await UrlbarTestUtils.activateSearchModeSwitcherItem(
     window,
@@ -93,7 +93,7 @@ add_task(async function empty_to_some() {
 
 add_task(async function some_to_empty() {
   info("Open view with some results");
-  let manager = ProvidersManager.getInstanceForSap("urlbar");
+  let manager = ProvidersManager.getInstance();
   let someProvider = new UrlbarTestUtils.TestProvider({
     results: [
       new UrlbarResult({
@@ -145,7 +145,7 @@ add_task(async function oneoffs() {
     set: [["browser.urlbar.scotchBonnet.enableOverride", false]],
   });
 
-  let manager = ProvidersManager.getInstanceForSap("urlbar");
+  let manager = ProvidersManager.getInstance();
   let emptyProvider = new UrlbarTestUtils.TestProvider({
     results: [],
     name: "emptyProvider",

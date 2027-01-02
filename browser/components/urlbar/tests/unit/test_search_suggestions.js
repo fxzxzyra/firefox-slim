@@ -1981,7 +1981,6 @@ add_task(async function formHistoryRestrictToEngine() {
   let context = createContext(SEARCH_STRING, {
     isPrivate: false,
     searchMode: { engineName },
-    sapName: "urlbar",
   });
   await check_results({
     context,

@@ -34,161 +34,60 @@ const lazy = XPCOMUtils.declareLazy({
 // List of available local providers, each is implemented in its own module and
 // will track different queries internally by queryContext.
 // When adding new providers please remember to update the list in metrics.yaml.
-var localProviderModules = [
-  {
-    name: "UrlbarProviderAboutPages",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderAboutPages.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderActionsSearchMode",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderActionsSearchMode.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderGlobalActions",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderGlobalActions.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-  {
-    name: "UrlbarProviderAliasEngines",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderAliasEngines.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-  {
-    name: "UrlbarProviderAutofill",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderAutofill.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderBookmarkKeywords",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderBookmarkKeywords.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderCalculator",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderCalculator.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-  {
-    name: "UrlbarProviderClipboard",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderClipboard.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderHeuristicFallback",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderHeuristicFallback.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-  {
-    name: "UrlbarProviderHistoryUrlHeuristic",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderHistoryUrlHeuristic.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderInputHistory",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderInputHistory.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderInterventions",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderInterventions.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderOmnibox",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderOmnibox.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderPlaces",
-    module: "moz-src:///browser/components/urlbar/UrlbarProviderPlaces.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderPrivateSearch",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderPrivateSearch.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-  {
-    name: "UrlbarProviderRecentSearches",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderRecentSearches.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
+const localProviderModules = {
+  UrlbarProviderAboutPages:
+    "moz-src:///browser/components/urlbar/UrlbarProviderAboutPages.sys.mjs",
+  UrlbarProviderActionsSearchMode:
+    "moz-src:///browser/components/urlbar/UrlbarProviderActionsSearchMode.sys.mjs",
+  UrlbarProviderGlobalActions:
+    "moz-src:///browser/components/urlbar/UrlbarProviderGlobalActions.sys.mjs",
+  UrlbarProviderAliasEngines:
+    "moz-src:///browser/components/urlbar/UrlbarProviderAliasEngines.sys.mjs",
+  UrlbarProviderAutofill:
+    "moz-src:///browser/components/urlbar/UrlbarProviderAutofill.sys.mjs",
+  UrlbarProviderBookmarkKeywords:
+    "moz-src:///browser/components/urlbar/UrlbarProviderBookmarkKeywords.sys.mjs",
+  UrlbarProviderCalculator:
+    "moz-src:///browser/components/urlbar/UrlbarProviderCalculator.sys.mjs",
+  UrlbarProviderClipboard:
+    "moz-src:///browser/components/urlbar/UrlbarProviderClipboard.sys.mjs",
+  UrlbarProviderHeuristicFallback:
+    "moz-src:///browser/components/urlbar/UrlbarProviderHeuristicFallback.sys.mjs",
+  UrlbarProviderHistoryUrlHeuristic:
+    "moz-src:///browser/components/urlbar/UrlbarProviderHistoryUrlHeuristic.sys.mjs",
+  UrlbarProviderInputHistory:
+    "moz-src:///browser/components/urlbar/UrlbarProviderInputHistory.sys.mjs",
+  UrlbarProviderInterventions:
+    "moz-src:///browser/components/urlbar/UrlbarProviderInterventions.sys.mjs",
+  UrlbarProviderOmnibox:
+    "moz-src:///browser/components/urlbar/UrlbarProviderOmnibox.sys.mjs",
+  UrlbarProviderPlaces:
+    "moz-src:///browser/components/urlbar/UrlbarProviderPlaces.sys.mjs",
+  UrlbarProviderPrivateSearch:
+    "moz-src:///browser/components/urlbar/UrlbarProviderPrivateSearch.sys.mjs",
+  UrlbarProviderRecentSearches:
+    "moz-src:///browser/components/urlbar/UrlbarProviderRecentSearches.sys.mjs",
+  UrlbarProviderRestrictKeywords:
+    "moz-src:///browser/components/urlbar/UrlbarProviderRestrictKeywords.sys.mjs",
+  UrlbarProviderRestrictKeywordsAutofill:
+    "moz-src:///browser/components/urlbar/UrlbarProviderRestrictKeywordsAutofill.sys.mjs",
+  UrlbarProviderSearchSuggestions:
+    "moz-src:///browser/components/urlbar/UrlbarProviderSearchSuggestions.sys.mjs",
+  UrlbarProviderTabToSearch:
+    "moz-src:///browser/components/urlbar/UrlbarProviderTabToSearch.sys.mjs",
+  UrlbarProviderTokenAliasEngines:
+    "moz-src:///browser/components/urlbar/UrlbarProviderTokenAliasEngines.sys.mjs",
+  UrlbarProviderTopSites:
+    "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
+  UrlbarProviderUnitConversion:
+    "moz-src:///browser/components/urlbar/UrlbarProviderUnitConversion.sys.mjs",
+};
 
-  {
-    name: "UrlbarProviderRestrictKeywords",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderRestrictKeywords.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderRestrictKeywordsAutofill",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderRestrictKeywordsAutofill.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderSearchSuggestions",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderSearchSuggestions.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-
-  {
-    name: "UrlbarProviderTabToSearch",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderTabToSearch.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderTokenAliasEngines",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderTokenAliasEngines.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-
-  {
-    name: "UrlbarProviderTopSites",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderTopSites.sys.mjs",
-    supportedSAPs: ["urlbar"],
-  },
-  {
-    name: "UrlbarProviderUnitConversion",
-    module:
-      "moz-src:///browser/components/urlbar/UrlbarProviderUnitConversion.sys.mjs",
-    supportedSAPs: ["searchbar", "urlbar"],
-  },
-];
-
-// List of available local muxers, each is implemented in its own jsm module.
-var localMuxerModules = {
+// List of available local muxers, each is implemented in its own module.
+const localMuxerModules = {
   UrlbarMuxerStandard:
     "moz-src:///browser/components/urlbar/UrlbarMuxerStandard.sys.mjs",
 };
-
-/**
- * Map of ProvidersManager instances per SAP name.
- *
- * @type {Map<string,ProvidersManager>}
- */
-var gProvidersManagerPerSap = new Map();
 
 // Monotonically increasing id stamped on every result as it is finalized, so a
 // result can be matched to its context entry and view row across the actor
@@ -212,14 +111,9 @@ export class ProvidersManager {
    */
   static interruptLevel = 0;
 
-  /**
-   * @param {UrlbarSapName} sapName
-   *  The SAP name this manager is for.
-   * @param {object} muxerModules
-   *   Object with symbol names as keys and module paths as values.
-   *   Symbols should be UrlbarMuxer instances.
-   */
-  constructor(sapName, muxerModules = localMuxerModules) {
+  static #instance;
+
+  constructor() {
     /**
      * Tracks the available providers. This is a sorted array, with HEURISTIC
      * providers at the front.
@@ -238,12 +132,8 @@ export class ProvidersManager {
       onSearchSessionEnd: new Set(),
     };
 
-    for (let providerInfo of localProviderModules.filter(
-      info => info.enabled !== false && info.supportedSAPs.includes(sapName)
-    )) {
-      let { [providerInfo.name]: providerClass } = ChromeUtils.importESModule(
-        providerInfo.module
-      );
+    for (const [name, module] of Object.entries(localProviderModules)) {
+      const { [name]: providerClass } = ChromeUtils.importESModule(module);
       this.registerProvider(new providerClass());
     }
 
@@ -261,7 +151,7 @@ export class ProvidersManager {
      */
     this.muxers = new Map();
 
-    for (let [symbol, module] of Object.entries(muxerModules)) {
+    for (let [symbol, module] of Object.entries(localMuxerModules)) {
       let { [symbol]: muxer } = ChromeUtils.importESModule(module);
       this.registerMuxer(muxer);
     }
@@ -277,18 +167,10 @@ export class ProvidersManager {
   static chunkResultsDelayMs = DEFAULT_CHUNK_RESULTS_DELAY_MS;
 
   /**
-   * Gets a cached ProvidersManager for the given SAP name, or creates a new one.
-   *
-   * @param {UrlbarSapName} sapName The SAP name.
-   * @returns {ProvidersManager} The ProvidersManager instance.
+   * @returns {ProvidersManager} The shared address bar provider manager.
    */
-  static getInstanceForSap(sapName) {
-    let manager = gProvidersManagerPerSap.get(sapName);
-    if (!manager) {
-      manager = new ProvidersManager(sapName);
-      gProvidersManagerPerSap.set(sapName, manager);
-    }
-    return manager;
+  static getInstance() {
+    return (ProvidersManager.#instance ??= new ProvidersManager());
   }
 
   /**
@@ -1045,21 +927,18 @@ function updateSourcesIfEmpty(context) {
   /** @type {Values<typeof lazy.UrlbarShared.RESULT_SOURCE>[]} */
   let acceptedSources = [];
   // There can be only one restrict token per query.
-  let restrictToken =
-    context.sapName != "urlbar"
-      ? undefined
-      : context.tokens.find(t =>
-          /** @type {Values<typeof lazy.UrlbarShared.TOKEN_TYPE>[]} */ ([
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_HISTORY,
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_BOOKMARK,
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_TAG,
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_OPENPAGE,
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_SEARCH,
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_TITLE,
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_URL,
-            lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_ACTION,
-          ]).includes(t.type)
-        );
+  let restrictToken = context.tokens.find(t =>
+    /** @type {Values<typeof lazy.UrlbarShared.TOKEN_TYPE>[]} */ ([
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_HISTORY,
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_BOOKMARK,
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_TAG,
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_OPENPAGE,
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_SEARCH,
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_TITLE,
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_URL,
+      lazy.UrlbarShared.TOKEN_TYPE.RESTRICT_ACTION,
+    ]).includes(t.type)
+  );
 
   // RESTRICT_TITLE and RESTRICT_URL do not affect query sources.
   let restrictTokenType =

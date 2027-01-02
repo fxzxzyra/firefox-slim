@@ -267,13 +267,10 @@ class BrowserSearchTelemetryHandler {
    *
    * @param {SearchEngine} engine
    *   The engine whose search form is being visited.
-   * @param {UrlbarSapName} source
-   *   Where the search form was opened from. This is a sub-set of the
-   *   KNOWN_SEARCH_SOURCES.
    */
-  recordSearchForm(engine, source) {
+  recordSearchForm(engine) {
     Glean.sap.searchFormCounts.record({
-      source,
+      source: "urlbar",
       provider_id:
         engine instanceof lazy.ConfigSearchEngine ? engine.id : "other",
     });

@@ -615,17 +615,11 @@ class Preferences {
   /**
    * Returns the root result group to use for a query.
    *
-   * @param {object} options
-   * @param {UrlbarQueryContext} options.context
-   *   The query context.
-   * @param {boolean} [options.showSearchSuggestionsFirst]
+   * @param {boolean} [showSearchSuggestionsFirst]
    *   Whether search suggestions should be shown before general results.
    * @returns {ResultGroup}
    */
-  getResultGroups({ context, showSearchSuggestionsFirst = false }) {
-    if (context.sapName != "urlbar") {
-      throw new Error(`Unknown SAP name: ${context.sapName}`);
-    }
+  getResultGroups(showSearchSuggestionsFirst = false) {
     let groups = this.#cachedResultGroups.get(showSearchSuggestionsFirst);
     if (!groups) {
       groups = makeDefaultResultGroups({ showSearchSuggestionsFirst });

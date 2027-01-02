@@ -48,7 +48,7 @@ add_task(async function mouse_insideTipButNotOnButtons() {
     makeTipResult({ buttonUrl: TIP_URL, helpUrl: HELP_URL, heuristic: true }),
   ];
   let provider = new UrlbarTestUtils.TestProvider({ results, priority: 1 });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -122,7 +122,7 @@ async function doTest({ click, buttonUrl = undefined, helpUrl = undefined }) {
     priority: 1,
     onEngagement: () => deferred.resolve(),
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   // Do a search to show our tip result.

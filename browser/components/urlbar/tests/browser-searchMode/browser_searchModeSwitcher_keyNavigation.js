@@ -84,7 +84,7 @@ add_task(
     ];
 
     let provider = new UrlbarTestUtils.TestProvider({ results, priority: 1 });
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     providersManager.registerProvider(provider);
 
     const FOCUS_ORDER_ASSERTIONS = [

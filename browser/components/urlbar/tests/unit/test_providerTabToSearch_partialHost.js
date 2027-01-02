@@ -176,7 +176,7 @@ add_task(async function test() {
 
   info("Test non-matching cases");
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   for (let searchStr of ["www.en", "www.ex", "https://ex"]) {
     info("Searching for " + searchStr);
     let context = createContext(searchStr, { isPrivate: false });

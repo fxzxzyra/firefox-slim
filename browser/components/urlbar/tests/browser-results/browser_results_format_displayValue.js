@@ -29,7 +29,7 @@ add_task(async function test_receive_punycode_result() {
   }
   let provider = new ResultWithHighlightsProvider();
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   registerCleanupFunction(async () => {
     providersManager.unregisterProvider(provider);
     await UrlbarTestUtils.promisePopupClose(window, () => gURLBar.blur());

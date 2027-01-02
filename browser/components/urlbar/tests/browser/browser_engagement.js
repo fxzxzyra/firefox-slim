@@ -112,7 +112,7 @@ async function doTest({
   expectedEndDetails = {},
 }) {
   let provider = new TestProvider();
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({

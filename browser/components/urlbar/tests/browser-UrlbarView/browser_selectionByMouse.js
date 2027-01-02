@@ -360,7 +360,7 @@ add_task(async function buttons() {
     ],
   });
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let assertResultMenuOpen = () => {

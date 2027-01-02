@@ -262,7 +262,7 @@ add_task(async function tab_key_race() {
       }
     }
     let provider = new ListeningTestProvider();
-    let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+    let providersManager = ProvidersManager.getInstance();
     providersManager.registerProvider(provider);
     registerCleanupFunction(async function () {
       providersManager.unregisterProvider(provider);

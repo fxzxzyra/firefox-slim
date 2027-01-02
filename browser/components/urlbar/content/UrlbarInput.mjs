@@ -5411,7 +5411,6 @@ ${
     let options = {
       allowAutofill,
       isPrivate: this.isPrivate,
-      sapName: "urlbar",
       maxResults,
       searchString,
       prohibitRemoteResults: !!(

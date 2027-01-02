@@ -11,7 +11,7 @@
 add_task(async function rowCanUpdateToResult() {
   // Create a provider that returns two non-hidden results.
   let provider = new UrlbarTestUtils.TestProvider({ priority: Infinity });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   registerCleanupFunction(() => {
     providersManager.unregisterProvider(provider);

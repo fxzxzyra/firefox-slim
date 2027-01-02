@@ -835,33 +835,28 @@ add_task(async function url_in_search_mode() {
     ],
   });
 
-  let checkVisit = async sapName => {
-    context = createContext(query, {
-      isPrivate: false,
-      sapName,
-      searchMode: engineSearchMode,
-      sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
-    });
-    await check_results({
-      context,
-      matches: [
-        makeVisitResult(context, {
-          source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
-          uri: `http://${query}/`,
-          title: `${query}/`,
-          heuristic: true,
-        }),
-        makeSearchResult(context, {
-          engineName: SUGGESTIONS_ENGINE_NAME,
-        }),
-      ],
-    });
-  };
-
   Services.prefs.setBoolPref("browser.urlbar.unifiedSearchButton.always", true);
 
   info("A URL is visited in an engine search mode with navigation enabled");
-  await checkVisit("urlbar");
+  context = createContext(query, {
+    isPrivate: false,
+    searchMode: engineSearchMode,
+    sources: [UrlbarShared.RESULT_SOURCE.SEARCH],
+  });
+  await check_results({
+    context,
+    matches: [
+      makeVisitResult(context, {
+        source: UrlbarShared.RESULT_SOURCE.OTHER_LOCAL,
+        uri: `http://${query}/`,
+        title: `${query}/`,
+        heuristic: true,
+      }),
+      makeSearchResult(context, {
+        engineName: SUGGESTIONS_ENGINE_NAME,
+      }),
+    ],
+  });
 
   info("A URL is not visited in a local search mode");
   context = createContext(query, {

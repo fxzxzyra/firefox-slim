@@ -185,7 +185,7 @@ async function doClipboardTest({ trigger, assert }) {
     await assert();
   });
   SpecialPowers.clipboardCopyString("");
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager
     .getProvider("UrlbarProviderClipboard")
     .setPreviousClipboardValue("");

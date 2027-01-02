@@ -38,7 +38,7 @@ add_task(async function slowHeuristicSelected() {
     priority: Infinity,
     addTimeout: 500,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(heuristicProvider);
 
   // Second, add another provider that adds a non-heuristic result immediately
@@ -96,7 +96,7 @@ add_task(async function oneOffRemainsSelected() {
     priority: Infinity,
     addTimeout: 500,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(heuristicProvider);
 
   // Second, add another provider that adds a non-heuristic result immediately

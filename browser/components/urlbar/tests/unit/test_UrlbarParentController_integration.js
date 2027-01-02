@@ -91,7 +91,7 @@ add_task(async function test_cancel_search() {
     type: UrlbarShared.PROVIDER_TYPE.PROFILE,
   });
 
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(delayedProvider);
 
   controller.startQuery(context);

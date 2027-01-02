@@ -27,9 +27,8 @@ urlbar:
       sap:
         description: |
           `sap` is the meaning of `search access point`. It records where the
-          user started the search action from. The possible values are: `urlbar`
-          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`,
-          and `searchbar`.
+          user started the search action from. The possible values are `urlbar`,
+          `handoff`, `urlbar_newtab`, and `urlbar_addonpage`.
         type: string
       window_mode:
         description: |
@@ -187,9 +186,8 @@ urlbar:
       sap:
         description: |
           `sap` is the meaning of `search access point`. It records where the
-          user started the search action from. The possible values are: `urlbar`
-          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`,
-          and `searchbar`.
+          user started the search action from. The possible values are `urlbar`,
+          `handoff`, `urlbar_newtab`, and `urlbar_addonpage`.
         type: string
       window_mode:
         description: |
@@ -311,9 +309,8 @@ urlbar:
       sap:
         description: |
           `sap` is the meaning of `search access point`. It records where the
-          user started the search action from. The possible values are: `urlbar`
-          , `handoff`, `urlbar_newtab`, `urlbar_addonpage`,
-          and `searchbar`.
+          user started the search action from. The possible values are `urlbar`,
+          `handoff`, `urlbar_newtab`, and `urlbar_addonpage`.
         type: string
       window_mode:
         description: |
@@ -621,7 +618,7 @@ urlbar:
         description: |
           The search access point. It records where the exposure happened.
           The possible values are: `urlbar`, `handoff`, `urlbar_newtab`,
-          `urlbar_addonpage`, and `searchbar`.
+          and `urlbar_addonpage`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1819766
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1918299
@@ -663,7 +660,7 @@ urlbar:
         description: |
           The search access point. It records where the exposure happened.
           The possible values are: `urlbar`, `handoff`, `urlbar_newtab`,
-          `urlbar_addonpage`, and `searchbar`.
+          and `urlbar_addonpage`.
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1881875
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1915507
@@ -815,7 +812,6 @@ urlbar.zeroprefix2:
       labeled by the search access point it was shown for.
     labels:
       - urlbar
-      - searchbar
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1806765
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2066165
@@ -835,7 +831,6 @@ urlbar.zeroprefix2:
       view, labeled by the search access point it was shown for.
     labels:
       - urlbar
-      - searchbar
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1806765
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2066165
@@ -855,7 +850,6 @@ urlbar.zeroprefix2:
       user, labeled by the search access point it was shown for.
     labels:
       - urlbar
-      - searchbar
     bugs:
       - https://bugzilla.mozilla.org/show_bug.cgi?id=1806765
       - https://bugzilla.mozilla.org/show_bug.cgi?id=2066165

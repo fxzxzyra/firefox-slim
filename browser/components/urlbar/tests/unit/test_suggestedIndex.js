@@ -564,7 +564,7 @@ async function doSuggestedIndexTest({
 
   // Finally, search and check the results.
   let expectedResults = expected.map(i => results[i]);
-  await ProvidersManager.getInstanceForSap("urlbar").startQuery(
+  await ProvidersManager.getInstance().startQuery(
     context,
     UrlbarTestUtils.mockChildController().parentController
   );

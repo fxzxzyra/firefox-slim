@@ -29,7 +29,7 @@ add_task(async function viewContainsStaleRows() {
     name: "emptySlowProvider",
     addTimeout: 1000,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(slowProvider);
   registerCleanupFunction(() => {
     providersManager.unregisterProvider(slowProvider);
@@ -139,7 +139,7 @@ add_task(async function viewContainsStaleRows() {
   await UrlbarTestUtils.promisePopupClose(window, () =>
     EventUtils.synthesizeKey("KEY_Escape")
   );
-  ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(slowProvider);
+  ProvidersManager.getInstance().unregisterProvider(slowProvider);
 });
 
 // This tests the case where, before the search finishes, stale results have

@@ -109,7 +109,6 @@ function createContext(searchString = "foo", properties = {}) {
         allowAutofill: UrlbarPrefs.get("autoFill"),
         isPrivate: true,
         maxResults: UrlbarPrefs.get("maxRichResults"),
-        sapName: "urlbar",
         searchString,
       },
       properties
@@ -180,7 +179,7 @@ function registerBasicTestProvider(results = [], onCancel, type, name) {
     type,
     name,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   registerCleanupFunction(() => providersManager.unregisterProvider(provider));
   return provider;

@@ -352,7 +352,7 @@ add_task(async function other() {
   let searchString = "exam";
   let autofilledValue = "example.com/";
   let provider = createOtherAutofillProvider(searchString, autofilledValue);
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let histograms = snapshotHistograms();

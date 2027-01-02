@@ -185,7 +185,7 @@ add_task(async function suggestedIndex_only() {
 
   let index = -1;
   let provider = new SuggestedIndexProvider(index);
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await withSuggestions(async () => {
@@ -216,7 +216,7 @@ add_task(async function suggestedIndex_only() {
 add_task(async function suggestedIndex_first() {
   let index = 1;
   let provider = new SuggestedIndexProvider(index);
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -242,7 +242,7 @@ add_task(async function suggestedIndex_first() {
 add_task(async function suggestedIndex_notFirst() {
   let index = -1;
   let provider = new SuggestedIndexProvider(index);
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -300,7 +300,7 @@ add_task(async function repeatLabels() {
     results,
     priority: Infinity,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -432,7 +432,7 @@ add_task(async function ariaLabel() {
     results,
     priority: Infinity,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -487,7 +487,7 @@ add_task(async function hideRowLabel() {
     results,
     priority: Infinity,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -536,7 +536,7 @@ add_task(async function previousRowLabelIsHidden_then_searchResults() {
     results,
     priority: Infinity,
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
@@ -607,7 +607,11 @@ async function checkLabels(resultCount, labelsByIndex) {
     } else {
       Assert.ok(label.includes(engine), "Suggestions identify their engine");
       if (browserLabel) {
-        Assert.notEqual(label, browserLabel, "Suggestions have a distinct group");
+        Assert.notEqual(
+          label,
+          browserLabel,
+          "Suggestions have a distinct group"
+        );
       }
     }
   }

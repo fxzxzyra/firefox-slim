@@ -22,7 +22,7 @@ add_task(async function test_filtering_disable_only_source() {
   await controller.startQuery(context);
   await promise;
   Services.prefs.clearUserPref("browser.urlbar.suggest.openpage");
-  ProvidersManager.getInstanceForSap("urlbar").unregisterProvider({
+  ProvidersManager.getInstance().unregisterProvider({
     name: provider.name,
   });
 });
@@ -54,7 +54,7 @@ add_task(async function test_filtering_disable_one_source() {
   await promise;
   Assert.deepEqual(context.results, matches.slice(0, 1));
   Services.prefs.clearUserPref("browser.urlbar.suggest.history");
-  ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
+  ProvidersManager.getInstance().unregisterProvider(provider);
 });
 
 add_task(async function test_filtering_restriction_token() {
@@ -84,7 +84,7 @@ add_task(async function test_filtering_restriction_token() {
   await controller.startQuery(context, controller);
   await promise;
   Assert.deepEqual(context.results, matches.slice(0, 1));
-  ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
+  ProvidersManager.getInstance().unregisterProvider(provider);
 });
 
 add_task(async function test_filter_javascript() {
@@ -126,7 +126,7 @@ add_task(async function test_filter_javascript() {
   await promise;
   Assert.deepEqual(context.results, [match, jsMatch]);
   Services.prefs.clearUserPref("browser.urlbar.filter.javascript");
-  ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
+  ProvidersManager.getInstance().unregisterProvider(provider);
 });
 
 add_task(async function test_filter_isActive() {
@@ -173,7 +173,7 @@ add_task(async function test_filter_isActive() {
     }
   }
   let badProvider = new NoInvokeProvider();
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(badProvider);
 
   let context = createContext(undefined, {
@@ -217,7 +217,7 @@ add_task(async function test_filter_queryContext() {
     }
   }
   let badProvider = new NoInvokeProvider();
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(badProvider);
 
   let context = createContext(undefined, {
@@ -272,7 +272,7 @@ add_task(async function test_nofilter_heuristic() {
     UrlbarShared.RESULT_SOURCE.TABS,
     "Should find only a tab match"
   );
-  ProvidersManager.getInstanceForSap("urlbar").unregisterProvider(provider);
+  ProvidersManager.getInstance().unregisterProvider(provider);
 });
 
 add_task(async function test_nofilter_restrict() {
@@ -318,7 +318,7 @@ add_task(async function test_nofilter_restrict() {
   }
 
   let provider = new TestProvider();
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
 
   let typeToPropertiesMap = new Map([
@@ -375,7 +375,7 @@ add_task(async function test_filter_priority() {
     new TestProvider(2, true, "a"),
     new TestProvider(2, true, "b"),
   ]);
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   for (let providers of providerPerms) {
     for (let provider of providers) {
       providersManager.registerProvider(provider);

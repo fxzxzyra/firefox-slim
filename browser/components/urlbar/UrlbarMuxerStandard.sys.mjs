@@ -107,10 +107,9 @@ class MuxerUnifiedComplete extends UrlbarMuxer {
     };
 
     // Determine the result groups to use for this sort.
-    const rootGroup = lazy.UrlbarPrefs.getResultGroups({
-      context,
-      showSearchSuggestionsFirst: context.showSearchSuggestionsFirst,
-    });
+    const rootGroup = lazy.UrlbarPrefs.getResultGroups(
+      context.showSearchSuggestionsFirst
+    );
     lazy.logger.debug("Root groups", rootGroup);
 
     // We must do a first pass over the result to reorder some groups.

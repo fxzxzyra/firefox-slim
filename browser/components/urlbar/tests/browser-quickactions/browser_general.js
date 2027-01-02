@@ -557,7 +557,7 @@ add_task(async function test_query_context_supplied_without_query() {
     results: [],
     onSearchSessionEnd: queryContext => received.push(queryContext),
   });
-  let providersManager = ProvidersManager.getInstanceForSap("urlbar");
+  let providersManager = ProvidersManager.getInstance();
   providersManager.registerProvider(provider);
   registerCleanupFunction(() => providersManager.unregisterProvider(provider));
 

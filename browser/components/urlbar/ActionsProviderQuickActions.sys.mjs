@@ -62,7 +62,6 @@ class ProviderQuickActions extends ActionsProvider {
    */
   isActive(queryContext, _controller) {
     return (
-      queryContext.sapName == "urlbar" &&
       lazy.UrlbarPrefs.get(ENABLED_PREF) &&
       !queryContext.restrictInSearchMode() &&
       queryContext.trimmedSearchString.length < 50 &&
@@ -150,8 +149,6 @@ class ProviderQuickActions extends ActionsProvider {
       controller.browserWindow.gBrowser.selectedBrowser.focus();
     }
   }
-
-
 
   /**
    * Adds a new QuickAction.
