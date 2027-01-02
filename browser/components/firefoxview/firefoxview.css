@@ -18,11 +18,9 @@
     color-mix(in srgb, var(--fxview-background-color) 60%, white)
   );
   --fxview-text-primary-color: var(--newtab-text-primary-color, var(--text-color));
-  --fxview-text-secondary-color: color-mix(in srgb, currentColor 70%, transparent);
   --fxview-text-color-hover: var(--newtab-text-primary-color);
   --fxview-primary-action-background: var(--newtab-primary-action-background, light-dark(#0061e0, #00ddff));
   --fxview-border: var(--border-color-transparent);
-  --fxview-indicator-stroke-color-hover: light-dark(#deddde, #5d5c66);
 
   --fxview-sidebar-width: 288px;
   --fxview-margin-top: 72px;

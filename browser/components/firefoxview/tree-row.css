@@ -46,17 +46,6 @@
   --button-min-height: 24px;
 }
 
-.fxview-tab-row-button.dismiss-button {
-  --icon-size: var(--icon-size-xsmall);
-}
-
-.attention > #fxview-tab-row-favicon::after {
-  background-image: radial-gradient(circle, var(--favicon-badge-color), var(--favicon-badge-color) 2px, transparent 2px);
-  height: 4px;
-  width: 100%;
-  inset-block-start: var(--icon-size-medium);
-}
-
 .fxview-tab-row-favicon::after {
   display: block;
   content: "";

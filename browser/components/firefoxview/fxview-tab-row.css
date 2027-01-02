@@ -114,13 +114,7 @@
   background-image: url("chrome://global/skin/media/audio.svg");
 }
 
-.fxview-tab-row-button.undo-button::part(button) {
-  font-size: var(--font-size-small);
-  font-weight: normal;
-}
-
-.fxview-tab-row-button.dismiss-button,
-.fxview-tab-row-button.undo-button {
+.fxview-tab-row-button.dismiss-button {
   justify-self: end;
 }
 

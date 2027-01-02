@@ -8,7 +8,6 @@
   display: block;
 
   .fxview-tab-row-favicon::after,
-  .fxview-tab-row-button::after,
   &.pinned .fxview-tab-row-pinned-media-button {
     display: block;
     content: "";
@@ -28,14 +27,12 @@
     inset-inline-end: -6px;
   }
 
-  &.bookmark .fxview-tab-row-favicon::after,
-  &.bookmark .fxview-tab-row-button::after {
+  &.bookmark .fxview-tab-row-favicon::after {
     background-image: url("chrome://browser/skin/bookmark-12.svg");
     fill: var(--fxview-primary-action-background);
   }
 
-  &.attention .fxview-tab-row-favicon::after,
-  &.attention .fxview-tab-row-button::after {
+  &.attention .fxview-tab-row-favicon::after {
     background-image: radial-gradient(circle, var(--button-attention-dot-color), var(--button-attention-dot-color) 2px, transparent 2px);
     height: 4px;
     width: 100%;
@@ -65,41 +62,5 @@
     &:hover:active {
       background-color: var(--button-background-color-active);
     }
-  }
-}
-
-.fxview-tab-row-main {
-  :host(.pinned) & {
-    padding: var(--space-small);
-    min-width: unset;
-    margin: 0;
-  }
-}
-
-button.fxview-tab-row-main:hover {
-  & .fxview-tab-row-favicon-wrapper .fxview-tab-row-favicon::after {
-    stroke: var(--fxview-indicator-stroke-color-hover);
-  }
-}
-
-@media (prefers-contrast) {
-  button.fxview-tab-row-main {
-    border: 1px solid ButtonText;
-    color: ButtonText;
-  }
-
-  button.fxview-tab-row-main:enabled:hover {
-    border: 1px solid SelectedItem;
-    color: SelectedItem;
-  }
-
-  button.fxview-tab-row-main:enabled:active {
-    color: SelectedItem;
-  }
-
-  button.fxview-tab-row-main:enabled,
-  button.fxview-tab-row-main:enabled:hover,
-  button.fxview-tab-row-main:enabled:active {
-    background-color: ButtonFace;
   }
 }
