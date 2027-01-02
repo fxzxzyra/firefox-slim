@@ -88,14 +88,6 @@ export class OpenTabsTabList extends FxviewTabListBase {
     await super.focusIndex(index);
   }
 
-  #getTabListWrapperClasses() {
-    let wrapperClasses = ["fxview-tab-list"];
-    if (this.listItems.some(tab => tab.containerObj)) {
-      wrapperClasses.push(`hasContainerTab`);
-    }
-    return wrapperClasses;
-  }
-
   itemTemplate = (tabItem, i) => {
     return html`<opentabs-tab-row
       ?active=${i == this.activeIndex}
@@ -106,7 +98,8 @@ export class OpenTabsTabList extends FxviewTabListBase {
       .currentActiveElementId=${this.currentActiveElementId}
       .favicon=${tabItem.icon}
       .compact=${this.compactRows}
-      .containerObj=${ifDefined(tabItem.containerObj)}
+      .containerObj=${tabItem.containerObj}
+      .showContainer=${this.hasContainerTab}
       .indicators=${tabItem.indicators}
       .pinnedTabsGridView=${ifDefined(this.pinnedTabsGridView)}
       .primaryL10nId=${tabItem.primaryL10nId}
@@ -156,7 +149,10 @@ export class OpenTabsTabList extends FxviewTabListBase {
       )}
       <div
         id="fxview-tab-list"
-        class=${this.#getTabListWrapperClasses().join(" ")}
+        class=${classMap({
+          "fxview-tab-list": true,
+          hasContainerTab: this.hasContainerTab,
+        })}
         data-l10n-id="firefoxview-tabs"
         role="list"
         @keydown=${this.handleFocusElementInRow}
@@ -191,7 +187,6 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
 
   static properties = {
     ...FxviewTabRowBase.properties,
-    containerObj: { type: Object },
     indicators: { type: Array },
     pinnedTabsGridView: { type: Boolean },
   };
@@ -336,16 +331,6 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
     </span>`;
   }
 
-  #getContainerClasses() {
-    let containerClasses = ["fxview-tab-row-container-indicator", "icon"];
-    if (this.containerObj) {
-      let { icon, color } = this.containerObj;
-      containerClasses.push(`identity-icon-${icon}`);
-      containerClasses.push(`identity-color-${color}`);
-    }
-    return containerClasses;
-  }
-
   muteOrUnmuteTab(e) {
     e?.preventDefault();
     // If the tab has no sound playing, the mute/unmute button will be removed when toggled.
@@ -394,14 +379,6 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
     )}`;
   }
 
-  #containerIndicatorTemplate() {
-    let tabList = this.getRootNode().host;
-    return html`${when(
-      tabList.listItems.some(tab => tab.containerObj),
-      () => html`<span class=${this.#getContainerClasses().join(" ")}></span>`
-    )}`;
-  }
-
   #pinnedTabItemTemplate() {
     return html`
       <moz-button
@@ -443,7 +420,7 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
         ${when(
           !this.compact,
           () =>
-            html`${this.#containerIndicatorTemplate()} ${this.urlTemplate()}
+            html`${this.containerIndicatorTemplate()} ${this.urlTemplate()}
             ${this.dateTemplate()} ${this.timeTemplate()}`
         )}
       </a>
@@ -458,15 +435,6 @@ export class OpenTabsTabRow extends FxviewTabRowBase {
         rel="stylesheet"
         href="chrome://browser/content/firefoxview/opentabs-tab-row.css"
       />
-      ${when(
-        this.containerObj,
-        () => html`
-          <link
-            rel="stylesheet"
-            href="chrome://browser/content/usercontext/usercontext.css"
-          />
-        `
-      )}
       ${when(
         this.pinnedTabsGridView && this.indicators?.includes("pinned"),
         this.#pinnedTabItemTemplate.bind(this),

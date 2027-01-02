@@ -7,10 +7,6 @@
     display: flex;
     flex-wrap: wrap;
 
-    > virtual-list {
-      display: block;
-    }
-
     > opentabs-tab-row {
       display: block;
       margin-block-end: var(--space-xsmall);
@@ -24,9 +20,4 @@
 
 virtual-list {
   grid-column: span 9;
-
-  .top-padding,
-  .bottom-padding {
-    grid-column: span 9;
-  }
 }

@@ -149,6 +149,7 @@ export class TreeList extends FxviewTabListBase {
         .currentActiveElementId=${this.currentActiveElementId}
         .closeRequested=${tabItem.closeRequested}
         .containerObj=${tabItem.containerObj}
+        .showContainer=${this.hasContainerTab}
         .dateTimeFormat=${this.dateTimeFormat}
         draggable=${!!this.rowsDraggable}
         .guid=${tabItem.guid}
@@ -303,7 +304,6 @@ function onColorSchemeChange() {
  */
 export class TreeRow extends FxviewTabRowBase {
   static properties = {
-    containerObj: { type: Object },
     guid: { type: String, reflect: true, attribute: "data-guid" },
     selected: { type: Boolean, reflect: true },
     current: { type: Boolean, reflect: true },
@@ -425,25 +425,6 @@ export class TreeRow extends FxviewTabRowBase {
     HTMLElement.prototype.focus.call(this, options);
   }
 
-  #getContainerClasses() {
-    let containerClasses = ["fxview-tab-row-container-indicator", "icon"];
-    if (this.containerObj) {
-      let { icon, color } = this.containerObj;
-      containerClasses.push(`identity-icon-${icon}`);
-      containerClasses.push(`identity-color-${color}`);
-    }
-    return containerClasses;
-  }
-
-  #containerIndicatorTemplate() {
-    let tabList = this.getRootNode().host;
-    let tabsToCheck = tabList.tabItems;
-    return html`${when(
-      tabsToCheck.some(tab => tab.containerObj),
-      () => html`<span class=${this.#getContainerClasses().join(" ")}></span>`
-    )}`;
-  }
-
   #getURLLabel() {
     if (this.showFullUrl) {
       return this.formatURIForDisplay(this.url);
@@ -492,15 +473,6 @@ export class TreeRow extends FxviewTabRowBase {
   render() {
     return html`
       ${this.stylesheets()}
-      ${when(
-        this.containerObj,
-        () => html`
-          <link
-            rel="stylesheet"
-            href="chrome://browser/content/usercontext/usercontext.css"
-          />
-        `
-      )}
       <link
         rel="stylesheet"
         href="chrome://browser/content/firefoxview/tree-row.css"
@@ -567,7 +539,7 @@ export class TreeRow extends FxviewTabRowBase {
                   : this.timeTemplate()}`
             )}`}
       </a>
-      ${this.#containerIndicatorTemplate()} ${this.secondaryButtonTemplate()}
+      ${this.containerIndicatorTemplate()} ${this.secondaryButtonTemplate()}
     `;
   }
 }

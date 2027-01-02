@@ -100,6 +100,7 @@ export class FxviewTabListBase extends MozLitElement {
       changes.has("pinnedTabsGridView")
     ) {
       this.updateListItems();
+      this.hasContainerTab = this.listItems.some(item => item.containerObj);
     }
     this.activeIndex = Math.min(
       Math.max(this.activeIndex, 0),
@@ -370,6 +371,8 @@ customElements.define("fxview-tab-list", FxviewTabListBase);
 export class FxviewTabRowBase extends MozLitElement {
   static properties = {
     active: { type: Boolean },
+    containerObj: { type: Object },
+    showContainer: { type: Boolean },
     compact: { type: Boolean },
     currentActiveElementId: { type: String },
     dateTimeFormat: { type: String },
@@ -620,10 +623,33 @@ export class FxviewTabRowBase extends MozLitElement {
   }
 
   stylesheets() {
-    return html`<link
-      rel="stylesheet"
-      href="chrome://browser/content/firefoxview/fxview-tab-row.css"
-    />`;
+    return html`
+      <link
+        rel="stylesheet"
+        href="chrome://browser/content/firefoxview/fxview-tab-row.css"
+      />
+      ${when(
+        this.containerObj,
+        () => html`
+          <link
+            rel="stylesheet"
+            href="chrome://browser/content/usercontext/usercontext.css"
+          />
+        `
+      )}
+    `;
+  }
+
+  containerIndicatorTemplate() {
+    if (!this.showContainer) {
+      return null;
+    }
+    const classes = ["fxview-tab-row-container-indicator", "icon"];
+    if (this.containerObj) {
+      const { icon, color } = this.containerObj;
+      classes.push(`identity-icon-${icon}`, `identity-color-${color}`);
+    }
+    return html`<span class=${classes.join(" ")}></span>`;
   }
 
   faviconTemplate() {

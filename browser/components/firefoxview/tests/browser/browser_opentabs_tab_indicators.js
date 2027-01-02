@@ -58,64 +58,49 @@ add_task(async function test_notification_dot_indicator() {
 });
 
 add_task(async function test_container_indicator() {
-  clearHistory();
   await withFirefoxView({}, async browser => {
     const { document } = browser.contentWindow;
-    let win = browser.documentGlobal;
-
-    // Load a page in a container tab
-    let userContextId = 1;
-    let containerTab = BrowserTestUtils.addTab(win.gBrowser, URLs[0], {
-      userContextId,
+    const { gBrowser } = browser.ownerGlobal;
+    const regularTab = BrowserTestUtils.addTab(gBrowser, URLs[0]);
+    const containerTab = BrowserTestUtils.addTab(gBrowser, URLs[0], {
+      userContextId: 1,
     });
 
-    await BrowserTestUtils.browserLoaded(
-      containerTab.linkedBrowser,
-      false,
-      URLs[0]
-    );
+    registerCleanupFunction(async () => {
+      for (const tab of [regularTab, containerTab]) {
+        if (tab.isConnected) {
+          await BrowserTestUtils.removeTab(tab);
+        }
+      }
+    });
 
     await navigateToViewAndWait(document, "opentabs");
-
-    let openTabs = document.querySelector("view-opentabs[name=opentabs]");
-
+    const openTabs = document.querySelector("view-opentabs[name=opentabs]");
+    const getRow = tab =>
+      Array.from(openTabs.viewCards)
+        .flatMap(card => Array.from(card.tabList?.rowEls ?? []))
+        .find(row => row.tabElement == tab);
+    const indicator = ".fxview-tab-row-container-indicator";
     await TestUtils.waitForCondition(
       () =>
-        containerTab.getAttribute("usercontextid") === userContextId.toString(),
-      "The container tab doesn't have the usercontextid attribute."
-    );
-    await openTabs.updateComplete;
-    await TestUtils.waitForCondition(
-      () => openTabs.viewCards[0].tabList?.rowEls.length,
-      "The tab list hasn't rendered."
-    );
-    info("openTabs component has finished updating.");
-
-    let containerTabElem;
-
-    await TestUtils.waitForCondition(
-      () =>
-        Array.from(openTabs.viewCards[0].tabList.rowEls).some(rowEl => {
-          let hasContainerObj;
-          if (rowEl.containerObj?.icon) {
-            containerTabElem = rowEl;
-            hasContainerObj = rowEl.containerObj;
-          }
-
-          return hasContainerObj;
-        }),
-      "The container tab element isn't marked in Fx View."
+        getRow(containerTab)?.shadowRoot.querySelector(indicator) &&
+        getRow(regularTab)?.shadowRoot.querySelector(indicator),
+      "Both rows reserve space for the container indicator"
     );
     ok(
-      containerTabElem.shadowRoot
-        .querySelector(".fxview-tab-row-container-indicator")
+      getRow(containerTab)
+        .shadowRoot.querySelector(indicator)
         .classList.contains("identity-color-blue"),
-      "The container color is blue."
+      "The container tab carries its identity color"
     );
-
-    info("The newly opened tab is marked as a container tab.");
-
-    cleanupTabs();
+    await BrowserTestUtils.removeTab(containerTab);
+    await TestUtils.waitForCondition(() => {
+      const row = getRow(regularTab);
+      return (
+        row && !getRow(containerTab) && !row.shadowRoot.querySelector(indicator)
+      );
+    }, "The ordinary tab no longer reserves space after the last container closes");
+    await BrowserTestUtils.removeTab(regularTab);
   });
 });
 

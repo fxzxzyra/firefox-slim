@@ -109,15 +109,7 @@
 .fxview-tab-row-container-indicator {
   height: var(--size-item-small);
   width: var(--size-item-small);
-  background-image: var(--identity-icon);
-  background-size: cover;
-  -moz-context-properties: fill;
-  fill: var(--identity-icon-color);
   margin-inline-end: 8px;
-
-  @media -moz-pref("browser.nova.enabled") {
-    fill: var(--identity-color);
-  }
 }
 
 :host([current]) {

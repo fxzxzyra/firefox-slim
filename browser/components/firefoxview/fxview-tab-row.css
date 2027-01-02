@@ -128,3 +128,16 @@
 .fxview-tab-row-button.undo-button {
   justify-self: end;
 }
+
+.fxview-tab-row-container-indicator {
+  height: 16px;
+  width: 16px;
+  background-image: var(--identity-icon);
+  background-size: cover;
+  -moz-context-properties: fill;
+  fill: var(--identity-icon-color);
+
+  @media -moz-pref("browser.nova.enabled") {
+    fill: var(--identity-color);
+  }
+}
