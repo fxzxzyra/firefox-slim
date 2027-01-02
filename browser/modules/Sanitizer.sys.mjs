@@ -509,20 +509,10 @@ export var Sanitizer = {
         let seenException;
         let timerId = Glean.browserSanitizer.formdata.start();
         try {
-          // Clear undo history of all search bars.
+          // Clear the find bars in all browser windows.
           for (let currentWindow of Services.wm.getEnumerator(
             "navigator:browser"
           )) {
-            let currentDocument = currentWindow.document;
-
-            // searchBar may not exist if it's in the customize mode.
-            let searchBar = currentDocument.getElementById("searchbar");
-            if (searchBar) {
-              let input = searchBar.textbox;
-              input.value = "";
-              input.editor?.clearUndoRedo();
-            }
-
             let tabBrowser = currentWindow.gBrowser;
             if (!tabBrowser) {
               // No tab browser? This means that it's too early during startup (typically,

@@ -391,16 +391,6 @@ class UrlbarTestUtilsImpl {
   }
 
   /**
-   * Returns the UrlbarInput input element for the requested window.
-   *
-   * @param {ChromeWindow} window
-   * @returns {UrlbarInput}
-   */
-  getUrlbar(window) {
-    return window.gURLBar;
-  }
-
-  /**
    * Show the result menu button regardless of the result being hovered or
    + selected.
    *

@@ -24,9 +24,9 @@ ChromeUtils.defineLazyGetter(this, "PlacesFrecencyRecalculator", () => {
   ).wrappedJSObject;
 });
 
-async function doBlur(testUtils = UrlbarTestUtils, win = window) {
-  await testUtils.promisePopupClose(win, () => {
-    testUtils.getUrlbar(win).blur();
+async function doBlur(win = window) {
+  await UrlbarTestUtils.promisePopupClose(win, () => {
+    win.gURLBar.blur();
   });
 }
 

@@ -26,7 +26,7 @@ add_task(async function urlbar() {
 
 add_task(async function private_browsing_handoff() {
   await doPrivateBrowsingHandoffTest({
-    trigger: win => doBlur(UrlbarTestUtils, win),
+    trigger: win => doBlur(win),
     assert: () => assertAbandonmentTelemetry([{ sap: "handoff" }]),
   });
 });

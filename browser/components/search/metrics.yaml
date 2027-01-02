@@ -41,7 +41,6 @@ sap:
           `contextmenu`,
           `contextmenu_visual`,
           `errorpage`,
-          `searchbar`,
           `system`,
           `text_selection`,
           `urlbar`,
@@ -136,7 +135,7 @@ sap:
       source:
         description: |
           The search access point from which the user initiated the search.
-          Possible values are `searchbar` and `urlbar`.
+          The address bar reports `urlbar`.
         type: string
       provider_id:
         description: |
@@ -239,7 +238,6 @@ serp:
           `follow_on_from_refine_on_SERP`,
           `opened_in_new_tab`,
           `reload`,
-          `searchbar`,
           `system`,
           `text_selection`,
           `urlbar`,
@@ -718,23 +716,6 @@ browser.engagement.navigation:
     expires: never
     telemetry_mirror: BROWSER_ENGAGEMENT_NAVIGATION_URLBAR_SEARCHMODE
 
-  searchbar:
-    type: labeled_counter
-    description: |
-      The count of URI loads triggered from the searchbar,
-      broken down by the originating action.
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.engagement.navigation.searchbar.
-    bugs:
-      - https://bugzil.la/1271313
-    data_reviews:
-      - https://bugzil.la/1271313
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_ENGAGEMENT_NAVIGATION_SEARCHBAR
-
   contextmenu:
     type: labeled_counter
     description: |
@@ -905,33 +886,6 @@ browser.search.content:
       - rev-data@mozilla.com
     expires: never
     telemetry_mirror: BROWSER_SEARCH_CONTENT_URLBAR_SEARCHMODE
-
-  searchbar:
-    type: labeled_counter
-    description: |
-      Records counts for in-content searches where the search was most
-      likely started from the search bar. The key format is
-      <provider>:[tagged|tagged-follow-on|organic]:[code|other|none]
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.content.searchbar.
-    bugs:
-      - https://bugzil.la/1089670
-      - https://bugzil.la/1475571
-      - https://bugzil.la/1482158
-      - https://bugzil.la/1545172
-      - https://bugzil.la/1634564
-    data_reviews:
-      - https://bugzil.la/1089670
-      - https://bugzil.la/1475571
-      - https://bugzil.la/1482158
-      - https://bugzil.la/1545172
-      - https://bugzil.la/1634564
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_CONTENT_SEARCHBAR
 
   contextmenu:
     type: labeled_counter
@@ -1172,25 +1126,6 @@ browser.search.withads:
     expires: never
     telemetry_mirror: BROWSER_SEARCH_WITHADS_URLBAR_SEARCHMODE
 
-  searchbar:
-    type: labeled_counter
-    description: |
-      Records counts of SERP pages with adverts displayed where the search
-      was started from the search bar. The key format is
-      ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.withads.searchbar.
-    bugs:
-      - https://bugzil.la/1664847
-    data_reviews:
-      - https://bugzil.la/1664847
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_WITHADS_SEARCHBAR
-
   contextmenu:
     type: labeled_counter
     description: |
@@ -1395,24 +1330,6 @@ browser.search.adclicks:
       - rev-data@mozilla.com
     expires: never
     telemetry_mirror: BROWSER_SEARCH_ADCLICKS_URLBAR_SEARCHMODE
-
-  searchbar:
-    type: labeled_counter
-    description: |
-      Records clicks of adverts on SERP pages where the search was started
-      from the search bar. The key format is ‘<provider>:<tagged|organic>’
-      See https://firefox-source-docs.mozilla.org/browser/search/telemetry.html#browser-search-content
-      This metric was generated to correspond to the Legacy Telemetry
-      scalar browser.search.adclicks.searchbar.
-    bugs:
-      - https://bugzil.la/1664847
-    data_reviews:
-      - https://bugzil.la/1664847
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-      - rev-data@mozilla.com
-    expires: never
-    telemetry_mirror: BROWSER_SEARCH_ADCLICKS_SEARCHBAR
 
   contextmenu:
     type: labeled_counter
@@ -1777,27 +1694,3 @@ urlbar.searchmode:
       - fx-search-telemetry@mozilla.com
     expires: never
     telemetry_mirror: URLBAR_SEARCHMODE_OTHER
-
-searchbar:
-  selected_result_method:
-    type: labeled_counter
-    description: |
-      The input method the user used to select a result in the searchbar.
-      'enter' => The user hit the Enter key without choosing a result in the
-      popup. 'enterSelection' => The user chose a result and then hit the Enter
-      key. 'click' => The user clicked a result with the mouse.
-
-      This metric was generated to correspond to the Legacy Telemetry
-      categorical histogram FX_SEARCHBAR_SELECTED_RESULT_METHOD.
-    labels:
-      - enter
-      - enterSelection
-      - click
-    bugs:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1334615
-    data_reviews:
-      - https://bugzilla.mozilla.org/show_bug.cgi?id=1334615
-    notification_emails:
-      - fx-search-telemetry@mozilla.com
-    expires: never
-    telemetry_mirror: h#FX_SEARCHBAR_SELECTED_RESULT_METHOD

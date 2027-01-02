@@ -33,7 +33,7 @@ add_task(async function urlbar_addonpage() {
 
 add_task(async function urlbar_private_window() {
   await doUrlbarNewTabTest({
-    trigger: win => doBlur(UrlbarTestUtils, win),
+    trigger: win => doBlur(win),
     assert: () => assertAbandonmentTelemetry([{ window_mode: "private" }]),
     private: true,
   });
@@ -41,14 +41,14 @@ add_task(async function urlbar_private_window() {
 
 add_task(async function handoff_private_window() {
   await doPrivateBrowsingHandoffTest({
-    trigger: win => doBlur(UrlbarTestUtils, win),
+    trigger: win => doBlur(win),
     assert: () => assertAbandonmentTelemetry([{ window_mode: "private" }]),
   });
 });
 
 add_task(async function urlbar_addonpage_private_window() {
   await doUrlbarAddonpageTest({
-    trigger: win => doBlur(UrlbarTestUtils, win),
+    trigger: win => doBlur(win),
     assert: () => assertAbandonmentTelemetry([{ window_mode: "private" }]),
     private: true,
   });

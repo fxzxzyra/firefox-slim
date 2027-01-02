@@ -21,8 +21,7 @@ const lazy = XPCOMUtils.declareLazy({
  */
 
 /**
- * This class handles saving search telemetry related to the url bar,
- * search bar and other areas as per the sources above.
+ * Records search telemetry for browser search entry points.
  */
 class BrowserSearchTelemetryHandler {
   /**
@@ -59,7 +58,6 @@ class BrowserSearchTelemetryHandler {
     contextmenu: "contextmenu",
     contextmenu_visual: "contextmenu_visual",
     errorpage: "errorpage",
-    searchbar: "searchbar",
     system: "system",
     text_selection: "text_selection",
     urlbar: "urlbar",
@@ -83,37 +81,6 @@ class BrowserSearchTelemetryHandler {
       !lazy.PrivateBrowsingUtils.isWindowPrivate(browser.documentGlobal) ||
       !Services.prefs.getBoolPref("browser.engagement.search_counts.pbm", false)
     );
-  }
-
-  /**
-   * Records the method by which the user selected a result from the searchbar.
-   *
-   * @param {Event} event
-   *        The event that triggered the selection.
-   * @param {number} index
-   *        The index that the user chose in the popup, or -1 if there wasn't a
-   *        selection.
-   */
-  recordSearchSuggestionSelectionMethod(event, index) {
-    // command events are from the one-off context menu. Treat them as clicks.
-    // Note that we only care about MouseEvent subclasses here when the
-    // event type is "click", or else the subclasses are associated with
-    // non-click interactions.
-    let isClick =
-      event &&
-      (ChromeUtils.getClassName(event) == "MouseEvent" ||
-        event.type == "click" ||
-        event.type == "command");
-    let category;
-    if (isClick) {
-      category = "click";
-    } else if (index >= 0) {
-      category = "enterSelection";
-    } else {
-      category = "enter";
-    }
-
-    Glean.searchbar.selectedResultMethod[category].add(1);
   }
 
   /**
@@ -244,12 +211,11 @@ class BrowserSearchTelemetryHandler {
       // Dispatch the search signal to other handlers.
       switch (source) {
         case "errorpage":
-        case "searchbar":
         case "urlbar":
         case "urlbar_handoff":
         case "urlbar_persisted":
         case "urlbar_searchmode":
-          this._handleSearchAndUrlbar(browser, engine, source, details);
+          this.#recordSearchAction(browser, source, details);
           break;
         default:
           this.#recordSearch(browser, source);
@@ -304,19 +270,16 @@ class BrowserSearchTelemetryHandler {
   }
 
   /**
-   * This function handles the "urlbar", "urlbar-oneoff", "searchbar" and
-   * "searchbar-oneoff" sources.
+   * Records how the user submitted a search from the address bar or an error page.
    *
    * @param {MozBrowser} browser
    *   The browser where the search originated.
-   * @param {SearchEngine} engine
-   *   The engine handling the search.
    * @param {keyof typeof BrowserSearchTelemetry.KNOWN_SEARCH_SOURCES} source
    *   Where the search originated from.
    * @param {object} details
    *   See {@link BrowserSearchTelemetryHandler.recordSearch}
    */
-  _handleSearchAndUrlbar(browser, engine, source, details) {
+  #recordSearchAction(browser, source, details) {
     const isOneOff = !!details.isOneOff;
     let action = "enter";
     if (isOneOff) {
