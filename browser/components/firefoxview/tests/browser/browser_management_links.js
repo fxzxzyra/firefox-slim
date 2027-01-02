@@ -4,8 +4,14 @@
 
 "use strict";
 
-const TEST_URL =
-  "http://mochi.test:8888/browser/browser/components/places/tests/browser/sidebarpanels_click_test_page.html";
+const { BookmarksTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/BookmarksTestUtils.sys.mjs"
+);
+const { PlacesTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/PlacesTestUtils.sys.mjs"
+);
+
+const TEST_URL = "https://example.com/?management-link";
 
 add_task(async function test_management_links_open_in_ltr_and_rtl() {
   const bookmark = await PlacesUtils.bookmarks.insert({

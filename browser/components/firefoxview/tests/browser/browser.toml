@@ -31,6 +31,8 @@ skip-if = [
 
 ["browser_history_firefoxview.js"]
 
+["browser_management_links.js"]
+
 ["browser_opentabs_cards.js"]
 
 ["browser_opentabs_changes.js"]

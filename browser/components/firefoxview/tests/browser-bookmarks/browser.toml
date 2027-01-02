@@ -23,7 +23,11 @@ support-files = ["head.js"]
 
 ["browser_bookmarks_glean.js"]
 
+["browser_bookmarks_open.js"]
+
 ["browser_bookmarks_root_folders.js"]
+
+["browser_bookmarks_search.js"]
 
 ["browser_bookmarks_smart_bookmarks.js"]
 
