@@ -244,20 +244,9 @@ export class SearchSuggestionController {
   }
 
   /**
-   * The last form history result used to improve the performance of
-   * subsequent searches. This shouldn't be used for any other purpose as it
-   * is never cleared and therefore could be stale.
-   *
-   * @type {object|null}
-   */
-  formHistoryResult = null;
-
-  /**
    * @typedef {object} FetchResult
    * @property {string} term
    *   The search term used for obtaining the suggestions.
-   * @property {FormHistoryResultType} [formHistoryResults]
-   *   The results in a form history result object, used for `SearchSuggestions`.
    * @property {Array<SearchSuggestionEntry>} local
    *   Contains local search suggestions.
    * @property {Array<SearchSuggestionEntry>} remote
@@ -645,7 +634,6 @@ export class SearchSuggestionController {
           resultData
         );
       } else if (resultData.localResults) {
-        results.formHistoryResults = resultData.localResults;
         results.local = resultData.localResults.map(
           s => new SearchSuggestionEntry(s.text)
         );

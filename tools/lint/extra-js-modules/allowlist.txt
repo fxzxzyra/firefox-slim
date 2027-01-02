@@ -214,7 +214,6 @@ toolkit/components/satchel/FormHistory.sys.mjs
 toolkit/components/satchel/FormHistoryAutoComplete.sys.mjs
 toolkit/components/satchel/FormHistoryStartup.sys.mjs
 toolkit/components/satchel/integrations/WebAuthnFeature.sys.mjs
-toolkit/components/search/SearchSuggestions.sys.mjs
 toolkit/components/telemetry/TelemetryStartup.sys.mjs
 toolkit/components/telemetry/app/ClientID.sys.mjs
 toolkit/components/telemetry/app/TelemetryArchive.sys.mjs

@@ -28,14 +28,6 @@ MOZ_SRC_FILES += [
     "UserSearchEngine.sys.mjs",
 ]
 
-EXTRA_JS_MODULES += [
-    "SearchSuggestions.sys.mjs",
-]
-
-XPCOM_MANIFESTS += [
-    "components.conf",
-]
-
 TESTING_JS_MODULES += [
     "tests/SearchTestUtils.sys.mjs",
 ]

@@ -115,12 +115,6 @@ export const SearchService = new (class SearchService {
     // The change resulted from the user toggling the "Use this search engine in
     // Private Windows" option in the preferences UI.
     USER_PRIVATE_SPLIT: "user_private_split",
-    // The user changed the default via keys (cmd/ctrl-up/down) in the separate
-    // search bar.
-    USER_SEARCHBAR: "user_searchbar",
-    // The user changed the default via context menu on the one-off buttons in the
-    // separate search bar.
-    USER_SEARCHBAR_CONTEXT: "user_searchbar_context",
     // An add-on requested the change of default on install, which was either
     // accepted automatically or by the user.
     ADDON_INSTALL: "addon-install",
