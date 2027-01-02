@@ -780,8 +780,7 @@ export class BookmarksTree extends MozLitElement {
   }
 
   #configureSmartFolderContextMenu(node) {
-    const isTagsRoot = !!node.isTagsRoot;
-    const isTagContainer = !isTagsRoot && node.isTagContainer;
+    const { isTagsRoot, isTagContainer } = node;
     const {
       openAllBookmarks,
       sepOpenAll,
@@ -1796,10 +1795,7 @@ export class BookmarksTree extends MozLitElement {
         ? queryRef.value.tags[0]
         : null;
     node.isTagContainer =
-      !targetGuid &&
-      (optionsRef.value.resultType ===
-        Ci.nsINavHistoryQueryOptions.RESULTS_AS_TAGS_ROOT ||
-        queryRef.value.tags?.length === 1);
+      !node.isTagsRoot && !targetGuid && queryRef.value.tags?.length === 1;
     node.children = [];
     if (
       ancestorKeys.has(node.uri) ||

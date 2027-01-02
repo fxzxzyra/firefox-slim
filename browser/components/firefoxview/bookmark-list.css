@@ -194,7 +194,7 @@ details[open] > summary .management-name {
   background-image: url("chrome://global/skin/icons/arrow-down-12.svg");
 }
 
-[data-folder-kind="tag-container"] > summary .management-name::before,
-.bookmark-folder-label[data-folder-kind="tag-container"] .management-name::before {
+[data-tag-container] > summary .management-name::before,
+.bookmark-folder-label[data-tag-container] .management-name::before {
   background-image: url("chrome://browser/skin/places/tag.svg");
 }

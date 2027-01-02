@@ -62,7 +62,7 @@ export class BookmarkList extends TreeList {
     viewSorted: { type: Boolean },
     managementColumns: { type: Array, attribute: false },
     folderGuid: { type: String },
-    tagName: { type: String },
+    queryTag: { type: String, attribute: false },
     cutGuids: { type: Object },
   };
 
@@ -78,7 +78,7 @@ export class BookmarkList extends TreeList {
     // Lists without a folder or tag target cannot accept drops.
     this.readOnly = false;
     this.folderGuid = null;
-    this.tagName = null;
+    this.queryTag = null;
     this.cutGuids = new Set();
     this.getItemHeight = (item, h) => this.#itemHeightGetter(item, h);
   }
@@ -256,14 +256,6 @@ export class BookmarkList extends TreeList {
     }
     const title = this.#getBestTitleForItem(tabItem);
     if (tabItem.children !== undefined) {
-      let folderKind = null;
-      if (tabItem.isTagsRoot) {
-        folderKind = "tags-root";
-      } else if (tabItem.isTagContainer) {
-        folderKind = "tag-container";
-      } else if (tabItem.isPlaceContainer) {
-        folderKind = "place-container";
-      }
       if (!tabItem.children.length) {
         return html`<div
           class="bookmark-folder-label"
@@ -275,7 +267,7 @@ export class BookmarkList extends TreeList {
           aria-level=${this.level}
           aria-posinset=${i + 1}
           aria-setsize=${this.tabItems.length}
-          data-folder-kind=${ifDefined(folderKind)}
+          ?data-tag-container=${tabItem.isTagContainer}
           tabindex=${tabIndex}
           draggable="true"
           data-guid=${tabItem.guid}
@@ -291,7 +283,7 @@ export class BookmarkList extends TreeList {
         <details
           ?open=${this.expandedFolderGuids.has(tabItem.guid)}
           @toggle=${e => this.#onFolderToggle(e, tabItem.guid)}
-          data-folder-kind=${ifDefined(folderKind)}
+          ?data-tag-container=${tabItem.isTagContainer}
           .guid=${tabItem.guid}
         >
           <summary
@@ -321,7 +313,7 @@ export class BookmarkList extends TreeList {
             .expandedFolderGuids=${this.expandedFolderGuids}
             .cutGuids=${this.cutGuids}
             .folderGuid=${this.#getFolderGuid(tabItem)}
-            .tagName=${tabItem.queryTag}
+            .queryTag=${tabItem.queryTag}
             .readOnly=${!this.#getFolderGuid(tabItem) && !tabItem.queryTag}
             .managementColumns=${this.managementColumns}
             .viewSorted=${this.viewSorted}
@@ -544,7 +536,7 @@ export class BookmarkList extends TreeList {
   }
 
   #findDropTarget(composedPath, clientY) {
-    if (this.tagName) {
+    if (this.queryTag) {
       return this.#getFolderDropTarget();
     }
     for (const element of composedPath) {
@@ -763,7 +755,7 @@ export class BookmarkList extends TreeList {
         orientation: DROP_ON,
         isFolder: true,
         folderGuid: this.folderGuid,
-        queryTag: this.tagName,
+        queryTag: this.queryTag,
       };
     }
     return null;
