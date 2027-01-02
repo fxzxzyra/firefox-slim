@@ -126,7 +126,7 @@ async function compareToNode(aItem, aNode, aIsRootItem, aExcludedGuids = []) {
           todo_check_true(false);
         }
       } else {
-        check_unset(aItem.iconUri);
+        check_unset("iconUri");
       }
 
       check_unset(...FOLDER_ONLY_PROPS);
@@ -240,12 +240,18 @@ add_task(async function () {
   let folderGuid = await new_folder({
     parentGuid: PlacesUtils.bookmarks.menuGuid,
   });
+  const taggedURL = "https://example.com/tagged-bookmark";
   await new_bookmark({
     title: null,
     parentGuid: folderGuid,
-    keyword: "test_keyword",
+    url: taggedURL,
     tags: ["TestTagA", "TestTagB"],
     annotations: [{ name: "TestAnnoA", value: "TestVal2" }],
+  });
+  await PlacesUtils.keywords.insert({
+    url: taggedURL,
+    keyword: "test_keyword",
+    postData: "q=%s",
   });
   let urlWithCharsetAndFavicon = uri("http://charset.and.favicon");
   await new_bookmark({ parentGuid: folderGuid, url: urlWithCharsetAndFavicon });
@@ -258,6 +264,22 @@ add_task(async function () {
     SMALLPNG_DATA_URI,
     SMALLPNG_DATA_URI
   );
+  const snapshot = await PlacesUtils.promiseBookmarksTree(folderGuid);
+  Assert.equal(snapshot.children[0].keyword, "test_keyword");
+  Assert.equal(snapshot.children[0].postData, "q=%s");
+  Assert.equal(snapshot.children[1].iconUri, SMALLPNG_DATA_URI.spec);
+  Assert.equal(snapshot.children[1].charset, "UTF-16");
+
+  const displayTree = await PlacesUtils.promiseBookmarksTree(folderGuid, {
+    forDisplay: true,
+  });
+  const [tagged, withIcon] = displayTree.children;
+  Assert.equal(tagged.tags, "TestTagA,TestTagB");
+  Assert.ok(!Object.hasOwn(tagged, "keyword"));
+  Assert.ok(!Object.hasOwn(tagged, "postData"));
+  Assert.ok(!Object.hasOwn(withIcon, "iconUri"));
+  Assert.ok(!Object.hasOwn(withIcon, "charset"));
+
   // Test the default places root without specifying it.
   await test_promiseBookmarksTreeAgainstResult();
 
@@ -287,7 +309,7 @@ add_task(async function () {
   Assert.equal(placesRootWithoutTheMenu.children.length, 3);
 });
 
-add_task(async function test_history_metadata_requires_opt_in() {
+add_task(async function test_bookmark_display_metadata() {
   const folder = await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.unfiledGuid,
     type: PlacesUtils.bookmarks.TYPE_FOLDER,
@@ -309,19 +331,19 @@ add_task(async function test_history_metadata_requires_opt_in() {
       visits: [{ date: new Date(2024, 0, 1, 12) }, { date: latest }],
     });
     const plain = await PlacesUtils.promiseBookmarksTree(folder.guid);
-    const withHistory = await PlacesUtils.promiseBookmarksTree(folder.guid, {
-      includeHistory: true,
+    const displayTree = await PlacesUtils.promiseBookmarksTree(folder.guid, {
+      forDisplay: true,
     });
-    const byGuid = new Map(withHistory.children.map(item => [item.guid, item]));
+    const byGuid = new Map(displayTree.children.map(item => [item.guid, item]));
     Assert.equal(
       byGuid.get(visited.guid).visitCount,
       2,
-      "The opt-in exposes all visits"
+      "The display tree exposes all visits"
     );
     Assert.equal(
       byGuid.get(visited.guid).lastVisitTime,
       PlacesUtils.toPRTime(latest),
-      "The opt-in keeps the latest visit in microseconds"
+      "The display tree keeps the latest visit in microseconds"
     );
     Assert.equal(
       byGuid.get(unvisited.guid).visitCount,
@@ -334,7 +356,7 @@ add_task(async function test_history_metadata_requires_opt_in() {
       "An unvisited bookmark has no visit time"
     );
     Assert.ok(
-      !Object.hasOwn(withHistory, "visitCount"),
+      !Object.hasOwn(displayTree, "visitCount"),
       "Folder nodes do not gain page history fields"
     );
     for (const item of plain.children) {
@@ -352,7 +374,7 @@ add_task(async function test_history_metadata_requires_opt_in() {
       Assert.deepEqual(
         bookmarkOnly,
         item,
-        "The opt-in preserves bookmark identity, order and existing data"
+        "The display tree preserves bookmark identity, order and existing data"
       );
     }
   } finally {

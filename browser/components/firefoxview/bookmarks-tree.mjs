@@ -1777,10 +1777,13 @@ export class BookmarksTree extends MozLitElement {
   }
 
   async getBookmarksList() {
-    const tree = await lazy.PlacesUtils.promiseBookmarksTree("root________", {
-      includeHistory: true,
-    });
     const { bookmarks } = lazy.PlacesUtils;
+    const tree = await lazy.PlacesUtils.promiseBookmarksTree(
+      bookmarks.rootGuid,
+      {
+        forDisplay: true,
+      }
+    );
     const guidToL10nId = {
       [bookmarks.menuGuid]: "firefoxview-bookmarks-folder-menu",
       [bookmarks.toolbarGuid]: "firefoxview-bookmarks-folder-toolbar",

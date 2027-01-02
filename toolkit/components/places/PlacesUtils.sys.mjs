@@ -1572,8 +1572,9 @@ export var PlacesUtils = {
    *   Opt-in to include the deprecated id property.
    *   Use it if you must. It'll be removed once the switch to GUIDs is complete.
    *
-   * @param {boolean} [aOptions.includeHistory]
-   *   Include visitCount and lastVisitTime (microseconds) for bookmark nodes.
+   * @param {boolean} [aOptions.forDisplay]
+   *   Return visitCount and lastVisitTime (microseconds) instead of charset,
+   *   keyword, postData and iconUri. Display trees are not suitable for export.
    *
    * @returns {Promise}
    *   Resolves to a JS object that represents either a single item or a
@@ -1619,6 +1620,7 @@ export var PlacesUtils = {
    *    having the same set of properties as above.
    */
   async promiseBookmarksTree(aItemGuid = "", aOptions = {}) {
+    const { forDisplay = false } = aOptions;
     let createItemInfoObject = async function (
       /** @type {mozIStorageRow} */ aRow,
       /** @type {boolean}*/ aIncludeParentGuid
@@ -1649,13 +1651,6 @@ export var PlacesUtils = {
       /** @type {number} */
       let type = /** @type {any} */ (aRow.getResultByName("type"));
       item.typeCode = type;
-      if (type == Ci.nsINavBookmarksService.TYPE_BOOKMARK) {
-        copyProps("charset", "tags", "iconUri");
-        if (aOptions.includeHistory) {
-          copyProps("visitCount", "lastVisitTime");
-        }
-      }
-
       switch (type) {
         case PlacesUtils.bookmarks.TYPE_BOOKMARK: {
           item.type = PlacesUtils.TYPE_X_MOZ_PLACE;
@@ -1670,6 +1665,11 @@ export var PlacesUtils = {
             error.becauseInvalidURL = true;
             throw error;
           }
+          if (forDisplay) {
+            copyProps("tags", "visitCount", "lastVisitTime");
+            break;
+          }
+          copyProps("tags", "charset", "iconUri");
           // Keywords are cached, so this should be decently fast.
           let entry = await PlacesUtils.keywords.fetch({ url: item.uri });
           if (entry) {
@@ -1703,6 +1703,17 @@ export var PlacesUtils = {
       return item;
     };
 
+    const pageColumns = forDisplay
+      ? `COALESCE(h.visit_count, 0) AS visitCount,
+         COALESCE(h.last_visit_date, 0) AS lastVisitTime`
+      : `(SELECT icon_url FROM moz_icons i
+          JOIN moz_icons_to_pages ON icon_id = i.id
+          JOIN moz_pages_w_icons pi ON page_id = pi.id
+          WHERE pi.page_url_hash = hash(h.url) AND pi.page_url = h.url
+          ORDER BY (flags & ${Ci.nsIFaviconService.ICONDATA_FLAGS_RICH}) ASC, width DESC LIMIT 1) AS iconUri,
+         (SELECT a.content FROM moz_annos a
+          JOIN moz_anno_attributes n ON a.anno_attribute_id = n.id
+          WHERE place_id = h.id AND n.name = :charset_anno) AS charset`;
     const QUERY_STR = `/* do not warn (bug no): cannot use an index */
        WITH RECURSIVE
        descendants(fk, level, type, id, guid, parent, parentGuid, position,
@@ -1728,19 +1739,9 @@ export var PlacesUtils = {
        SELECT d.level, d.id, d.guid, d.parent, d.parentGuid, d.type,
               d.position AS [index], IFNULL(d.title, '') AS title, d.dateAdded,
               d.lastModified, h.url,
-              ${aOptions.includeHistory ? "COALESCE(h.visit_count, 0) AS visitCount, COALESCE(h.last_visit_date, 0) AS lastVisitTime," : ""}
-              (SELECT icon_url FROM moz_icons i
-                      JOIN moz_icons_to_pages ON icon_id = i.id
-                      JOIN moz_pages_w_icons pi ON page_id = pi.id
-                      WHERE pi.page_url_hash = hash(h.url) AND pi.page_url = h.url
-                      ORDER BY (flags & ${Ci.nsIFaviconService.ICONDATA_FLAGS_RICH}) ASC, width DESC LIMIT 1) AS iconUri,
               (SELECT tags FROM tagged WHERE place_id = h.id) AS tags,
-              (SELECT a.content FROM moz_annos a
-               JOIN moz_anno_attributes n ON a.anno_attribute_id = n.id
-               WHERE place_id = h.id AND n.name = :charset_anno
-              ) AS charset
+              ${pageColumns}
        FROM descendants d
-       LEFT JOIN moz_bookmarks b3 ON b3.id = d.parent
        LEFT JOIN moz_places h ON h.id = d.fk
        ORDER BY d.level, d.parent, d.position`;
 
@@ -1769,7 +1770,7 @@ export var PlacesUtils = {
     let conn = await this.promiseDBConnection();
     let rows = await conn.executeCached(QUERY_STR, {
       tags_folder: PlacesUtils.tagsFolderId,
-      charset_anno: PlacesUtils.CHARSET_ANNO,
+      ...(!forDisplay && { charset_anno: PlacesUtils.CHARSET_ANNO }),
       item_guid: aItemGuid,
     });
     let yieldCounter = 0;
