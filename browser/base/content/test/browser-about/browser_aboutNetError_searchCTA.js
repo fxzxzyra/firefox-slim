@@ -350,10 +350,7 @@ add_task(async function test_learnMoreRecordsClickTelemetry() {
 // and every cert error page renders blank regardless of the pref's value.
 add_task(async function test_certErrorPageRendersWithCtaEnabled() {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      [CTA_PREF, true],
-      ["security.certerrors.felt-privacy-v1", true],
-    ],
+    set: [[CTA_PREF, true]],
   });
   const tab = await openErrorPage(BAD_CERT);
   try {

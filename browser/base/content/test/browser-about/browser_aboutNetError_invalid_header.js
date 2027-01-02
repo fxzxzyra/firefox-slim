@@ -7,22 +7,12 @@ const INVALID_HEADER =
   "https://example.com/browser/browser/base/content/test/browser-about/invalid_header.sjs";
 
 add_task(async function test_invalidHeaderValue() {
-  for (const useCard of [false, true]) {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.certerrors.felt-privacy-v1", useCard]],
+  const tab = await openErrorPage(INVALID_HEADER);
+  try {
+    await checkNetErrorPage(tab.linkedBrowser, "invalidHeaderValue", {
+      canRetry: false,
     });
-    let tab;
-    try {
-      tab = await openErrorPage(INVALID_HEADER);
-      await checkNetErrorPage(tab.linkedBrowser, "invalidHeaderValue", {
-        useCard,
-        canRetry: false,
-      });
-    } finally {
-      if (tab) {
-        BrowserTestUtils.removeTab(tab);
-      }
-      await SpecialPowers.popPrefEnv();
-    }
+  } finally {
+    BrowserTestUtils.removeTab(tab);
   }
 });

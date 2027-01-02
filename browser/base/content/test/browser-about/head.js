@@ -344,15 +344,6 @@ function isBookmarksToolbarVisible(win = window) {
   return !toolbar.collapsed;
 }
 
-const setSecurityCertErrorsFeltPrivacyToTrue = async () =>
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.certerrors.felt-privacy-v1", true]],
-  });
-const setSecurityCertErrorsFeltPrivacyToFalse = async () =>
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.certerrors.felt-privacy-v1", false]],
-  });
-
 async function loadNetErrorPage(errorType, hostAndPort) {
   let browser, tab;
   const url = `about:neterror?e=${errorType}&u=http%3A%2F%2F${encodeURIComponent(hostAndPort)}%2F`;
@@ -373,15 +364,11 @@ async function loadNetErrorPage(errorType, hostAndPort) {
   return { browser, tab };
 }
 
-async function checkNetErrorPage(
-  browser,
-  error,
-  { useCard = true, canRetry = true } = {}
-) {
+async function checkNetErrorPage(browser, error, { canRetry = true } = {}) {
   await SpecialPowers.spawn(
     browser,
-    [error, useCard, canRetry],
-    async (expected, cardLayout, expectRetry) => {
+    [error, canRetry],
+    async (expected, expectRetry) => {
       const doc = content.document;
       const uri = new URL(doc.documentURI);
       Assert.equal(uri.protocol, "about:");
@@ -391,12 +378,9 @@ async function checkNetErrorPage(
         expected,
         "The failed request selects the expected error"
       );
-      const card = doc.querySelector("net-error-card")?.wrappedJSObject;
-      Assert.equal(!!card, cardLayout, "The selected layout is active");
-      await card?.getUpdateComplete();
-      const retry = card
-        ? card.tryAgainButton
-        : doc.getElementById("neterrorTryAgainButton");
+      const card = doc.querySelector("net-error-card").wrappedJSObject;
+      await card.getUpdateComplete();
+      const retry = card.tryAgainButton;
       Assert.equal(
         !!retry && ContentTaskUtils.isVisible(retry) && !retry.disabled,
         expectRetry,

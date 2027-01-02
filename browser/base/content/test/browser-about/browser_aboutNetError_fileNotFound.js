@@ -4,8 +4,6 @@
 "use strict";
 
 add_task(async function test_fileNotFound_path() {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-
   for (const [url, expectedPath] of [
     ["file:///this/path/does/not/exist.html", "/this/path/does/not/exist.html"],
     [
@@ -17,25 +15,29 @@ add_task(async function test_fileNotFound_path() {
   ]) {
     const tab = await openErrorPage(url);
     try {
-      await SpecialPowers.spawn(tab.linkedBrowser, [expectedPath], async path => {
-        const getCard = () =>
-          content.document.querySelector("net-error-card")?.wrappedJSObject;
-        await ContentTaskUtils.waitForCondition(
-          () => getCard()?.errorIntro?.textContent,
-          "Wait for the file error to render"
-        );
-        const card = getCard();
-        const intro = card.errorIntro.textContent;
-        Assert.ok(
-          intro.includes(path),
-          `The error page displays the decoded absolute path ${path}`
-        );
-        Assert.ok(
-          !intro.includes("v=2") && !intro.includes("#section"),
-          "The displayed path excludes the query and fragment"
-        );
-        Assert.ok(!card.tryAgainButton, "Missing files cannot be retried");
-      });
+      await SpecialPowers.spawn(
+        tab.linkedBrowser,
+        [expectedPath],
+        async path => {
+          const getCard = () =>
+            content.document.querySelector("net-error-card")?.wrappedJSObject;
+          await ContentTaskUtils.waitForCondition(
+            () => getCard()?.errorIntro?.textContent,
+            "Wait for the file error to render"
+          );
+          const card = getCard();
+          const intro = card.errorIntro.textContent;
+          Assert.ok(
+            intro.includes(path),
+            `The error page displays the decoded absolute path ${path}`
+          );
+          Assert.ok(
+            !intro.includes("v=2") && !intro.includes("#section"),
+            "The displayed path excludes the query and fragment"
+          );
+          Assert.ok(!card.tryAgainButton, "Missing files cannot be retried");
+        }
+      );
     } finally {
       BrowserTestUtils.removeTab(tab);
     }

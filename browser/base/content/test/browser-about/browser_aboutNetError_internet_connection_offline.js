@@ -3,15 +3,22 @@
 
 "use strict";
 
-async function checkOfflineRetry(useCard, { offline, connectivity }) {
+async function retryPage(browser) {
+  await SpecialPowers.spawn(browser, [], () => {
+    const card =
+      content.document.querySelector("net-error-card").wrappedJSObject;
+    const button = card.tryAgainButton;
+    button.click();
+    Assert.ok(button.disabled, "A pending retry cannot be submitted again");
+  });
+}
+
+async function checkOfflineRetry({ offline, connectivity }) {
   const { io } = Services;
   const wasOffline = io.offline;
   const hadConnectivity = io.connectivity;
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["security.certerrors.felt-privacy-v1", useCard],
-      ["browser.netError.searchCTA.enabled", false],
-    ],
+    set: [["browser.netError.searchCTA.enabled", false]],
   });
   let tab;
   try {
@@ -19,19 +26,9 @@ async function checkOfflineRetry(useCard, { offline, connectivity }) {
     io.setConnectivityForTesting(connectivity);
     tab = await openErrorPage("https://does-not-exist.test/");
     const browser = tab.linkedBrowser;
-    await checkNetErrorPage(browser, offline ? "netOffline" : "dnsNotFound", {
-      useCard,
-    });
+    await checkNetErrorPage(browser, offline ? "netOffline" : "dnsNotFound");
     const reloaded = BrowserTestUtils.waitForErrorPage(browser);
-    await SpecialPowers.spawn(browser, [], () => {
-      const doc = content.document;
-      const card = doc.querySelector("net-error-card")?.wrappedJSObject;
-      const button = card
-        ? card.tryAgainButton
-        : doc.getElementById("neterrorTryAgainButton");
-      button.click();
-      Assert.ok(button.disabled, "A pending retry cannot be submitted again");
-    });
+    await retryPage(browser);
     await reloaded;
     Assert.ok(!io.offline, "Retry leaves Work Offline mode");
     Assert.equal(
@@ -39,7 +36,7 @@ async function checkOfflineRetry(useCard, { offline, connectivity }) {
       connectivity,
       "Retry preserves the system connectivity state"
     );
-    await checkNetErrorPage(browser, "dnsNotFound", { useCard });
+    await checkNetErrorPage(browser, "dnsNotFound");
   } finally {
     if (tab) {
       BrowserTestUtils.removeTab(tab);
@@ -51,13 +48,50 @@ async function checkOfflineRetry(useCard, { offline, connectivity }) {
 }
 
 add_task(async function test_offline_mode() {
-  for (const useCard of [false, true]) {
-    await checkOfflineRetry(useCard, { offline: true, connectivity: true });
-  }
+  await checkOfflineRetry({ offline: true, connectivity: true });
 });
 
 add_task(async function test_internet_connection_offline() {
-  for (const useCard of [false, true]) {
-    await checkOfflineRetry(useCard, { offline: false, connectivity: false });
+  await checkOfflineRetry({ offline: false, connectivity: false });
+});
+
+/* Ensure that clicking the button in the Offline mode neterror page makes the browser go online. See bug 435325. */
+
+add_task(async function test_retryRestoresOnlinePage() {
+  // Go offline and disable caching, then try to load the test URL.
+  const wasOffline = Services.io.offline;
+
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["browser.cache.disk.enable", false],
+      ["browser.cache.memory.enable", false],
+    ],
+  });
+
+  try {
+    Services.io.offline = true;
+    await BrowserTestUtils.withNewTab("about:blank", async function (browser) {
+      const netErrorLoaded = BrowserTestUtils.waitForErrorPage(browser);
+
+      const url = "https://example.com/";
+      BrowserTestUtils.startLoadingURIString(browser, url);
+      await netErrorLoaded;
+
+      const loaded = BrowserTestUtils.browserLoaded(browser, { wantLoad: url });
+      const changeObserved = TestUtils.topicObserved(
+        "network:offline-status-changed"
+      );
+
+      await checkNetErrorPage(browser, "netOffline");
+      await retryPage(browser);
+      await Promise.all([changeObserved, loaded]);
+      ok(
+        !Services.io.offline,
+        "After clicking the 'Try Again' button, we're back online."
+      );
+    });
+  } finally {
+    Services.io.offline = wasOffline;
+    await SpecialPowers.popPrefEnv();
   }
 });

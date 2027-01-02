@@ -6,10 +6,6 @@
 const SERVER_ERROR_PAGE =
   "https://example.com/browser/browser/base/content/test/browser-about/http_error.sjs?500";
 
-add_setup(async function () {
-  await setSecurityCertErrorsFeltPrivacyToTrue();
-});
-
 registerCleanupFunction(() => {
   Services.io.offline = false;
 });

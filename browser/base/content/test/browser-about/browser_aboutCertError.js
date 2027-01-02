@@ -202,6 +202,10 @@ async function checkAdvancedDetails(
         const doc = content.document;
         const card = doc.querySelector("net-error-card").wrappedJSObject;
         await card.getUpdateComplete();
+        Assert.ok(
+          doc.documentURI.startsWith("about:certerror"),
+          "The failed certificate opens a certificate error page"
+        );
         Assert.ok(!card.advancedContainer, "Details start collapsed");
         Assert.equal(
           JSON.parse(card.errorIntro.dataset.l10nArgs).hostname,
