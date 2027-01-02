@@ -460,24 +460,13 @@ add_task(async function test_bookmarks_context_menu_folder() {
   await addBookmark({ title: "In Folder", parentGuid: folder.guid });
 
   const { component } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-
-  const toolbarDetails = await openToolbarFolder(tabList);
-
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
-  await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => nestedList.folderEls[0]
-  );
-
-  const folderDetails = nestedList.folderEls[0];
-  const summary = folderDetails.querySelector("summary");
+  const folderDetails = await getBookmarkFolder(component.bookmarkList, folder);
+  const title = folderDetails.querySelector("summary .bookmark-folder-title");
 
   const contextMenu = document.getElementById(
     "firefoxview-bookmarks-context-menu"
   );
-  await openAndWaitForContextMenu(contextMenu, summary, () => {});
+  await openAndWaitForContextMenu(contextMenu, title, () => {});
 
   ok(
     !document.getElementById("firefoxview-bookmarks-context-open-all-bookmarks")
@@ -1494,11 +1483,7 @@ add_task(
           originalColumns
         );
       } else {
-        Services.xulStore.removeValue(
-          "about:views",
-          "bookmarks",
-          "columns"
-        );
+        Services.xulStore.removeValue("about:views", "bookmarks", "columns");
       }
     }
   }

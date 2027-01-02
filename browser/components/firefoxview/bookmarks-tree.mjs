@@ -336,6 +336,15 @@ export class BookmarksTree extends MozLitElement {
     this.#editController.doCommand(command);
   }
 
+  #asBookmark(item) {
+    return {
+      ...item,
+      isFolder: Array.isArray(item.children),
+      isSeparator: item.type === lazy.PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR,
+      isRootFolder: lazy.PlacesUtils.isRootItem(item.bookmarkGuid),
+    };
+  }
+
   #getEditContext() {
     if (!this.isConnected || !this.bookmarkList) {
       return null;
@@ -346,18 +355,12 @@ export class BookmarksTree extends MozLitElement {
     if (!focused) {
       return null;
     }
-    const asBookmark = item => ({
-      ...item,
-      isFolder: Array.isArray(item.children),
-      isSeparator: item.type === lazy.PlacesUtils.TYPE_X_MOZ_PLACE_SEPARATOR,
-      isRootFolder: lazy.PlacesUtils.isRootItem(item.bookmarkGuid),
-    });
-    const target = asBookmark(focused.item);
+    const target = this.#asBookmark(focused.item);
     const bookmarks = (
       this.treeView.isSelected(focused.list, target.guid)
         ? this.treeView.getSelectedTabItems()
         : [target]
-    ).map(asBookmark);
+    ).map(this.#asBookmark);
     return { focused, target, bookmarks };
   }
 
@@ -444,22 +447,6 @@ export class BookmarksTree extends MozLitElement {
     }
     this._contextMenu.removeEventListener("command", this);
     this._contextMenu.removeEventListener("popuphidden", this);
-  }
-
-  findTriggerNode(e, localName) {
-    let elements = [
-      e.explicitOriginalTarget,
-      e.originalTarget.flattenedTreeParentNode,
-      // Event might be in shadow DOM, check the host element.
-      e.explicitOriginalTarget.flattenedTreeParentNode.getRootNode().host,
-      e.originalTarget.flattenedTreeParentNode.getRootNode().host,
-    ];
-    for (let el of elements) {
-      if (el?.localName == localName) {
-        return el;
-      }
-    }
-    return null;
   }
 
   clearDocument() {
@@ -636,65 +623,38 @@ export class BookmarksTree extends MozLitElement {
   }
 
   #bookmarkFromRow(row) {
-    const item = row
-      .getRootNode()
-      .host.tabItems.find(bookmark => bookmark.guid === row.guid);
-    return item ? { ...item, title: row.title, url: row.url } : null;
+    const list = row.getRootNode().host;
+    const guid = row.guid ?? row.dataset.guid;
+    const item = list.tabItems.find(bookmark => bookmark.guid === guid);
+    if (!item) {
+      return null;
+    }
+    const bookmark = this.#asBookmark(item);
+    if (row.localName === "bookmark-row") {
+      bookmark.title = row.title;
+    }
+    return bookmark;
   }
 
   handleContextMenuEvent(e) {
-    const row = this.findTriggerNode(e, "bookmark-row");
-    let triggerList = row?.getRootNode().host;
-    this.triggerNode = row ? this.#bookmarkFromRow(row) : null;
-    if (!this.triggerNode) {
-      const separatorEl = this.#findSeparatorElement(e);
-      if (separatorEl) {
-        triggerList = separatorEl.getRootNode().host;
-        this.triggerNode = {
-          guid: separatorEl.guid,
-          bookmarkGuid: separatorEl.guid,
-          isSeparator: true,
-        };
-      } else {
-        const folderEl = this.#findFolderElement(e);
-        if (folderEl) {
-          triggerList = folderEl.getRootNode().host;
-          const isEmpty = folderEl.classList.contains("bookmark-folder-label");
-          const title =
-            folderEl
-              .querySelector(".bookmark-folder-title")
-              ?.textContent.trim() ?? "";
-          const folderKind = folderEl.dataset.folderKind;
-          const children = folderEl.querySelector("bookmark-list")?.tabItems;
-          const item = folderEl
-            .getRootNode()
-            .host.tabItems.find(bookmark => bookmark.guid === folderEl.guid);
-          this.triggerNode = {
-            ...item,
-            guid: folderEl.guid,
-            title,
-            children,
-            isFolder: true,
-            isEmpty,
-            isRootFolder: lazy.PlacesUtils.isRootItem(folderEl.guid),
-            isPlaceContainer:
-              folderKind === "place-container" || folderKind === "tags-root",
-            isTagContainer: folderKind === "tag-container",
-            isTagsRoot: folderKind === "tags-root",
-          };
-        } else if (this.findTriggerNode(e, "moz-input-search")) {
-          return;
-        } else {
-          e.preventDefault();
-          return;
-        }
+    this.triggerNode = null;
+    const path = e.composedPath();
+    const row = path.find(el => el.getAttribute?.("role") === "treeitem");
+    if (!row) {
+      if (!path.some(el => el.localName === "moz-input-search")) {
+        e.preventDefault();
       }
+      return;
     }
-    const isFolder = !!this.triggerNode.isFolder;
-    const isSeparator = !!this.triggerNode.isSeparator;
+    this.triggerNode = this.#bookmarkFromRow(row);
+    if (!this.triggerNode) {
+      e.preventDefault();
+      return;
+    }
+    const triggerList = row.getRootNode().host;
+    const { isFolder, isSeparator, isRootFolder } = this.triggerNode;
     const isBookmark = !isFolder && !isSeparator;
-    const isEmpty = !!this.triggerNode.isEmpty;
-    const isRootFolder = !!this.triggerNode.isRootFolder;
+    const isEmpty = isFolder && !this.triggerNode.children.length;
 
     if (!this.#contextMenuItems) {
       this.#initContextMenuItems();
@@ -820,8 +780,8 @@ export class BookmarksTree extends MozLitElement {
   }
 
   #configureSmartFolderContextMenu(node) {
-    const isTagContainer = !!node.isTagContainer;
     const isTagsRoot = !!node.isTagsRoot;
+    const isTagContainer = !isTagsRoot && node.isTagContainer;
     const {
       openAllBookmarks,
       sepOpenAll,
@@ -967,47 +927,6 @@ export class BookmarksTree extends MozLitElement {
     for (const item of ["sepAdd", "addBookmark", "addFolder", "addSeparator"]) {
       this.#contextMenuItems[item].hidden = !canCreate;
     }
-  }
-
-  #findSeparatorElement(e) {
-    const candidates = [
-      e.explicitOriginalTarget,
-      e.originalTarget.flattenedTreeParentNode,
-      e.explicitOriginalTarget.flattenedTreeParentNode?.getRootNode().host,
-      e.originalTarget.flattenedTreeParentNode?.getRootNode().host,
-    ];
-    for (const el of candidates) {
-      if (el?.classList?.contains("bookmark-separator")) {
-        return el;
-      }
-    }
-    return null;
-  }
-
-  #findFolderElement(e) {
-    const candidates = [
-      e.explicitOriginalTarget,
-      e.originalTarget.flattenedTreeParentNode,
-      e.explicitOriginalTarget.flattenedTreeParentNode?.getRootNode().host,
-      e.originalTarget.flattenedTreeParentNode?.getRootNode().host,
-    ];
-    for (const el of candidates) {
-      if (el?.localName === "summary") {
-        const details = el.parentElement;
-        if (details?.guid) {
-          return details;
-        }
-      }
-      if (el?.localName === "details" && el.guid) {
-        return el;
-      }
-    }
-    for (const el of e.composedPath()) {
-      if (el?.classList?.contains("bookmark-folder-label")) {
-        return el;
-      }
-    }
-    return null;
   }
 
   #openLink(bookmark, where, options = {}) {
