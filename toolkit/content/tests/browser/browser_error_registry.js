@@ -642,48 +642,37 @@ add_task(async function test_clock_skew_errors_have_checkClockSkew() {
   _testOnlyClearRegistry();
 });
 
-add_task(async function test_resolve_error_id_nss_fallthrough() {
-  const { registerError, isErrorSupported, _testOnlyClearRegistry } =
+add_task(function test_network_error_fallbacks() {
+  const { initializeRegistry, _testOnlyClearRegistry } =
     ChromeUtils.importESModule(REGISTRY_URL);
-  const { resolveErrorID } = ChromeUtils.importESModule(LOOKUP_URL);
+  const { getResolvedErrorConfig, resolveErrorID } =
+    ChromeUtils.importESModule(LOOKUP_URL);
 
   _testOnlyClearRegistry();
-
-  registerError({
-    id: "nssFailure2",
-    errorCode: "nssFailure2",
-    category: "cert",
-    pageTitleL10nId: "test-title",
-    bodyTitleL10nId: "test-body",
-    buttons: {},
-  });
-
-  Assert.ok(
-    isErrorSupported("nssFailure2"),
-    "nssFailure2 should be registered"
-  );
-
-  Assert.strictEqual(
-    resolveErrorID({
-      errorCodeString: "SSL_ERROR_RX_CERTIFICATE_REQUIRED_ALERT",
-      gErrorCode: "nssFailure2",
-      noConnectivity: false,
-    }),
-    "nssFailure2",
-    "Unrecognized errorCodeString with gErrorCode=nssFailure2 should fall through to nssFailure2"
-  );
-
-  Assert.strictEqual(
-    resolveErrorID({
-      errorCodeString: "SSL_ERROR_RX_CERTIFICATE_REQUIRED_ALERT",
-      gErrorCode: "dnsNotFound",
-      noConnectivity: false,
-    }),
-    null,
-    "Unrecognized errorCodeString with gErrorCode other than nssFailure2 should return null"
-  );
-
-  _testOnlyClearRegistry();
+  initializeRegistry();
+  try {
+    for (const [gErrorCode, expected, retry] of [
+      ["nssFailure2", "nssFailure2", false],
+      ["dnsNotFound", "dnsNotFound", true],
+      ["clientSocketMisconfiguration", "clientSocketMisconfiguration", false],
+      ["isprinting", "isprinting", false],
+      ["unknownNetworkError", "generic", true],
+    ]) {
+      const id = resolveErrorID({
+        errorCodeString: "SSL_ERROR_RX_CERTIFICATE_REQUIRED_ALERT",
+        gErrorCode,
+        noConnectivity: false,
+      });
+      Assert.equal(id, expected, gErrorCode);
+      const { buttons } = getResolvedErrorConfig(id, {
+        hostname: "example.org",
+      });
+      Assert.equal(buttons.showTryAgain, retry, gErrorCode);
+      Assert.ok(!buttons.showAddException, gErrorCode);
+    }
+  } finally {
+    _testOnlyClearRegistry();
+  }
 });
 
 add_task(function test_dns_error_resolution() {

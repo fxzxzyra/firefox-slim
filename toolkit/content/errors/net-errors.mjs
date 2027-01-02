@@ -105,6 +105,15 @@ function connectionError(
 }
 
 export const NET_ERRORS = [
+  ...["generic", "isprinting"].map(id => ({
+    id,
+    errorCode: id,
+    category: "net",
+    usePageDescription: true,
+    introContent: { dataL10nId: "neterror-generic-error" },
+    buttons: { showTryAgain: id === "generic", showGoBack: false },
+    customNetError: { titleL10nId: "generic-title" },
+  })),
   {
     id: "NS_ERROR_OFFLINE",
     errorCode: "NS_ERROR_OFFLINE",
@@ -806,13 +815,12 @@ export const NET_ERRORS = [
     hasNoUserFix: true,
   },
   {
-    id: "unknownSocketType",
-    errorCode: "unknownSocketType",
+    id: "clientSocketMisconfiguration",
+    errorCode: "clientSocketMisconfiguration",
     category: "net",
     bodyTitleL10nId: "unknownSocketType-title",
     introContent: {
-      dataL10nId: "fp-neterror-offline-intro",
-      dataL10nArgs: { hostname: null },
+      dataL10nId: "neterror-unknown-socket-type-client-config",
     },
     descriptionParts: [
       { tag: "li", dataL10nId: "neterror-unknown-socket-type-client-config" },
@@ -821,10 +829,7 @@ export const NET_ERRORS = [
       showTryAgain: false,
       showGoBack: false,
     },
-    customNetError: {
-      titleL10nId: "unknownSocketType-title",
-      whatCanYouDoL10nId: "certerror-bad-cert-domain-what-can-you-do-about-it",
-    },
+    customNetError: { titleL10nId: "unknownSocketType-title" },
     hasNoUserFix: true,
   },
   {

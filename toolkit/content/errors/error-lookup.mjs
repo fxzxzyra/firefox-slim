@@ -18,18 +18,11 @@ import {
 /**
  * Resolve browser error signals to a canonical registry ID.
  *
- * Handles resolution scenarios in priority order:
- * 1. System connectivity override
- * 2. Direct registry lookup by errorCodeString (C++ error strings)
- * 3. Fallback to a shared config when errorCodeString is unregistered
- * 4. Direct registry lookup by gErrorCode (URL-derived error codes)
- *
  * @param {object} signals
  * @param {string} signals.errorCodeString - Raw error string from the security/network layer
  * @param {string} signals.gErrorCode - URL-derived error code (e= parameter)
  * @param {boolean} signals.noConnectivity - System has no network connectivity
- * @returns {string|null} Canonical registry ID, or null if the error has no
- *   Felt Privacy config.
+ * @returns {string} Canonical registry ID.
  */
 export function resolveErrorID({
   errorCodeString,
@@ -49,24 +42,7 @@ export function resolveErrorID({
     return errorCodeString;
   }
 
-  // In some cases, errorCodeString will be set but not registered. This can
-  // be done on purpose to allow many different yet similar errors to share a
-  // config in the error registry. For example, if we see an unregistered error
-  // where gErrorCode is "nssFailure2", we use the nssFailure2 registry entry.
-  if (errorCodeString) {
-    if (gErrorCode !== "nssFailure2" || !isErrorSupported("nssFailure2")) {
-      return null;
-    }
-  }
-
-  // In some cases, errorCodeString will not be set. Use the code in
-  // gErrorCode, which is parsed from the URL e= parameter and set by
-  // nsDocShell, as a fallback.
-  if (gErrorCode && isErrorSupported(gErrorCode)) {
-    return gErrorCode;
-  }
-
-  return null;
+  return isErrorSupported(gErrorCode) ? gErrorCode : "generic";
 }
 
 /**

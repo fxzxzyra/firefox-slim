@@ -24,7 +24,6 @@ import {
   retryThis,
   detectClockSkew,
 } from "chrome://global/content/aboutNetErrorHelpers.mjs";
-import { initializeRegistry } from "chrome://global/content/errors/error-registry.mjs";
 import {
   getResolvedErrorConfig,
   resolveErrorID,
@@ -37,10 +36,6 @@ import "chrome://global/content/elements/moz-button.mjs";
 import "chrome://global/content/elements/moz-support-link.mjs";
 
 const HOST_NAME = getHostName();
-const FELT_PRIVACY_REFRESH = RPMGetBoolPref(
-  "security.certerrors.felt-privacy-v1",
-  false
-);
 const EXPERT_BAD_CERT = getCSSClass() === "expertBadCert";
 const SEARCH_CTA_ENABLED = RPMGetBoolPref(
   "browser.netError.searchCTA.enabled",
@@ -98,29 +93,6 @@ export class NetErrorCard extends MozLitElement {
     searchCTAButton: "#searchCTAButton",
     searchCTAOfflineMessage: "#searchCTAOfflineMessage",
   };
-
-  static isSupported() {
-    if (!FELT_PRIVACY_REFRESH) {
-      return false;
-    }
-
-    initializeRegistry();
-
-    let errorInfo = { errorCodeString: "" };
-    try {
-      errorInfo = gIsCertError
-        ? document.getFailedCertSecurityInfo()
-        : document.getNetErrorInfo();
-    } catch {}
-
-    const resolvedErrorId = resolveErrorID({
-      errorCodeString: errorInfo.errorCodeString,
-      gErrorCode,
-      noConnectivity: gNoConnectivity,
-    });
-
-    return resolvedErrorId !== null;
-  }
 
   constructor() {
     super();
@@ -232,8 +204,6 @@ export class NetErrorCard extends MozLitElement {
   init() {
     this.hostname = HOST_NAME;
     this.errorInfo = this.getErrorInfo();
-    // isSupported() gates component creation, so resolvedErrorId should never
-    // be null here. getErrorConfig() guards against it defensively regardless.
     this.resolvedErrorId = resolveErrorID({
       errorCodeString: this.errorInfo.errorCodeString,
       gErrorCode,
@@ -491,9 +461,6 @@ export class NetErrorCard extends MozLitElement {
 
   getErrorConfig() {
     const id = this.resolvedErrorId;
-    if (!id) {
-      return {};
-    }
     const errorConfig = getResolvedErrorConfig(id, {
       hostname: this.hostname,
       errorInfo: this.errorInfo,
@@ -536,6 +503,13 @@ export class NetErrorCard extends MozLitElement {
     }
 
     const elementId = "error-intro";
+
+    if (config.usePageDescription) {
+      const description = searchParams.get("d")?.trim();
+      if (description) {
+        return html`<p id=${elementId}>${description}</p>`;
+      }
+    }
 
     if (Array.isArray(config.introContent)) {
       return html`<p id=${elementId}>
@@ -625,7 +599,9 @@ export class NetErrorCard extends MozLitElement {
         data-l10n-id="fp-cert-error-code"
         data-l10n-name="error-code-link"
         data-telemetry-id="error_code_link"
-        data-l10n-args='{"error": "${this.errorConfig.errorCode}"}'
+        data-l10n-args=${JSON.stringify({
+          error: this.errorInfo.errorCodeString || this.errorConfig.errorCode,
+        })}
         @click=${this.toggleCertErrorDebugInfoShowing}
         href="#certificateErrorDebugInformation"
       ></a>

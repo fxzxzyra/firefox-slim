@@ -1116,10 +1116,11 @@ async function main() {
     });
   }
 
-  if (!NetErrorCard.isSupported()) {
-    // Initialize the error registry for legacy path
-    initializeRegistry();
-
+  initializeRegistry();
+  if (
+    !RPMGetBoolPref("security.certerrors.felt-privacy-v1", false) ||
+    (gIsCertError && isCaptive())
+  ) {
     for (let button of document.querySelectorAll(".try-again")) {
       button.addEventListener("click", function () {
         retryThis(this);
