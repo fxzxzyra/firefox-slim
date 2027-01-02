@@ -272,3 +272,27 @@ fp-certerror-clock-skew-intro = Your computer thinks it is { DATETIME($now, date
 # Variables:
 #   $now (Date) - The current datetime, to be formatted as a date
 fp-certerror-clock-skew-what-can-you-do-body = Update your computer clock in your system settings to the current date, time, and time zone. Your computer thinks it is { DATETIME($now, dateStyle: "medium") }.
+
+## Certificate and TLS error details
+
+ssl-error-unsupported-version = Peer using unsupported version of security protocol.
+ssl-error-rx-record-too-long = SSL received a record that exceeded the maximum permissible length.
+ssl-error-rx-malformed-handshake = SSL received a malformed Handshake record.
+ssl-error-protocol-version-alert = Peer reports incompatible or unsupported protocol version.
+sec-error-bad-der = security library: improperly formatted DER-encoded message.
+sec-error-bad-signature = Peer's certificate has an invalid signature.
+sec-error-untrusted-cert = Peer's certificate has been marked as not trusted by the user.
+sec-error-extension-value-invalid = Certificate extension value is invalid.
+sec-error-path-len-constraint-invalid = Certificate path length constraint is invalid.
+sec-error-invalid-key = The key does not support the requested operation.
+sec-error-unknown-critical-extension = Certificate contains unknown critical extension.
+sec-error-unsupported-keyalg = Unsupported or unknown key algorithm.
+sec-error-inadequate-key-usage = Certificate key usage inadequate for attempted operation.
+sec-error-inadequate-cert-type = Certificate type not approved for application.
+sec-error-cert-not-in-name-space = The Certifying Authority for this certificate is not permitted to issue a certificate with this name.
+sec-error-unsupported-elliptic-curve = Unsupported elliptic curve.
+sec-error-unsupported-ec-point-form = Unsupported elliptic curve point form.
+mozilla-pkix-error-key-pinning-failure = The server uses key pinning (HPKP) but no trusted certificate chain could be constructed that matches the pinset. Key pinning violations cannot be overridden.
+mozilla-pkix-error-signature-algorithm-mismatch = The signature algorithm in the signature field of the certificate does not match the algorithm in its signatureAlgorithm field.
+mozilla-pkix-error-invalid-integer-encoding = The server presented a certificate that contains an invalid encoding of an integer. Common causes include negative serial numbers, negative RSA moduli, and encodings that are longer than necessary.
+mozilla-pkix-error-issuer-no-longer-trusted = The certificate authority that issued the certificate was distrusted before the certificate was issued.
