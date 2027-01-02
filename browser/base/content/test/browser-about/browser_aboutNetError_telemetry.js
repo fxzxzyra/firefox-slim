@@ -43,14 +43,10 @@ function assertNeterrorLoadEvent(
   );
 }
 
-async function withErrorPage(
-  url,
-  task,
-  { prefs = [], useFrame = false, useCard = true } = {}
-) {
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.certerrors.felt-privacy-v1", useCard], ...prefs],
-  });
+async function withErrorPage(url, task, { prefs, useFrame = false } = {}) {
+  if (prefs) {
+    await SpecialPowers.pushPrefEnv({ set: prefs });
+  }
   let tab;
   try {
     await Services.fog.testFlushAllChildren();
@@ -61,7 +57,9 @@ async function withErrorPage(
     if (tab) {
       BrowserTestUtils.removeTab(tab);
     }
-    await SpecialPowers.popPrefEnv();
+    if (prefs) {
+      await SpecialPowers.popPrefEnv();
+    }
   }
 }
 
@@ -85,45 +83,37 @@ function assertNeterrorClickEvent(events, errorCode) {
 }
 
 add_task(async function test_neterror_load() {
-  for (const useCard of [false, true]) {
-    for (const useFrame of [false, true]) {
-      await withErrorPage(
-        NET_ERROR_PAGE,
-        async () => {
-          const events = await TestUtils.waitForCondition(
-            () => getGleanEvents(Glean.securityUiNeterror.loadAboutneterror),
-            "Waiting for the network error load event"
-          );
-          Assert.equal(events.length, 1, "Exactly one load event recorded");
-          assertNeterrorLoadEvent(events[0], { is_frame: String(useFrame) });
-        },
-        { useCard, useFrame }
-      );
-    }
-
+  for (const useFrame of [false, true]) {
     await withErrorPage(
-      BAD_CERT,
+      NET_ERROR_PAGE,
       async () => {
-        // Wait for the certificate event before checking for an unwanted network event.
-        await TestUtils.waitForCondition(
-          () => getGleanEvents(Glean.securityUiCerterror.loadAboutcerterror),
-          "Waiting for the certificate error load event"
+        const events = await TestUtils.waitForCondition(
+          () => getGleanEvents(Glean.securityUiNeterror.loadAboutneterror),
+          "Waiting for the network error load event"
         );
-        Assert.equal(
-          Glean.securityUiNeterror.loadAboutneterror.testGetValue(),
-          null,
-          "No network error event for a certificate error"
-        );
+        Assert.equal(events.length, 1, "Exactly one load event recorded");
+        assertNeterrorLoadEvent(events[0], { is_frame: String(useFrame) });
       },
-      { useCard }
+      { useFrame }
     );
   }
+
+  await withErrorPage(BAD_CERT, async () => {
+    // Wait for the certificate event before checking for an unwanted network event.
+    await TestUtils.waitForCondition(
+      () => getGleanEvents(Glean.securityUiCerterror.loadAboutcerterror),
+      "Waiting for the certificate error load event"
+    );
+    Assert.equal(
+      Glean.securityUiNeterror.loadAboutneterror.testGetValue(),
+      null,
+      "No network error event for a certificate error"
+    );
+  });
 });
 
-// -- Felt Privacy net-error click events --
-
 // Test: click_try_again_button fires on a net error page
-add_task(async function test_feltprivacy_neterror_click_try_again() {
+add_task(async function test_neterror_click_try_again() {
   await withErrorPage(
     NET_ERROR_PAGE,
     async browser => {
@@ -143,7 +133,7 @@ add_task(async function test_feltprivacy_neterror_click_try_again() {
 });
 
 // Test: click_learn_more_link fires on a net error page
-add_task(async function test_feltprivacy_neterror_click_learn_more() {
+add_task(async function test_neterror_click_learn_more() {
   await withErrorPage(NET_ERROR_PAGE, async browser => {
     let newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser);
 
@@ -162,7 +152,7 @@ add_task(async function test_feltprivacy_neterror_click_learn_more() {
 });
 
 // Test: click_advanced_button fires on a net error page
-add_task(async function test_feltprivacy_neterror_click_advanced_button() {
+add_task(async function test_neterror_click_advanced_button() {
   await withErrorPage(
     AUTH_ROUTE,
     async browser => {
@@ -179,7 +169,7 @@ add_task(async function test_feltprivacy_neterror_click_advanced_button() {
 });
 
 // Test: click_return_button_adv fires on a net error page
-add_task(async function test_feltprivacy_neterror_click_return_button_adv() {
+add_task(async function test_neterror_click_return_button_adv() {
   await withErrorPage(
     AUTH_ROUTE,
     async browser => {

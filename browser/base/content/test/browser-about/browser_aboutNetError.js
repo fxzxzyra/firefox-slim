@@ -19,85 +19,69 @@ XPCOMUtils.defineLazyServiceGetter(
 
 const DES_PREF = "security.ssl3.deprecated.rsa_des_ede3_sha";
 
-// This includes all the cipher suite prefs we have.
-function resetPrefs() {
-  Services.prefs.clearUserPref("security.tls.version.min");
-  Services.prefs.clearUserPref("security.tls.version.max");
-  Services.prefs.clearUserPref("security.tls.version.enable-deprecated");
-  Services.prefs.clearUserPref("browser.fixup.alternate.enabled");
-  Services.prefs.clearUserPref(DES_PREF);
+async function resetTLSFromCard() {
+  const doc = content.document;
+  ok(
+    doc.documentURI.startsWith("about:neterror"),
+    "Should be showing error page"
+  );
+
+  const netErrorCard = await ContentTaskUtils.waitForCondition(
+    () => content.document.querySelector("net-error-card")?.wrappedJSObject
+  );
+  await netErrorCard.getUpdateComplete();
+  netErrorCard.advancedButton.scrollIntoView(true);
+  EventUtils.synthesizeMouseAtCenter(netErrorCard.advancedButton, {}, content);
+  await ContentTaskUtils.waitForCondition(
+    () => ContentTaskUtils.isVisible(netErrorCard.prefResetButton),
+    "prefResetButton is visible"
+  );
+
+  await ContentTaskUtils.waitForCondition(
+    () =>
+      netErrorCard.shadowRoot.activeElement === netErrorCard.prefResetButton,
+    "The reset button receives focus"
+  );
+
+  netErrorCard.advancedButton.click();
+  await netErrorCard.getUpdateComplete();
+  Assert.ok(
+    !netErrorCard.prefResetButton,
+    "Closing details removes the reset action"
+  );
+  netErrorCard.advancedButton.click();
+  await netErrorCard.getUpdateComplete();
+  await ContentTaskUtils.waitForCondition(
+    () =>
+      netErrorCard.prefResetButton &&
+      netErrorCard.shadowRoot.activeElement === netErrorCard.prefResetButton,
+    "Reopening details focuses the reset action"
+  );
+  netErrorCard.prefResetButton.scrollIntoView();
+  EventUtils.synthesizeMouseAtCenter(netErrorCard.prefResetButton, {}, content);
 }
 
 add_task(async function resetToDefaultConfig() {
-  info(
-    "Change TLS config to cause page load to fail, check that reset button is shown and that it works"
-  );
-
-  // Set ourselves up for a TLS error.
-  Services.prefs.setIntPref("security.tls.version.min", 1); // TLS 1.0
-  Services.prefs.setIntPref("security.tls.version.max", 1);
-
-  let browser;
-  let pageLoaded;
-  await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, TLS12_PAGE);
-      browser = gBrowser.selectedBrowser;
-      pageLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-
-  info("Loading and waiting for the net error");
-  await pageLoaded;
-
-  // Setup an observer for the target page.
-  const finalLoadComplete = BrowserTestUtils.browserLoaded(
-    browser,
-    false,
-    TLS12_PAGE
-  );
-
-  await SpecialPowers.spawn(browser, [], async function () {
-    const doc = content.document;
-    ok(
-      doc.documentURI.startsWith("about:neterror"),
-      "Should be showing error page"
-    );
-
-    const netErrorCard = await ContentTaskUtils.waitForCondition(
-      () => content.document.querySelector("net-error-card")?.wrappedJSObject
-    );
-    netErrorCard.advancedButton.scrollIntoView(true);
-    EventUtils.synthesizeMouseAtCenter(
-      netErrorCard.advancedButton,
-      {},
-      content
-    );
-    await ContentTaskUtils.waitForCondition(
-      () => ContentTaskUtils.isVisible(netErrorCard.prefResetButton),
-      "prefResetButton is visible"
-    );
-
-    await ContentTaskUtils.waitForCondition(
-      () =>
-        netErrorCard.shadowRoot.activeElement === netErrorCard.prefResetButton,
-      "The reset button receives focus"
-    );
-
-    EventUtils.synthesizeMouseAtCenter(
-      netErrorCard.prefResetButton,
-      {},
-      content
-    );
+  info("Reset an incompatible TLS configuration and retry the failed page");
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["security.tls.version.min", 1],
+      ["security.tls.version.max", 1],
+    ],
   });
-
-  info("Waiting for the page to load after the click");
-  await finalLoadComplete;
-
-  resetPrefs();
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
+  let tab;
+  try {
+    tab = await openErrorPage(TLS12_PAGE);
+    const browser = tab.linkedBrowser;
+    const loaded = BrowserTestUtils.browserLoaded(browser, false, TLS12_PAGE);
+    await SpecialPowers.spawn(browser, [], resetTLSFromCard);
+    await loaded;
+  } finally {
+    if (tab) {
+      BrowserTestUtils.removeTab(tab);
+    }
+    await SpecialPowers.popPrefEnv();
+  }
 });
 
 add_task(async function checkLearnMoreLink() {
@@ -223,7 +207,7 @@ add_task(async function checkDomainCorrectionReplacesLearnMoreLink() {
   });
 
   lazy.gDNSOverride.clearHostOverride("www.example.com");
-  resetPrefs();
+  await SpecialPowers.popPrefEnv();
   // This page records an alternate_host_suggested impression in its content
   // process. Flush while the tab is still open: a closing tab's process drops
   // out of the list testFlushAllChildren() walks (bug 1843178), so anything
@@ -311,7 +295,7 @@ add_task(async function checkDomainCorrectionTelemetry() {
   );
 
   lazy.gDNSOverride.clearHostOverride("www.example.com");
-  resetPrefs();
+  await SpecialPowers.popPrefEnv();
   BrowserTestUtils.removeTab(gBrowser.selectedTab);
 });
 
@@ -365,93 +349,52 @@ add_task(async function onlyAllow3DESWithDeprecatedTLS() {
   await BrowserTestUtils.withNewTab(
     { gBrowser, url: "about:blank" },
     async browser => {
+      const failed = BrowserTestUtils.waitForErrorPage(browser);
       BrowserTestUtils.startLoadingURIString(browser, TRIPLEDES_PAGE);
-      await BrowserTestUtils.waitForErrorPage(browser);
+      await failed;
     }
   );
 
   // Enabling deprecated TLS should also enable 3DES.
-  Services.prefs.setBoolPref("security.tls.version.enable-deprecated", true);
-  await BrowserTestUtils.withNewTab(
-    { gBrowser, url: "about:blank" },
-    async browser => {
-      BrowserTestUtils.startLoadingURIString(browser, TRIPLEDES_PAGE);
-      await BrowserTestUtils.browserLoaded(browser, false, TRIPLEDES_PAGE);
-    }
-  );
-
-  for (let feltPrivacy of [true, false]) {
-    // 3DES can be disabled separately.
-    Services.prefs.setBoolPref(DES_PREF, false);
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.certerrors.felt-privacy-v1", feltPrivacy]],
+  await SpecialPowers.pushPrefEnv({
+    set: [["security.tls.version.enable-deprecated", true]],
+  });
+  try {
+    await BrowserTestUtils.withNewTab(TRIPLEDES_PAGE, async browser => {
+      await SpecialPowers.spawn(browser, [], () => {
+        Assert.ok(
+          !content.document.documentURI.startsWith("about:neterror"),
+          "The server is reachable with deprecated TLS enabled"
+        );
+      });
     });
 
-    await BrowserTestUtils.withNewTab(
-      { gBrowser, url: "about:blank" },
-      async browser => {
-        BrowserTestUtils.startLoadingURIString(browser, TRIPLEDES_PAGE);
-        await BrowserTestUtils.waitForErrorPage(browser);
-        let prefWasReset = TestUtils.waitForPrefChange(DES_PREF);
-
-        if (feltPrivacy) {
-          await SpecialPowers.spawn(browser, [], async function () {
-            const doc = content.document;
-            const netErrorCard =
-              doc.querySelector("net-error-card")?.wrappedJSObject;
-            Assert.ok(netErrorCard, "netErrorCard is rendered.");
-
-            netErrorCard.advancedButton.scrollIntoView();
-            EventUtils.synthesizeMouseAtCenter(
-              netErrorCard.advancedButton,
-              {},
-              content
-            );
-            await ContentTaskUtils.waitForCondition(
-              () => ContentTaskUtils.isVisible(netErrorCard.advancedContainer),
-              "Advanced container is visible"
-            );
-
-            const prefResetButton = netErrorCard.prefResetButton;
-            Assert.ok(prefResetButton, "prefResetButton exists in the DOM.");
-            netErrorCard.prefResetButton.scrollIntoView();
-            await ContentTaskUtils.waitForCondition(
-              () => ContentTaskUtils.isVisible(netErrorCard.prefResetButton),
-              "Pref reset button is visible"
-            );
-            ok(
-              ContentTaskUtils.isVisible(prefResetButton),
-              "prefResetButton is visible"
-            );
-
-            prefResetButton.click();
-          });
-        } else {
-          await SpecialPowers.spawn(browser, [], async function () {
-            const doc = content.document;
-
-            const prefResetButton = doc.getElementById("prefResetButton");
-            Assert.ok(prefResetButton, "prefResetButton exists in the DOM.");
-
-            await ContentTaskUtils.waitForCondition(
-              () => ContentTaskUtils.isVisible(prefResetButton),
-              "Pref reset button is visible"
-            );
-            ok(
-              ContentTaskUtils.isVisible(prefResetButton),
-              "prefResetButton is visible"
-            );
-
-            prefResetButton.click();
-          });
-        }
-
-        await prefWasReset;
+    // 3DES can be disabled separately.
+    await SpecialPowers.pushPrefEnv({ set: [[DES_PREF, false]] });
+    let tab;
+    try {
+      tab = await openErrorPage(TRIPLEDES_PAGE);
+      const browser = tab.linkedBrowser;
+      const failed = BrowserTestUtils.waitForErrorPage(browser);
+      await SpecialPowers.spawn(browser, [], resetTLSFromCard);
+      await failed;
+      Assert.ok(
+        !Services.prefs.prefHasUserValue(DES_PREF),
+        "The cipher override was cleared"
+      );
+      Assert.ok(
+        !Services.prefs.getBoolPref("security.tls.version.enable-deprecated"),
+        "Reset restores the default refusal of deprecated TLS"
+      );
+    } finally {
+      if (tab) {
+        BrowserTestUtils.removeTab(tab);
       }
-    );
+      await SpecialPowers.popPrefEnv();
+    }
+  } finally {
+    await SpecialPowers.popPrefEnv();
   }
-
-  resetPrefs();
 });
 
 add_task(async function test_tryAgainButtonAutofocus() {
@@ -464,7 +407,6 @@ add_task(async function test_tryAgainButtonAutofocus() {
     set: [
       ["browser.cache.disk.enable", false],
       ["browser.cache.memory.enable", false],
-      ["security.certerrors.felt-privacy-v1", true],
     ],
   });
 

@@ -7,39 +7,31 @@ requestLongerTimeout(4);
 
 const BAD_CERT = "https://expired.example.com/";
 
-async function clickCertificateAction(useCard, action) {
-  const doc = content.document;
-  const card = useCard
-    ? doc.querySelector("net-error-card").wrappedJSObject
-    : null;
-  await card?.getUpdateComplete();
-  const advanced = card
-    ? card.advancedButton
-    : doc.getElementById("advancedButton");
+async function clickCertificateAction(action) {
+  const card = content.document.querySelector("net-error-card").wrappedJSObject;
+  await card.getUpdateComplete();
   if (action !== "advancedButton" && action !== "returnButton") {
-    advanced.click();
-    await card?.getUpdateComplete();
+    card.advancedButton.click();
+    await card.getUpdateComplete();
   }
   if (action.startsWith("copy")) {
-    const code = card ? card.errorCode : doc.getElementById("errorCode");
-    code.click();
-    await card?.getUpdateComplete();
+    card.errorCode.click();
+    await card.getUpdateComplete();
   }
   const button = await ContentTaskUtils.waitForCondition(() => {
-    const el = card ? card[action] : doc.getElementById(action);
+    const el = card[action];
     return el && ContentTaskUtils.isVisible(el) && !el.disabled && el;
   }, "Waiting for " + action);
   button.scrollIntoView();
   EventUtils.synthesizeMouseAtCenter(button, {}, content);
 }
 
-async function checkClick(useCard, useFrame, action, metric) {
+async function checkClick(useFrame, action, metric) {
   await Services.fog.testFlushAllChildren();
   Services.fog.testResetFOG();
   const tab = await openErrorPage(BAD_CERT, useFrame);
   let helpTab;
-  const grantException =
-    action === "exceptionButton" || action === "exceptionDialogButton";
+  const grantException = action === "exceptionButton";
   try {
     const browser = tab.linkedBrowser;
     const context = browser.browsingContext;
@@ -50,7 +42,7 @@ async function checkClick(useCard, useFrame, action, metric) {
       BrowserTestUtils.browserLoaded(browser, false, BAD_CERT);
     await SpecialPowers.spawn(
       useFrame ? context.children[0] : context,
-      [useCard, action],
+      [action],
       clickCertificateAction
     );
     if (opened) {
@@ -82,44 +74,20 @@ async function checkClick(useCard, useFrame, action, metric) {
 
 add_task(async function test_certificateClicks() {
   const metrics = Glean.securityUiCerterror;
-  for (const useCard of [false, true]) {
-    await SpecialPowers.pushPrefEnv({
-      set: [["security.certerrors.felt-privacy-v1", useCard]],
-    });
-    try {
-      for (const useFrame of [false, true]) {
-        const actions = [
-          ["advancedButton", metrics.clickAdvancedButton],
-          ["learnMoreLink", metrics.clickLearnMoreLink],
-          ["errorCode", metrics.clickErrorCodeLink],
-          [
-            useCard ? "copyButtonTop" : "copyToClipboardTop",
-            metrics.clickClipboardButtonTop,
-          ],
-          [
-            useCard ? "copyButtonBot" : "copyToClipboardBottom",
-            metrics.clickClipboardButtonBot,
-          ],
-          [
-            useCard ? "returnButton" : "advancedPanelReturnButton",
-            metrics.clickReturnButtonAdv,
-          ],
-        ];
-        if (!useCard) {
-          actions.push(["returnButton", metrics.clickReturnButtonTop]);
-        }
-        if (!useFrame) {
-          actions.push([
-            useCard ? "exceptionButton" : "exceptionDialogButton",
-            metrics.clickExceptionButton,
-          ]);
-        }
-        for (const [action, metric] of actions) {
-          await checkClick(useCard, useFrame, action, metric);
-        }
-      }
-    } finally {
-      await SpecialPowers.popPrefEnv();
+  for (const useFrame of [false, true]) {
+    const actions = [
+      ["advancedButton", metrics.clickAdvancedButton],
+      ["learnMoreLink", metrics.clickLearnMoreLink],
+      ["errorCode", metrics.clickErrorCodeLink],
+      ["copyButtonTop", metrics.clickClipboardButtonTop],
+      ["copyButtonBot", metrics.clickClipboardButtonBot],
+      ["returnButton", metrics.clickReturnButtonAdv],
+    ];
+    if (!useFrame) {
+      actions.push(["exceptionButton", metrics.clickExceptionButton]);
+    }
+    for (const [action, metric] of actions) {
+      await checkClick(useFrame, action, metric);
     }
   }
 });
