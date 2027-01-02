@@ -121,7 +121,8 @@ export class BookmarkList extends TreeList {
       this.#onContainingDetailsToggle
     );
     this.#containingDetails = null;
-    this.#clearHoverFolderExpand();
+    this.#clearDropTarget();
+    this.#draggedGuid = null;
   }
 
   /**
@@ -193,8 +194,7 @@ export class BookmarkList extends TreeList {
   updated(changes) {
     super.updated(changes);
     if (changes.has("viewSorted")) {
-      this.#cleanupIndicator();
-      this.#dropTarget = null;
+      this.#clearDropTarget();
     }
     if (changes.has("cutGuids") && this.rootVirtualListEl) {
       this.requestVirtualListUpdate();
@@ -611,11 +611,6 @@ export class BookmarkList extends TreeList {
   }
 
   #showDropIndicator(target) {
-    if (activeDropList && activeDropList !== this) {
-      const previousList = activeDropList;
-      previousList.#cleanupIndicator();
-      previousList.#dropTarget = null;
-    }
     activeDropList = this;
     const listEl = this.shadowRoot?.querySelector("#fxview-tab-list");
     if (!listEl) {
@@ -640,10 +635,14 @@ export class BookmarkList extends TreeList {
     indicator.classList.add("visible");
   }
 
-  #cleanupIndicator() {
-    if (this.#dropTarget?.orientation === DROP_ON) {
+  #clearDropTarget() {
+    if (!this.#dropTarget) {
+      return;
+    }
+    if (this.#dropTarget.orientation === DROP_ON) {
       this.#dropTarget.element.removeAttribute("drag-over");
     }
+    this.#dropTarget = null;
     const listEl = this.shadowRoot?.querySelector("#fxview-tab-list");
     listEl?.querySelector(".drag-indicator")?.classList.remove("visible");
     if (activeDropList === this) {
@@ -694,7 +693,6 @@ export class BookmarkList extends TreeList {
       e.preventDefault();
       return;
     }
-    this.#draggedGuid = item.guid;
     const tree = this.treeView.host;
     const items = tree.getTransferItems(
       this.treeView.isSelected(this, item.guid)
@@ -705,6 +703,7 @@ export class BookmarkList extends TreeList {
       e.preventDefault();
       return;
     }
+    this.#draggedGuid = item.guid;
     e.dataTransfer.clearData();
     for (const [type, data] of tree.getTransferData(items)) {
       e.dataTransfer.setData(type, data);
@@ -723,6 +722,9 @@ export class BookmarkList extends TreeList {
   #onDragOver(e) {
     e.stopPropagation();
     const flavor = this.#getSupportedFlavor(e.dataTransfer);
+    if (!flavor || activeDropList !== this) {
+      activeDropList?.#clearDropTarget();
+    }
     if (!flavor) {
       return;
     }
@@ -740,8 +742,7 @@ export class BookmarkList extends TreeList {
       this.#isFixedSortFolderTarget(target) ||
       (tagNodes && (!tagNodes.length || tagNodes.some(item => !item.uri)))
     ) {
-      this.#cleanupIndicator();
-      this.#dropTarget = null;
+      this.#clearDropTarget();
       return;
     }
     e.preventDefault();
@@ -813,16 +814,14 @@ export class BookmarkList extends TreeList {
         return;
       }
     }
-    this.#cleanupIndicator();
-    this.#dropTarget = null;
+    this.#clearDropTarget();
   }
 
   #onDrop(e) {
     e.preventDefault();
     e.stopPropagation();
     const target = this.#dropTarget;
-    this.#cleanupIndicator();
-    this.#dropTarget = null;
+    this.#clearDropTarget();
     if (!target || !this.#canInsertAt(target)) {
       return;
     }
@@ -949,8 +948,7 @@ export class BookmarkList extends TreeList {
   }
 
   #onDragEnd() {
-    this.#cleanupIndicator();
-    this.#dropTarget = null;
+    activeDropList?.#clearDropTarget();
     this.#draggedGuid = null;
   }
 }

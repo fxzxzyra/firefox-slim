@@ -157,7 +157,9 @@ add_task(async function test_bookmarks_drag_hover_expands_folder() {
     title: "Inside Hover Folder",
     parentGuid: folder.guid,
   });
+  const source = await addFolder("Drag Source Folder");
   const bm = await addBookmark({
+    parentGuid: source.guid,
     title: "Hover Drag Source",
     url: "https://example.com/hover-drag",
   });
@@ -196,7 +198,7 @@ add_task(async function test_bookmarks_drag_hover_expands_folder() {
     const bmAfter = await PlacesUtils.bookmarks.fetch(bm.guid);
     Assert.equal(
       bmAfter.parentGuid,
-      PlacesUtils.bookmarks.toolbarGuid,
+      source.guid,
       "Hovering must not move the dragged bookmark."
     );
   } finally {
@@ -207,11 +209,11 @@ add_task(async function test_bookmarks_drag_hover_expands_folder() {
   }
 
   await PlacesUtils.bookmarks.remove({ guid: folder.guid });
-  await PlacesUtils.bookmarks.remove({ guid: bm.guid });
+  await PlacesUtils.bookmarks.remove({ guid: source.guid });
   BookmarksTestUtils.close(window);
 });
 
-add_task(async function test_bookmarks_drag_url_to_panel() {
+add_task(async function test_bookmarks_drag_url_to_folder() {
   const folder = await addFolder("URL Drop Target Folder");
   await addBookmark({
     title: "Existing Bookmark",
@@ -228,7 +230,7 @@ add_task(async function test_bookmarks_drag_url_to_panel() {
 
   const rectSummary = folderSummary.getBoundingClientRect();
   const promiseAdded = PlacesTestUtils.waitForNotification("bookmark-added");
-  // Use the browser tab as a neutral external drag source so the sidebar's
+  // Use the browser tab as a neutral external drag source so the bookmark list's
   // own dragstart handler does not add TYPE_X_MOZ_PLACE data that would take
   // priority over the explicit text/x-moz-url data.
   EventUtils.synthesizeDrop(
@@ -268,8 +270,9 @@ add_task(async function test_bookmarks_drag_url_to_panel() {
   BookmarksTestUtils.close(window);
 });
 
-add_task(async function test_bookmarks_drag_tab_to_panel() {
+add_task(async function test_bookmarks_drag_tab_after_bookmark() {
   const bm = await addBookmark({ title: "Tab Drop Target" });
+  const next = await addBookmark({ url: "https://example.org/next" });
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     "https://example.com/tab-page"
@@ -308,8 +311,14 @@ add_task(async function test_bookmarks_drag_tab_to_panel() {
     PlacesUtils.bookmarks.toolbarGuid,
     "Tab bookmark is in the toolbar folder."
   );
+  Assert.equal(
+    fetchInfo.index,
+    bm.index + 1,
+    "The tab is bookmarked after the target row."
+  );
 
   await PlacesUtils.bookmarks.remove(fetchInfo.guid);
+  await PlacesUtils.bookmarks.remove(next.guid);
   BrowserTestUtils.removeTab(tab);
   await PlacesUtils.bookmarks.remove(bm.guid);
   BookmarksTestUtils.close(window);
