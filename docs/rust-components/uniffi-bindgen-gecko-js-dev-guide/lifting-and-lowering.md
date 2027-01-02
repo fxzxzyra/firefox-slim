@@ -17,7 +17,7 @@ Here's a table of the types involved:
 | --------------------------------|-------------------|-------------------------------------------------------|
 | Numeric type (`u8`, `f32`, etc) | `number`          |                                                       |
 | `RustBuffer`                      | `ArrayBuffer`     | See the RustBuffers and ArrayBuffers section          |
-| `void*` (Rust object handle)      | `UniFFIPointer`   | See the UniFFIPointer section                         |
+| `uint64_t` (Rust object handle)      | `UniFFIPointer`   | See the UniFFIPointer section                         |
 | Callback interface handle       | `number`          | [JavaScript Callback interfaces](./js-callback-interfaces.md) |
 
 Examples:
@@ -45,10 +45,10 @@ When lowering, the generated C++ currently copies the `ArrayBuffer` bytes into a
 
 ## UniFFIPointer object
 
-The `UniFFIPointer` class is used to wrap Rust object pointers passed into JavaScript.
+The `UniFFIPointer` class is used to wrap opaque Rust object handles passed into JavaScript.
 In the JavaScript layer this is simply an opaque type.
-The C++ layer can use this to view the underlying pointer, clone it, etc.
-The destructor of this class calls the FFI free function for the pointer.
+C++ uses the type-specific clone function to obtain another owned handle.
+The destructor of this class calls the FFI free function for the handle.
 
 ## FFI Value classes
 

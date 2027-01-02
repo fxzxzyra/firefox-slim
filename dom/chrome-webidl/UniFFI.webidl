@@ -11,11 +11,8 @@
 //
 // See https://mozilla.github.io/uniffi-rs/ for details.
 
-// Define some ID types to identify various parts of the UDL interfaces.  Using
-// these IDs, allow this .webidl file to remain static, but support new
-// interfaces.  Using IDs is that the C++ and JS code need to agree on their
-// meaning, which is handled by
-// toolkit/components/uniffi-bindgen-gecko-js/src/ci_list.rs.
+// The generator assigns matching IDs to the JavaScript and C++ bindings
+// in toolkit/components/uniffi-bindgen-gecko-js/src/pipeline/context.rs.
 
 // Identifies a scaffolding function.
 typedef unsigned long long UniFFIFunctionId;
@@ -55,21 +52,9 @@ dictionary UniFFIScaffoldingCallResult {
     UniFFIScaffoldingValue data;
 };
 
-// JS handler for a callback interface
-//
-// These are responsible for invoking callback interface calls.  Internally, these map handles to
-// objects that implement the callback interface.
-//
-// Before the JS code returns a callback-interface-implementing object Rust, it first sends the
-// object to a UniFFICallbackHandler, which adds an entry in the map.  The handle is then what's
-// sent to Rust.
-//
-// When the Rust code wants to invoke a method, it calls into the C++ layer and passes the handle
-// along with all arguments.  The C++ layer then calls `UniFFICallbackHandler.call()` which then
-// looks up the object in the map and invokes the actual method.
-//
-// Finally, when the Rust code frees the object, it calls into the C++ layer, which then calls
-// `UniFFICallbackHandler.release()` to remove the entry in the map.
+// Each handler maps handles from Rust to JavaScript implementations.
+// C++ invokes callSync on the main thread or schedules callAsync there.
+// After the last Rust reference is dropped, destroy removes the map entry.
 [Exposed=Window]
 callback interface UniFFICallbackHandler {
     Promise<UniFFIScaffoldingCallResult> callAsync(UniFFICallbackObjectHandle objectHandle, unsigned long methodIndex, UniFFIScaffoldingValue... args);

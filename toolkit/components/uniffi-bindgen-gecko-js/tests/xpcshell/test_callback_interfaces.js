@@ -1,10 +1,16 @@
 /* Any copyright is dedicated to the Public Domain.
    http://creativecommons.org/publicdomain/zero/1.0/ */
 
+const { TestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/TestUtils.sys.mjs"
+);
 const {
+  CallbackInterfaceNumbers,
+  Failure1,
   invokeTestCallbackInterfaceNoop,
   invokeTestCallbackInterfaceGetValue,
   invokeTestCallbackInterfaceSetValue,
+  invokeTestCallbackInterfaceThrowIfEqual,
   TestCallbackInterface,
   UniffiSkipJsTypeCheck,
   UnitTestObjs,
@@ -12,9 +18,6 @@ const {
   "moz-src:///toolkit/components/uniffi-bindgen-gecko-js/tests/generated/RustUniffiBindingsTests.sys.mjs"
 );
 
-/**
- *
- */
 class Callback extends TestCallbackInterface {
   constructor(value) {
     super();
@@ -30,55 +33,67 @@ class Callback extends TestCallbackInterface {
   setValue(value) {
     this.value = value;
   }
+
+  throwIfEqual(numbers) {
+    if (numbers.a === numbers.b) {
+      throw new Failure1();
+    }
+    return numbers;
+  }
 }
 
-// Construct a callback interface to pass to rust
-const cbi = new Callback(42);
-// Before we pass it to Rust `hasRegisteredCallbacks` should return fals
-Assert.equal(
-  UnitTestObjs.uniffiCallbackHandlerTestCallbackInterface.hasRegisteredCallbacks(),
-  false
-);
-// Test calling callback interface methods, which we can only do indirectly.
-// Each of these Rust functions inputs a callback interface, calls a method on it, then returns the result.
-invokeTestCallbackInterfaceNoop(cbi);
-Assert.equal(invokeTestCallbackInterfaceGetValue(cbi), 42);
-invokeTestCallbackInterfaceSetValue(cbi, 43);
-Assert.equal(invokeTestCallbackInterfaceGetValue(cbi), 43);
+add_task(async function test_sync_callback() {
+  const handler = UnitTestObjs.uniffiCallbackHandlerTestCallbackInterface;
+  Assert.ok(!handler.hasRegisteredCallbacks());
 
-// Test lowering failures when invoking the callback interfaces.
-// The main test is that we don't leak a callback interface handle when doing this.
-// Even though the Rust call doesn't go through, `hasRegisteredCallbacks` should still return false
-// at the end of this test.
+  const cbi = new Callback(42);
+  invokeTestCallbackInterfaceNoop(cbi);
+  Assert.equal(invokeTestCallbackInterfaceGetValue(cbi), 42);
+  invokeTestCallbackInterfaceSetValue(cbi, 43);
+  Assert.equal(invokeTestCallbackInterfaceGetValue(cbi), 43);
 
-const invalidU32Value = 2 ** 48;
-try {
-  invokeTestCallbackInterfaceSetValue(cbi, invalidU32Value);
-} catch {
-  // Errors are expected
-}
-
-// Test a trickier case of lower failing.
-// This one uses `UniffiSkipJsTypeCheck` to force the JS type checking to pass and make the failure
-// happen in the C++ layer.
-try {
-  invokeTestCallbackInterfaceSetValue(
-    cbi,
-    new UniffiSkipJsTypeCheck(invalidU32Value)
+  const numbers = new CallbackInterfaceNumbers({ a: 10, b: 11 });
+  Assert.deepEqual(
+    invokeTestCallbackInterfaceThrowIfEqual(cbi, numbers),
+    numbers
   );
-} catch {
-  // Errors are expected
-}
-
-// eslint-disable-next-line no-delete-var
-delete cbi;
-// Wait a bit, then check that all callbacks have been cleaned up.
-// Cleanup happens in a scheduled call, so wait a bit before checking
-do_test_pending();
-do_timeout(100, () => {
-  Assert.equal(
-    UnitTestObjs.uniffiCallbackHandlerTestCallbackInterface.hasRegisteredCallbacks(),
-    false
+  Assert.throws(
+    () =>
+      invokeTestCallbackInterfaceThrowIfEqual(
+        cbi,
+        new CallbackInterfaceNumbers({ a: 10, b: 10 })
+      ),
+    e => e instanceof Failure1
   );
-  do_test_finished();
+
+  await TestUtils.waitForCondition(
+    () => !handler.hasRegisteredCallbacks(),
+    "Rust should release the callback after the last invocation"
+  );
+});
+
+add_task(async function test_argument_lowering_failure() {
+  const handler = UnitTestObjs.uniffiCallbackHandlerTestCallbackInterface;
+  const cbi = new Callback(42);
+  const invalidU32Value = 2 ** 48;
+  Assert.throws(
+    () => invokeTestCallbackInterfaceSetValue(cbi, invalidU32Value),
+    e => e.name === "TypeError"
+  );
+  Assert.ok(!handler.hasRegisteredCallbacks());
+
+  // Bypass JS validation so C++ must release the already lowered callback.
+  Assert.throws(
+    () =>
+      invokeTestCallbackInterfaceSetValue(
+        cbi,
+        new UniffiSkipJsTypeCheck(invalidU32Value)
+      ),
+    e => e.name === "RangeError"
+  );
+  Assert.equal(cbi.getValue(), 42);
+  await TestUtils.waitForCondition(
+    () => !handler.hasRegisteredCallbacks(),
+    "Argument conversion failure should release the callback"
+  );
 });

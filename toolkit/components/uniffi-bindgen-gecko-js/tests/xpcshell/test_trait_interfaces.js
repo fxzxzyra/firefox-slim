@@ -8,8 +8,10 @@ const {
   invokeAsyncTestTraitInterfaceNoop,
   invokeAsyncTestTraitInterfaceSetValue,
   invokeAsyncTestTraitInterfaceThrowIfEqual,
+  invokeTestTraitInterfaceGetValue,
   invokeTestTraitInterfaceNoop,
   invokeTestTraitInterfaceSetValue,
+  invokeTestTraitInterfaceThrowIfEqual,
   roundtripAsyncTestTraitInterface,
   roundtripAsyncTestTraitInterfaceList,
   roundtripTestTraitInterface,
@@ -82,29 +84,28 @@ function testSyncTraitInterfaceFromJs(int) {
   );
 }
 
-// Test calling sync JS interfaces from Rust
-//
-// We can't test that much, since sync callback interfaces are automatically wrapped to be
-// fire-and-forget and can't return values
 function testSyncTraitInterfaceFromRust(int) {
-  // Arrange for `noop()` to be called, then wait a while and make sure nothing crashes.
   invokeTestTraitInterfaceNoop(int);
-  do_test_pending();
-  do_timeout(100, do_test_finished);
-
-  // Arrange for `setValue` to be called and test that it happened
+  Assert.equal(invokeTestTraitInterfaceGetValue(int), 42);
   invokeTestTraitInterfaceSetValue(int, 43);
-  do_test_pending();
-  do_timeout(100, () => {
-    Assert.equal(int.getValue(), 43);
-    do_test_finished();
-  });
+  Assert.equal(invokeTestTraitInterfaceGetValue(int), 43);
+
+  const numbers = new CallbackInterfaceNumbers({ a: 10, b: 11 });
+  Assert.deepEqual(invokeTestTraitInterfaceThrowIfEqual(int, numbers), numbers);
+  Assert.throws(
+    () =>
+      invokeTestTraitInterfaceThrowIfEqual(
+        int,
+        new CallbackInterfaceNumbers({ a: 10, b: 10 })
+      ),
+    e => e instanceof Failure1
+  );
 }
 
 // Test various combinations of Rust and JS implemented trait interfaces
 add_task(() => testSyncTraitInterfaceFromJs(createTestTraitInterface(42)));
 add_task(() => testSyncTraitInterfaceFromRust(new TraitImpl(42)));
-// Test passing async trait interfaces back and forth across the FFI
+// Pass synchronous trait interfaces across the FFI.
 add_task(() =>
   testSyncTraitInterfaceFromJs(
     roundtripTestTraitInterface(createTestTraitInterface(42))

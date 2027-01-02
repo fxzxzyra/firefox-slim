@@ -1,10 +1,8 @@
 # Threading
 
-Many Rust components are implemented with a blocking API - eg, they'll block on a database, network etc.
-We can't naively block the JS main thread calling the component, since that could freeze the entire Firefox UI.
-We therefore allow every sync callable to configure how it is presented to JS, with an appropriate background thread async mechanism used as necessary.
-
-Functions that block must either be `async` in Rust or configured to be `wrapped-async` on Desktop.
+Calls from JavaScript start on the main thread. Choose the dispatch mode
+in `toolkit/components/uniffi-bindgen-gecko-js/config.toml` based on
+whether the Rust operation can block.
 
 ## Sync calls
 
@@ -21,50 +19,36 @@ Here are some examples:
 
 ## Wrapped-async calls
 
-Sync Rust functions/methods/constructors can be configured to be wrapped-async to avoid blocking the main thread.
-These functions are scheduled to run on a worker thread in the generated C++ code and the result is returned to JavaScript via a promise.
-`toolkit/components/uniffi-bindgen-gecko-js/config.toml` configures which sync functions should be wrapped-async.
+Use `AsyncWrapped` for blocking synchronous Rust functions, methods and
+constructors. The generated C++ dispatches the call to a worker thread
+and returns a promise to JavaScript.
 
 ## Async calls
 
-Rust async calls can be used from JavaScript as long as they are well-behaved and do not perform blocking operations between `await` points.
-
-The only way to currently handle blocking operations in async functions is via async [trait interface methods](https://mozilla.github.io/uniffi-rs/latest/types/interfaces.html#exposing-traits-as-interfaces).
-For example, Rust code can define a `Storage` trait with async save/load methods.
-This code can then be implemented in `async` JavaScript functions.
-This essentially means that blocking operations are handled by the SpiderMonkey JavaScript engine and the Rust code is non-blocking async code that awaits that.
-
-Alternatively, trait interfaces can be implemented by Desktop Rust code.
-This probably means using the {doc}`Firefox Rust XPCOM bridge </writing-rust-code/xpcom>` to implement the callback interfaces.
+A Rust future must yield while waiting for I/O. Marking a function
+`async` does not move blocking work off the main thread.
 
 ## Can synchronous calls lock Mutexes?
 
-UniFFI interfaces must be `Send + Sync`, since once they're passed to a foreign language that foreign language is free to move them between threads.
-This is typically achieved by using a Mutex to protect the inner data.
-
-In general, sync functions can lock these mutexes if the component does not have wrapped-async functions.
-Digging deeper:
-
-* If a component only exports sync functions, then the mutex will always be available so locking it is non-blocking.
-* If the component exports wrapped-async calls, then locking the mutex is blocking if the wrapped-async calls also use the mutex.
-  In this case, the sync functions may need to wait for the wrapped-async methods to finish and those functions are running blocking code.
-* If a component exports async functions, then locking the mutex is non-blocking as long as the async functions are well-behaved.
-  The only exception to this rule is if the async functions perform blocking IO without awaiting it or if they hold the mutex between await points.
-  Sync functions cannot use async mutexes, so those are not an issue.
+Check every holder of the lock. A synchronous call can block the main
+thread if a worker holds the same mutex during I/O. Keep critical sections
+short and release the lock before awaiting work or calling JavaScript,
+which can reenter the component.
 
 ## Callback interface methods
 
-A related issue comes up for callback interface methods.
-JavaScript code can only be run from the main thread.
-This means `async`/`wrapped-async` Rust calls running off the main thread can't make a synchronous callback interface calls.
-UniFFI provides a couple ways to work around this.
+The callback runs in JavaScript on the main thread. Choose the mode
+according to where Rust invokes it and whether Rust needs the result.
 
-## Fire-and-forget callback interface methods
+- `Sync` requires the Rust caller to be on the main thread. It can return
+  a value or report a declared error immediately. A worker running an
+  `AsyncWrapped` method cannot invoke this kind of callback directly.
+- `FireAndForget` schedules a notification on the main thread. Use it
+  for a synchronous callback interface method that needs no result or
+  error in Rust, such as `EventSink.on_event`.
+- For a Rust async callback, await the JavaScript result. The generated
+  bridge schedules the call on the main thread and completes the Rust
+  future when the promise settles.
 
-Sync callback interface methods are currently always wrapped to be "fire-and-forget".
-This means the JavaScript call is scheduled to run asynchronously and no value is returned back to Rust.
-This is currently the only way to run synchronous callback interface methods and only works with methods that don't return values.
-
-## Async Rust -> async callback interface methods are ok
-
-Async callback interface methods can be called from async Rust code and don't require any special caveats.
+See [JavaScript callback interfaces](../uniffi-bindgen-gecko-js-dev-guide/js-callback-interfaces.md)
+for dispatch and handle lifetimes.

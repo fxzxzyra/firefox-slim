@@ -8,43 +8,41 @@
 
 ## JavaScript layer
 
-The generated JavaScript bindings create a [UniFFICallbackHandler](https://searchfox.org/mozilla-central/rev/b5ab48b8c33faf53817cb2ef64c8523a469ef695/dom/chrome-webidl/UniFFI.webidl#75) for each callback interface.
-This stores the callback interface implementations that are manually written by Firefox engineers.
-These are stored in a map, where the key is an integer handle for the callback interface.
+Each generated callback interface registers a `UniFFICallbackHandler`
+with `UniFFIScaffolding.registerCallbackHandler()`. The interface ID
+selects the handler, the object handle identifies the JavaScript
+implementation, and the method index selects a method on that object.
 
-`UniFFICallbackHandler.callAsync` is used by the C++ layer to invoke callback interface methods.
-See below for why we only currently have `callAsync()`.
-`UniFFICallbackHandler.callAsync()` inputs:
-
-* The object handle
-* The method index
-* Each argument for the callback method, after being lowered by JavaScript.
-
-`UniFFICallbackHandler.callAsync()` returns a `UniFFIScaffoldingCallResult`.
-Like with [Rust calls](./rust-calls.md), this is a `UniffiCallStatus` combined with a return value.
-
-For each callback interface, the JavaScript layer calls `UniFFIScaffolding.registerCallbackHandler()` with the `UniFFICallbackHandler` for that interface.
-Like with Rust calls, the bindings code generates a unique ID to identify each callback interface.
+The handler lifts the arguments before calling the implementation.
+`callSync()` returns a `UniFFIScaffoldingCallResult` immediately.
+`callAsync()` returns a promise for the same result type. Both lower
+the return value or a declared error into the result.
 
 ## C++ layer
 
-The C++ layer acts as a bridge between the generated Rust code and the generated JavaScript code.
-It registers a vtable with the Rust code where each field points to a generated C function that:
+Rust calls functions in a generated vtable. The generator uses the
+callback signature and the component's `async_wrappers` settings in
+`toolkit/components/uniffi-bindgen-gecko-js/config.toml` to choose
+the dispatch path:
 
-* Looks up the `UniFFICallbackHandler` registered with `UniFFIScaffolding.registerCallbackHandler()`
-* Lifts all passed arguments and passes them to the `UniFFICallbackHandler`.
-* For fire-and-forget calls:
-  * Calls `UniFFICallbackHandler.callAsync()` with the lifted arguments then discards the returned Promise.
-  * Note: sync calls are currently always wrapped to be "fire-and-forget" callbacks
-* For async calls:
-  * Calls `UniFFICallbackHandler.callAsync()` with the lifted arguments getting back a Promise object.
-  * Appends a [PromiseNativeHandler](https://searchfox.org/firefox-main/source/dom/promise/PromiseNativeHandler.h) to promise object.
-  * The `PromiseNativeHandler` completes the promise by calling the complete callback as described in the [UniFFI FFI internals doc](https://mozilla.github.io/uniffi-rs/latest/internals/async-ffi.html#completing-async-methods-with-complete_func).
-  * The `PromiseNativeHandler` also has code to handle a rejected promise by calling the complete callback with `RustCallStatusCode::UnexpectedError`.
+- A `Sync` method asserts that the caller is on the main thread, invokes
+  `callSync()` and passes the result and status back to Rust. The
+  `TestCallbackInterface` fixture exercises both record returns and
+  declared errors.
+- A `FireAndForget` method schedules `callAsync()` on the main thread
+  and discards the promise. Rust does not wait for the notification.
+- An async method schedules `callAsync()` on the main thread and
+  attaches a `PromiseNativeHandler` to the promise. The handler calls
+  the [UniFFI completion function](https://mozilla.github.io/uniffi-rs/latest/internals/async-ffi.html#completing-async-methods-with-complete_func)
+  with the result or reports an unexpected error on rejection.
 
 ## Freeing Callback Interface Objects
 
-Each VTable also has a `uniffi_free` method.
-When the Rust code drops the callback interface object, the generated UniFFI code arranges for `uniffi_free` to be called.
-When this happens, the C++ generated function calls `UniFFICallbackHandler.destroy()`.
-The generated JavaScript handles that by removing the entry from the callback interface map.
+A method call borrows the JavaScript object. When Rust releases its last
+reference, the bridge schedules `destroy()` on the main thread. This
+removes the map entry and frees the handle. When a handle is returned
+to JavaScript instead, `takeCallbackObj()` releases the reference and
+destroys the entry if the count reaches zero.
+
+A synchronous result can therefore be available before the handler
+has processed the final release.
