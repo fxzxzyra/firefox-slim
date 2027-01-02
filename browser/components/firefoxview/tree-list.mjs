@@ -43,11 +43,6 @@ export class TreeList extends FxviewTabListBase {
     label: { type: String },
     showFullUrl: { type: Boolean },
     mediumView: { type: Boolean, reflect: true, attribute: "medium-view" },
-    inactiveWindow: {
-      type: Boolean,
-      reflect: true,
-      attribute: "inactive-window",
-    },
     rowsDraggable: { type: Boolean },
     managementColumns: { type: Array },
   };
@@ -140,14 +135,13 @@ export class TreeList extends FxviewTabListBase {
   }
 
   itemTemplate = (tabItem, i) => {
-    const tabIndex = this.treeView?.isActiveNode(this, tabItem.guid) ? 0 : -1;
+    const { treeView } = this;
+    const isTabStop = treeView
+      ? treeView.isActiveNode(this, tabItem.guid)
+      : i === this.activeIndex;
     return html`
       <view-tree-row
-        ?active=${i == this.activeIndex}
-        .canClose=${ifDefined(tabItem.canClose)}
         compact
-        .currentActiveElementId=${this.currentActiveElementId}
-        .closeRequested=${tabItem.closeRequested}
         .containerObj=${tabItem.containerObj}
         .showContainer=${this.hasContainerTab}
         .dateTimeFormat=${this.dateTimeFormat}
@@ -160,7 +154,6 @@ export class TreeList extends FxviewTabListBase {
         .managementLevel=${this.level}
         .mediumView=${this.mediumView}
         .showFullUrl=${this.showFullUrl}
-        .inactiveWindow=${this.inactiveWindow}
         role=${this.inTree ? "treeitem" : "listitem"}
         aria-label=${ifDefined(
           this.managementColumns?.length
@@ -183,7 +176,8 @@ export class TreeList extends FxviewTabListBase {
           ? this.isTabItemSelected(tabItem)
           : ifDefined(undefined)}
         .tabElement=${ifDefined(tabItem.tabElement)}
-        tabindex=${tabIndex}
+        tabindex=${isTabStop ? 0 : -1}
+        @focus=${treeView ? null : () => this.setActiveControl(i)}
         .time=${tabItem.time}
         .visitCount=${tabItem.visitCount}
         .timeMsPref=${this.timeMsPref}
@@ -292,10 +286,6 @@ function onColorSchemeChange() {
 /**
  * A Firefox View tree row.
  *
- * Three Boolean states coexist on this row and they each mean something
- * different:
- *   - `active`   (inherited from FxviewTabRowBase): the row currently has
- *                keyboard focus via the parent list's activeIndex.
  *   - `selected`: the row is selected through the TreeView (user
  *                click or multi-select inside the panel).
  *   - `current`:  the row's tabElement is gBrowser.selectedTab. Tracked
@@ -314,11 +304,6 @@ export class TreeRow extends FxviewTabRowBase {
     managementItem: { type: Object },
     managementLevel: { type: Number },
     mediumView: { type: Boolean, reflect: true, attribute: "medium-view" },
-    inactiveWindow: {
-      type: Boolean,
-      reflect: true,
-      attribute: "inactive-window",
-    },
   };
 
   static queries = {
@@ -481,13 +466,9 @@ export class TreeRow extends FxviewTabRowBase {
         class=${classMap({
           "fxview-tab-row-main": true,
           "management-row": !!this.managementColumns?.length,
-          "no-action-button-row": this.canClose === false,
           muted: this.indicators?.includes("muted"),
           attention: this.indicators?.includes("attention"),
           soundplaying: this.indicators?.includes("soundplaying"),
-          "activemedia-blocked": this.indicators?.includes(
-            "activemedia-blocked"
-          ),
         })}
         style=${styleMap(
           this.managementColumns?.length
@@ -499,7 +480,6 @@ export class TreeRow extends FxviewTabRowBase {
               }
             : {}
         )}
-        ?disabled=${this.closeRequested}
         href=${ifDefined(this.url)}
         id="fxview-tab-row-main"
         tabindex="-1"

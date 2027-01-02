@@ -162,7 +162,14 @@ add_task(async function test_contextMenuMoveTabsToNewSplitView() {
   let aboutOpenTabsWindow = document.querySelector(
     "hbox.deck-selected.split-view-panel browser"
   ).contentWindow;
-  openTabsComponent.tabList.rowEls[0].focus();
+  await SimpleTest.promiseFocus(aboutOpenTabsWindow);
+  const search = openTabsComponent.shadowRoot.querySelector("moz-input-search");
+  search.focus();
+  await focusWithKeyboard(
+    openTabsComponent.tabList.rowEls[0],
+    "KEY_Tab",
+    aboutOpenTabsWindow
+  );
 
   info("Focus the next row.");
   await focusWithKeyboard(
@@ -196,6 +203,14 @@ add_task(async function test_contextMenuMoveTabsToNewSplitView() {
   await focusWithKeyboard(
     openTabsComponent.tabList.rowEls[1],
     "KEY_ArrowUp",
+    aboutOpenTabsWindow
+  );
+
+  info("Tab back into the list at the last focused row.");
+  search.focus();
+  await focusWithKeyboard(
+    openTabsComponent.tabList.rowEls[1],
+    "KEY_Tab",
     aboutOpenTabsWindow
   );
 

@@ -37,11 +37,6 @@
   :host([compact]) & {
     grid-template-columns: min-content minmax(0, 1fr);
   }
-
-  &[disabled] {
-    pointer-events: none;
-    color: var(--text-color-disabled);
-  }
 }
 
 .fxview-tab-row-main,

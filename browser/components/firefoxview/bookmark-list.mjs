@@ -333,19 +333,14 @@ export class BookmarkList extends TreeList {
     }
     return html`
       <bookmark-row
-        ?active=${i == this.activeIndex}
         ?cutting=${this.cutGuids.has(tabItem.bookmarkGuid)}
         draggable="true"
         .managementColumns=${this.managementColumns}
         .managementItem=${tabItem}
         .managementLevel=${this.level}
-        .canClose=${ifDefined(tabItem.canClose)}
         compact
-        .currentActiveElementId=${this.currentActiveElementId}
-        .closeRequested=${tabItem.closeRequested}
         .guid=${ifDefined(tabItem.guid)}
         .hasPopup=${this.hasPopup}
-        .indicators=${tabItem.indicators}
         role="treeitem"
         aria-label=${title}
         aria-level=${this.level}
@@ -358,7 +353,6 @@ export class BookmarkList extends TreeList {
         .secondaryL10nArgs=${ifDefined(tabItem.secondaryL10nArgs)}
         .secondaryL10nId=${tabItem.secondaryL10nId}
         .selected=${this.isTabItemSelected(tabItem)}
-        .tabElement=${ifDefined(tabItem.tabElement)}
         tabindex=${tabIndex}
         .title=${title}
         .url=${tabItem.url}
