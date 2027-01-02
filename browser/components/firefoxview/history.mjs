@@ -37,21 +37,23 @@ const historyLocalization = new Localization(["browser/firefoxView.ftl"], true);
 
 const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 
+const HISTORY_SORT_OPTIONS = [
+  ["date", "firefoxview-sort-history-by-date-label"],
+  ["site", "firefoxview-sort-history-by-site-label"],
+  ["title", "firefoxview-history-sort-name"],
+  ["url", "firefoxview-history-sort-url"],
+  ["tags", "firefoxview-management-field-tags"],
+  ["lastvisited", "firefoxview-history-sort-last-visit"],
+  ["mostvisited", "firefoxview-history-sort-visit-count"],
+];
+
 class HistoryInView extends ViewPage {
   constructor() {
     super();
     this.columns = new ManagementColumns(this, {
       id: "history",
       definitions: HISTORY_COLUMNS,
-      sortKeys: [
-        "date",
-        "site",
-        "title",
-        "url",
-        "tags",
-        "lastvisited",
-        "mostvisited",
-      ],
+      sortKeys: HISTORY_SORT_OPTIONS.map(([key]) => key),
       onSort: (key, descending, userInitiated) =>
         this.#setSort(key, descending, userInitiated),
     });
@@ -60,8 +62,6 @@ class HistoryInView extends ViewPage {
       this.controller.sortDescending = this.columns.sort.descending;
     }
     this._started = false;
-    // Setting maxTabsLength to -1 for no max
-    this.maxTabsLength = -1;
     this.fullyUpdated = false;
     this.cumulativeSearches = 0;
   }
@@ -456,41 +456,33 @@ class HistoryInView extends ViewPage {
   }
 
   onChangeSortOption(e) {
-    this.clearGroupContext();
-    this.panelList?.hide(undefined, { force: true });
-    this.treeView.resetSelection();
-    this.controller.onChangeSortOption(e);
-    this.columns.saveSort(
-      this.controller.sortOption,
-      this.controller.sortDescending
-    );
-    Glean.firefoxviewNext.sortHistoryTabs.record({
-      sort_type: this.controller.sortOption,
-      search_start: this.controller.searchQuery ? "true" : "false",
-    });
+    const key = e.target.value;
+    const descending = !["site", "title", "url", "tags"].includes(key);
+    this.#setSort(key, descending, true);
   }
 
   onChangeSortDirection(e) {
-    this.clearGroupContext();
-    this.panelList?.hide(undefined, { force: true });
-    this.treeView.resetSelection();
-    this.controller.onChangeSortDirection(e);
-    this.columns.saveSort(
+    this.#setSort(
       this.controller.sortOption,
-      this.controller.sortDescending
+      e.target.value === "descending",
+      false
     );
   }
 
-  #setSort(key, descending, userInitiated) {
-    key =
-      { lastVisitTime: "lastvisited", visitCount: "mostvisited" }[key] || key;
+  #resetSelection() {
     this.clearGroupContext();
     this.panelList?.hide(undefined, { force: true });
     this.treeView.resetSelection();
+  }
+
+  #setSort(key, descending, recordTelemetry) {
+    key =
+      { lastVisitTime: "lastvisited", visitCount: "mostvisited" }[key] || key;
+    this.#resetSelection();
     this.controller.sortOption = key;
     this.controller.sortDescending = descending;
     this.columns.saveSort(key, descending);
-    if (userInitiated) {
+    if (recordTelemetry) {
       Glean.firefoxviewNext.sortHistoryTabs.record({
         sort_type: key,
         search_start: this.controller.searchQuery ? "true" : "false",
@@ -500,15 +492,10 @@ class HistoryInView extends ViewPage {
   }
 
   onSearchQuery(e) {
-    this.clearGroupContext();
-    this.panelList?.hide(undefined, { force: true });
-    this.treeView.resetSelection();
-    if (!this.recentBrowsing) {
-      Glean.firefoxviewNext.searchInitiatedSearch.record({
-        page: "history",
-      });
-    }
-    this.controller.onSearchQuery(e);
+    this.#resetSelection();
+    Glean.firefoxviewNext.searchInitiatedSearch.record({ page: "history" });
+    this.controller.searchQuery = e.detail.query;
+    this.controller.updateCache();
     this.cumulativeSearches = this.controller.searchQuery
       ? this.cumulativeSearches + 1
       : 0;
@@ -700,7 +687,7 @@ class HistoryInView extends ViewPage {
         secondaryActionClass="options-button"
         dateTimeFormat=${dateTimeFormat}
         hasPopup="menu"
-        maxTabsLength=${this.maxTabsLength}
+        .maxTabsLength=${-1}
         .searchQuery=${this.controller.searchQuery}
         .tabItems=${items}
         @fxview-tab-list-primary-action=${this.onPrimaryAction}
@@ -813,15 +800,7 @@ class HistoryInView extends ViewPage {
             role="radiogroup"
             data-l10n-id="firefoxview-history-sort-fields"
           >
-            ${[
-              ["date", "firefoxview-sort-history-by-date-label"],
-              ["site", "firefoxview-sort-history-by-site-label"],
-              ["title", "firefoxview-history-sort-name"],
-              ["url", "firefoxview-history-sort-url"],
-              ["tags", "firefoxview-management-field-tags"],
-              ["lastvisited", "firefoxview-history-sort-last-visit"],
-              ["mostvisited", "firefoxview-history-sort-visit-count"],
-            ].map(
+            ${HISTORY_SORT_OPTIONS.map(
               ([value, label]) =>
                 html`<div class="history-sort-option">
                   <input
@@ -909,7 +888,6 @@ class HistoryInView extends ViewPage {
         </card-container>
         ${this.cardsTemplate}
       </div>
-      ${null}
     `;
   }
 

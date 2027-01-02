@@ -139,7 +139,7 @@ export class HistoryController {
     Services.prefs.setBoolPref(IMPORT_HISTORY_DISMISSED_PREF, true);
   }
 
-  deleteFromHistory(pages = [this.host.triggerNode]) {
+  deleteFromHistory(pages) {
     const urls = [...new Set(pages.filter(Boolean).map(page => page.url))];
     return urls.length
       ? lazy.PlacesUtils.history.remove(urls)
@@ -202,34 +202,12 @@ export class HistoryController {
     }
   }
 
-  onSearchQuery(e) {
-    this.searchQuery = e.detail.query;
-    this.updateCache();
-  }
-
-  onChangeSortOption(e) {
-    this.sortOption = e.target.value;
-    this.sortDescending = !["site", "title", "url", "tags"].includes(
-      this.sortOption
-    );
-    this.updateCache();
-  }
-
-  onChangeSortDirection(e) {
-    this.sortDescending = e.target.value === "descending";
-    this.updateCache();
-  }
-
   get isFlatSort() {
     return this.sortOption !== "date" && this.sortOption !== "site";
   }
 
   get historyVisits() {
     return this.historyCache.entries || [];
-  }
-
-  get isHistoryPending() {
-    return this.historyCache.entries === null;
   }
 
   get searchResults() {
