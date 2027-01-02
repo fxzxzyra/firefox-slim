@@ -340,7 +340,6 @@ export class BookmarkList extends TreeList {
         .managementItem=${tabItem}
         .managementLevel=${this.level}
         .canClose=${ifDefined(tabItem.canClose)}
-        .closedId=${ifDefined(tabItem.closedId)}
         compact
         .currentActiveElementId=${this.currentActiveElementId}
         .closeRequested=${tabItem.closeRequested}

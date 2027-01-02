@@ -11,10 +11,6 @@ import {
 import { MAX_TABS_FOR_RECENT_BROWSING } from "./helpers.mjs";
 import { searchTabList } from "./search-helpers.mjs";
 import { ViewPage } from "./viewpage.mjs";
-// eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/firefoxview/card-container.mjs";
-// eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/firefoxview/fxview-tab-list.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -30,18 +26,11 @@ const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 const INCLUDE_CLOSED_TABS_FROM_CLOSED_WINDOWS =
   "browser.sessionstore.closedTabsFromClosedWindows";
 
-function getWindow() {
-  return window.browsingContext.embedderWindowGlobal.browsingContext.window;
-}
-
 class RecentlyClosedTabsInView extends ViewPage {
   constructor() {
     super();
     this._started = false;
     this.boundObserve = (...args) => this.observe(...args);
-    this.maxTabsLength = this.recentBrowsing
-      ? MAX_TABS_FOR_RECENT_BROWSING
-      : -1;
     this.recentlyClosedTabs = [];
     this.searchQuery = "";
     this.searchResults = null;
@@ -67,7 +56,7 @@ class RecentlyClosedTabsInView extends ViewPage {
     if (
       topic == SS_NOTIFY_CLOSED_OBJECTS_CHANGED ||
       (topic == SS_NOTIFY_BROWSER_SHUTDOWN_FLUSH &&
-        subject.documentGlobal == getWindow())
+        subject.documentGlobal == this.getWindow())
     ) {
       this.updateRecentlyClosedTabs();
     }
@@ -137,74 +126,61 @@ class RecentlyClosedTabsInView extends ViewPage {
     this.start();
   }
 
-  getTabStateValue(tab, key) {
-    let value = "";
-    const tabEntries = tab.state.entries;
-    const activeIndex = tab.state.index - 1;
-
-    if (activeIndex >= 0 && tabEntries[activeIndex]) {
-      value = tabEntries[activeIndex][key];
-    }
-
-    return value;
-  }
-
   updateRecentlyClosedTabs() {
-    const sourceWindow = getWindow();
-    let recentlyClosedTabsData = lazy.SessionStore.getClosedTabData({
+    const sourceWindow = this.getWindow();
+    const tabs = lazy.SessionStore.getClosedTabData({
       sourceWindow,
     });
     if (
       !lazy.PrivateBrowsingUtils.isWindowPrivate(sourceWindow) &&
       Services.prefs.getBoolPref(INCLUDE_CLOSED_TABS_FROM_CLOSED_WINDOWS)
     ) {
-      recentlyClosedTabsData.push(
+      tabs.push(
         ...lazy.SessionStore.getClosedTabDataFromClosedWindows()
       );
     }
-    // sort the aggregated list to most-recently-closed first
-    recentlyClosedTabsData.sort((a, b) => b.closedAt - a.closedAt);
-    this.recentlyClosedTabs = recentlyClosedTabsData;
-    this.normalizeRecentlyClosedData();
-    if (this.searchQuery) {
-      this.#updateSearchResults();
-    }
+    tabs.sort((a, b) => b.closedAt - a.closedAt);
+    this.recentlyClosedTabs = tabs.map(tab => {
+      const url = tab.state.entries[tab.state.index - 1]?.url ?? "";
+      return {
+        closedId: tab.closedId,
+        sourceClosedId: tab.sourceClosedId,
+        sourceWindowId: tab.sourceWindowId,
+        time: tab.closedAt,
+        title: tab.title,
+        url,
+        icon: lazy.FaviconUtils.getTabIconForDisplay(tab.image, window),
+        primaryL10nId: "fxviewtabrow-tabs-list-tab",
+        primaryL10nArgs: JSON.stringify({ targetURI: url }),
+        secondaryL10nId: "firefoxview-closed-tabs-dismiss-tab",
+        secondaryL10nArgs: JSON.stringify({ tabTitle: tab.title }),
+      };
+    });
+    this.#updateSearchResults();
     this.requestUpdate();
   }
 
-  normalizeRecentlyClosedData() {
-    // Normalize data for fxview-tabs-list
-    this.recentlyClosedTabs.forEach(recentlyClosedItem => {
-      const targetURI = this.getTabStateValue(recentlyClosedItem, "url");
-      recentlyClosedItem.time = recentlyClosedItem.closedAt;
-      recentlyClosedItem.icon = lazy.FaviconUtils.getTabIconForDisplay(
-        recentlyClosedItem.image,
-        window
-      );
-      recentlyClosedItem.primaryL10nId = "fxviewtabrow-tabs-list-tab";
-      recentlyClosedItem.primaryL10nArgs = JSON.stringify({
-        targetURI: typeof targetURI === "string" ? targetURI : "",
-      });
-      recentlyClosedItem.secondaryL10nId =
-        "firefoxview-closed-tabs-dismiss-tab";
-      recentlyClosedItem.secondaryL10nArgs = JSON.stringify({
-        tabTitle: recentlyClosedItem.title,
-      });
-      recentlyClosedItem.url = targetURI;
-    });
+  #actionDetails(row) {
+    return {
+      position: Array.from(this.tabList.rowEls).indexOf(row) + 1,
+      delta: (Date.now() - row.time) / 1000,
+      page: this.recentBrowsing ? "recentbrowsing" : "recentlyclosed",
+    };
   }
 
   onReopenTab(e) {
-    const closedId = parseInt(e.originalTarget.closedId, 10);
-    const sourceClosedId = parseInt(e.originalTarget.sourceClosedId, 10);
-
-    const win = getWindow();
+    const { closedId, sourceClosedId } = e.originalTarget;
+    const win = this.getWindow();
     const activeTabBeforeRestore = e.detail.originalEvent.ctrlKey
       ? win.gBrowser?.selectedTab
       : null;
 
-    if (isNaN(sourceClosedId)) {
-      lazy.SessionStore.undoCloseById(closedId, undefined, win);
+    if (sourceClosedId == null) {
+      lazy.SessionStore.undoCloseById(
+        closedId,
+        lazy.PrivateBrowsingUtils.isWindowPrivate(win),
+        win
+      );
     } else {
       lazy.SessionStore.undoClosedTabFromClosedWindow(
         { sourceClosedId },
@@ -220,18 +196,9 @@ class RecentlyClosedTabsInView extends ViewPage {
       win.gBrowser.selectedTab = activeTabBeforeRestore;
     }
 
-    // Record telemetry
-    let tabClosedAt = parseInt(e.originalTarget.time);
-    const position =
-      Array.from(this.tabList.rowEls).indexOf(e.originalTarget) + 1;
-
-    let now = Date.now();
-    let deltaSeconds = (now - tabClosedAt) / 1000;
-    Glean.firefoxviewNext.recentlyClosedTabs.record({
-      position,
-      delta: deltaSeconds,
-      page: this.recentBrowsing ? "recentbrowsing" : "recentlyclosed",
-    });
+    Glean.firefoxviewNext.recentlyClosedTabs.record(
+      this.#actionDetails(e.originalTarget)
+    );
     if (this.searchQuery) {
       Glean.firefoxview.cumulativeSearches[
         this.recentBrowsing ? "recentbrowsing" : "recentlyclosed"
@@ -241,39 +208,17 @@ class RecentlyClosedTabsInView extends ViewPage {
   }
 
   onDismissTab(e) {
-    const closedId = parseInt(e.originalTarget.closedId, 10);
-    const sourceClosedId = parseInt(e.originalTarget.sourceClosedId, 10);
-    const sourceWindowId = e.originalTarget.sourceWindowId;
-    if (!isNaN(sourceClosedId)) {
-      // the sourceClosedId is an identifier for a now-closed window the tab
-      // was closed in.
-      lazy.SessionStore.forgetClosedTabById(closedId, {
-        sourceClosedId,
-      });
+    const { closedId, sourceClosedId, sourceWindowId } = e.originalTarget;
+    let source;
+    if (sourceClosedId != null) {
+      source = { sourceClosedId };
     } else if (sourceWindowId) {
-      // the sourceWindowId is an identifier for a currently-open window the tab
-      // was closed in.
-      lazy.SessionStore.forgetClosedTabById(closedId, {
-        sourceWindowId,
-      });
-    } else {
-      // without either identifier, SessionStore will need to walk its window collections
-      // to find the close tab with matching closedId
-      lazy.SessionStore.forgetClosedTabById(closedId);
+      source = { sourceWindowId };
     }
-
-    // Record telemetry
-    let tabClosedAt = parseInt(e.originalTarget.time);
-    const position =
-      Array.from(this.tabList.rowEls).indexOf(e.originalTarget) + 1;
-
-    let now = Date.now();
-    let deltaSeconds = (now - tabClosedAt) / 1000;
-    Glean.firefoxviewNext.dismissClosedTabTabs.record({
-      position,
-      delta: deltaSeconds,
-      page: this.recentBrowsing ? "recentbrowsing" : "recentlyclosed",
-    });
+    lazy.SessionStore.forgetClosedTabById(closedId, source);
+    Glean.firefoxviewNext.dismissClosedTabTabs.record(
+      this.#actionDetails(e.originalTarget)
+    );
   }
 
   updated() {

@@ -272,18 +272,6 @@ export class FxviewTabListBase extends MozLitElement {
   }
 
   itemTemplate = (tabItem, i) => {
-    let time;
-    if (tabItem.time || tabItem.closedAt) {
-      let stringTime = (tabItem.time || tabItem.closedAt).toString();
-      // Different APIs return time in different units, so we use
-      // the length to decide if it's milliseconds or nanoseconds.
-      if (stringTime.length === 16) {
-        time = (tabItem.time || tabItem.closedAt) / 1000;
-      } else {
-        time = tabItem.time || tabItem.closedAt;
-      }
-    }
-
     return html`
       <fxview-tab-row
         ?active=${i == this.activeIndex}
@@ -300,10 +288,10 @@ export class FxviewTabListBase extends MozLitElement {
         .tertiaryActionClass=${this.tertiaryActionClass}
         .sourceClosedId=${tabItem.sourceClosedId}
         .sourceWindowId=${tabItem.sourceWindowId}
-        .closedId=${tabItem.closedId || tabItem.closedId}
+        .closedId=${tabItem.closedId}
         role="listitem"
         .tabElement=${tabItem.tabElement}
-        .time=${time}
+        .time=${tabItem.time}
         .title=${tabItem.title}
         .url=${tabItem.url}
         .searchQuery=${this.searchQuery}
@@ -366,7 +354,7 @@ customElements.define("fxview-tab-list", FxviewTabListBase);
  * @property {string} hasPopup - The aria-haspopup attribute for the secondary action, if required
  * @property {number} closedId - The tab ID for when the tab item was closed.
  * @property {number} sourceClosedId - The closedId of the closed window its from if applicable
- * @property {number} sourceWindowId - The sessionstore id of the window its from if applicable
+ * @property {string} sourceWindowId - The sessionstore id of the window its from if applicable
  * @property {string} favicon - The favicon for the tab item.
  * @property {string} primaryL10nId - The l10n id used for the primary action element
  * @property {string} primaryL10nArgs - The l10n args used for the primary action element

@@ -150,18 +150,6 @@ export class OpenTabsTabList extends FxviewTabListBase {
   }
 
   itemTemplate = (tabItem, i) => {
-    let time;
-    if (tabItem.time || tabItem.closedAt) {
-      let stringTime = (tabItem.time || tabItem.closedAt).toString();
-      // Different APIs return time in different units, so we use
-      // the length to decide if it's milliseconds or nanoseconds.
-      if (stringTime.length === 16) {
-        time = (tabItem.time || tabItem.closedAt) / 1000;
-      } else {
-        time = tabItem.time || tabItem.closedAt;
-      }
-    }
-
     return html`<opentabs-tab-row
       ?active=${i == this.activeIndex}
       class=${classMap({
@@ -182,14 +170,11 @@ export class OpenTabsTabList extends FxviewTabListBase {
       .tertiaryL10nArgs=${ifDefined(tabItem.tertiaryL10nArgs)}
       .secondaryActionClass=${this.secondaryActionClass}
       .tertiaryActionClass=${ifDefined(this.tertiaryActionClass)}
-      .sourceClosedId=${ifDefined(tabItem.sourceClosedId)}
-      .sourceWindowId=${ifDefined(tabItem.sourceWindowId)}
-      .closedId=${ifDefined(tabItem.closedId || tabItem.closedId)}
       role=${this.pinnedTabsGridView && tabItem.indicators?.includes("pinned")
         ? "presentation"
         : "listitem"}
       .tabElement=${ifDefined(tabItem.tabElement)}
-      .time=${ifDefined(time)}
+      .time=${ifDefined(tabItem.time)}
       .title=${tabItem.title}
       .url=${tabItem.url}
       .searchQuery=${ifDefined(this.searchQuery)}

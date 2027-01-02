@@ -141,18 +141,10 @@ export class TreeList extends FxviewTabListBase {
 
   itemTemplate = (tabItem, i) => {
     const tabIndex = this.treeView?.isActiveNode(this, tabItem.guid) ? 0 : -1;
-    let time;
-    if (tabItem.time) {
-      // Some APIs report the timestamp in microseconds (16 digits); the row
-      // expects milliseconds.
-      const stringTime = tabItem.time.toString();
-      time = stringTime.length === 16 ? tabItem.time / 1000 : tabItem.time;
-    }
     return html`
       <view-tree-row
         ?active=${i == this.activeIndex}
         .canClose=${ifDefined(tabItem.canClose)}
-        .closedId=${ifDefined(tabItem.closedId)}
         compact
         .currentActiveElementId=${this.currentActiveElementId}
         .closeRequested=${tabItem.closeRequested}
@@ -189,11 +181,9 @@ export class TreeList extends FxviewTabListBase {
         aria-selected=${this.inTree
           ? this.isTabItemSelected(tabItem)
           : ifDefined(undefined)}
-        .sourceClosedId=${ifDefined(tabItem.sourceClosedId)}
-        .sourceWindowId=${ifDefined(tabItem.sourceWindowId)}
         .tabElement=${ifDefined(tabItem.tabElement)}
         tabindex=${tabIndex}
-        .time=${time}
+        .time=${tabItem.time}
         .visitCount=${tabItem.visitCount}
         .timeMsPref=${this.timeMsPref}
         .title=${tabItem.title}
