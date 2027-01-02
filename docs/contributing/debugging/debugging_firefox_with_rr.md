@@ -24,13 +24,7 @@ Firefox developers are strongly encouraged to build rr from source. If your Fire
 
 ## Recording Firefox
 
-To record Firefox running normally, simply launch it under rr as you would if running it under valgrind or gdb
-
-```bash
-rr $ff-objdir/dist/bin/firefox ...
-```
-
-or use mach
+Launch the local build through mach so rr inherits the build directory and library search path.
 
 ```bash
 ./mach run --debugger=rr

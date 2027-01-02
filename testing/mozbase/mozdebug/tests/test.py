@@ -2,63 +2,60 @@
 
 import os
 
+import mozdebug
 import mozunit
 import pytest
-from mozdebug.mozdebug import (
-    _DEBUGGER_PRIORITIES,
-    DebuggerSearch,
-    get_default_debugger_name,
-)
 
 here = os.path.abspath(os.path.dirname(__file__))
 
 
 @pytest.fixture
 def set_debuggers(monkeypatch):
-    debugger_dir = os.path.join(here, "fake_debuggers")
-
-    def _set_debuggers(*debuggers):
-        dirs = []
-        for d in debuggers:
-            if d.endswith(".exe"):
-                d = d[: -len(".exe")]
-            dirs.append(os.path.join(debugger_dir, d))
+    def set_path(*names):
+        dirs = [os.path.join(here, "fake_debuggers", name) for name in names]
         monkeypatch.setenv("PATH", os.pathsep.join(dirs))
 
-    return _set_debuggers
+    return set_path
 
 
-@pytest.mark.parametrize("os_name", ["android", "linux", "mac", "win", "unknown"])
-def test_default_debugger_name(os_name, set_debuggers, monkeypatch):
-    import sys
+@pytest.mark.parametrize(
+    "available, first, fallback",
+    [
+        (("lldb", "cgdb", "gdb"), "gdb", "gdb"),
+        (("lldb", "cgdb"), None, "cgdb"),
+        (("lldb",), None, "lldb"),
+        ((), None, None),
+    ],
+)
+def test_default_debugger_name(set_debuggers, available, first, fallback):
+    set_debuggers(*available)
+    assert mozdebug.get_default_debugger_name() == first
+    search = mozdebug.DebuggerSearch.KeepLooking
+    assert mozdebug.get_default_debugger_name(search) == fallback
 
-    import mozinfo
 
-    def update_os_name(*args, **kwargs):
-        mozinfo.info["os"] = os_name
+def test_debugger_arguments(set_debuggers):
+    set_debuggers("gdb", "lldb")
+    args = ["firefox", "-profile", "test profile"]
+    gdb = os.path.join(here, "fake_debuggers", "gdb", "gdb")
+    assert mozdebug.prepend_debugger_args(args, None, "-ex 'show args'") == [
+        gdb,
+        "-ex",
+        "show args",
+        "-q",
+        "--args",
+        *args,
+    ]
+    lldb = os.path.join(here, "fake_debuggers", "lldb", "lldb")
+    set_debuggers("gdb")
+    assert mozdebug.get_debugger_info(lldb).requiresEscapedArgs
+    assert mozdebug.prepend_debugger_args(args, lldb, None) == [lldb, "--", *args]
+    assert mozdebug.prepend_debugger_args(args, "lldb", None) is None
 
-    monkeypatch.setattr(mozinfo, "find_and_update_from_json", update_os_name)
 
-    if sys.platform == "win32":
-        # This is used so distutils.spawn.find_executable doesn't add '.exe'
-        # suffixes to all our dummy binaries on Windows.
-        monkeypatch.setattr(sys, "platform", "linux")
-
-    debuggers = _DEBUGGER_PRIORITIES[os_name][:]
-    debuggers.reverse()
-    first = True
-    while len(debuggers) > 0:
-        set_debuggers(*debuggers)
-
-        if first:
-            assert get_default_debugger_name() == debuggers[-1]
-            first = False
-        else:
-            assert get_default_debugger_name() is None
-            assert (
-                get_default_debugger_name(DebuggerSearch.KeepLooking) == debuggers[-1]
-            )
-        debuggers = debuggers[:-1]
+def test_no_debugger(set_debuggers):
+    set_debuggers()
+    assert mozdebug.prepend_debugger_args(["firefox"], None, None) is None
 
 
 if __name__ == "__main__":

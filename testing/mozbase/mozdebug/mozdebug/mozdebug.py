@@ -4,14 +4,10 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this file,
 # You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import json
 import os
 import shutil
-import sys
 from collections import namedtuple
-from subprocess import check_output
 
-import mozinfo
 import mozshellutil
 
 __all__ = [
@@ -37,24 +33,9 @@ _DEBUGGER_INFO = {
     "cgdb": {"interactive": True, "args": ["-q", "--args"]},
     "rust-gdb": {"interactive": True, "args": ["-q", "--args"]},
     "lldb": {"interactive": True, "args": ["--"], "requiresEscapedArgs": True},
-    # Visual Studio Debugger Support.
-    "devenv.exe": {"interactive": True, "args": ["-debugexe"]},
-    # Visual C++ Express Debugger Support.
-    "wdexpress.exe": {"interactive": True, "args": ["-debugexe"]},
-    # Windows Development Kit super-debugger.
-    "windbg.exe": {
-        "interactive": True,
-    },
 }
 
-# Maps each OS platform to the preferred debugger programs found in _DEBUGGER_INFO.
-_DEBUGGER_PRIORITIES = {
-    "win": ["devenv.exe", "wdexpress.exe"],
-    "linux": ["gdb", "cgdb", "lldb"],
-    "mac": ["lldb", "gdb"],
-    "android": ["lldb"],
-    "unknown": ["gdb"],
-}
+_DEBUGGER_PRIORITIES = ("gdb", "cgdb", "lldb")
 
 
 DebuggerInfo = namedtuple(
@@ -62,79 +43,11 @@ DebuggerInfo = namedtuple(
 )
 
 
-def _windbg_installation_paths():
-    programFilesSuffixes = ["", " (x86)"]
-    programFiles = "C:/Program Files"
-    # Try the most recent versions first.
-    windowsKitsVersions = ["10", "8.1", "8"]
-
-    for suffix in programFilesSuffixes:
-        windowsKitsPrefix = os.path.join(programFiles + suffix, "Windows Kits")
-        for version in windowsKitsVersions:
-            yield os.path.join(
-                windowsKitsPrefix, version, "Debuggers", "x64", "windbg.exe"
-            )
-
-
-def _vswhere_path():
-    try:
-        import buildconfig
-
-        path = os.path.join(buildconfig.topsrcdir, "build", "win32", "vswhere.exe")
-        if os.path.isfile(path):
-            return path
-    except ImportError:
-        pass
-    # Hope it's available on PATH!
-    return "vswhere.exe"
-
-
-def get_debugger_path(debugger):
-    """
-    Get the full path of the debugger.
-
-    :param debugger: The name of the debugger.
-    """
-
-    if mozinfo.os == "mac" and debugger == "lldb":
-        # On newer OSX versions System Integrity Protections prevents us from
-        # setting certain env vars for a process such as DYLD_LIBRARY_PATH if
-        # it's in a protected directory such as /usr/bin. This is the case for
-        # lldb, so we try to find an instance under the Xcode install instead.
-
-        # Attempt to use the xcrun util to find the path.
-        try:
-            path = check_output(
-                ["xcrun", "--find", "lldb"], universal_newlines=True
-            ).strip()
-            if path:
-                return path
-        except Exception:
-            # Just default to shutil.which instead.
-            pass
-
-    if mozinfo.os == "win" and debugger == "devenv.exe":
-        # Attempt to use vswhere to find the path.
-        try:
-            encoding = "mbcs" if sys.platform == "win32" else "utf-8"
-            vswhere = _vswhere_path()
-            vsinfo = check_output([vswhere, "-format", "json", "-latest"])
-            vsinfo = json.loads(vsinfo.decode(encoding, "replace"))
-            return os.path.join(
-                vsinfo[0]["installationPath"], "Common7", "IDE", "devenv.exe"
-            )
-        except Exception:
-            # Just default to shutil.which instead.
-            pass
-
-    return shutil.which(debugger)
-
-
 def get_debugger_info(debugger, debuggerArgs=None, debuggerInteractive=False):
     """
     Get the information about the requested debugger.
 
-    Returns a dictionary containing the ``path`` of the debugger executable,
+    Returns a DebuggerInfo containing the ``path`` of the debugger executable,
     if it will run in ``interactive`` mode, its arguments and whether it needs
     to escape arguments it passes to the debugged program (``requiresEscapedArgs``).
     If the debugger cannot be found in the system, returns ``None``.
@@ -148,42 +61,16 @@ def get_debugger_info(debugger, debuggerArgs=None, debuggerInteractive=False):
     :param debuggerInteractive: If specified, forces the debugger to be interactive.
     """
 
-    debuggerPath = None
-
-    if debugger:
-        # Append '.exe' to the debugger on Windows if it's not present,
-        # so things like '--debugger=devenv' work.
-        if os.name == "nt" and not debugger.lower().endswith(".exe"):
-            debugger += ".exe"
-
-        debuggerPath = get_debugger_path(debugger)
-
-    if not debuggerPath:
-        # windbg is not installed with the standard set of tools, and it's
-        # entirely possible that the user hasn't added the install location to
-        # PATH, so we have to be a little more clever than normal to locate it.
-        # Just try to look for it in the standard installed location(s).
-        if debugger == "windbg.exe":
-            for candidate in _windbg_installation_paths():
-                if os.path.exists(candidate):
-                    debuggerPath = candidate
-                    break
-        elif os.path.exists(debugger):
-            debuggerPath = debugger
+    debuggerPath = shutil.which(debugger) if debugger else None
+    if not debuggerPath and debugger and os.path.exists(debugger):
+        debuggerPath = debugger
 
     if not debuggerPath:
         print(f"Error: Could not find debugger {debugger!s}.")
         print("Is it installed? Is it in your PATH?")
         return None
 
-    debuggerName = os.path.basename(debuggerPath).lower()
-
-    def _get_debugger_info(type, default):
-        if debuggerName in _DEBUGGER_INFO and type in _DEBUGGER_INFO[debuggerName]:
-            return _DEBUGGER_INFO[debuggerName][type]
-        return default
-
-    # Define a namedtuple to access the debugger information from the outside world.
+    options = _DEBUGGER_INFO.get(os.path.basename(debuggerPath).lower(), {})
     debugger_arguments = []
 
     if debuggerArgs:
@@ -197,21 +84,13 @@ def get_debugger_info(debugger, debuggerArgs=None, debuggerInteractive=False):
             print(f"(We can't handle the {e.char!r} character.)")
             return None
 
-    debugger_arguments += _get_debugger_info("args", [])
-
-    # Override the default debugger interactive mode if needed.
-    debugger_interactive = _get_debugger_info("interactive", False)
-    if debuggerInteractive:
-        debugger_interactive = debuggerInteractive
-
-    d = DebuggerInfo(
+    debugger_arguments += options.get("args", [])
+    return DebuggerInfo(
         debuggerPath,
-        debugger_interactive,
+        debuggerInteractive or options.get("interactive", False),
         debugger_arguments,
-        _get_debugger_info("requiresEscapedArgs", False),
+        options.get("requiresEscapedArgs", False),
     )
-
-    return d
 
 
 # Defines the search policies to use in get_default_debugger_name.
@@ -231,22 +110,11 @@ def get_default_debugger_name(search=DebuggerSearch.OnlyFirst):
      looking for other compatible debuggers (``DebuggerSearch.KeepLooking``).
     """
 
-    mozinfo.find_and_update_from_json()
-    os = mozinfo.info["os"]
-
-    # Find out which debuggers are preferred for use on this platform.
-    debuggerPriorities = _DEBUGGER_PRIORITIES[
-        os if os in _DEBUGGER_PRIORITIES else "unknown"
-    ]
-
-    # Finally get the debugger information.
-    for debuggerName in debuggerPriorities:
-        debuggerPath = get_debugger_path(debuggerName)
-        if debuggerPath:
-            return debuggerName
-        elif not search == DebuggerSearch.KeepLooking:
-            return None
-
+    for name in _DEBUGGER_PRIORITIES:
+        if shutil.which(name):
+            return name
+        if search != DebuggerSearch.KeepLooking:
+            break
     return None
 
 
@@ -336,15 +204,11 @@ def prepend_debugger_args(args, debugger, debugger_args):
      a string using shell-like syntax.
     """
     if not debugger:
-        # No debugger name was provided. Look for the default ones on
-        # current OS.
         debugger = get_default_debugger_name(DebuggerSearch.KeepLooking)
 
-    if debugger:
-        debuggerInfo = get_debugger_info(debugger, debugger_args)
-
-    if not debugger or not debuggerInfo:
+    info = get_debugger_info(debugger, debugger_args) if debugger else None
+    if not info:
         print("Could not find a suitable debugger in your PATH.")
         return None
 
-    return [debuggerInfo.path] + debuggerInfo.args + args
+    return [info.path, *info.args, *args]

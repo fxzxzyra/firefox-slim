@@ -105,14 +105,11 @@ args' when gdb starts, you would use:
 ./mach run --debug --debugger-args "-ex 'show args'"
 ```
 
-Alternatively, you can run gdb directly against Firefox. However, you
-won't get some of the more useful capabilities this way. For example,
-mach sets an environment variable (see below) to stop the JS engine from
-generating synthetic segfaults to support the slower script dialoging
-mechanism.
+When launching a local build outside mach, set `MOZ_DEVELOPER_OBJ_DIR` to
+the absolute path of the object directory so Firefox can locate its build resources.
 
-```
-(gdb) $OBJDIR/dist/bin/firefox
+```bash
+MOZ_DEVELOPER_OBJ_DIR="$OBJDIR" gdb --args "$OBJDIR/dist/bin/firefox"
 ```
 
 ## How to debug a Firefox in the field (not compiled on the host)
@@ -182,8 +179,6 @@ JS stack in addition to the C++ stack.
 
 Please note that if `gdb` has been attached to a process, the stack might be
 printed in the terminal window in which Firefox was started.
-
-See {doc}`debugging_on_windows` for more JS debugging tricks.
 
 ## How can I debug race conditions
 

@@ -5,7 +5,7 @@
 from setuptools import setup
 
 PACKAGE_VERSION = "0.4.0"
-DEPS = ["mozinfo", "mozshellutil"]
+DEPS = ["mozshellutil"]
 
 
 setup(

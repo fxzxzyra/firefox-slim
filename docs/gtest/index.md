@@ -1,36 +1,25 @@
 # GTest
 
-GTest (googletest) is Google's framework for writing C++ tests on a
-variety of platforms (Linux, Mac OS X, Windows, ...).
+GTest (googletest) is a framework for writing C++ tests.
 Based on the xUnit architecture, it supports automatic test
 discovery, a rich set of assertions, user-defined assertions, death
 tests, fatal and non-fatal failures, value- and type-parameterized
 tests, various options for running the tests, and XML test report
 generation.
 
-## Integration
-
-GTest is run as a standard test task on Win/Mac/Linux and Android, under
-treeherder symbol 'GTest'.
-
 ## Running tests
 
-The Firefox build process will build GTest on supported platforms as
-long as you don't disable tests in your mozconfig. However xul-gtest will
-only be built when tests are required to save an expensive second
-linking process.
-
-To run the unit tests use 'mach gtest' when invoking Gecko.
+Run `./mach build` with tests enabled. The `gtest` command builds the
+test version of libxul on demand. Use `./mach gtest` to run all tests.
 
 ### Running selected tests
 
-Tests can be selected using mach. You can also use environment variables
-support by GTest. See [Running Test Programs: Running a Subset of the
-Tests](https://github.com/google/googletest/blob/master/docs/advanced.md#running-a-subset-of-the-tests)
-for more details.
+List the available tests and use a [GTest filter](https://google.github.io/googletest/advanced.html#running-a-subset-of-the-tests)
+to select a suite or an individual test. Quote wildcards to prevent shell expansion.
 
-```
-mach gtest Moz2D.*
+```shell
+./mach gtest --list-tests
+./mach gtest 'Moz2D.*'
 ```
 
 ### Configuring GTest
@@ -42,88 +31,46 @@ for more details.
 
 ## Debugging a GTest Unit Test
 
-To debug a gtest, pass --debug to the normal command.
+Use `--debug` to select the first available debugger in the order GDB, CGDB,
+then LLDB. Use `--debugger` to choose a specific executable. Mach runs the
+selected tests in one process and sets up a temporary user data directory.
 
 ```shell
-./mach gtest --debug [ Prefix.Test ]
+./mach gtest --debug 'Moz2D.*'
+./mach gtest --debugger=lldb 'Moz2D.*'
 ```
 
-If that doesn't work, you can try running the firefox binary under the
-debugger with the MOZ_RUN_GTEST environment variable set to 1.
-
-```shell
-MOZ_RUN_GTEST=1 ./mach run --debug [--debugger gdb]
-```
-
-:::{warning}
-Don't forget to build + run 'mach gtest' to relink when using
-MOZ_RUN_GTEST since it's not part of a top level build.
-:::
-
-Note that this will load an alternate libxul - the one which has the
-test code built in, which resides in a gtest/subdirectory of your
-objdir. This gtest-enabled libxul is not built as part of the regular
-build, so you must ensure that it is built before running the above
-command. A simple way to do this is to just run "mach gtest" which will
-rebuild libxul and run the tests. You can also extract the commands
-needed to just rebuild that libxul [from
-mach](https://hg.mozilla.org/mozilla-central/file/3673d2c688b4/python/mozbuild/mozbuild/mach_commands.py#l486)
-and run those directly. Finally, note that you may have to run through
-the tests once for gdb to load all the relevant libraries and for
-breakpoint symbols to resolve properly.
-
-Note that you can debug a subset of the tests (including a single test)
-by using the GTEST_FILTER environment variable:
-
-```shell
-GTEST_FILTER='AsyncPanZoom*' MOZ_RUN_GTEST=1 ./mach run --debug [--debugger gdb]
-```
-
-### Debugging with Xcode
-
-See {doc}`/contributing/debugging/debugging_on_macos` for initial
-setup. You'll likely want to create a separate scheme for running GTest
-("Product" > "Scheme" > "New Scheme…"). In addition to GTEST_FILTER, Set
-the following environment variables:
-
-```
-MOZ_XRE_DIR=/path-to-object-directory/obj-ff-dbg/dist/bin
-MOZ_RUN_GTEST=True
-```
-
-and under the "Options" tab for the scheme, set the working directory
-to:
-
-```
-☑️ Use custom working directory: /path-to-object-directory/obj-ff-dbg/_tests/gtest
-```
+If a breakpoint is pending, continue until the test library loads.
 
 ### Debugging with Visual Studio Code
 
-Add a configuration like this to your launch.json file (you can edit it
-via Run / Open Configurations):
+Run `./mach gtest --list-tests` after code changes to rebuild the test library.
+Add the following entry to the `configurations` array in `launch.json`.
+Replace `obj-x86_64-pc-linux-gnu` with your object directory throughout.
 
-```
+```json
+{
+    "name": "Launch GTest",
+    "type": "cppdbg",
+    "request": "launch",
+    "program": "${workspaceFolder}/obj-x86_64-pc-linux-gnu/dist/bin/firefox",
+    "args": ["-unittest", "--gtest_death_test_style=threadsafe"],
+    "cwd": "${workspaceFolder}/obj-x86_64-pc-linux-gnu/_tests/gtest",
+    "environment": [
+        {"name": "MOZ_DEVELOPER_OBJ_DIR", "value": "${workspaceFolder}/obj-x86_64-pc-linux-gnu"},
+        {"name": "MOZ_XRE_DIR", "value": "${workspaceFolder}/obj-x86_64-pc-linux-gnu/dist/bin"},
+        {"name": "MOZ_RUN_GTEST", "value": "True"},
+        {"name": "GTEST_FILTER", "value": "Moz2D.*"}
+    ],
+    "MIMode": "gdb",
+    "setupCommands": [
         {
-            "name": "(gdb) Launch gtest",
-            "type": "cppdbg",
-            "request": "launch",
-            "program": "${workspaceFolder}/obj-x86_64-pc-linux-gnu/dist/bin/firefox",
-            "args": [],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/obj-x86_64-pc-linux-gnu/_tests/gtest",
-            "environment": [{"name": "MOZ_RUN_GTEST", "value": "True"},
-                            {"name": "GTEST_FILTER", "value": "AsyncPanZoom*"}],
-            "externalConsole": false,
-            "MIMode": "gdb",
-            "setupCommands": [
-                {
-                    "description": "Enable pretty-printing for gdb",
-                    "text": "-enable-pretty-printing",
-                    "ignoreFailures": true
-                }
-            ]
-        },
+            "description": "Enable pretty-printing for GDB",
+            "text": "-enable-pretty-printing",
+            "ignoreFailures": true
+        }
+    ]
+}
 ```
 
 ## Writing a GTest Unit Test

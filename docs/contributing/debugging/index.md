@@ -15,12 +15,9 @@ debugging_firefox_with_valgrind
 ```
 
 ```{toctree}
-:caption: Platforms and specific areas
+:caption: WebRTC
 :maxdepth: 1
 
-debugging_on_macos
-debugging_on_windows
-debugging_a_hang_on_macos
 debugging_webrtc_calls
 ```
 

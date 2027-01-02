@@ -9,31 +9,10 @@
 This page describes how to use Valgrind (specifically, its Memcheck
 tool) to find memory errors.
 
-## Supported platforms
-
-Valgrind runs desktop Firefox fine on Linux, especially on x86 and
-x86-64. Firefox for Android and Firefox OS on ARMv7 should also run,
-though perhaps not as smoothly. The other architectures supported by
-Valgrind on Linux (AARCH64, PPC{32,64}, MIPS{32,64}, S390X) should also
-work, in theory.
-
-MacOS X 10.10 (Yosemite), 64-bit only, works, although it can be a bit
-of a rough ride.
-
-- Expect lower performance and a somewhat higher false positive error
-  rate than on Linux.
-- Valgrind's handling of malloc zones on Yosemite is imperfect. Regard
-  leak reports with caution.
-- Valgrind has been known to cause kernel panics, for unknown reasons.
-
 ## Where to get Valgrind
 
-Linux: Download [Valgrind](https://valgrind.org/) directly, or use
-your distribution's package manager (if it has a recent enough version).
-
-MacOSX: [Get Valgrind trunk from
-SVN](https://valgrind.org/downloads/repository.html) and build it.
-Don't use 3.10.x or any other tarball.
+Install Valgrind from your Linux distribution or download it from
+[the Valgrind project](https://valgrind.org/).
 
 Make sure you have Valgrind 3.14 or later, version 3.16.1 is known to work,
 3.13.0 did not. Newer versions tend to have better compatibility with both
@@ -57,13 +36,8 @@ ac_add_options --disable-sandbox
 
 ### Run
 
-Note that programs run *much* more slowly under Valgrind than they do
-natively. Slow-downs of 20x or 30x aren't unexpected, and it's slower on
-Mac than on Linux. Don't try this on an underpowered machine.
-
-#### Linux
-
-On Linux, run Valgrind with the following options.
+Programs run much more slowly under Valgrind. Start with a small test case
+and use the following options.
 
 ```
 --smc-check=all-non-file --vex-iropt-register-updates=allregs-at-mem-access --show-mismatched-frees=no --read-inline-info=yes
@@ -88,17 +62,6 @@ G_SLICE=always-malloc
 This is necessary to get the Gnome system libraries to use plain
 `malloc` instead of pool allocators.
 
-#### Mac
-
-On Mac, run Valgrind with the following options.
-
-```
---smc-check=all-non-file --vex-iropt-register-updates=allregs-at-mem-access --show-mismatched-frees=no --dsymutil=yes
-```
-
-The `--dsymutil` option ensures line number information is present in
-stack traces.
-
 ## Advanced usage
 
 ### Shared suppression files
@@ -112,7 +75,7 @@ Treeherder. Some of these files are platform-specific.
 To run a mochitest under Valgrind, use the following command.
 
 ```bash
-./mach mochitest-plain --debugger="valgrind" --debugger-args="$VALGRIND_OPTIONS" relative/path/to/tests
+./mach mochitest --debugger="valgrind" --debugger-args="$VALGRIND_OPTIONS" relative/path/to/tests
 ```
 
 Where `$VALGRIND_OPTIONS` are the options described
@@ -134,7 +97,7 @@ false errors from Memcheck, and have debuginfo reading problems.
 On Linux, code compiled by LLVM at high optimisation levels can cause
 Memcheck to report false uninitialised value errors. See
 [here](https://bugs.kde.org/show_bug.cgi?id=242137#c3) for an easy
-workaround. On Mac, Valgrind has this workaround built in.
+workaround.
 
 You can make stack traces easier to read by asking for source file names
 to be given relative to the root of your source tree. Do this by using
