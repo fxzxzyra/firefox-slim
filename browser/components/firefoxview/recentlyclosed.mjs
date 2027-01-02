@@ -18,6 +18,7 @@ import "chrome://browser/content/firefoxview/fxview-tab-list.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  FaviconUtils: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
@@ -74,11 +75,14 @@ class RecentlyClosedTabsInView extends ViewPage {
     }
   }
 
+  #colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
   start() {
     if (this._started) {
       return;
     }
     this._started = true;
+    this.#colorSchemeQuery.addEventListener("change", this);
     this.paused = false;
     this.updateRecentlyClosedTabs();
 
@@ -106,6 +110,7 @@ class RecentlyClosedTabsInView extends ViewPage {
       return;
     }
     this._started = false;
+    this.#colorSchemeQuery.removeEventListener("change", this);
 
     Services.obs.removeObserver(
       this.boundObserve,
@@ -132,7 +137,9 @@ class RecentlyClosedTabsInView extends ViewPage {
   }
 
   handleEvent(event) {
-    if (this.recentBrowsing && event.type === "MozInputSearch:search") {
+    if (event.type === "change") {
+      this.updateRecentlyClosedTabs();
+    } else if (this.recentBrowsing && event.type === "MozInputSearch:search") {
       this.onSearchQuery(event);
     }
   }
@@ -192,7 +199,10 @@ class RecentlyClosedTabsInView extends ViewPage {
     this.recentlyClosedTabs.forEach(recentlyClosedItem => {
       const targetURI = this.getTabStateValue(recentlyClosedItem, "url");
       recentlyClosedItem.time = recentlyClosedItem.closedAt;
-      recentlyClosedItem.icon = recentlyClosedItem.image;
+      recentlyClosedItem.icon = lazy.FaviconUtils.getTabIconForDisplay(
+        recentlyClosedItem.image,
+        window
+      );
       recentlyClosedItem.primaryL10nId = "fxviewtabrow-tabs-list-tab";
       recentlyClosedItem.primaryL10nArgs = JSON.stringify({
         targetURI: typeof targetURI === "string" ? targetURI : "",

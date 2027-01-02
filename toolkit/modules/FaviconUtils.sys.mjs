@@ -66,6 +66,29 @@ function getMozRemoteImageURL(url, options = {}) {
 
 export { getMozRemoteImageURL };
 
+export function getTabIconForDisplay(url, win, browser = null) {
+  if (!url?.startsWith(SVG_DATA_URI_PREFIX)) {
+    return url;
+  }
+
+  const options = {
+    // 16px is hardcoded for .tab-icon-image in tabs.css
+    size: Math.floor(16 * win.devicePixelRatio),
+    colorScheme: win.matchMedia("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light",
+  };
+
+  // Use the tab's child process (if available) to load and render the favicon.
+  const contentParentId =
+    browser?.browsingContext?.currentWindowGlobal?.contentParentId;
+  if (contentParentId !== undefined) {
+    options.contentParentId = contentParentId;
+  }
+
+  return getMozRemoteImageURL(url, options);
+}
+
 /**
  * Converts a Blob into a data: URL.
  *
@@ -87,4 +110,5 @@ export let FaviconUtils = {
   SVG_DATA_URI_PREFIX,
   TRUSTED_FAVICON_SCHEMES,
   getMozRemoteImageURL,
+  getTabIconForDisplay,
 };

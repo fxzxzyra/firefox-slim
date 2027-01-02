@@ -8,6 +8,7 @@ const { XPCOMUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/XPCOMUtils.sys.mjs"
 );
 const lazy = XPCOMUtils.declareLazy({
+  FaviconUtils: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   PlacesUIUtils: "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs",
   SessionStore:
     "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
@@ -166,6 +167,9 @@ async function initTreeView() {
   });
 
   tabList.view = treeView;
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", () => tabList.invalidate());
   tabList.view.selection.select(0);
   gTreeInitialized = true;
 }
@@ -561,7 +565,10 @@ var treeView = {
 
   getImageSrc(idx, column) {
     if (column.id == "title") {
-      return gTreeData[idx].src || null;
+      return (
+        lazy.FaviconUtils.getTabIconForDisplay(gTreeData[idx].src, window) ||
+        null
+      );
     }
     return null;
   },

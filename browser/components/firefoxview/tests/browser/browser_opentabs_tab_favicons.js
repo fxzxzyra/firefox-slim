@@ -144,7 +144,26 @@ add_task(async function test_svg_favicon() {
       "The moz-remote-image URL contains the correct SVG data URI."
     );
 
-    cleanupTabs();
+    await TabStateFlusher.flush(tab.linkedBrowser);
+    const sessionUpdate = BrowserTestUtils.waitForSessionStoreUpdate(tab);
+    BrowserTestUtils.removeTab(tab);
+    await sessionUpdate;
+    await navigateToViewAndWait(document, "recentlyclosed");
+    const [closedList] = await waitForRecentlyClosedTabsList(document);
+    const closedRow = await TestUtils.waitForCondition(() =>
+      Array.from(closedList.rowEls).find(
+        row => row.url === PAGE_WITH_SVG_FAVICON
+      )
+    );
+    const closedIcon = new URL(getFaviconBackgroundImage(closedRow));
+    is(closedIcon.protocol, "moz-remote-image:", "Closed tabs isolate SVGs");
+    is(
+      closedIcon.searchParams.get("url"),
+      SVG_DATA_URL,
+      "Same SVG after close"
+    );
+
+    clearHistory();
 
     document.removeEventListener("securitypolicyviolation", cspListener);
   });

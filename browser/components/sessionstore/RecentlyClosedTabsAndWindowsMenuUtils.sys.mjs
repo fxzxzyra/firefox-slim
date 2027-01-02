@@ -12,6 +12,7 @@ const lazy = XPCOMUtils.declareLazy({
     pref: "browser.sessionstore.closedTabsFromClosedWindows",
   },
   l10n: () => new Localization(["browser/recentlyClosed.ftl"], true),
+  FaviconUtils: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   PlacesUIUtils: "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SessionStore:
@@ -525,7 +526,10 @@ function createEntry(
     element.setAttribute("aria-description", aTooltipText);
   }
   if (aClosedTab.image) {
-    const iconURL = lazy.PlacesUIUtils.getImageURL(aClosedTab.image);
+    const iconURL = lazy.FaviconUtils.getTabIconForDisplay(
+      lazy.PlacesUIUtils.getImageURL(aClosedTab.image),
+      aDocument.defaultView
+    );
     element.setAttribute("image", ChromeUtils.encodeURIForSrcset(iconURL));
   }
 

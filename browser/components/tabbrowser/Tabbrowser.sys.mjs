@@ -1667,25 +1667,11 @@ export class Tabbrowser {
   }
 
   getIconForDisplay(browser) {
-    const url = browser.mIconURL;
-    if (!url?.startsWith(lazy.FaviconUtils.SVG_DATA_URI_PREFIX)) {
-      return url;
-    }
-
-    let options = {
-      // 16px is hardcoded for .tab-icon-image in tabs.css
-      size: Math.floor(16 * this.documentGlobal.devicePixelRatio),
-      colorScheme: this.#colorSchemeQuery?.matches ? "dark" : "light",
-    };
-
-    // Use the tab's child process (if available) to load and render the favicon.
-    let contentParentId =
-      browser.browsingContext?.currentWindowGlobal?.contentParentId;
-    if (contentParentId !== undefined) {
-      options.contentParentId = contentParentId;
-    }
-
-    return lazy.FaviconUtils.getMozRemoteImageURL(url, options);
+    return lazy.FaviconUtils.getTabIconForDisplay(
+      browser.mIconURL,
+      this.documentGlobal,
+      browser
+    );
   }
 
   getIcon(aTab) {
