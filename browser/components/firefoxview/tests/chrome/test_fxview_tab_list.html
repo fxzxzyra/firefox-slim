@@ -38,17 +38,8 @@
   const { BrowserTestUtils } = ChromeUtils.importESModule(
     "resource://testing-common/BrowserTestUtils.sys.mjs"
   );
-  const { PlacesQuery } = ChromeUtils.importESModule(
-    "resource://gre/modules/PlacesQuery.sys.mjs"
-  );
-  const { PlacesUtils } = ChromeUtils.importESModule(
-    "resource://gre/modules/PlacesUtils.sys.mjs"
-  );
-  const { PlacesUIUtils } = ChromeUtils.importESModule(
-    "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs"
-  );
-  const { PlacesTestUtils } = ChromeUtils.importESModule(
-    "resource://testing-common/PlacesTestUtils.sys.mjs"
+  const { sinon } = ChromeUtils.importESModule(
+    "resource://testing-common/Sinon.sys.mjs"
   );
   const { TestUtils } = ChromeUtils.importESModule(
     "resource://testing-common/TestUtils.sys.mjs"
@@ -57,7 +48,6 @@
 
   const fxviewTabList = document.querySelector("fxview-tab-list");
   let tabItems = [];
-  const placesQuery = new PlacesQuery();
 
   const URLs = [
     "http://mochi.test:8888/browser/",
@@ -67,66 +57,20 @@
     "https://www.mozilla.org/"
   ];
 
-  async function addHistoryItems() {
-    await PlacesUtils.history.clear();
-    let history = await placesQuery.getHistory();
-
-    const now = new Date();
-    await PlacesUtils.history.insert({
-      url: URLs[0],
-      title: "Example Domain 1",
-      visits: [{ date: now }],
-    });
-    let historyUpdated = Promise.withResolvers();
-    placesQuery.observeHistory(newHistory => {
-      history = newHistory;
-      historyUpdated.resolve();
-    });
-    await PlacesUtils.history.insert({
-      url: URLs[1],
-      title: "Example Domain 2",
-      visits: [{ date: now }],
-    });
-    await historyUpdated.promise;
-    historyUpdated = Promise.withResolvers();
-    placesQuery.observeHistory(newHistory => {
-      history = newHistory;
-      historyUpdated.resolve();
-    });
-    await PlacesUtils.history.insert({
-      url: URLs[2],
-      title: "Example Domain 3",
-      visits: [{ date: now }],
-    });
-    await historyUpdated.promise;
-    historyUpdated = Promise.withResolvers();
-    placesQuery.observeHistory(newHistory => {
-      history = newHistory;
-      historyUpdated.resolve();
-    });
-    await PlacesUtils.history.insert({
-      url: URLs[3],
-      title: "Example Domain 4",
-      visits: [{ date: now }],
-    });
-    await historyUpdated.promise;
-
-    fxviewTabList.tabItems = Array.from(history.values()).flat().map(visit => ({
-      ...visit,
-      time: visit.date.getTime(),
-      title: visit.title || visit.url,
-      icon: `page-icon:${visit.url}`,
+  async function showHistoryItems(count = 4) {
+    const now = Date.now();
+    fxviewTabList.tabItems = URLs.slice(0, count).reverse().map((url, index) => ({
+      url,
+      time: now - index * 1000,
+      title: url,
       primaryL10nId: "fxviewtabrow-tabs-list-tab",
-      primaryL10nArgs: JSON.stringify({
-        targetURI: visit.url,
-      }),
+      primaryL10nArgs: JSON.stringify({ targetURI: url }),
       secondaryL10nId: "fxviewtabrow-options-menu-button",
-      secondaryL10nArgs: JSON.stringify({
-        tabTitle: visit.title || visit.url,
-      }),
+      secondaryL10nArgs: JSON.stringify({ tabTitle: url }),
     }));
-
-    await fxviewTabList.getUpdateComplete();
+    await fxviewTabList.updateComplete;
+    fxviewTabList.scrollIntoView();
+    await TestUtils.waitForCondition(() => fxviewTabList.rowEls.length);
     tabItems = Array.from(fxviewTabList.rowEls);
   }
 
@@ -149,102 +93,42 @@
     fxviewTabList.updatesPaused = false;
   });
 
-  /**
-  * Tests that history items are loaded in the expected order
-  */
   add_task(async function test_list_ordering() {
-    await addHistoryItems();
-    is(
-      tabItems.length,
-      4,
-      "Four history items are shown in the list."
-    );
-
-    // Check ordering
-    ok(
-      tabItems[0].title === "Example Domain 4",
-      "First history item in fxview-tab-list is in the correct order."
-    )
-
-    ok(
-      tabItems[3].title === "Example Domain 1",
-      "Last history item in fxview-tab-list is in the correct order."
-    )
+    await showHistoryItems();
+    is(tabItems.length, 4, "Four history items are shown");
+    is(tabItems[0].mainEl.href, URLs[3], "The most recent visit comes first");
+    is(tabItems[3].mainEl.href, URLs[0], "The oldest visit comes last");
   });
 
   /**
   * Tests the primary action function is triggered when selecting the main row element
   */
-  add_task(async function test_primary_action(){
-    await addHistoryItems();
+  add_task(async function test_primary_action() {
+    await showHistoryItems();
     let gBrowser = BrowserWindowTracker.getTopWindow().top.gBrowser;
     let newTabPromise = BrowserTestUtils.waitForNewTab(gBrowser, tabItems[0].url);
     tabItems[0].mainEl.click();
-    await newTabPromise;
+    const tab = await newTabPromise;
 
     is(
-      tabItems.length,
+      fxviewTabList.rowEls.length,
       4,
       "Four history items are still shown in the list."
     );
 
-    await BrowserTestUtils.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1]);
+    await BrowserTestUtils.removeTab(tab);
   });
 
-  /**
-  * Tests that a max tabs length value can be given to fxview-tab-list
-  */
   add_task(async function test_max_list_items() {
-    const mockMaxTabsLength = 3;
+    fxviewTabList.maxTabsLength = 3;
+    await showHistoryItems();
+    is(tabItems.length, 3, "The list respects its initial limit");
+    await showHistoryItems(5);
+    is(tabItems.length, 3, "A new visit does not exceed the limit");
+    is(tabItems[0].mainEl.href, URLs[4], "The new visit is visible");
 
-    // override this value for testing purposes
-    fxviewTabList.maxTabsLength = mockMaxTabsLength;
-    await addHistoryItems();
-
-    is(
-      tabItems.length,
-      mockMaxTabsLength,
-      `fxview-tabs-list should have ${mockMaxTabsLength} list items`
-    );
-
-    // Add new history items
-    let history = await placesQuery.getHistory();
-
-    const now = new Date();
-    await PlacesUtils.history.insert({
-      url: URLs[4],
-      title: "Internet for people, not profits - Mozilla",
-      visits: [{ date: now }],
-    });
-    let historyUpdated = Promise.withResolvers();
-    placesQuery.observeHistory(newHistory => {
-      history = newHistory;
-      historyUpdated.resolve();
-    });
-    await historyUpdated.promise;
-
-    ok(
-      [...history.values()].reduce((acc, {length}) => acc + length, 0) === 5,
-      "Five total history items after inserting another node"
-    );
-
-    // Update fxview-tab-list component with latest history data
-    fxviewTabList.tabItems = [...history.values()].flat();
-    await fxviewTabList.getUpdateComplete();
-    tabItems = Array.from(fxviewTabList.rowEls);
-
-    is(
-      tabItems.length,
-      mockMaxTabsLength,
-      `fxview-tabs-list should have ${mockMaxTabsLength} list items`
-    );
-
-    ok(
-      tabItems[0].title === "Internet for people, not profits - Mozilla",
-      "History list has been updated with the expected maxTabsLength."
-    )
     fxviewTabList.maxTabsLength = 25;
-    await fxviewTabList.getUpdateComplete();
+    await fxviewTabList.updateComplete;
     is(
       fxviewTabList.rowEls.length,
       5,
@@ -252,9 +136,6 @@
     );
   });
 
-    /**
-   * Tests keyboard navigation of the fxview-tab-list component
-   */
   add_task(async function test_keyboard_navigation() {
     const arrowDown = async () => {
       info("Arrow down");
@@ -277,7 +158,7 @@
       await fxviewTabList.getUpdateComplete();
     };
 
-    await addHistoryItems();
+    await showHistoryItems();
     tabItems[0].mainEl.focus();
     ok(
       isActiveElement(tabItems[0].mainEl),
@@ -338,7 +219,7 @@
   });
 
   add_task(async function test_timestamp_formats() {
-    await addHistoryItems();
+    await showHistoryItems();
     try {
       for (const [format, showDate, showTime] of [
         ["dateTime", true, true],
@@ -361,9 +242,6 @@
   });
 
   add_task(async function test_relative_time_updates() {
-    const { sinon } = ChromeUtils.importESModule(
-      "resource://testing-common/Sinon.sys.mjs"
-    );
     const list = document.createElement("fxview-tab-list");
     const elapsed = 2 * list.timeMsPref;
     const time = Date.now() - elapsed;
@@ -382,6 +260,8 @@
     try {
       document.body.append(list);
       await list.updateComplete;
+      list.scrollIntoView();
+      await TestUtils.waitForCondition(() => list.rowEls.length);
       const date = list.rowEls[0].mainEl.querySelector("#fxview-tab-row-date");
       const recent = date.querySelector("span:not([hidden])");
       clock.tick(elapsed);
@@ -532,42 +412,53 @@
   add_task(async function test_time_preference_respects_list_lifecycle() {
     await import("chrome://browser/content/firefoxview/opentabs-tab-list.mjs");
     await import("chrome://browser/content/firefoxview/tree-list.mjs");
-    for (const name of ["fxview-tab-list", "opentabs-tab-list", "view-tree-list"]) {
-      const list = document.createElement(name);
-      list.updatesPaused = false;
-      document.body.append(list);
-      try {
-        await list.updateComplete;
-        ok(list.intervalID, `${name} refreshes relative timestamps while active`);
-        for (const [paused, format] of [[true, "relative"], [false, "dateTime"]]) {
-          list.updatesPaused = paused;
-          list.dateTimeFormat = format;
-          await list.updateComplete;
-          ok(!list.intervalID, `${name} stops refreshing for paused=${paused}, format=${format}`);
-          await SpecialPowers.pushPrefEnv({
-            set: [["browser.tabs.firefox-view.updateTimeMs", 93001]],
-          });
-          try {
-            ok(!list.intervalID, `${name} keeps its timer stopped after a preference change`);
-          } finally {
-            await SpecialPowers.popPrefEnv();
-          }
-        }
-        list.dateTimeFormat = "relative";
-        await list.updateComplete;
-        ok(list.intervalID, `${name} resumes refreshing relative timestamps`);
-        list.remove();
-        ok(!list.intervalID, `${name} releases its timer on disconnect`);
-        await SpecialPowers.pushPrefEnv({
-          set: [["browser.tabs.firefox-view.updateTimeMs", 93002]],
-        });
+    fxviewTabList.updatesPaused = true;
+    await fxviewTabList.updateComplete;
+    const clock = sinon.useFakeTimers({
+      global: window,
+      toFake: ["setInterval", "clearInterval"],
+    });
+    try {
+      for (const name of ["fxview-tab-list", "opentabs-tab-list", "view-tree-list"]) {
+        const list = document.createElement(name);
+        list.updatesPaused = false;
+        document.body.append(list);
         try {
-          ok(!list.intervalID, `${name} remains stopped after a disconnected preference change`);
+          await list.updateComplete;
+          is(clock.countTimers(), 1, `${name} refreshes relative timestamps`);
+          for (const [paused, format] of [[true, "relative"], [false, "dateTime"]]) {
+            list.updatesPaused = paused;
+            list.dateTimeFormat = format;
+            await list.updateComplete;
+            is(clock.countTimers(), 0, `${name} stops refreshing for paused=${paused}, format=${format}`);
+            await checkStoppedAfterPrefChange(name);
+          }
+          list.dateTimeFormat = "relative";
+          await list.updateComplete;
+          is(clock.countTimers(), 1, `${name} resumes refreshing`);
+          list.remove();
+          is(clock.countTimers(), 0, `${name} releases its timer on disconnect`);
+          await checkStoppedAfterPrefChange(name);
+          document.body.append(list);
+          await list.updateComplete;
+          is(clock.countTimers(), 1, `${name} resumes refreshing on reconnect`);
         } finally {
-          await SpecialPowers.popPrefEnv();
+          list.remove();
         }
+      }
+    } finally {
+      clock.restore();
+      fxviewTabList.updatesPaused = false;
+    }
+
+    async function checkStoppedAfterPrefChange(name) {
+      await SpecialPowers.pushPrefEnv({
+        set: [["browser.tabs.firefox-view.updateTimeMs", 93001]],
+      });
+      try {
+        is(clock.countTimers(), 0, `${name} stays stopped after a preference change`);
       } finally {
-        list.remove();
+        await SpecialPowers.popPrefEnv();
       }
     }
   });
