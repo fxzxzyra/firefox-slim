@@ -14,28 +14,24 @@ crates. Which method should be used depends on the circumstances.
 
 ### Rust tests
 
-If a Mozilla crate has "normal" Rust tests (i.e. `#[test]` functions that run
-with `cargo test`), you can add the crate's name to `RUST_TESTS` in
-[toolkit/library/rust/moz.build](https://searchfox.org/firefox-main/source/toolkit/library/rust/moz.build).
-(Cargo features can be activated for Rust tests by adding them to
-`RUST_TEST_FEATURES` in the same file.)
+Run `./mach rusttests` in a non-artifact build to test the crates registered
+for that build. To select individual packages, use their Cargo names, for
+example `./mach rusttests l10nregistry crashreporter`. Mach prepares the
+Rust prerequisites and checks the requested names against the `crates`
+list in `rust-tests.json` in the object directory.
 
-Rust tests are run with `./mach rusttests`. They run on automation in a couple
-of `rusttests` jobs, but not on all platforms.
+Register a crate with `#[test]` functions in the appropriate `RUST_TESTS`
+list. For crates built with Gecko, see `toolkit/library/rust/moz.build`.
+Use `RUST_TEST_FEATURES` there for features needed during testing.
+The list includes `gkrust` to make the shared build features available
+to Cargo. The static library itself has no test harness.
 
-To run the tests of only some crates, name them, for example
-`./mach rusttests l10nregistry crashreporter`. Each crate must be listed in
-`RUST_TESTS`.
+Check the conditions around each registration. For example, coverage
+builds omit some crates because instrumentation retains references to
+Gecko symbols. If a test needs Gecko symbols at link time, use a GTest.
 
-Rust tests have one major restriction: they cannot link against Gecko symbols.
-Therefore, Rust tests cannot be used for crates that use Gecko crates like
-`nsstring` and `xpcom`.
-
-It's also possible to use `RUST_TESTS` in a different `moz.build` file. See
-`testing/geckodriver/moz.build` and the [geckodriver testing docs] for an
-example.
-
-[geckodriver testing docs]: /testing/geckodriver/Testing.md
+For a separate test target, see `testing/geckodriver/moz.build` and the
+[geckodriver testing docs](/testing/geckodriver/Testing.md).
 
 ### GTests
 
@@ -70,9 +66,9 @@ these crates are sufficiently well-tested elsewhere.
 
 ## Debugging Rust code
 
-In theory, Rust code is debuggable much like C++ code, using standard tools
-like `gdb`, `rr`, and the Microsoft Visual Studio Debugger. In practice, the
-experience can be worse, because shortcomings such as the following can occur.
+Use [GDB](/contributing/debugging/debugging_firefox_with_gdb.md) or
+[rr](/contributing/debugging/debugging_firefox_with_rr.md) to debug Rust
+alongside C++. You may encounter the following limitations.
 
 - Inability to print local variables, even in non-optimized builds.
 - Inability to call generic functions.

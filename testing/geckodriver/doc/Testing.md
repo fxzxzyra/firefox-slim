@@ -7,21 +7,23 @@ a set of conformance tests with other browser vendors through the
 compatibility between _different_ WebDriver implementations for
 different browsers.
 
-In addition to the WPT tests, geckodriver and webdriver have
-unit tests.  These are written in Rust, but you must explicitly
-tell mach to build these by adding the following line to your [mozconfig]:
+For a build that includes geckodriver, run its Rust unit tests and
+the webdriver crate's tests from the source root.
 
-```shell
-ac_add_options --enable-rust-tests
+```sh
+./mach rusttests geckodriver webdriver
 ```
 
-Tests can then be run by using the `test` sub command for [cargo] in the
-specific source folder:
+If Mach reports an unknown crate, check whether the build includes
+`testing/geckodriver`. ThreadSanitizer and fuzzing interface builds
+exclude this directory. See [Testing Rust code](/testing-rust-code/index.md)
+for details on package selection.
 
-```shell
-% cd testing/geckodriver/src
-% cargo test
-```
+To test just the geckodriver crate directly with Cargo, run
+`cargo test --manifest-path testing/geckodriver/Cargo.toml` from the source root.
+
+To also run registered Rust tests as part of `make check`, add
+`ac_add_options --enable-rust-tests` to your [mozconfig].
 
 To run the more extensive WPT tests you can use mach, but first
 make sure you have built Firefox:
@@ -59,7 +61,6 @@ flag to geckodriver through WPT:
 ```
 
 [Web Platform Tests]: http://web-platform-tests.org/
-[cargo]: http://doc.crates.io/guide.html
 [headless mode]: https://developer.mozilla.org/en-US/Firefox/Headless_mode
 [mozconfig]: /setup/configuring_build_options.md
 [trace-level logs]: TraceLogs.md
