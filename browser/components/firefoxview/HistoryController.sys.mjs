@@ -250,19 +250,12 @@ export class HistoryController {
     return !this.historyVisits.length;
   }
 
-  /**
-   * Update cached history.
-   *
-   * @param {CachedHistory} [historyMap]
-   *   If provided, performs an update using the given data (instead of fetching
-   *   it from the db).
-   */
-  async updateCache(historyMap) {
+  async updateCache() {
     const revision = ++this.#cacheRevision;
     const { searchQuery, sortOption, sortDescending } = this;
     const entries = searchQuery
       ? await this.#getVisitsForSearchQuery(searchQuery)
-      : await this.#getVisitsForSortOption(sortOption, historyMap);
+      : await this.#getVisitsForSortOption(sortOption);
     if (
       revision !== this.#cacheRevision ||
       this.searchQuery !== searchQuery ||
@@ -341,25 +334,27 @@ export class HistoryController {
   }
 
   async #getVisitsForSearchQuery(searchQuery) {
-    let items = [];
     try {
-      items = await this.placesQuery.searchHistory(searchQuery, -1);
-    } catch (e) {
-      lazy.logger.warn(
-        "There is a new search query in progress, so cancelling this one.",
-        e
-      );
-    }
-    return [{ items }];
-  }
-
-  async #getVisitsForSortOption(sortOption, historyMap) {
-    if (!historyMap) {
-      const fetchedHistory = await this.#fetchHistory();
-      if (!fetchedHistory) {
+      const items = await this.placesQuery.searchHistory(searchQuery);
+      return [{ items }];
+    } catch (error) {
+      if (error?.name === "AbortError") {
         return null;
       }
-      historyMap = fetchedHistory;
+      lazy.logger.error("History search failed", error);
+      return [{ items: [] }];
+    }
+  }
+
+  async #getVisitsForSortOption(sortOption) {
+    this.placesQuery.cancelSearch();
+    const historyMap = await this.placesQuery.getHistory({
+      daysOld: Infinity,
+      limit: -1,
+      sortBy: this.isFlatSort ? "lastvisited" : sortOption,
+    });
+    if (!historyMap) {
+      return null;
     }
     switch (sortOption) {
       case "date":
@@ -452,13 +447,5 @@ export class HistoryController {
       items,
       l10nId: domain ? null : "firefoxview-history-site-localhost",
     })).sort((a, b) => a.domain.localeCompare(b.domain));
-  }
-
-  async #fetchHistory() {
-    return this.placesQuery.getHistory({
-      daysOld: Infinity,
-      limit: -1,
-      sortBy: this.isFlatSort ? "lastvisited" : this.sortOption,
-    });
   }
 }

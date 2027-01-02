@@ -248,33 +248,49 @@ add_task(async function test_search_visits() {
   await PlacesUtils.history.clear();
 });
 
-add_task(async function test_search_interrupt() {
-  const { promise, reject } = Promise.withResolvers();
-  const mockDatabase = {
-    executeCached: async (_, { query }) => {
-      if (query === "First Query") {
-        // Simulate a slow-running query which runs long enough to be
-        // interrupted by the next one.
-        await promise;
-      }
-      return [];
+add_task(async function test_search_cancellation_is_scoped_to_the_query() {
+  const first = new PlacesQuery();
+  const other = new PlacesQuery();
+  first.initializeCache({ sortBy: "date" });
+  other.initializeCache({ sortBy: "date" });
+  const pending = new Map();
+  const database = {
+    executeCached(sql, { query }, onRow) {
+      const { promise, resolve } = Promise.withResolvers();
+      pending.set(query, { resolve, onRow });
+      return promise;
     },
-    interrupt: () => reject("interrupt() was called."),
   };
   const stub = sinon
     .stub(PlacesUtils, "promiseLargeCacheDBConnection")
-    .resolves(mockDatabase);
+    .resolves(database);
+  try {
+    const slow = first.searchHistory("slow");
+    const independent = other.searchHistory("independent");
+    await TestUtils.waitForCondition(() => pending.size === 2);
+    const latest = first.searchHistory("latest");
+    await TestUtils.waitForCondition(() => pending.has("latest"));
 
-  const promiseFirstQuery = placesQuery.searchHistory("First Query");
-  const promiseSecondQuery = placesQuery.searchHistory("Second Query");
-  await Assert.rejects(
-    promiseFirstQuery,
-    /interrupt/,
-    "The first query was interrupted."
-  );
-  ok(await promiseSecondQuery, "The second query resolved normally.");
+    const cancel = sinon.spy();
+    pending.get("slow").onRow({}, cancel);
+    pending.get("slow").resolve();
+    await Assert.rejects(slow, /AbortError/);
+    Assert.ok(cancel.calledOnce, "Only the superseded statement is cancelled");
 
-  stub.restore();
+    first.close();
+    pending.get("latest").resolve();
+    await Assert.rejects(latest, /AbortError/);
+    pending.get("independent").resolve();
+    Assert.deepEqual(
+      await independent,
+      [],
+      "Closing one query leaves the other search intact"
+    );
+  } finally {
+    stub.restore();
+    first.close();
+    other.close();
+  }
 });
 
 add_task(async function test_sort_by_date_and_site() {

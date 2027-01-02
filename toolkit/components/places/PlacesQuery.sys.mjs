@@ -85,7 +85,7 @@ export class PlacesQuery {
    */
   #isClosed = false;
 
-  #searchInProgress = false;
+  #searchController = null;
   #historyFetch = null;
 
   #includeTags;
@@ -239,11 +239,10 @@ export class PlacesQuery {
    * @param {number} [limit]
    *   The maximum number of visits to return.
    * @returns {Promise<HistoryVisit[]>}
-   *   The matching visits.
+   *   The matching visits. Rejects with AbortError if superseded or closed.
    */
   async searchHistory(query, limit) {
     const { sortBy } = this.cachedHistoryOptions;
-    const db = await lazy.PlacesUtils.promiseLargeCacheDBConnection();
     let orderBy;
     switch (sortBy) {
       case SORT_BY.DATE:
@@ -272,20 +271,41 @@ export class PlacesQuery {
       GROUP BY url
       ORDER BY ${orderBy}
       LIMIT ${limit > 0 ? limit : -1}`;
-    if (this.#searchInProgress) {
-      db.interrupt();
-    }
+    this.cancelSearch();
+    const controller = new AbortController();
+    this.#searchController = controller;
+    const { signal } = controller;
     try {
-      this.#searchInProgress = true;
-      const rows = await db.executeCached(sql, {
-        query,
-        matchBehavior: Ci.mozIPlacesAutoComplete.MATCH_ANYWHERE_UNMODIFIED,
-        searchBehavior: Ci.mozIPlacesAutoComplete.BEHAVIOR_HISTORY,
-      });
+      const db = await lazy.PlacesUtils.promiseLargeCacheDBConnection();
+      signal.throwIfAborted();
+      const rows = [];
+      await db.executeCached(
+        sql,
+        {
+          query,
+          matchBehavior: Ci.mozIPlacesAutoComplete.MATCH_ANYWHERE_UNMODIFIED,
+          searchBehavior: Ci.mozIPlacesAutoComplete.BEHAVIOR_HISTORY,
+        },
+        (row, cancel) => {
+          if (signal.aborted) {
+            cancel();
+          } else {
+            rows.push(row);
+          }
+        }
+      );
+      signal.throwIfAborted();
       return rows.map(row => this.formatRowAsVisit(row));
     } finally {
-      this.#searchInProgress = false;
+      if (this.#searchController === controller) {
+        this.#searchController = null;
+      }
     }
+  }
+
+  cancelSearch() {
+    this.#searchController?.abort();
+    this.#searchController = null;
   }
 
   /**
@@ -304,6 +324,7 @@ export class PlacesQuery {
    * Close this query. Caches are cleared and listeners are removed.
    */
   close() {
+    this.cancelSearch();
     this.#isClosed = true;
     this.#cache = null;
     this.#historyFetch = null;
