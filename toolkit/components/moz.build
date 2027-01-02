@@ -52,7 +52,6 @@ DIRS += [
     "languagedetector",
     "mediasniffer",
     "mozintl",
-    "mozprotocol",
     "narrate",
     "nimbus",
     "pictureinpicture",
