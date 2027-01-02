@@ -25,7 +25,6 @@ import {
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
-  FaviconUtils: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   OpenInTabsUtils:
     "moz-src:///browser/components/tabbrowser/OpenInTabsUtils.sys.mjs",
   PlacesTransactions: "resource://gre/modules/PlacesTransactions.sys.mjs",
@@ -95,7 +94,7 @@ export class BookmarksTree extends MozLitElement {
   ];
 
   #metadataByGuid = new Map();
-  #nodesByURL = new Map();
+  #historyURLs = new Set();
   #hasPlaceQueries = false;
   #historyRefreshTask = null;
   #historyUpdatesPaused = false;
@@ -107,7 +106,7 @@ export class BookmarksTree extends MozLitElement {
       !this.bookmarks.children ||
       events.some(
         event =>
-          event.type === "history-cleared" || this.#nodesByURL.has(event.url)
+          event.type === "history-cleared" || this.#historyURLs.has(event.url)
       )
     ) {
       this.#historyDirty = true;
@@ -127,7 +126,6 @@ export class BookmarksTree extends MozLitElement {
   };
 
   #clipboardOwner = null;
-  #faviconRequests = new WeakMap();
   #bookmarksRevision = 0;
   #searchRevision = 0;
 
@@ -140,80 +138,18 @@ export class BookmarksTree extends MozLitElement {
     }
     this.bookmarks = bookmarks;
     this.#metadataByGuid.clear();
-    this.#nodesByURL.clear();
+    this.#historyURLs.clear();
     this.#hasPlaceQueries = false;
     const collect = node => {
       this.#metadataByGuid.set(node.guid, node);
       if (node.url) {
-        if (!this.#nodesByURL.has(node.url)) {
-          this.#nodesByURL.set(node.url, []);
-        }
-        this.#nodesByURL.get(node.url).push(node);
+        this.#historyURLs.add(node.url);
       }
       this.#hasPlaceQueries ||= !!node.isPlaceContainer;
       node.children?.forEach(collect);
     };
     collect(bookmarks);
     await this.#refreshSearch();
-  };
-
-  #colorSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-
-  #onColorSchemeChange = () => {
-    if (this.bookmarkList) {
-      for (const node of this.getNodesInOrder()) {
-        if (
-          node.type === "row" &&
-          lazy.FaviconUtils.isSVGDataURI(node.item.icon)
-        ) {
-          node.domNode?.requestUpdate();
-        }
-      }
-    }
-  };
-
-  #bookmarkIcon(url, icon) {
-    return icon && !icon.startsWith("fake-favicon-uri:")
-      ? icon
-      : `page-icon:${url}`;
-  }
-
-  #onFaviconEvents = async events => {
-    const icons = new Map();
-    for (const { url, faviconUrl } of events) {
-      const nodes = this.#nodesByURL.get(url);
-      if (nodes) {
-        const icon = this.#bookmarkIcon(url, faviconUrl);
-        icons.set(url, icon);
-        for (const node of nodes) {
-          node.icon = icon;
-        }
-      }
-    }
-    if (!icons.size || !this.bookmarkList) {
-      return;
-    }
-    const rows = this.getNodesInOrder()
-      .filter(node => node.type === "row" && icons.has(node.item.url))
-      .map(node => node.domNode)
-      .filter(Boolean);
-    const refreshes = rows.map(async row => {
-      const request = {
-        url: row.url,
-        icon: icons.get(row.url),
-      };
-      this.#faviconRequests.set(row, request);
-      row.favicon = "";
-      await row.updateComplete;
-      if (
-        row.isConnected &&
-        row.url === request.url &&
-        this.#faviconRequests.get(row) === request
-      ) {
-        row.favicon = request.icon;
-      }
-    });
-    await Promise.all(refreshes);
   };
 
   #expandedFolderGuids = new Set();
@@ -323,14 +259,6 @@ export class BookmarksTree extends MozLitElement {
       this.#placesEventTypes,
       this.#onPlacesEvents
     );
-    this.#colorSchemeQuery.addEventListener(
-      "change",
-      this.#onColorSchemeChange
-    );
-    lazy.PlacesUtils.observers.addListener(
-      ["favicon-changed"],
-      this.#onFaviconEvents
-    );
     lazy.PlacesUtils.observers.addListener(
       this.#historyEventTypes,
       this.#onHistoryEvents
@@ -351,20 +279,12 @@ export class BookmarksTree extends MozLitElement {
       this.#onHistoryEvents
     );
     this.#metadataByGuid.clear();
-    this.#nodesByURL.clear();
+    this.#historyURLs.clear();
     this.documentGlobal.removeEventListener("beforeunload", this.clearDocument);
     this.documentGlobal.removeEventListener("unload", this.clearDocument);
     lazy.PlacesUtils.observers.removeListener(
       this.#placesEventTypes,
       this.#onPlacesEvents
-    );
-    this.#colorSchemeQuery.removeEventListener(
-      "change",
-      this.#onColorSchemeChange
-    );
-    lazy.PlacesUtils.observers.removeListener(
-      ["favicon-changed"],
-      this.#onFaviconEvents
     );
     this.removeContextMenuListeners();
     this.documentGlobal.controllers.removeController(this.#editController);
@@ -1893,7 +1813,6 @@ export class BookmarksTree extends MozLitElement {
     }
     if (node.uri) {
       node.url = node.uri;
-      node.icon = this.#bookmarkIcon(node.url, node.iconUri);
     }
     if (node.type === lazy.PlacesUtils.TYPE_X_MOZ_PLACE_CONTAINER) {
       node.children ??= [];

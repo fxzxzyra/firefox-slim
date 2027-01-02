@@ -47,7 +47,6 @@ let activeDropList = null;
  * @property {string} title
  * @property {string} [uri]
  * @property {string} [url]
- * @property {string} [icon]
  * @property {number} type
  * @property {BookmarkItem[]} [children]
  * @property {boolean} [isPlaceContainer]
@@ -345,7 +344,6 @@ export class BookmarkList extends TreeList {
         compact
         .currentActiveElementId=${this.currentActiveElementId}
         .closeRequested=${tabItem.closeRequested}
-        .favicon=${tabItem.icon}
         .guid=${ifDefined(tabItem.guid)}
         .hasPopup=${this.hasPopup}
         .indicators=${tabItem.indicators}

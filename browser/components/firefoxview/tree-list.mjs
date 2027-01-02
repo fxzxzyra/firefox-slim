@@ -159,7 +159,6 @@ export class TreeList extends FxviewTabListBase {
         .containerObj=${tabItem.containerObj}
         .dateTimeFormat=${this.dateTimeFormat}
         draggable=${!!this.rowsDraggable}
-        .favicon=${tabItem.icon}
         .guid=${tabItem.guid}
         .hasPopup=${this.hasPopup}
         .indicators=${tabItem.indicators}
@@ -251,6 +250,54 @@ export class TreeList extends FxviewTabListBase {
 }
 customElements.define("view-tree-list", TreeList);
 
+const { FaviconUtils } = ChromeUtils.importESModule(
+  "moz-src:///toolkit/modules/FaviconUtils.sys.mjs"
+);
+const { PlacesUtils } = ChromeUtils.importESModule(
+  "resource://gre/modules/PlacesUtils.sys.mjs"
+);
+const pageIcons = new Map();
+const colorScheme = window.matchMedia("(prefers-color-scheme: dark)");
+
+async function loadPageIcon(url, entry) {
+  const revision = ++entry.revision;
+  let icon = null;
+  try {
+    const favicon = await PlacesUtils.favicons.getFaviconForPage(
+      Services.io.newURI(url)
+    );
+    icon = favicon?.dataURI.spec ?? null;
+  } catch {
+    // Leave the default icon for invalid URLs or an unavailable cache.
+  }
+  if (revision !== entry.revision) {
+    return;
+  }
+  entry.icon = icon;
+  for (const row of entry.rows) {
+    row.favicon = icon;
+  }
+}
+
+function onFaviconChanges(events) {
+  for (const url of new Set(events.map(event => event.url))) {
+    const entry = pageIcons.get(url);
+    if (entry) {
+      loadPageIcon(url, entry);
+    }
+  }
+}
+
+function onColorSchemeChange() {
+  for (const { icon, rows } of pageIcons.values()) {
+    if (FaviconUtils.isSVGDataURI(icon)) {
+      for (const row of rows) {
+        row.requestUpdate();
+      }
+    }
+  }
+}
+
 /**
  * A Firefox View tree row.
  *
@@ -291,9 +338,61 @@ export class TreeRow extends FxviewTabRowBase {
   };
 
   #tabSelectObserver = null;
+  #pageURL = null;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.#observeIcon();
+  }
+
+  #observeIcon() {
+    if (!this.isConnected || this.#pageURL === this.url) {
+      return;
+    }
+    this.#unobserveIcon();
+    this.favicon = null;
+    if (!this.url) {
+      return;
+    }
+    if (!pageIcons.size) {
+      PlacesUtils.observers.addListener(["favicon-changed"], onFaviconChanges);
+      colorScheme.addEventListener("change", onColorSchemeChange);
+    }
+    this.#pageURL = this.url;
+    let entry = pageIcons.get(this.url);
+    if (!entry) {
+      entry = { rows: new Set(), icon: null, revision: 0 };
+      pageIcons.set(this.url, entry);
+      loadPageIcon(this.url, entry);
+    }
+    entry.rows.add(this);
+    this.favicon = entry.icon;
+  }
+
+  #unobserveIcon() {
+    if (!this.#pageURL) {
+      return;
+    }
+    const { rows } = pageIcons.get(this.#pageURL);
+    rows.delete(this);
+    if (!rows.size) {
+      pageIcons.delete(this.#pageURL);
+    }
+    this.#pageURL = null;
+    if (!pageIcons.size) {
+      PlacesUtils.observers.removeListener(
+        ["favicon-changed"],
+        onFaviconChanges
+      );
+      colorScheme.removeEventListener("change", onColorSchemeChange);
+    }
+  }
 
   willUpdate(changedProperties) {
     super.willUpdate?.(changedProperties);
+    if (changedProperties.has("url")) {
+      this.#observeIcon();
+    }
     if (changedProperties.has("tabElement")) {
       this.#tabSelectObserver?.disconnect();
       this.#tabSelectObserver = null;
@@ -314,6 +413,7 @@ export class TreeRow extends FxviewTabRowBase {
 
   disconnectedCallback() {
     super.disconnectedCallback();
+    this.#unobserveIcon();
     this.#tabSelectObserver?.disconnect();
     this.#tabSelectObserver = null;
   }

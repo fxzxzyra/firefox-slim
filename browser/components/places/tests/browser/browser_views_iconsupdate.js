@@ -41,6 +41,7 @@ add_task(async function test_bookmark_favicons_update_in_retained_views() {
     );
     const toolbarElement = getToolbarNodeForItemGuid(bookmark.guid);
     const beforeToolbar = TestUtils.screenshotArea(toolbarElement, window);
+    const initialImage = contentWindow.getComputedStyle(icon).backgroundImage;
     const beforeManagement = TestUtils.screenshotArea(icon, contentWindow);
 
     const dataURL = await PlacesTestUtils.getFaviconDataURLFromNetwork(iconURI);
@@ -51,10 +52,10 @@ add_task(async function test_bookmark_favicons_update_in_retained_views() {
     await PlacesTestUtils.setFaviconForPage(pageURI, iconURI, dataURL);
     await changed;
     await TestUtils.waitForCondition(
-      () => row.favicon === iconURI.spec,
+      () =>
+        contentWindow.getComputedStyle(icon).backgroundImage !== initialImage,
       "The visible management row receives the changed favicon"
     );
-    await row.updateComplete;
     await decodeBackground(icon, contentWindow);
     await TestUtils.waitForCondition(
       () => beforeManagement !== TestUtils.screenshotArea(icon, contentWindow),
@@ -64,13 +65,15 @@ add_task(async function test_bookmark_favicons_update_in_retained_views() {
       () => beforeToolbar !== TestUtils.screenshotArea(toolbarElement, window),
       "The toolbar favicon actually repaints"
     );
-    const svg = Services.io.newURI(
-      "data:image/svg+xml," +
-        encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="green"/></svg>'
-        )
+    await PlacesUtils.favicons.expireFaviconsForPage(pageURI);
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="green"/></svg>';
+    const svgData = "data:image/svg+xml;base64," + btoa(svg);
+    await PlacesTestUtils.setFaviconForPage(
+      pageURI,
+      "https://places.test/icon.svg",
+      svgData
     );
-    await PlacesTestUtils.setFaviconForPage(pageURI, svg, svg);
     await TestUtils.waitForCondition(() =>
       contentWindow
         .getComputedStyle(icon)
@@ -84,7 +87,7 @@ add_task(async function test_bookmark_favicons_update_in_retained_views() {
     );
     Assert.equal(
       displayed.searchParams.get("url"),
-      svg.spec,
+      svgData,
       "The updated bookmark icon is displayed"
     );
     Assert.equal(
