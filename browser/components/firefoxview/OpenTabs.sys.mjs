@@ -23,30 +23,26 @@ const TAB_ATTRS_TO_WATCH = Object.freeze([
   "soundplaying",
   "titlechanged",
 ]);
-const TAB_CHANGE_EVENTS = Object.freeze([
+const SHARED_TAB_EVENTS = [
   "TabAttrModified",
   "TabClose",
   "TabHide",
   "TabShow",
-  "TabMove",
   "TabOpen",
   "TabPinned",
   "TabUnpinned",
+];
+const TAB_CHANGE_EVENTS = [
+  ...SHARED_TAB_EVENTS,
+  "TabMove",
   "SplitViewCreated",
   "SplitViewRemoved",
-]);
-const TAB_RECENCY_CHANGE_EVENTS = Object.freeze([
-  "activate",
-  "sizemodechange",
-  "TabAttrModified",
-  "TabClose",
-  "TabHide",
-  "TabShow",
-  "TabOpen",
-  "TabPinned",
-  "TabUnpinned",
-  "TabSelect",
-  "TabAttrModified",
+];
+const WINDOW_EVENTS = ["activate", "sizemodechange"];
+const TAB_RECENCY_CHANGE_EVENTS = [...SHARED_TAB_EVENTS, "TabSelect"];
+const TAB_EVENTS = new Set([
+  ...TAB_CHANGE_EVENTS,
+  ...TAB_RECENCY_CHANGE_EVENTS,
 ]);
 
 // Debounce tab/tab recency changes and dispatch max once per frame at 60fps
@@ -55,27 +51,15 @@ const CHANGES_DEBOUNCE_MS = 1000 / 60;
 /**
  * A sort function used to order tabs by most-recently seen and active.
  */
-export function lastSeenActiveSort(a, b) {
-  let dt = b.lastSeenActive - a.lastSeenActive;
-  if (dt) {
-    return dt;
-  }
-  // try to break a deadlock by sorting the selected tab higher
-  if (!(a.selected || b.selected)) {
-    return 0;
-  }
-  return a.selected ? -1 : 1;
+function lastSeenActiveSort(a, b) {
+  return (
+    b.lastSeenActive - a.lastSeenActive ||
+    Number(b.selected) - Number(a.selected)
+  );
 }
 
 /**
- * Provides a object capable of monitoring and accessing tab collections for either
- * private or non-private browser windows. As the class extends EventTarget, consumers
- * should add event listeners for the change events.
- *
- * @param {boolean} options.usePrivateWindows
-              Constrain to only windows that match this privateness. Defaults to false.
- * @param {Window | null} options.exclusiveWindow
- *            Constrain to only a specific window.
+ * Monitor tabs across non-private windows or in one specific window.
  */
 class OpenTabsTarget extends EventTarget {
   #changedWindowsByType = {
@@ -91,43 +75,26 @@ class OpenTabsTarget extends EventTarget {
   #watchedWindows = new Set();
 
   #exclusiveWindowWeakRef = null;
-  usePrivateWindows = false;
+  #everyWindowCallbackId;
 
-  constructor(options = {}) {
+  constructor(exclusiveWindow = null) {
     super();
-    this.usePrivateWindows = !!options.usePrivateWindows;
-
-    if (options.exclusiveWindow) {
-      this.exclusiveWindow = options.exclusiveWindow;
-      this.everyWindowCallbackId = `opentabs-${this.exclusiveWindow.windowGlobalChild.innerWindowId}`;
+    if (exclusiveWindow) {
+      this.#exclusiveWindowWeakRef = Cu.getWeakReference(exclusiveWindow);
+      this.#everyWindowCallbackId = `opentabs-${exclusiveWindow.windowGlobalChild.innerWindowId}`;
     } else {
-      this.everyWindowCallbackId = `opentabs-${
-        this.usePrivateWindows ? "private" : "non-private"
-      }`;
+      this.#everyWindowCallbackId = "opentabs-non-private";
     }
   }
 
-  get exclusiveWindow() {
-    return this.#exclusiveWindowWeakRef?.get();
-  }
-  set exclusiveWindow(newValue) {
-    if (newValue) {
-      this.#exclusiveWindowWeakRef = Cu.getWeakReference(newValue);
-    } else {
-      this.#exclusiveWindowWeakRef = null;
-    }
+  #matchesWindow(win) {
+    return this.#exclusiveWindowWeakRef
+      ? win === this.#exclusiveWindowWeakRef.get()
+      : !lazy.PrivateBrowsingUtils.isWindowPrivate(win);
   }
 
   includeWindowFilter(win) {
-    if (!win.gBrowser || win.closed) {
-      return false;
-    }
-    if (this.#exclusiveWindowWeakRef) {
-      return win == this.exclusiveWindow;
-    }
-    return (
-      this.usePrivateWindows == lazy.PrivateBrowsingUtils.isWindowPrivate(win)
-    );
+    return !win.closed && !!win.gBrowser && this.#matchesWindow(win);
   }
 
   get currentWindows() {
@@ -140,17 +107,9 @@ class OpenTabsTarget extends EventTarget {
    * A promise that resolves to all matched windows once their delayedStartupPromise resolves
    */
   get readyWindowsPromise() {
-    let windowList = Array.from(
+    const windowList = Array.from(
       Services.wm.getEnumerator("navigator:browser")
-    ).filter(win => {
-      // avoid waiting for windows we definitely don't care about
-      if (this.#exclusiveWindowWeakRef) {
-        return this.exclusiveWindow == win;
-      }
-      return (
-        this.usePrivateWindows == lazy.PrivateBrowsingUtils.isWindowPrivate(win)
-      );
-    });
+    ).filter(win => this.#matchesWindow(win));
     return Promise.allSettled(
       windowList.map(win => win.delayedStartupPromise)
     ).then(() => {
@@ -217,7 +176,7 @@ class OpenTabsTarget extends EventTarget {
     }
     // EveryWindow will call #watchWindow for each open window once its delayedStartupPromise resolves.
     lazy.EveryWindow.registerCallback(
-      this.everyWindowCallbackId,
+      this.#everyWindowCallbackId,
       win => this.#watchWindow(win),
       win => this.#unwatchWindow(win)
     );
@@ -229,7 +188,7 @@ class OpenTabsTarget extends EventTarget {
    */
   stop() {
     if (this.#started) {
-      lazy.EveryWindow.unregisterCallback(this.everyWindowCallbackId);
+      lazy.EveryWindow.unregisterCallback(this.#everyWindowCallbackId);
       this.#started = false;
     }
     for (let changedWindows of Object.values(this.#changedWindowsByType)) {
@@ -252,19 +211,12 @@ class OpenTabsTarget extends EventTarget {
     }
     this.#watchedWindows.add(win);
     const { tabContainer } = win.gBrowser;
-    tabContainer.addEventListener("TabAttrModified", this);
-    tabContainer.addEventListener("TabClose", this);
-    tabContainer.addEventListener("TabHide", this);
-    tabContainer.addEventListener("TabShow", this);
-    tabContainer.addEventListener("TabMove", this);
-    tabContainer.addEventListener("TabOpen", this);
-    tabContainer.addEventListener("TabPinned", this);
-    tabContainer.addEventListener("TabUnpinned", this);
-    tabContainer.addEventListener("TabSelect", this);
-    tabContainer.addEventListener("SplitViewCreated", this);
-    tabContainer.addEventListener("SplitViewRemoved", this);
-    win.addEventListener("activate", this);
-    win.addEventListener("sizemodechange", this);
+    for (const type of TAB_EVENTS) {
+      tabContainer.addEventListener(type, this);
+    }
+    for (const type of WINDOW_EVENTS) {
+      win.addEventListener(type, this);
+    }
 
     this.#scheduleEventDispatch("TabChange", {
       sourceWindowId: win.windowGlobalChild.innerWindowId,
@@ -288,19 +240,12 @@ class OpenTabsTarget extends EventTarget {
       this.#watchedWindows.delete(win);
 
       const { tabContainer } = win.gBrowser;
-      tabContainer.removeEventListener("TabAttrModified", this);
-      tabContainer.removeEventListener("TabClose", this);
-      tabContainer.removeEventListener("TabHide", this);
-      tabContainer.removeEventListener("TabShow", this);
-      tabContainer.removeEventListener("TabMove", this);
-      tabContainer.removeEventListener("TabOpen", this);
-      tabContainer.removeEventListener("TabPinned", this);
-      tabContainer.removeEventListener("TabSelect", this);
-      tabContainer.removeEventListener("TabUnpinned", this);
-      tabContainer.removeEventListener("SplitViewCreated", this);
-      tabContainer.removeEventListener("SplitViewRemoved", this);
-      win.removeEventListener("activate", this);
-      win.removeEventListener("sizemodechange", this);
+      for (const type of TAB_EVENTS) {
+        tabContainer.removeEventListener(type, this);
+      }
+      for (const type of WINDOW_EVENTS) {
+        win.removeEventListener(type, this);
+      }
 
       this.#scheduleEventDispatch("TabChange", {
         sourceWindowId: win.windowGlobalChild.innerWindowId,
@@ -340,18 +285,17 @@ class OpenTabsTarget extends EventTarget {
     for (let [eventType, changedWindowIds] of Object.entries(
       this.#changedWindowsByType
     )) {
-      let sourceEvents = this.#sourceEventsByType[eventType];
-      if (this.haveListenersForEvent(eventType) && changedWindowIds.size) {
-        let changeEvent = new CustomEvent(eventType, {
-          detail: {
-            windowIds: [...changedWindowIds],
-            sourceEvents: [...sourceEvents],
-          },
-        });
-        this.dispatchEvent(changeEvent);
-        changedWindowIds.clear();
+      if (!changedWindowIds.size) {
+        continue;
       }
-      sourceEvents?.clear();
+      const sourceEvents = this.#sourceEventsByType[eventType];
+      const detail = {
+        windowIds: [...changedWindowIds],
+        sourceEvents: [...sourceEvents],
+      };
+      changedWindowIds.clear();
+      sourceEvents.clear();
+      this.dispatchEvent(new CustomEvent(eventType, { detail }));
     }
   }
 
@@ -400,7 +344,10 @@ class OpenTabsTarget extends EventTarget {
       return;
     }
 
-    if (TAB_RECENCY_CHANGE_EVENTS.includes(type)) {
+    if (
+      WINDOW_EVENTS.includes(type) ||
+      TAB_RECENCY_CHANGE_EVENTS.includes(type)
+    ) {
       this.#scheduleEventDispatch("TabRecencyChange", {
         sourceWindowId: win.windowGlobalChild.innerWindowId,
         sourceEvent: type,
@@ -441,19 +388,11 @@ const getTabsTargetForWindow = function (exclusiveWindow) {
   if (instance) {
     return instance;
   }
-  instance = new OpenTabsTarget({
-    exclusiveWindow,
-  });
+  instance = new OpenTabsTarget(exclusiveWindow);
   gExclusiveWindows.perWindowInstances.set(exclusiveWindow, instance);
   return instance;
 };
 
-const NonPrivateTabs = new OpenTabsTarget({
-  usePrivateWindows: false,
-});
+const NonPrivateTabs = new OpenTabsTarget();
 
-const PrivateTabs = new OpenTabsTarget({
-  usePrivateWindows: true,
-});
-
-export { NonPrivateTabs, PrivateTabs, getTabsTargetForWindow };
+export { NonPrivateTabs, getTabsTargetForWindow };
