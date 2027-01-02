@@ -9368,7 +9368,7 @@ export class Tabbrowser {
     // "(prefers-color-scheme: dark)" changed
     for (const tab of this.tabs) {
       const browser = this.getBrowserForTab(tab);
-      if (browser.mIconURL?.startsWith(lazy.FaviconUtils.SVG_DATA_URI_PREFIX)) {
+      if (lazy.FaviconUtils.isSVGDataURI(browser.mIconURL)) {
         tab.setAttribute("image", this.getIconForDisplay(browser));
         this._tabAttrModified(tab, ["image"]);
       }

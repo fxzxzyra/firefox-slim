@@ -36,6 +36,7 @@ if (!window.IS_STORYBOOK) {
 
   ChromeUtils.defineESModuleGetters(lazy, {
     BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+    FaviconUtils: "moz-src:///toolkit/modules/FaviconUtils.sys.mjs",
   });
 }
 
@@ -535,14 +536,11 @@ export class FxviewTabRowBase extends MozLitElement {
       }
       return `chrome://global/skin/icons/defaultFavicon.svg`;
     }
-    // If the icon is not for website (doesn't begin with http), we
-    // display it directly. Otherwise we go through the page-icon
-    // protocol to try to get a cached version. We don't load
-    // favicons directly.
+    // Use the cached page icon instead of fetching a website favicon.
     if (icon.startsWith("http")) {
       return `page-icon:${targetURI}`;
     }
-    return icon;
+    return lazy.FaviconUtils.getTabIconForDisplay(icon, window);
   }
 
   primaryActionHandler(event) {

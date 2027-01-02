@@ -12,6 +12,7 @@ async function decodeBackground(element, win) {
   image.src = url;
   await image.decode();
   await window.promiseDocumentFlushed(() => {});
+  return url;
 }
 
 add_task(async function test_bookmark_favicons_update_in_retained_views() {
@@ -62,6 +63,29 @@ add_task(async function test_bookmark_favicons_update_in_retained_views() {
     await TestUtils.waitForCondition(
       () => beforeToolbar !== TestUtils.screenshotArea(toolbarElement, window),
       "The toolbar favicon actually repaints"
+    );
+    const svg = Services.io.newURI(
+      "data:image/svg+xml," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="green"/></svg>'
+        )
+    );
+    await PlacesTestUtils.setFaviconForPage(pageURI, svg, svg);
+    await TestUtils.waitForCondition(() =>
+      contentWindow
+        .getComputedStyle(icon)
+        .backgroundImage.includes("moz-remote-image:")
+    );
+    const displayed = new URL(await decodeBackground(icon, contentWindow));
+    Assert.equal(
+      displayed.protocol,
+      "moz-remote-image:",
+      "SVG is decoded in isolation"
+    );
+    Assert.equal(
+      displayed.searchParams.get("url"),
+      svg.spec,
+      "The updated bookmark icon is displayed"
     );
     Assert.equal(
       row.guid,

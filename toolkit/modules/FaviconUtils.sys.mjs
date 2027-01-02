@@ -66,8 +66,12 @@ function getMozRemoteImageURL(url, options = {}) {
 
 export { getMozRemoteImageURL };
 
+function isSVGDataURI(url) {
+  return /^data:image\/svg\+xml[;,]/i.test(url);
+}
+
 export function getTabIconForDisplay(url, win, browser = null) {
-  if (!url?.startsWith(SVG_DATA_URI_PREFIX)) {
+  if (!isSVGDataURI(url)) {
     return url;
   }
 
@@ -107,7 +111,7 @@ export function blobAsDataURL(blob) {
 
 // Shim for tabbrowser.js that uses `defineESModuleGetters`.
 export let FaviconUtils = {
-  SVG_DATA_URI_PREFIX,
+  isSVGDataURI,
   TRUSTED_FAVICON_SCHEMES,
   getMozRemoteImageURL,
   getTabIconForDisplay,
