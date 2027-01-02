@@ -98,6 +98,16 @@ export class ViewPageContent extends MozLitElement {
     });
   }
 
+  toggleVisibilityInCardContainer() {
+    for (const card of this.shadowRoot.querySelectorAll("card-container")) {
+      if (card.visible === !this.paused) {
+        card.updateTabLists();
+      } else {
+        card.visible = !this.paused;
+      }
+    }
+  }
+
   shouldUpdate(changedProperties) {
     return !this.paused && super.shouldUpdate(changedProperties);
   }
@@ -114,20 +124,15 @@ export class ViewPage extends ViewPageContent {
   static get properties() {
     return {
       selectedTab: { type: Boolean },
-      searchTextboxSize: { type: Number },
     };
   }
 
   constructor() {
     super();
     this.selectedTab = false;
-    this.recentBrowsing = Boolean(this.recentBrowsingElement);
+    this.recentBrowsing = !!this.closest("view-recentbrowsing");
     this.onTabSelect = this.onTabSelect.bind(this);
     this.onResize = this.onResize.bind(this);
-  }
-
-  get recentBrowsingElement() {
-    return this.closest("VIEW-RECENTBROWSING");
   }
 
   onResize() {
@@ -158,10 +163,6 @@ export class ViewPage extends ViewPageContent {
     }
   }
 
-  connectedCallback() {
-    super.connectedCallback();
-  }
-
   disconnectedCallback() {
     super.disconnectedCallback();
     this.windowResizeTask?.disarm();
@@ -171,70 +172,18 @@ export class ViewPage extends ViewPageContent {
     this.getWindow().removeEventListener("TabSelect", this.onTabSelect);
   }
 
-  updateAllVirtualLists() {
-    if (!this.paused) {
-      let tabLists = [];
-      if (this.recentBrowsing) {
-        let viewComponents = this.querySelectorAll("[slot]");
-        viewComponents.forEach(viewComponent => {
-          let currentTabLists = [];
-          if (viewComponent.nodeName.includes("OPENTABS")) {
-            viewComponent.viewCards.forEach(viewCard => {
-              currentTabLists.push(viewCard.tabList);
-            });
-          } else {
-            currentTabLists = viewComponent.shadowRoot.querySelectorAll(
-              "fxview-tab-list, view-tree-list"
-            );
-          }
-          tabLists.push(...currentTabLists);
-        });
-      } else {
-        tabLists = this.shadowRoot.querySelectorAll(
-          "fxview-tab-list, view-tree-list"
-        );
-      }
-      tabLists.forEach(tabList => {
-        if (!tabList.updatesPaused && tabList.rootVirtualListEl?.isVisible) {
-          tabList.rootVirtualListEl.recalculateAfterWindowResize();
-        }
-      });
-    }
+  get tabLists() {
+    return this.shadowRoot.querySelectorAll("fxview-tab-list, view-tree-list");
   }
 
-  toggleVisibilityInCardContainer(isOpenTabs) {
-    let cards = [];
-    let tabLists = [];
-    if (!isOpenTabs) {
-      cards = this.shadowRoot.querySelectorAll("card-container");
-      tabLists = this.shadowRoot.querySelectorAll(
-        "fxview-tab-list, view-tree-list"
-      );
-    } else {
-      this.viewCards.forEach(viewCard => {
-        if (viewCard.cardEl) {
-          cards.push(viewCard.cardEl);
-          tabLists.push(viewCard.tabList);
-        }
-      });
+  updateAllVirtualLists() {
+    if (this.paused) {
+      return;
     }
-    if (tabLists.length && cards.length) {
-      cards.forEach(cardEl => {
-        if (cardEl.visible !== !this.paused) {
-          cardEl.visible = !this.paused;
-        } else if (
-          cardEl.isExpanded &&
-          Array.from(tabLists).some(
-            tabList => tabList.updatesPaused !== this.paused
-          )
-        ) {
-          // If card is already visible and expanded but tab-list has updatesPaused,
-          // update the tab-list updatesPaused prop from here instead of card-container
-          tabLists.forEach(tabList => {
-            tabList.updatesPaused = this.paused;
-          });
-        }
-      });
+    for (const list of this.tabLists) {
+      if (!list.updatesPaused && list.rootVirtualListEl?.isVisible) {
+        list.rootVirtualListEl.recalculateAfterWindowResize();
+      }
     }
   }
 

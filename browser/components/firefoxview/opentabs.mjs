@@ -100,13 +100,6 @@ class OpenTabsInView extends ViewPage {
       card.viewVisibleCallback?.();
     }
 
-    if (this.recentBrowsing) {
-      this.recentBrowsingElement.addEventListener(
-        "MozInputSearch:search",
-        this
-      );
-    }
-
     this.bookmarkList = new lazy.BookmarkList(this.#getAllTabUrls(), () =>
       this.viewCards.forEach(card => card.requestUpdate())
     );
@@ -137,13 +130,6 @@ class OpenTabsInView extends ViewPage {
     for (let card of this.viewCards) {
       card.paused = true;
       card.viewHiddenCallback?.();
-    }
-
-    if (this.recentBrowsing) {
-      this.recentBrowsingElement.removeEventListener(
-        "MozInputSearch:search",
-        this
-      );
     }
 
     this.bookmarkList.removeListeners();
@@ -336,11 +322,11 @@ class OpenTabsInView extends ViewPage {
     ></view-opentabs-card>`;
   }
 
+  get tabLists() {
+    return Array.from(this.viewCards, card => card.tabList).filter(Boolean);
+  }
+
   handleEvent({ detail, type }) {
-    if (this.recentBrowsing && type === "MozInputSearch:search") {
-      this.onSearchQuery({ detail });
-      return;
-    }
     let windowIds;
     switch (type) {
       case "TabRecencyChange":
@@ -522,15 +508,15 @@ class OpenTabsInViewCard extends ViewPageContent {
   }
 
   viewVisibleCallback() {
-    this.getRootNode().host.toggleVisibilityInCardContainer(true);
+    this.toggleVisibilityInCardContainer();
   }
 
   viewHiddenCallback() {
-    this.getRootNode().host.toggleVisibilityInCardContainer(true);
+    this.toggleVisibilityInCardContainer();
   }
 
   firstUpdated() {
-    this.getRootNode().host.toggleVisibilityInCardContainer(true);
+    this.toggleVisibilityInCardContainer();
   }
 
   render() {

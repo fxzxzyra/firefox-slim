@@ -15,29 +15,34 @@ class RecentBrowsingInView extends ViewPage {
     searchTextbox: "moz-input-search",
   };
 
-  static properties = {
-    ...ViewPage.properties,
-  };
+  get childViews() {
+    return this.querySelectorAll("[slot]");
+  }
+
+  updateAllVirtualLists() {
+    for (const view of this.childViews) {
+      view.updateAllVirtualLists();
+    }
+  }
 
   viewVisibleCallback() {
-    for (let child of this.children) {
-      let childView = child.firstElementChild;
+    for (const childView of this.childViews) {
       childView.paused = false;
       childView.viewVisibleCallback();
     }
   }
 
   viewHiddenCallback() {
-    for (let child of this.children) {
-      let childView = child.firstElementChild;
+    for (const childView of this.childViews) {
       childView.paused = true;
       childView.viewHiddenCallback();
     }
   }
 
-  onSearchQuery() {
-    // Individual components also listen to this event, so no need to do
-    // anything else.
+  onSearchQuery(event) {
+    for (const view of this.childViews) {
+      view.onSearchQuery(event);
+    }
     Glean.firefoxviewNext.searchInitiatedSearch.record({
       page: "recentbrowsing",
     });

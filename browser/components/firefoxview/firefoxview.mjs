@@ -68,23 +68,6 @@ function recordNavigationTelemetry(source, eventTarget) {
   });
 }
 
-async function updateSearchTextboxSize() {
-  const msgs = [
-    { id: "firefoxview-search-text-box-recentbrowsing" },
-    { id: "firefoxview-search-text-box-opentabs" },
-    { id: "firefoxview-search-text-box-recentlyclosed" },
-    { id: "firefoxview-search-text-box-history" },
-  ];
-  let maxLength = 30;
-  for (const msg of await document.l10n.formatMessages(msgs)) {
-    const placeholder = msg.attributes[0].value;
-    maxLength = Math.max(maxLength, placeholder.length);
-  }
-  for (const child of viewsDeck.children) {
-    child.searchTextboxSize = maxLength;
-  }
-}
-
 async function updateSearchKeyboardShortcut() {
   const [message] = await topChromeWindow.document.l10n.formatMessages([
     { id: "find-shortcut" },
@@ -117,7 +100,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   // set the initial state
   onHashChange();
   onViewsDeckViewChange();
-  await updateSearchTextboxSize();
   await updateSearchKeyboardShortcut();
 
   if (Cu.isInAutomation) {
@@ -200,8 +182,5 @@ function onCommand(e) {
 }
 
 function onLocalesChanged() {
-  requestIdleCallback(() => {
-    updateSearchTextboxSize();
-    updateSearchKeyboardShortcut();
-  });
+  requestIdleCallback(updateSearchKeyboardShortcut);
 }

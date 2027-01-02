@@ -85,6 +85,9 @@ add_task(async function search_open_tabs() {
 
 add_task(async function search_open_tabs_recent_browsing() {
   const NUMBER_OF_TABS = 6;
+  clearHistory();
+  await open_then_close(TEST_URL);
+  await open_then_close("https://example.net/");
   const win2 = await BrowserTestUtils.openNewBrowserWindow();
   await switchToWindow(win2);
   await NonPrivateTabs.readyWindowsPromise;
@@ -106,6 +109,13 @@ add_task(async function search_open_tabs_recent_browsing() {
       content
     );
     EventUtils.sendString(TEST_URL, content);
+    const closed = recentBrowsing.querySelector("view-recentlyclosed");
+    await TestUtils.waitForCondition(
+      () =>
+        closed.tabList?.rowEls.length === 1 &&
+        closed.tabList.rowEls[0].url === TEST_URL,
+      "The same search filters recently closed tabs"
+    );
     const slot = recentBrowsing.querySelector("[slot='opentabs']");
     await TestUtils.waitForCondition(
       () => slot.viewCards[0].tabList.rowEls.length === 5,

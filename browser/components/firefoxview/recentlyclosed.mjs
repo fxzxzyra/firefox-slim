@@ -95,13 +95,6 @@ class RecentlyClosedTabsInView extends ViewPage {
       SS_NOTIFY_BROWSER_SHUTDOWN_FLUSH
     );
 
-    if (this.recentBrowsing) {
-      this.recentBrowsingElement.addEventListener(
-        "MozInputSearch:search",
-        this
-      );
-    }
-
     this.toggleVisibilityInCardContainer();
   }
 
@@ -121,13 +114,6 @@ class RecentlyClosedTabsInView extends ViewPage {
       SS_NOTIFY_BROWSER_SHUTDOWN_FLUSH
     );
 
-    if (this.recentBrowsing) {
-      this.recentBrowsingElement.removeEventListener(
-        "MozInputSearch:search",
-        this
-      );
-    }
-
     this.toggleVisibilityInCardContainer();
   }
 
@@ -139,8 +125,6 @@ class RecentlyClosedTabsInView extends ViewPage {
   handleEvent(event) {
     if (event.type === "change") {
       this.updateRecentlyClosedTabs();
-    } else if (this.recentBrowsing && event.type === "MozInputSearch:search") {
-      this.onSearchQuery(event);
     }
   }
 
