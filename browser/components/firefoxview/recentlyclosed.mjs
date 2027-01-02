@@ -39,8 +39,6 @@ class RecentlyClosedTabsInView extends ViewPage {
     super();
     this._started = false;
     this.boundObserve = (...args) => this.observe(...args);
-    this.firstUpdateComplete = false;
-    this.fullyUpdated = false;
     this.maxTabsLength = this.recentBrowsing
       ? MAX_TABS_FOR_RECENT_BROWSING
       : -1;
@@ -137,10 +135,6 @@ class RecentlyClosedTabsInView extends ViewPage {
   // or the instance becomes visible to the user
   viewVisibleCallback() {
     this.start();
-  }
-
-  firstUpdated() {
-    this.firstUpdateComplete = true;
   }
 
   getTabStateValue(tab, key) {
@@ -282,21 +276,16 @@ class RecentlyClosedTabsInView extends ViewPage {
     });
   }
 
-  willUpdate() {
-    this.fullyUpdated = false;
-  }
-
   updated() {
-    this.fullyUpdated = true;
     this.toggleVisibilityInCardContainer();
   }
 
   async scheduleUpdate() {
     // Only defer initial update
-    if (!this.firstUpdateComplete) {
+    if (!this.hasUpdated) {
       await new Promise(resolve => setTimeout(resolve));
     }
-    super.scheduleUpdate();
+    return super.scheduleUpdate();
   }
 
   emptyMessageTemplate() {

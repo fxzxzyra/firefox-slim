@@ -458,10 +458,7 @@ add_task(async function test_empty_states() {
     // Manually update the recentlyclosed component from the test, since changing this setting
     // in about:preferences will require a browser reload
     recentlyClosedComponent.requestUpdate();
-    await TestUtils.waitForCondition(
-      () => recentlyClosedComponent.fullyUpdated,
-      "The recently closed component to be fully updated"
-    );
+    await recentlyClosedComponent.updateComplete;
     await recentlyClosedComponent.emptyState.updateComplete;
     ok(
       Array.from(recentlyClosedComponent.emptyState.descriptionEls).some(el =>
@@ -618,9 +615,7 @@ add_task(async function test_private_view_and_restore_all_keep_session_scope() {
         "named-deck > view-recentlyclosed"
       );
       await TestUtils.waitForCondition(
-        () =>
-          view.fullyUpdated &&
-          view.tabList?.rowEls.length === privateIds.length,
+        () => view.tabList?.rowEls.length === privateIds.length,
         "The private view shows only its private closed tabs"
       );
       Assert.deepEqual(

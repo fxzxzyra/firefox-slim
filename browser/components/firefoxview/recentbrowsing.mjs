@@ -6,11 +6,6 @@ import { html } from "chrome://global/content/vendor/lit.all.mjs";
 import { ViewPage } from "./viewpage.mjs";
 
 class RecentBrowsingInView extends ViewPage {
-  constructor() {
-    super();
-    this.pageType = "recentbrowsing";
-  }
-
   static queries = {
     searchTextbox: "moz-input-search",
   };

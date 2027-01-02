@@ -55,11 +55,10 @@ add_task(async function test_collapse_and_expand_card() {
     let recentlyClosedComponent = document.querySelector(
       "view-recentlyclosed[slot=recentlyclosed]"
     );
-    await TestUtils.waitForCondition(
-      () => recentlyClosedComponent.fullyUpdated,
-      "The recently closed component to be fully updated"
+    const cardContainer = await TestUtils.waitForCondition(
+      () => recentlyClosedComponent.cardEl
     );
-    let cardContainer = recentlyClosedComponent.cardEl;
+    await cardContainer.updateComplete;
     is(
       cardContainer.isExpanded,
       true,

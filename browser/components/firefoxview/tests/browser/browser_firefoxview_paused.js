@@ -29,18 +29,12 @@ async function getElements(document) {
   let recentBrowsingRecentlyClosedTabsView = recentBrowsingView.querySelector(
     "view-recentlyclosed"
   );
-  await TestUtils.waitForCondition(
-    () => recentBrowsingRecentlyClosedTabsView.fullyUpdated,
-    "Waiting for the recent browsing recently closed tabs view to be fully updated"
-  );
+  await Promise.all([
+    recentBrowsingRecentlyClosedTabsView.updateComplete,
+    recentlyClosedView.updateComplete,
+  ]);
   let recentBrowsingRecentlyClosedTabsList =
-    recentBrowsingRecentlyClosedTabsView?.tabList;
-  if (recentlyClosedView.firstUpdateComplete) {
-    await TestUtils.waitForCondition(
-      () => recentlyClosedView.fullyUpdated,
-      "Waiting for the recently closed view to be fully updated"
-    );
-  }
+    recentBrowsingRecentlyClosedTabsView.tabList;
   let recentlyClosedList = recentlyClosedView.tabList;
   await openTabsView.openTabsTarget.readyWindowsPromise;
   await openTabsView.updateComplete;

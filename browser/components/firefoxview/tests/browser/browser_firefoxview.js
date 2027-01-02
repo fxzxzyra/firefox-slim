@@ -26,24 +26,23 @@ add_task(async function test_aria_roles() {
     let recentlyClosedComponent = document.querySelector(
       "view-recentlyclosed[slot=recentlyclosed]"
     );
-    await TestUtils.waitForCondition(
-      () => recentlyClosedComponent.fullyUpdated,
-      "The recently closed component to be fully updated"
+    const recentlyClosedEmptyState = await TestUtils.waitForCondition(
+      () => recentlyClosedComponent.emptyState
     );
-    let recentlyClosedEmptyState = recentlyClosedComponent.emptyState;
-    let descriptionEls = recentlyClosedEmptyState.descriptionEls;
-    const recentlyClosedCard = SpecialPowers.wrap(
+    await recentlyClosedEmptyState.updateComplete;
+    const root = SpecialPowers.wrap(
       recentlyClosedEmptyState
-    ).openOrClosedShadowRoot.querySelector("card-container");
-    is(
-      recentlyClosedCard.getAttribute("aria-labelledby"),
-      "header",
-      "The recently closed empty state container has the expected 'aria-labelledby' attribute."
+    ).openOrClosedShadowRoot;
+    const recentlyClosedCard = root.querySelector("card-container");
+    const heading = root.getElementById(
+      recentlyClosedCard.getAttribute("aria-labelledby")
     );
-    is(
-      recentlyClosedCard.getAttribute("aria-describedby"),
-      "description",
-      "The recently closed empty state container has the expected 'aria-describedby' attribute."
+    const description = root.getElementById(
+      recentlyClosedCard.getAttribute("aria-describedby")
+    );
+    ok(heading?.matches("h2:not([hidden])"), "The group has a visible heading");
+    const historyLink = await TestUtils.waitForCondition(() =>
+      description?.querySelector('a[href="about:views#history"]')
     );
     is(
       recentlyClosedCard.getAttribute("role"),
@@ -53,24 +52,15 @@ add_task(async function test_aria_roles() {
 
     // Test keyboard navigation from card-container summary
     // elements to links/buttons in empty states
-    const tab = async shiftKey => {
-      info(`Tab${shiftKey ? " + Shift" : ""}`);
-      EventUtils.synthesizeKey("KEY_Tab", { shiftKey });
-    };
     recentlyClosedComponent.cardEl.summaryEl.focus();
     ok(
       recentlyClosedComponent.cardEl.summaryEl.matches(":focus"),
       "Focus should be on the summary element within the recently closed card-container"
     );
-    // Purge session history to ensure recently closed empty state is shown
-    Services.obs.notifyObservers(null, "browser:purge-session-history");
-    await TestUtils.waitForCondition(
-      () => recentlyClosedComponent.fullyUpdated,
-      "The recently closed component to be fully updated"
-    );
-    await tab();
-    ok(
-      descriptionEls[1].querySelector("a").matches(":focus"),
+    EventUtils.synthesizeKey("KEY_Tab");
+    is(
+      root.activeElement,
+      historyLink,
       "Focus should be on the link within the recently closed empty state"
     );
   });
