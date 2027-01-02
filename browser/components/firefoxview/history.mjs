@@ -62,7 +62,6 @@ class HistoryInView extends ViewPage {
       this.controller.sortDescending = this.columns.sort.descending;
     }
     this._started = false;
-    this.fullyUpdated = false;
     this.cumulativeSearches = 0;
   }
 
@@ -514,7 +513,6 @@ class HistoryInView extends ViewPage {
       this.clearGroupContext();
       this.panelList?.hide(undefined, { force: true });
     }
-    this.fullyUpdated = true;
     if (this.lists?.length) {
       this.toggleVisibilityInCardContainer();
     }
@@ -865,10 +863,6 @@ class HistoryInView extends ViewPage {
         ${this.cardsTemplate}
       </div>
     `;
-  }
-
-  willUpdate() {
-    this.fullyUpdated = false;
   }
 }
 customElements.define("view-history", HistoryInView);

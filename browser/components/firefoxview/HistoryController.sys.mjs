@@ -217,13 +217,6 @@ export class HistoryController {
     return null;
   }
 
-  get totalVisitsCount() {
-    return this.historyVisits.reduce(
-      (count, entry) => count + entry.items.length,
-      0
-    );
-  }
-
   get isHistoryEmpty() {
     return !this.historyVisits.length;
   }
@@ -231,6 +224,12 @@ export class HistoryController {
   async updateCache() {
     const revision = ++this.#cacheRevision;
     const { searchQuery, sortOption, sortDescending } = this;
+    if (searchQuery && !this.placesQuery.cachedHistoryOptions) {
+      const history = await this.#loadHistory(sortOption);
+      if (!history || revision !== this.#cacheRevision) {
+        return;
+      }
+    }
     const entries = searchQuery
       ? await this.#getVisitsForSearchQuery(searchQuery)
       : await this.#getVisitsForSortOption(sortOption);
@@ -324,13 +323,17 @@ export class HistoryController {
     }
   }
 
-  async #getVisitsForSortOption(sortOption) {
-    this.placesQuery.cancelSearch();
-    const historyMap = await this.placesQuery.getHistory({
+  #loadHistory(sortOption) {
+    return this.placesQuery.getHistory({
       daysOld: Infinity,
       limit: -1,
       sortBy: this.isFlatSort ? "lastvisited" : sortOption,
     });
+  }
+
+  async #getVisitsForSortOption(sortOption) {
+    this.placesQuery.cancelSearch();
+    const historyMap = await this.#loadHistory(sortOption);
     if (!historyMap) {
       return null;
     }

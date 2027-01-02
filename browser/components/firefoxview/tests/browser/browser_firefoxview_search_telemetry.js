@@ -225,8 +225,8 @@ add_task(async function test_sort_history_search_telemetry() {
     EventUtils.synthesizeMouseAtCenter(searchTextbox, {}, content);
     EventUtils.sendString("example.com", content);
     await TestUtils.waitForCondition(() => {
-      const { rowEls } = historyComponent.lists[0];
-      return rowEls.length === 1;
+      const rows = historyComponent.lists[0]?.rowEls;
+      return rows?.length === 1 && rows[0].mainEl?.href === URLs[1];
     }, "There is one matching search result.");
     Services.fog.testResetFOG();
     // Select sort by site option
@@ -236,8 +236,7 @@ add_task(async function test_sort_history_search_telemetry() {
       content
     );
     await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
+      () => historyComponent.controller.historyCache.sortOption === "site"
     );
     let historyEvents = Glean.firefoxviewNext.sortHistoryTabs.testGetValue();
     Assert.equal(1, historyEvents.length, "Expected one history event.");
@@ -255,8 +254,7 @@ add_task(async function test_sort_history_search_telemetry() {
       content
     );
     await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
+      () => historyComponent.controller.historyCache.sortOption === "date"
     );
     historyEvents = Glean.firefoxviewNext.sortHistoryTabs.testGetValue();
     Assert.equal(1, historyEvents.length, "Expected one history event.");
@@ -407,9 +405,8 @@ add_task(async function test_cumulative_searches_history_telemetry() {
     EventUtils.sendString(URLs[0], content);
     await TestUtils.waitForCondition(
       () =>
-        history.fullyUpdated &&
-        history?.lists[0].rowEls?.length === 1 &&
-        history?.controller?.searchQuery,
+        history.controller.searchResults?.length === 1 &&
+        history.lists[0]?.rowEls[0]?.mainEl?.href === URLs[0],
       "Expected search results are not shown yet."
     );
 

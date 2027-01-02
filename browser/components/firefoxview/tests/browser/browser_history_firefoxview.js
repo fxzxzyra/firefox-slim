@@ -30,9 +30,16 @@ function isElInViewport(element) {
   );
 }
 
+function historyItemCount(view) {
+  return Array.from(view.lists).reduce(
+    (count, list) => count + list.tabItems.length,
+    0
+  );
+}
+
 async function historyComponentReady(historyComponent, expectedHistoryItems) {
   await TestUtils.waitForCondition(
-    () => historyComponent.controller.totalVisitsCount === expectedHistoryItems,
+    () => historyItemCount(historyComponent) === expectedHistoryItems,
     "History component ready"
   );
 
@@ -43,8 +50,8 @@ async function historyComponentReady(historyComponent, expectedHistoryItems) {
     "Today, yesterday and an older month have separate cards"
   );
   Assert.deepEqual(
-    historyComponent.controller.historyVisits.map(group =>
-      group.items.map(item => item.url)
+    Array.from(historyComponent.lists, list =>
+      Array.from(list.tabItems, item => item.url)
     ),
     [[URLs[0]], [URLs[1]], [URLs[2], URLs[3]]],
     "Older days share one card with the most recent visits first"
@@ -168,16 +175,7 @@ add_task(async function test_list_ordering() {
 
     // Test number of cards when sorted by site/domain
     Services.fog.testResetFOG();
-    // Select sort by site option
-    EventUtils.synthesizeMouseAtCenter(
-      historyComponent.sortInputs[1],
-      {},
-      content
-    );
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
+    await chooseHistoryOrder(historyComponent, browser, "site");
     let sortEvents = Glean.firefoxviewNext.sortHistoryTabs.testGetValue();
     Assert.equal(1, sortEvents.length, "Expected one sort event.");
     Assert.deepEqual(
@@ -185,26 +183,14 @@ add_task(async function test_list_ordering() {
       sortEvents[0].extra
     );
 
-    let expectedNumOfCards = historyComponent.controller.historyVisits.length;
-
-    info(`Total number of cards should be ${expectedNumOfCards}`);
-    await BrowserTestUtils.waitForMutationCondition(
-      historyComponent.shadowRoot,
-      { childList: true, subtree: true },
-      () => expectedNumOfCards === historyComponent.cards.length
+    Assert.equal(
+      historyComponent.cards.length,
+      historyEntries.length,
+      "Each site has a separate card"
     );
 
     Services.fog.testResetFOG();
-    // Select sort by date option
-    EventUtils.synthesizeMouseAtCenter(
-      historyComponent.sortInputs[0],
-      {},
-      content
-    );
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
+    await chooseHistoryOrder(historyComponent, browser, "date");
     sortEvents = Glean.firefoxviewNext.sortHistoryTabs.testGetValue();
     Assert.equal(1, sortEvents.length, "Expected one sort event.");
     Assert.deepEqual(
@@ -245,10 +231,7 @@ add_task(async function test_empty_states() {
     // Manually update the history component from the test, since changing this setting
     // in about:preferences will require a browser reload
     historyComponent.requestUpdate();
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
+    await historyComponent.updateComplete;
     await historyComponent.emptyState.updateComplete;
     ok(
       Array.from(historyComponent.emptyState.descriptionEls).some(el =>
@@ -262,10 +245,7 @@ add_task(async function test_empty_states() {
     // Manually update the history component from the test, since changing this setting
     // in about:preferences will require a browser reload
     historyComponent.requestUpdate();
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
+    await historyComponent.updateComplete;
 
     // Test import history banner shows if profile age is 7 days or less and
     // user hasn't already imported history from another browser
@@ -273,19 +253,12 @@ add_task(async function test_empty_states() {
     Services.prefs.setBoolPref(HAS_IMPORTED_HISTORY_PREF, true);
     ok(!historyComponent.cards.length, "Import history banner not shown yet");
     historyComponent.controller.profileAge = 0;
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
+    await historyComponent.updateComplete;
     ok(
       !historyComponent.cards.length,
       "Import history banner still not shown yet"
     );
     Services.prefs.setBoolPref(HAS_IMPORTED_HISTORY_PREF, false);
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
     await historyComponent.updateComplete;
     const { MigrationUtils } = ChromeUtils.importESModule(
       "moz-src:///browser/components/migration/MigrationUtils.sys.mjs"
@@ -316,10 +289,7 @@ add_task(async function test_empty_states() {
     let importHistoryCloseButton =
       historyComponent.cards[0].querySelector("moz-button.close");
     importHistoryCloseButton.click();
-    await TestUtils.waitForCondition(
-      () => historyComponent.fullyUpdated,
-      "Waiting for the history component to be fully updated"
-    );
+    await historyComponent.updateComplete;
     ok(
       Services.prefs.getBoolPref(IMPORT_HISTORY_DISMISSED_PREF, true) &&
         !historyComponent.cards.length,
@@ -428,13 +398,7 @@ add_task(async function test_search_history() {
     info("Clear the search query.");
     searchTextbox.select();
     EventUtils.synthesizeKey("VK_BACK_SPACE");
-    await BrowserTestUtils.waitForMutationCondition(
-      historyComponent.shadowRoot,
-      { childList: true, subtree: true },
-      () =>
-        historyComponent.cards.length ===
-        historyComponent.controller.historyVisits.length
-    );
+    await historyComponentReady(historyComponent, historyEntries.length);
     searchTextbox.blur();
 
     info("Input a bogus search query with keyboard.");
@@ -453,13 +417,7 @@ add_task(async function test_search_history() {
     );
     let clearButton = SpecialPowers.getInputButton(searchTextbox.inputEl);
     EventUtils.synthesizeMouseAtCenter(clearButton, {}, content);
-    await BrowserTestUtils.waitForMutationCondition(
-      historyComponent.shadowRoot,
-      { childList: true, subtree: true },
-      () =>
-        historyComponent.cards.length ===
-        historyComponent.controller.historyVisits.length
-    );
+    await historyComponentReady(historyComponent, historyEntries.length);
   });
 });
 
@@ -527,7 +485,7 @@ add_task(async function test_persist_collapse_card_after_view_change() {
     const historyComponent = document.querySelector("view-history");
     historyComponent.controller.profileAge = 8;
     await TestUtils.waitForCondition(
-      () => historyComponent.controller.totalVisitsCount === 4,
+      () => historyItemCount(historyComponent) === 4,
       "The history component to have a total visit count of 4"
     );
     let firstHistoryCard = historyComponent.cards[0];
@@ -588,7 +546,7 @@ add_task(async function test_complete_history_collection() {
       const history = document.querySelector("view-history");
       history.controller.profileAge = 8;
       await TestUtils.waitForCondition(
-        () => history.controller.totalVisitsCount === entries.length,
+        () => historyItemCount(history) === entries.length,
         "The complete stored history has loaded"
       );
       await history.updateComplete;
@@ -610,7 +568,7 @@ add_task(async function test_complete_history_collection() {
       await TestUtils.waitForCondition(
         () =>
           history.controller.historyCache.sortOption === "site" &&
-          history.controller.totalVisitsCount === entries.length,
+          historyItemCount(history) === entries.length,
         "Site sorting has finished loading the complete collection"
       );
       Assert.deepEqual(
@@ -681,7 +639,7 @@ async function withHistoryBulkFixture(callback) {
         await browser.documentGlobal.FirefoxViewHandler.getView("history");
       history.controller.profileAge = 8;
       await TestUtils.waitForCondition(
-        () => history.controller.totalVisitsCount === 5,
+        () => historyItemCount(history) === 5,
         "All fixture visits are available across date groups"
       );
       await history.updateComplete;
@@ -776,7 +734,7 @@ add_task(async function test_history_bulk_copy_and_delete() {
       );
       EventUtils.synthesizeKey("KEY_Delete", {}, browser.contentWindow);
       await TestUtils.waitForCondition(
-        () => history.controller.totalVisitsCount === 2,
+        () => historyItemCount(history) === 2,
         "Bulk deletion removes every visit of each selected page"
       );
       Assert.deepEqual(
@@ -1083,7 +1041,7 @@ async function withHistoryGroupFixture(entries, callback) {
       history.controller.profileAge = 8;
       await TestUtils.waitForCondition(
         () =>
-          history.controller.totalVisitsCount ===
+          historyItemCount(history) ===
           entries.reduce((count, entry) => count + entry.visits.length, 0),
         "Every fixture day is loaded"
       );
@@ -1728,7 +1686,7 @@ add_task(async function test_forget_site_scope_and_cancellation() {
         await navigateToViewAndWait(win.document, "history");
         const view = win.document.querySelector("view-history");
         await TestUtils.waitForCondition(
-          () => view.controller.totalVisitsCount === urls.length
+          () => historyItemCount(view) === urls.length
         );
         const checkUnavailable = async (url, reason) => {
           const option = await openForgetSiteMenu(view, url);

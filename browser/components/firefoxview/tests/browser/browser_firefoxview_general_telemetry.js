@@ -227,7 +227,7 @@ add_task(async function test_context_menu_delete_from_history_telemetry() {
       view.documentGlobal
     );
     await TestUtils.waitForCondition(
-      () => !view.paused && view.fullyUpdated && !view.getNodesInOrder().length,
+      () => !view.paused && view.emptyState,
       "The deleted visit disappears from history"
     );
     Assert.ok(!(await PlacesUtils.history.hasVisits(URLs[0])));
