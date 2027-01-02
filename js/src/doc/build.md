@@ -1,20 +1,8 @@
 # Building and testing SpiderMonkey
 
-**The first step is to run our “bootstrap” script to help ensure you have the
-right build tools for your operating system. This will also help you get a copy
-of the source code. You do not need to run the “mach build” command just yet
-though.**
-
-- {doc}`/setup/linux_build`
-- {doc}`/setup/windows_build`
-- {doc}`/setup/macos_build`
-
-This guide shows you how to build SpiderMonkey using `mach`, which is
-Mozilla's multipurpose build tool. This replaces old guides that advised
-running the "configure" script directly.
-
-These instructions assume you have a clone of `mozilla-unified` and are
-interested in building the JS shell.
+Follow the {doc}`Linux setup guide </setup/linux_build>` to prepare your
+checkout. Choose **SpiderMonkey JavaScript engine** when running
+`./mach bootstrap`. You can build the JS shell independently of the browser.
 
 ## Developer (debug) build
 
@@ -61,31 +49,8 @@ you can then ask `mach`, located in the top directory of your checkout,
 to do your build:
 
 ```console
-$ cd <path to mozilla-central>
 $ ./mach build
 ```
-
-:::{note}
-If you are on Mac and baldrdash fails to compile with something similar to
-
-```
-/usr/local/Cellar/llvm/7.0.1/lib/clang/7.0.1/include/inttypes.h:30:15: fatal error: 'inttypes.h' file not found
-```
-
-This is because, starting from Mojave, headers are no longer
-installed in `/usr/include`. Refer the [release
-notes](https://developer.apple.com/documentation/xcode_release_notes/xcode_10_release_notes) under
-Command Line Tools -> New Features
-
-The release notes also states that this compatibility package will no longer be provided in the near
-future, so the build system on macOS will have to be adapted to look for headers in the SDK
-
-Until then, the following should help,
-
-```
-open /Library/Developer/CommandLineTools/Packages/macOS_SDK_headers_for_macOS_10.14.pk
-```
-:::
 
 Once you have successfully built the shell, you can run it using `mach run`.
 

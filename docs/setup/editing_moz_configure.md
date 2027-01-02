@@ -44,10 +44,6 @@ if CONFIG["FOO"]:
     EXPORTS.mozilla += [
         "foo.h"
     ]
-
-# or
-if CONFIG["FOO"] == "something":
-    # etc.
 ```
 
 Defines map directly to C++ defines in the code as well as other files that use a C-like preprocessor, for example `modules/libref/init/all.js`, or `toolkit/content/license.html`.
@@ -59,16 +55,12 @@ It is tempting to look at the code in `moz.configure` and read its logic in with
 Let's look at a simple example:
 
 ```python
-# In toolki/moz.configure
-
-# Declare a build option that can be set via `ac_add_option` in the `mozconfig` file.
 option("--enable-doodad", help="Enable a fancy feature")
 
-@depends("--enable-doodad", target)
-def doodad(enabled, target):
-    # Return True if --enable-doodad was set in mozconfig and
-    # if we are on Windows.
-    return enabled and target.os =!== "WINNT"
+
+@depends("--enable-doodad")
+def doodad(enabled):
+    return bool(enabled)
 ```
 
 The code above declares a `doodad` function that is decorated with `@depends`.
@@ -77,7 +69,9 @@ We will never directly call this `doodad` function ourselves. The `@depends`
 decoration wraps it into a node of the dependency graph that will
 be lazily evaluated later. Elsewhere in `moz.configure`, when we write `doodad`, it refers to the node that wraps the function.
 
-The parameters in `@depends` correspond to `doodad`'s node dependency and map to the function parameters. So `enabled` inside the function will only evaluate to `True` if `--enable-doodad` is set in mozconfig.
+Each dependency in `@depends` supplies one argument to the function.
+Add `ac_add_options --enable-doodad` to your mozconfig to make
+`doodad` evaluate to `True`.
 
 The body of the function is evaluated in the second stage when the graph is evaluated. It runs in a sand-boxed environment and has access to very few things other than what is provided as input to the node.
 
@@ -108,7 +102,8 @@ with only_when(doodad):
     set_define("MOZ_DOODAD", 1)
 ```
 
-Now let's add a slightly more complicated example. This time the node will not evaluate to
+A node can also combine the option with the target CPU. During a compiled
+build, the following example selects a header only when the feature is enabled.
 
 ```python
 with only_when(compile_environment):
@@ -118,14 +113,14 @@ with only_when(compile_environment):
         # If the doodad is not enabled, don't enable the advanced
         # version.
         if not basic_doodad:
-            return Namespace(enabled=False)
+            return namespace(enabled=False)
         header_name = "doodad_" + target.cpu + ".h"
-        return Namespace(enabled=True, header_name=header_name)
+        return namespace(enabled=True, header_name=header_name)
 
     with only_when(advanced_doodad.enabled):
         set_config("DOODAD_ARCH_HEADER", advanced_doodad.header_name)
 ```
 
-The `advanced_doodad` node evaluates to a dictionary instead of just a boolean.
-
-This is useful to write more expressive configurations and for, example, generate strings or path names based on earlier configuration.
+The `advanced_doodad` node returns a namespace. Its `enabled` field
+controls whether configure sets `DOODAD_ARCH_HEADER`. For an x86-64 target
+with the feature enabled, the value is `doodad_x86_64.h`.

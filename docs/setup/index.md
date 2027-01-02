@@ -15,9 +15,6 @@ Don't hesitate to look at the {doc}`Firefox Contributors Quick Reference </contr
 ```{toctree}
 :maxdepth: 1
 
-windows_build
-windows_wsl_build
-macos_build
 linux_build
 linux_32bit_build_on_64bit_OS
 common_build_errors

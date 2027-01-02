@@ -1,55 +1,39 @@
-# Building with Debug Symbols
-
-```{eval-rst}
-+--------------------------------------------------------------------+
-| This page is an import from MDN and the contents might be outdated |
-+--------------------------------------------------------------------+
-```
-
-By default, a release build of Firefox will not generate debug symbols
-suitable for debugging or post-processing into the
-[breakpad](/crash-reporting/index.md) symbol format. Use the
-following [mozconfig](configuring_build_options.md) settings
-to do a build with symbols:
+# Building with debug symbols
 
 ## Building Firefox with symbols
 
-There is a single configure option to enable building with symbols on
-all platforms. This is enabled by default so unless you have explicitly
-disabled it your build you should include symbols.
+The compiler generates debug information by default on Linux. Check your
+[mozconfig](configuring_build_options.md) for `--disable-debug-symbols`.
+The Flatpak configuration in `build-aux/mozconfig` uses this option.
+For local debugging, remove it from your local configuration or replace
+it with an explicit choice of compiler flags.
 
+```sh
+ac_add_options --enable-debug-symbols=-g3
 ```
-ac_add_options --enable-debug-symbols
-```
 
-This can optionally take an argument for the type of symbols that need
-to be produced (like "-g3"). By default it uses "-g" on Linux and MacOS.
-This value takes precedence over the flags set in `MOZ_DEBUG_FLAGS`
-
-Note that this will override the values provided for `CFLAGS` and
-`CXXFLAGS`.
+An explicit flag value takes precedence over `MOZ_DEBUG_FLAGS`. Rebuild
+with `./mach build` after changing the configuration.
 
 ## Breakpad symbol files
 
-After the build is complete, run the following command to generate an
-archive of [Breakpad](/crash-reporting/index.md) symbol files:
+With crash reporting enabled, generate a [Breakpad](/crash-reporting/index.md)
+symbol archive from the same build as the executable.
 
-```bash
-mach buildsymbols
+```sh
+./mach buildsymbols
 ```
 
-Treeherder uses an additional `uploadsymbols` target to upload
-symbols to a socorro server. See
-{searchfox}`toolkit/crashreporter/tools/upload_symbols.py`
-for more information about the environment variables used by this
-target.
+For local use, see {doc}`/contributing/debugging/local_symbols`.
+The `uploadsymbols` target requires `MOZ_ENABLE_FULL_SYMBOLS`. See
+{searchfox}`toolkit/crashreporter/tools/upload_symbols.py` for its
+environment variables.
 
 ## `make package`
 
-If you use `make package` to package your build, symbols will be
-stripped. If you want to keep the symbols in the patches, you need to
-add this to your mozconfig:
+Packaging normally strips the binaries. To keep debugging information
+in the packaged binaries, add this option to your mozconfig.
 
-```
+```sh
 ac_add_options --disable-install-strip
 ```
