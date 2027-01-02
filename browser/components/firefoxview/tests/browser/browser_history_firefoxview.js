@@ -286,6 +286,33 @@ add_task(async function test_empty_states() {
       () => historyComponent.fullyUpdated,
       "Waiting for the history component to be fully updated"
     );
+    await historyComponent.updateComplete;
+    const { MigrationUtils } = ChromeUtils.importESModule(
+      "moz-src:///browser/components/migration/MigrationUtils.sys.mjs"
+    );
+    const importButton =
+      historyComponent.cards[0].querySelector(".choose-browser");
+    const wizard = sinon.stub(MigrationUtils, "showMigrationWizard");
+    const policy = sinon.stub(Services.policies, "isAllowed").callThrough();
+    try {
+      importButton.click();
+      Assert.ok(
+        wizard.calledOnceWithExactly(browser.documentGlobal, {
+          entrypoint: "places",
+          tabModal: true,
+        }),
+        "History import opens the migration wizard in the current tab"
+      );
+      policy.withArgs("profileImport").returns(false);
+      importButton.click();
+      Assert.ok(
+        wizard.calledOnce,
+        "A policy change blocks import even before the banner updates"
+      );
+    } finally {
+      policy.restore();
+      wizard.restore();
+    }
     let importHistoryCloseButton =
       historyComponent.cards[0].querySelector("moz-button.close");
     importHistoryCloseButton.click();

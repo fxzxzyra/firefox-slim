@@ -115,8 +115,6 @@ class MigrationUtils {
         "about:preferences",
         "about:settings",
         "chrome://browser/content/migration/migration-dialog-window.html",
-        "about:downloads",
-        "about:firefoxview",
       ],
       remoteTypes: ["parent", "privilegedabout"],
     });
@@ -887,6 +885,8 @@ class MigrationUtils {
 
     /** Migration is occurring at after a profile refresh */
     FXREFRESH: "fxrefresh",
+
+    PLACES: "places",
 
     /** Migration is being started from the File menu */
     FILE_MENU: "file_menu",

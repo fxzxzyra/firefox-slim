@@ -12,8 +12,6 @@ import { escapeHtmlEntities } from "./helpers.mjs";
 import { ViewPage } from "./viewpage.mjs";
 import { HISTORY_COLUMNS, ManagementColumns } from "./management-columns.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
-import "chrome://browser/content/migration/migration-wizard.mjs";
-// eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-button.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
 import "chrome://global/content/elements/moz-label.mjs";
@@ -25,6 +23,8 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   HistoryController: "resource:///modules/HistoryController.sys.mjs",
+  MigrationUtils:
+    "moz-src:///browser/components/migration/MigrationUtils.sys.mjs",
   TreeView: "moz-src:///browser/components/firefoxview/TreeView.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PlacesUIUtils: "moz-src:///browser/components/places/PlacesUIUtils.sys.mjs",
@@ -94,10 +94,6 @@ class HistoryInView extends ViewPage {
   disconnectedCallback() {
     super.disconnectedCallback();
     this.stop();
-    this.migrationWizardDialog?.removeEventListener(
-      "MigrationWizard:Close",
-      this.migrationWizardDialog
-    );
   }
 
   viewVisibleCallback() {
@@ -110,7 +106,6 @@ class HistoryInView extends ViewPage {
 
   static queries = {
     cards: { all: "card-container:not([hidden])" },
-    migrationWizardDialog: "#migrationWizardDialog",
     emptyState: "fxview-empty-state",
     lists: { all: "view-tree-list" },
     searchTextbox: "moz-input-search",
@@ -501,32 +496,14 @@ class HistoryInView extends ViewPage {
       : 0;
   }
 
-  async openMigrationWizard() {
-    let migrationWizardDialog = this.migrationWizardDialog;
-
-    if (migrationWizardDialog.open) {
+  openMigrationWizard() {
+    if (!this.isSelectedBrowserTab || !this.controller.shouldShowImportBanner) {
       return;
     }
-
-    await customElements.whenDefined("migration-wizard");
-
-    // If we've been opened before, remove the old wizard and insert a
-    // new one to put it back into its starting state.
-    if (!migrationWizardDialog.firstElementChild) {
-      let wizard = document.createElement("migration-wizard");
-      wizard.toggleAttribute("dialog-mode", true);
-      migrationWizardDialog.appendChild(wizard);
-    }
-    migrationWizardDialog.firstElementChild.requestState();
-
-    this.migrationWizardDialog.addEventListener(
-      "MigrationWizard:Close",
-      function (e) {
-        e.currentTarget.close();
-      }
-    );
-
-    migrationWizardDialog.showModal();
+    lazy.MigrationUtils.showMigrationWizard(this.getWindow(), {
+      entrypoint: lazy.MigrationUtils.MIGRATION_ENTRYPOINTS.PLACES,
+      tabModal: true,
+    });
   }
 
   updated() {
@@ -783,7 +760,6 @@ class HistoryInView extends ViewPage {
         rel="stylesheet"
         href="chrome://browser/content/firefoxview/history.css"
       />
-      <dialog id="migrationWizardDialog"></dialog>
       ${this.panelListTemplate()}
       <div class="sticky-container bottom-fade">
         <h2 class="page-header" data-l10n-id="firefoxview-history-header"></h2>
