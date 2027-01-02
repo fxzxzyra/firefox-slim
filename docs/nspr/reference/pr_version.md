@@ -5,10 +5,9 @@
 ```{code}
 #include <prinit.h>
 
-#define PR_VERSION "2.1 yyyymmdd"
+const char *version = PR_VERSION;
 ```
 
 ## Description
 
-The format of the version string is*MajorVersion.MinorVersion
-BuildDate*.
+`PR_VERSION` identifies the version of the NSPR headers used at compile time.

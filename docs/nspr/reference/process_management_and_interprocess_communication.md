@@ -10,9 +10,6 @@ process can inherit specified file descriptors from its parent, and the
 parent can redirect the standard I/O streams of the child process to
 specified file descriptors.
 
-Note that the functions described in this chapter are not available for
-MacOS or Win16 operating systems.
-
 (process-management-types-and-constants)=
 
 ## Process Management Types and Constants

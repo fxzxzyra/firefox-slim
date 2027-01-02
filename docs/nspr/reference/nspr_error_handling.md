@@ -309,11 +309,11 @@ Error codes defined in `prerror.h`:
 
 `PR_END_OF_FILE_ERROR`
 
-: Unexpectedly encountered end of file (Mac OS only).
+: Unexpectedly encountered end of file.
 
 `PR_FILE_SEEK_ERROR`
 
-: An unexpected seek error (Mac OS only).
+: An unexpected seek error.
 
 `PR_FILE_IS_BUSY_ERROR`
 

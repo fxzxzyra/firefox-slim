@@ -50,52 +50,6 @@ the example below (error checking is omitted for clarity):
 PR_SetSockOpt(sock, PR_SockOpt_Nonblocking, &optval, sizeof(optval));
 ```
 
-(programming-constraints)=
-
-## Programming Constraints
-
-There are some constraints due to the use of NT asynchronous I/O in the
-NSPR. In NSPR, blocking sockets on NT are associated with an I/O
-completion port. Once associated with an I/O completion port, we can't
-disassociate the socket from the I/O completion port. I have seen some
-strange problems with using a nonblocking socket associated with an I/O
-completion port. So the first constraint is:
-
-> **The blocking/nonblocking io mode of a new socket is committed the
-> first time a potentially-blocking io function is invoked on the
-> socket. Once the io mode of a socket is committed, it cannot be
-> changed.**
-
-The potentially-blocking io functions include \<tt>PR_Connect()\</tt>,
-\<tt>PR_Accept()\</tt>, \<tt>PR_AcceptRead()\</tt>, \<tt>PR_Read()\</tt>,
-\<tt>PR_Write()\</tt>, \<tt>PR_Writev()\</tt>, \<tt>PR_Recv()\</tt>,
-\<tt>PR_Send()\</tt>, \<tt>PR_RecvFrom()\</tt>, \<tt>PR_SendTo()\</tt>, and
-\<tt>PR_TransmitFile(),\</tt> and do not include \<tt>PR_Bind()\</tt> and
-\<tt>PR_Listen()\</tt>.
-
-In blocking mode, any of these potentially-blocking functions requires
-the use of the NT I/O completion port. So at that point we must
-determine whether to associate the socket with the I/O completion or
-not, and that decision cannot be changed later.
-
-There is a second constraint, due to the use of NT asynchronous I/O and
-the recycling of used sockets:
-
-> **The new socket returned by \<tt>PR_Accept()\</tt> or
-> \<tt>PR_AcceptRead()\</tt> inherits the blocking/nonblocking io mode of
-> the listening socket and this cannot be changed.**
-
-The socket returned by \<tt>PR_Accept()\</tt> or \<tt>PR_AcceptRead()\</tt>
-on a blocking, listening socket may be a recycled socket previously used
-in a \<tt>PR_TransmitFile()\</tt> call. Since \<tt>PR_TransmitFile()\</tt>
-only operates in blocking mode, this recycled socket can only be reused
-in blocking mode, hence the above constraint.
-
-Because these constraints only apply to NT, it is advised that you test
-your cross-platform code that uses nonblocking io on NT early in the
-development cycle. These constraints are enforced in the debug NSPR
-library by assertions.
-
 (differences-from-blocking-io)=
 
 ## Differences from Blocking IO

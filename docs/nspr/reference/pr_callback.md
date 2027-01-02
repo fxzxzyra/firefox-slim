@@ -1,4 +1,4 @@
-# PR_CALLBACKimplementation
+# PR_CALLBACK
 
 Used to define pointers to functions that will be implemented by the
 client but called from a (different) shared library.
@@ -6,7 +6,9 @@ client but called from a (different) shared library.
 ## Syntax
 
 ```{code}
-#include <prtypes.h>type PR_CALLBACKimplementation
+#include <prtypes.h>
+
+void PR_CALLBACK callback(void *data);
 ```
 
 ## Description

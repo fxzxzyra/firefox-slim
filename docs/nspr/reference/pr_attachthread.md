@@ -13,7 +13,7 @@ Associates a {doc}`prthread` object with an existing native thread.
 ## Syntax
 
 ```{code}
-#include <pprthread.h>
+#include <private/pprthred.h>
 
 PRThread* PR_AttachThread(
    PRThreadType type,

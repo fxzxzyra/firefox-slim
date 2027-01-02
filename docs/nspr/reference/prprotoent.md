@@ -11,11 +11,7 @@ Protocol entry returned by {doc}`pr_getprotobyname` and
 typedef struct PRProtoEnt {
   char *p_name;
   char **p_aliases;
-#if defined(_WIN32)
-  PRInt16 p_num;
-#else
   PRInt32 p_num;
-#endif
 } PRProtoEnt;
 ```
 

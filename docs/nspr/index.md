@@ -31,7 +31,7 @@ paths are relative to the standalone checkout.
 
 {doc}`nspr_build_instructions`
 
-: How to checkout and build from source.
+: How to build and test the standalone library on Linux.
 
 {doc}`nspr_release_procedure`
 
@@ -46,31 +46,13 @@ paths are relative to the standalone checkout.
 
 ## Getting NSPR
 
-NSPR is available in various source and binary packages, depending on
-your platform:
+Firefox builds NSPR from `third_party/nspr` by default. To use the system
+library instead, add `ac_add_options --with-system-nspr` to your mozconfig.
+This is the option used by the Flatpak build. Check that the development
+files are available in the build environment with
+`pkg-config --atleast-version=4.32 nspr`.
 
-- **Windows:** Build the source package, using the {doc}`nspr_build_instructions`.
-
-- **Mac:** Install the [MacPorts](http://www.macports.org/) *nspr*
-  package, or the [Homebrew](http://brew.sh) *nspr* package.
-
-- **Ubuntu:** Install the *libnspr4-dev* package via `apt-get.`
-
-- **Debian:** Install the *libnspr4-dev* package via `apt-get`.
-
-- **openSUSE Linux:** Install one or more of the following via `yast`
-  or `zypper` :
-
-  - *mozilla-nspr* : Binary libraries for your platform
-  - *mozilla-nspr-32bit* : Binary libraries needed to run 32-bit
-    programs on a 64-bit OS
-  - *mozilla-nspr-devel* : Files needed (in addition to the above
-    libraries) to compile programs using NSPR
-  - *mozilla-nspr-debuginfo* : Debug information (including build
-    symbols) for package *mozilla-nspr*
-  - *mozilla-nspr-debuginfo-32bit* : Debug information (including
-    build symbols) for package *mozilla-nspr-32bit*
-  - *mozilla-nspr-debugsource* : Debug sources for all of the above
+See {doc}`platforms` for the Linux build layout.
 
 ## Community
 

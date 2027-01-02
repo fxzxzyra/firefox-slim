@@ -17,7 +17,7 @@ The function has the following parameters:
 `osfd`
 
 : The native file descriptor for the TCP socket to import. On POSIX
-  systems, this is an `int`. On Windows, this is a `SOCKET`.
+  systems, this is an `int`.
 
 ### Returns
 

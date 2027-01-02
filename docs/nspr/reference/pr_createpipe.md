@@ -42,6 +42,3 @@ end of the pipe can be read from the read end of the pipe. Pipes are
 useful for interprocess communication between a parent and a child
 process. When the pipe is no longer needed, both ends should be closed
 with calls to {doc}`pr_close`.
-
-{doc}`pr_createpipe` is currently implemented on Unix, Linux, Mac OS X, and
-Win32 only.

@@ -43,5 +43,3 @@ memory object.
 On Unix platforms, {doc}`pr_openanonfilemap` uses `dirName` as a
 directory name, without the trailing '/', to contain the anonymous file.
 A filename is generated for the name.
-
-On Windows platforms, `dirName` is ignored.

@@ -74,18 +74,8 @@ The structure has the following fields:
 
 `fd`
 
-: A pointer to a {doc}`prfiledesc` object representing a socket or a
-  pollable event. This field can be set to `NULL` to indicate to
-  {doc}`pr_poll` that this `PRFileDesc object` should be ignored.
-
-  :::{note}
-  On Unix, the `fd` field can be set to a pointer to any
-  {doc}`prfiledesc` object, including one representing a file or a
-  pipe. Cross-platform applications should only set the `fd` field
-  to a pointer to a {doc}`prfiledesc` object representing a socket or a
-  pollable event because on Windows the `select` function can only
-  be used with sockets.
-  :::
+: A pointer to a {doc}`prfiledesc` object, such as a socket, pollable event,
+  file or pipe. Set this field to `NULL` to ignore this entry.
 
 `in_flags`
 : A bitwise `OR` of the following bit flags:

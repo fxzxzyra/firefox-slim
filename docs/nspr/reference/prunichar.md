@@ -1,15 +1,11 @@
 # PRUnichar
 
-An unsigned 16-bit type, like `char` in Java or the "characters" of a
-JavaScript string defined in
-[/mozilla/xpcom/base/nscore.h](http://hg.mozilla.org/mozilla-central/file/d35b4d003e9e/xpcom/base/nscore.h).
+An unsigned 16-bit integer type.
 
 ## Syntax
 
 ```{code}
-#if defined(NS_WIN32)
-  typedef wchar_t PRUnichar;
-#else
-  typedef PRUInt16 PRUnichar;
-#endif
+#include <prtypes.h>
+
+typedef PRUint16 PRUnichar;
 ```

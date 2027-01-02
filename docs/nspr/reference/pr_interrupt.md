@@ -57,6 +57,3 @@ was interrupted, compare the result of {doc}`pr_geterror` with
   streams are treated as files by NSPR, so a {doc}`pr_read` call on
   `PR_STDIN` cannot be interrupted even though it may block
   indefinitely.
-- In the NT implementation, {doc}`pr_connect` cannot be interrupted.
-- In the NT implementation, a file descriptor is not usable and must be
-  closed after an I/O function on the file descriptor is interrupted.

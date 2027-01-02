@@ -31,10 +31,7 @@ The function has the following parameters:
 > - `PR_SKIP_DOT_DOT`. Skip the directory entry ".." representing
   >   the parent directory.
 > - `PR_SKIP_BOTH`. Skip both "." and ".."
-> - `PR_SKIP_HIDDEN`. Skip hidden files. On Windows platforms and
-  >   the Mac OS, this value identifies files with the "hidden"
-  >   attribute set. On Unix platform, this value identifies files whose
-  >   names begin with a period (".").
+> - `PR_SKIP_HIDDEN`. Skip names beginning with a period (`.`).
 
 ### Returns
 

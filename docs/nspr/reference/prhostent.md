@@ -13,13 +13,8 @@ the structure's fields.
 typedef struct PRHostEnt {
   char *h_name;
   char **h_aliases;
-#if defined(_WIN32)
-  PRInt16 h_addrtype;
-  PRInt16 h_length;
-#else
   PRInt32 h_addrtype;
   PRInt32 h_length;
-#endif
   char **h_addr_list;
 } PRHostEnt;
 ```

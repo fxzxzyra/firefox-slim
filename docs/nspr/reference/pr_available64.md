@@ -32,8 +32,7 @@ The function returns one of the following values:
 
 ## Description
 
-{doc}`pr_available64` works on normal files and sockets. {doc}`pr_available`
-does not work with pipes on Win32 platforms.
+{doc}`pr_available64` works on normal files and sockets.
 
 ## See Also
 

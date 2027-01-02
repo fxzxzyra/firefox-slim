@@ -25,15 +25,8 @@ Types](i_o_types.md).
 
 ## Functions that Operate on Pathnames
 
-A file or directory in a file system is specified by its pathname. NSPR
-uses Unix-style pathnames, which are null-terminated character strings.
-Only the ASCII character set is supported. The forward slash (/)
-separates the directories in a pathname. NSPR converts the slashes in a
-pathname to the directory separator of the native OS--for example,
-backslash () on Windows and colon (:) on Mac OS--before passing it to
-the native system calls.
-
-Some file systems also differentiate drives or volumes.
+On Linux, a pathname is a null-terminated string with components separated
+by forward slashes (`/`).
 
 - {doc}`pr_open`
 
@@ -122,7 +115,6 @@ List of functions:
 - {doc}`pr_ntohl`
 - {doc}`pr_htons`
 - {doc}`pr_htonl`
-- {doc}`pr_familyinet`
 
 (memory-mapped-i-2fo-functions)=
 
@@ -131,9 +123,6 @@ List of functions:
 The memory-mapped I/O functions allow sections of a file to be mapped to
 memory regions, allowing read-write accesses to the file to be
 accomplished by normal memory accesses.
-
-Memory-mapped I/O functions are currently implemented for Unix, Linux,
-Mac OS X, and Win32 only.
 
 - {doc}`pr_createfilemap`
 - {doc}`pr_memmap`

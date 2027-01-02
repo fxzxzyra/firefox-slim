@@ -1,61 +1,10 @@
 # Running NSPR tests
 
-NSPR has a test suite in the `pr/tests` directory.
+After {doc}`building NSPR <nspr_build_instructions>`, run the test driver
+from the standalone build directory:
 
-By default, we don't build the test programs. Running `make` in the
-top-level directory only builds the NSPR libraries.
-To build the test programs, you need to change directory to
-`pr/tests` and run `make`. Refer to {doc}`nspr_build_instructions` for details.
-
-To run the test suite, run the shell script
-`pr/tests/runtests.sh` in the directory where the test
-program binaries reside, for example,
-
-```{code}
-hg clone https://hg.mozilla.org/projects/nspr
-cd nspr/
-./configure
-make
-cd pr/tests
-make runtests
-```
-
-The output of the test suite looks like this:
-
-```{code}
-NSPR Test Results - tests
-
-BEGIN                   Mon Mar 12 11:44:41 PDT 2007
-NSPR_TEST_LOGFILE       /dev/null
-
-Test                    Result
-
-accept                  Passed
-acceptread                      Passed
-acceptreademu                   Passed
-affinity                        Passed
-alarm                   Passed
-anonfm                  Passed
-atomic                  Passed
-attach                  Passed
-bigfile                 Passed
-cleanup                 Passed
-cltsrv                  Passed
-concur                  Passed
-cvar                    Passed
-cvar2                   Passed
-...
-sprintf                 FAILED
-...
-timetest                        Passed
-tpd                     Passed
-udpsrv                  Passed
-vercheck                        Passed
-version                 Passed
-writev                  Passed
-xnotify                 Passed
-zerolen                 Passed
-END                     Mon Mar 12 11:55:47 PDT 2007
+```sh
+make -C pr/tests runtests
 ```
 
 (how-to-determine-if-the-test-suite-passed)=

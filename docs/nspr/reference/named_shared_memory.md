@@ -2,8 +2,7 @@ The chapter describes the NSPR API for named shared memory. Shared
 memory allows multiple processes to access one or more common shared
 memory regions, using it as an interprocess communication channel. The
 NSPR shared memory API provides a cross-platform named shared-memory
-interface that is modeled on similar constructs in the Unix and Windows
-operating systems.
+interface.
 
 - [Shared Memory Protocol](#shared-memory-protocol)
 - [Named Shared Memory Functions](#named-shared-memory-functions)
@@ -45,8 +44,7 @@ for a Unix platform. {doc}`pr_opensharedmemory` creates file using the name
 passed in. Some platforms may mangle the name before creating the file
 and the shared memory. The Unix implementation may use SysV IPC shared
 memory, Posix shared memory, or memory mapped files; the filename may be
-used to define the namespace. On Windows, the name is significant, but
-there is no file associated with the name.
+used to define the namespace.
 
 No assumptions about the persistence of data in the named file should be
 made. Depending on platform, the shared memory may be mapped onto system
@@ -75,8 +73,6 @@ On Unix platforms, depending on implementation, contents of the backing
 store for the shared memory can be exposed via the file system. Set
 permissions and or access controls at create and attach time to ensure
 you get the desired security.
-
-On Windows platforms, no special security measures are provided.
 
 (named-shared-memory-functions)=
 

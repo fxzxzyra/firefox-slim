@@ -1,13 +1,13 @@
 # PR_DELETE (Deprecated)
 
-Allocates memory of a specified size from the heap.
+Frees an allocation and sets the pointer to `NULL`.
 
 ## Syntax
 
 ```{code}
 #include <prmem.h>
 
-void PR_DELETE(_ptr);
+PR_DELETE(_ptr);
 ```
 
 ### Parameter

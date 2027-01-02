@@ -56,52 +56,15 @@ handle when you are done.
 
 ## Platform Notes
 
-To use the dynamic library loading functions on some platforms, certain
-environment variables must be set at run time, and you may need to link
-your executable programs using special linker options.
-
-This section summarizes these platform idiosyncrasies. For more
-information, consult the man pages for `ld` and `dlopen` (or
-`shl_load` on HP-UX) for Unix, and the `LoadLibrary` documentation
-for Win32.
-
-- [Dynamic Library Search Path](#dynamic-library-search-path)
-- [Exporting Symbols from the Main Executable
-  Program](#exporting-symbols-from-the-main-executable-program)
-
 ### Dynamic Library Search Path
 
-The dynamic library search path is the list of directories in which to
-look for a dynamic library. Each platform has its own standard
-directories in which to look for dynamic libraries, plus a customizable
-list of directories specified by an environment variable.
-
-- On most Unix systems, this environment variable is
-  `LD_LIBRARY_PATH`. These systems typically use `dlopen` to load a
-  dynamic library.
-- HP-UX uses `shl_load` to load dynamic libraries, and the
-  environment variable specifying the dynamic library search path is
-  `SHLIB_PATH`. Moreover, the executable program must be linked with
-  the +s option so that it will search for shared libraries in the
-  directories specified by `SHLIB_PATH` at run time. Alternatively,
-  you can enable the +s option as a postprocessing step using the
-  `chatr` tool. For example, link your executable program a.out
-  without the +s option, then execute the following:
-
-```{code}
-chatr +s enable a.out
-```
-
-- On Rhapsody, the environment variable is `DYLD_LIBRARY_PATH`.
-- On Win32, the environment variable is `PATH`. The same search path
-  is used to search for executable programs and DLLs.
+On Linux, `dlopen` treats a library name containing a slash as a path.
+For a bare library name, the dynamic loader searches for the library.
+See `dlopen(3)` for the search order and the role of `LD_LIBRARY_PATH`.
 
 (exporting-symbols-from-the-main-executable-program)=
 
 ### Exporting Symbols from the Main Executable Program
 
-On some systems, symbols defined in the main executable program are not
-exported by default. On HP-UX, you must link the executable program with
-the -E linker option in order to export all symbols in the main program
-to shared libraries. If you use the GNU compilers (on any platform), you
-must also link the executable program with the -E option.
+To make global symbols in the main executable available to dynamically
+loaded libraries, pass `-Wl,--export-dynamic` when linking the executable.

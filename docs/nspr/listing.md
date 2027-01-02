@@ -1,6 +1,6 @@
 # NSPR listing
 
-This page lists all the NSPR page.
+This page lists all NSPR pages.
 
 ```{toctree}
 :glob:
@@ -19,6 +19,5 @@ optimizing_applications_for_nspr
 platforms
 process_forking_in_nspr
 running_nspr_tests
-using_io_timeouts_and_interrupts_on_nt
 reference/*
 ```

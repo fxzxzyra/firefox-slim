@@ -24,11 +24,8 @@ application debugging.
 ## Conditional Compilation and Execution
 
 NSPR's logging facility is conditionally compiled in and enabled for
-applications using it. These controls are platform dependent. Logging is
-not compiled in for the Win16 platform. Logging is compiled into the
-NSPR debug builds; logging is not compiled into the NSPR optimized
-builds. The compile time `#define` values `DEBUG` or
-`FORCE_PR_LOG` enable NSPR logging for application programs.
+applications using it. Define `DEBUG` or `FORCE_PR_LOG` when compiling
+the application to enable the logging macros.
 
 To enable NSPR logging and/or the debugging aids in your application,
 compile using the NSPR debug build headers and runtime. Set one of the

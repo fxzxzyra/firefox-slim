@@ -19,8 +19,3 @@ is written to `stdout` or `stderr`, depending on the platform. Set
 {doc}`nspr_log_file` to the name of the log file you want to use. NSPR
 logging, when enabled, writes to the file named in this environment
 variable.
-
-For MS Windows systems, you can set {doc}`nspr_log_file` to the special
-(case-sensitive) value `WinDebug`. This value causes logging output to
-be written using the Windows function `OutputDebugString()`, which
-writes to the debugger window.

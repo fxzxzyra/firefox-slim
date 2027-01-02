@@ -13,7 +13,7 @@ Disassociates a PRThread object from a native thread.
 ## Syntax
 
 ```{code}
-#include <pprthread.h>
+#include <private/pprthred.h>
 
 void PR_DetachThread(void);
 ```

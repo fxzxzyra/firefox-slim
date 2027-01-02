@@ -2,8 +2,7 @@ This chapter describes the NSPR API for using interprocess communication
 semaphores.
 
 NSPR provides an interprocess communication mechanism using a counting
-semaphore model similar to that which is provided in Unix and Windows
-platforms.
+semaphore.
 
 :::{note}
 **Note:** See also [Named Shared Memory](named_shared_memory.md)
