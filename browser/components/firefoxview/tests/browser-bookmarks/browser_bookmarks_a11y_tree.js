@@ -14,11 +14,12 @@ const accService = Cc["@mozilla.org/accessibilityService;1"].getService(
 const accessibleOf = el => accService.getAccessibleFor(el);
 const attrOf = (el, name) =>
   accessibleOf(el).attributes.getStringProperty(name);
-const isExpanded = el => {
+const hasState = (el, flag) => {
   const state = {};
   accessibleOf(el).getState(state, {});
-  return !!(state.value & Ci.nsIAccessibleStates.STATE_EXPANDED);
+  return !!(state.value & flag);
 };
+const isExpanded = el => hasState(el, Ci.nsIAccessibleStates.STATE_EXPANDED);
 const areTreeItems = els =>
   els.every(
     el => accessibleOf(el)?.role == Ci.nsIAccessibleRole.ROLE_OUTLINEITEM
@@ -34,27 +35,18 @@ registerCleanupFunction(async () => {
 });
 
 add_task(async function test_bookmarks_exposed_as_tree() {
-  const outer = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Outer",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
-  const inner = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Inner",
-    parentGuid: outer.guid,
-  });
-  let firstBulk;
-  for (let i = 0; i < BULK_COUNT; i++) {
-    const bulk = await PlacesUtils.bookmarks.insert({
+  const outer = await addFolder("Outer");
+  const inner = await addFolder("Inner", outer.guid);
+  const bookmarks = await PlacesUtils.bookmarks.insertTree({
+    guid: inner.guid,
+    children: Array.from({ length: BULK_COUNT }, (_, i) => ({
       url: `https://example.com/${i}`,
       title: `Bulk ${i}`,
-      parentGuid: inner.guid,
-    });
-    firstBulk ??= bulk;
-  }
+    })),
+  });
+  const positions = new Map(bookmarks.map(({ guid }, i) => [guid, i + 1]));
 
-  const { component } = await showBookmarks(window);
+  const { component, contentWindow } = await showBookmarks(window);
   const tabList = component.bookmarkList;
   const toolbar = await openToolbarFolder(tabList);
   const toolbarList = toolbar.querySelector("bookmark-list");
@@ -72,7 +64,7 @@ add_task(async function test_bookmarks_exposed_as_tree() {
   );
   await openFolder(innerEl);
   const innerList = innerEl.querySelector("bookmark-list");
-  await findBookmarkItemByGuid(innerList, "rowEls", firstBulk.guid);
+  await findBookmarkItemByGuid(innerList, "rowEls", bookmarks[0].guid);
 
   const summaryOf = el => el.querySelector(":scope > summary");
   const folders = [
@@ -93,6 +85,10 @@ add_task(async function test_bookmarks_exposed_as_tree() {
     accessibleOf(container(tabList)).role,
     Ci.nsIAccessibleRole.ROLE_OUTLINE,
     "Bookmarks are exposed as a tree."
+  );
+  Assert.ok(
+    hasState(container(tabList), Ci.nsIAccessibleStates.STATE_MULTISELECTABLE),
+    "The tree supports multiple selection."
   );
   for (const list of [toolbarList, outerList, innerList]) {
     Assert.notEqual(
@@ -119,11 +115,21 @@ add_task(async function test_bookmarks_exposed_as_tree() {
     );
     Assert.equal(
       attrOf(row, "posinset"),
-      String(Number(name.slice("Bulk ".length)) + 1),
+      String(positions.get(row.guid)),
       `${name} reports its position in the full set.`
     );
   }
   Assert.ok(!isExpanded(bulkRows[0]), "A bookmark is not exposed as expanded.");
+
+  const row = bulkRows[0];
+  row.focus();
+  for (const selected of [true, false]) {
+    EventUtils.synthesizeKey(" ", {}, contentWindow);
+    await TestUtils.waitForCondition(
+      () => hasState(row, Ci.nsIAccessibleStates.STATE_SELECTED) == selected,
+      `Space exposes the selected state as ${selected}.`
+    );
+  }
 
   summaryOf(innerEl).click();
   await TestUtils.waitForCondition(
