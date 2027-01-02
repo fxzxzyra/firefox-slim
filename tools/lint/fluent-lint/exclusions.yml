@@ -43,18 +43,14 @@ ID01:
         - warningDesc-version
 
         # toolkit/neterror/certError.ftl
-        # These IDs are generated programmatically from certificate error codes.
-        - blockedByPolicy-title
         - captivePortal-title
         - clockSkewError-title
         - connectionFailure-title
         - contentEncodingError-title
         - corruptedContentErrorv2-title
         - deniedPortAccess-title
-        - dnsNotFound-title
         - fileAccessDenied-title
         - fileNotFound-title
-        - httpErrorPage-title
         - inadequateSecurityError-title
         - malformedURI-title
         - netInterrupt-title
@@ -63,13 +59,11 @@ ID01:
         - netTimeout-title
         - networkProtocolError-title
         - notCached-title
-        - nssBadCert-sts-title
         - nssBadCert-title
         - nssFailure2-title
         - proxyConnectFailure-title
         - proxyResolveFailure-title
         - redirectLoop-title
-        - serverError-title
         - sslv3Used-title
         - unknownProtocolFound-title
         - unknownSocketType-title
@@ -156,7 +150,6 @@ CO01:
         # toolkit/global/processTypes.ftl
         - process-type-privilegedmozilla
         # toolkit/neterror/certError.ftl
-        - cert-error-mitm-mozilla
         - cert-error-mitm-connection
         # browser/search.ftl
         - add-engine-name-placeholder
