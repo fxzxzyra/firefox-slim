@@ -6399,12 +6399,11 @@ class AddSearchEngineHelper {
       engineName: engine.title,
     });
     elt.setAttribute("uri", engine.uri);
-    if (engine.icon) {
-      elt.setAttribute("image", engine.icon);
-    } else {
-      elt.removeAttribute("image");
+    const icon = engine.icon;
+    if (icon) {
+      elt.setAttribute("image", icon);
     }
-    elt.addEventListener("command", this._onCommand.bind(this));
+    elt.addEventListener("command", this._onCommand.bind(this, engine));
     return elt;
   }
 
@@ -6414,8 +6413,9 @@ class AddSearchEngineHelper {
     elt.classList.add("menu-iconic");
     elt.classList.add("context-menu-add-engine");
     document.l10n.setAttributes(elt, "search-one-offs-add-engine-menu");
-    if (engine.icon) {
-      elt.setAttribute("image", ChromeUtils.encodeURIForSrcset(engine.icon));
+    const icon = engine.icon;
+    if (icon) {
+      elt.setAttribute("image", ChromeUtils.encodeURIForSrcset(icon));
     }
     let popup = document.createXULElement("menupopup");
     elt.appendChild(popup);
@@ -6490,10 +6490,10 @@ class AddSearchEngineHelper {
     return [this.contextSeparator, ...this.#contextItems];
   }
 
-  async _onCommand(event) {
+  async _onCommand(engine) {
     let added = await lazy.SearchUIUtils.addOpenSearchEngine(
-      event.target.getAttribute("uri"),
-      event.target.getAttribute("image"),
+      engine.uri,
+      engine.iconData,
       this.browsingContext
     ).catch(console.error);
     if (added) {

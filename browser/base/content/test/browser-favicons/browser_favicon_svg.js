@@ -22,8 +22,8 @@ async function testIconImage(browser, tabIconImg, dark) {
     colorScheme: dark ? "dark" : "light",
     contentParentId:
       browser.browsingContext.currentWindowGlobal.contentParentId,
-    width: 16 * window.devicePixelRatio,
-    height: 16 * window.devicePixelRatio,
+    width: Math.floor(16 * window.devicePixelRatio),
+    height: Math.floor(16 * window.devicePixelRatio),
     stretch: true,
   });
 
@@ -55,10 +55,7 @@ async function testIconImage(browser, tabIconImg, dark) {
 
 add_task(async function () {
   await SpecialPowers.pushPrefEnv({
-    set: [
-      ["browser.tabs.remoteSVGIconDecoding", true],
-      ["ui.systemUsesDarkTheme", 0],
-    ],
+    set: [["ui.systemUsesDarkTheme", 0]],
   });
 
   await BrowserTestUtils.withNewTab(

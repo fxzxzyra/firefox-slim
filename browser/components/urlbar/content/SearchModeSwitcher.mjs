@@ -1095,7 +1095,7 @@ export class SearchModeSwitcher {
 
     await lazy.SearchUIUtils.addOpenSearchEngine(
       engine.uri,
-      engine.icon,
+      engine.iconData,
       this.#input.browserWindow.gBrowser.selectedBrowser.browsingContext
     );
   }

@@ -32,6 +32,9 @@ add_task(async function context_one() {
   await BrowserTestUtils.withNewTab(url, async browser => {
     info("Waiting for favicon to load");
     await TestUtils.waitForCondition(() => !!browser.mIconURL);
+    const svg =
+      "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=";
+    gBrowser.setIcon(gBrowser.getTabForBrowser(browser), svg);
 
     await UrlbarTestUtils.withContextMenu(window, async popup => {
       info("The separator and the add engine item should be present.");
@@ -45,7 +48,9 @@ add_task(async function context_one() {
       Assert.ok(BrowserTestUtils.isVisible(elt));
       await document.l10n.translateElements([elt]);
       Assert.ok(elt.label.includes("add_search_engine_0"));
-      Assert.ok(elt.hasAttribute("image"));
+      const image = new URL(elt.getAttribute("image"));
+      Assert.equal(image.protocol, "moz-remote-image:");
+      Assert.equal(image.searchParams.get("url"), svg);
       Assert.equal(
         elt.getAttribute("uri"),
         BASE_URL + "add_search_engine_0.xml"

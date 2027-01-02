@@ -1631,7 +1631,9 @@ class DesktopNotificationPermissionPrompt extends PermissionPromptForRequest {
       this.browser.mIconURL &&
       this.browser.contentPrincipal.equals(this.principal)
     ) {
-      return this.browser.mIconURL;
+      return this.browser.documentGlobal.gBrowser.getIconForDisplay(
+        this.browser
+      );
     }
     return null;
   }

@@ -42,7 +42,7 @@ function initCornerIcon(aWindow) {
   const tab = aWindow.gBrowser.tabs[0];
 
   function updateCornerIcon() {
-    const icon = aWindow.gBrowser.getIcon(tab);
+    const icon = aWindow.gBrowser.getIconForDisplay(tab.linkedBrowser);
     if (icon && icon === favicon.src) {
       return;
     }

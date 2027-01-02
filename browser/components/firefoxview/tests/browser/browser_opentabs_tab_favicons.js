@@ -85,9 +85,6 @@ add_task(async function test_normal_favicon() {
 
 add_task(async function test_svg_favicon() {
   clearHistory();
-  await SpecialPowers.pushPrefEnv({
-    set: [["browser.tabs.remoteSVGIconDecoding", true]],
-  });
 
   await withFirefoxView({}, async browser => {
     const { document } = browser.contentWindow;
@@ -151,6 +148,4 @@ add_task(async function test_svg_favicon() {
 
     document.removeEventListener("securitypolicyviolation", cspListener);
   });
-
-  await SpecialPowers.popPrefEnv();
 });

@@ -548,8 +548,10 @@ export class SearchOneOffs {
       button.classList.add("searchbar-engine-one-off-item");
       button.classList.add("searchbar-engine-one-off-add-engine");
       button.setAttribute("tabindex", "-1");
-      if (engine.icon) {
-        button.setAttribute("image", engine.icon);
+      const icon = engine.icon;
+      if (icon) {
+        button.setAttribute("image", icon);
+        button.iconData = engine.iconData;
       }
       this.document.l10n.setAttributes(button, "search-one-offs-add-engine", {
         engineName: engine.title,
@@ -1055,7 +1057,7 @@ export class SearchOneOffs {
       // show the new engine.
       lazy.SearchUIUtils.addOpenSearchEngine(
         target.getAttribute("uri"),
-        target.getAttribute("image"),
+        target.iconData,
         this.window.gBrowser.selectedBrowser.browsingContext
       )
         .then(result => {

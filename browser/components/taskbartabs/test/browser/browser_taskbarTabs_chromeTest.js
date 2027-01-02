@@ -172,6 +172,21 @@ add_task(async function testFaviconUpdates() {
 
   is(favicon.src, win.gBrowser.getIcon(tab), "updates favicon when changed");
 
+  const svg =
+    "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=";
+  win.gBrowser.setIcon(tab, svg);
+  const image = new URL(favicon.src);
+  is(
+    image.protocol,
+    "moz-remote-image:",
+    "The corner icon uses isolated decoding"
+  );
+  is(
+    image.searchParams.get("url"),
+    svg,
+    "The corner icon shows the current SVG"
+  );
+
   promise = Promise.all([
     waitForTabAttributeChange(tab, "busy").then(() =>
       waitForTabAttributeChange(tab, "busy")

@@ -35,10 +35,6 @@ const lazy = XPCOMUtils.declareLazy({
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   ReducedProtectionNotification:
     "resource:///modules/ReducedProtectionNotification.sys.mjs",
-  remoteSVGIconDecoding: {
-    pref: "browser.tabs.remoteSVGIconDecoding",
-    default: false,
-  },
   SelectableProfileService:
     "resource:///modules/profiles/SelectableProfileService.sys.mjs",
   SessionStore:
@@ -1650,19 +1646,13 @@ export class Tabbrowser {
     let browser = this.getBrowserForTab(aTab);
     browser.mIconURL = aIconURL;
 
-    if (aIconURL != aTab.getAttribute("image")) {
+    const image = this.getIconForDisplay(browser);
+    if (image != aTab.getAttribute("image")) {
       if (aClearImageFirst) {
         aTab.removeAttribute("image");
       }
-      if (aIconURL) {
-        let url = aIconURL;
-        if (
-          lazy.remoteSVGIconDecoding &&
-          url.startsWith(lazy.FaviconUtils.SVG_DATA_URI_PREFIX)
-        ) {
-          url = this.#getMozRemoteImageURLForSvg(browser, url);
-        }
-        aTab.setAttribute("image", url);
+      if (image) {
+        aTab.setAttribute("image", image);
       } else {
         aTab.removeAttribute("image");
       }
@@ -1676,38 +1666,16 @@ export class Tabbrowser {
     ]);
   }
 
-  // Used for refreshing the icons when the color scheme changes.
-  #maybeRefreshIcons() {
-    if (!lazy.remoteSVGIconDecoding) {
-      return;
+  getIconForDisplay(browser) {
+    const url = browser.mIconURL;
+    if (!url?.startsWith(lazy.FaviconUtils.SVG_DATA_URI_PREFIX)) {
+      return url;
     }
 
-    for (const tab of this.tabs) {
-      let browser = this.getBrowserForTab(tab);
-      let iconURL = browser.mIconURL;
-      if (
-        !iconURL ||
-        !iconURL.startsWith(lazy.FaviconUtils.SVG_DATA_URI_PREFIX)
-      ) {
-        continue;
-      }
-
-      tab.setAttribute(
-        "image",
-        this.#getMozRemoteImageURLForSvg(browser, iconURL)
-      );
-    }
-  }
-
-  #getMozRemoteImageURLForSvg(browser, aUrl) {
     let options = {
       // 16px is hardcoded for .tab-icon-image in tabs.css
       size: Math.floor(16 * this.documentGlobal.devicePixelRatio),
-      colorScheme: this.documentGlobal.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches
-        ? "dark"
-        : "light",
+      colorScheme: this.#colorSchemeQuery?.matches ? "dark" : "light",
     };
 
     // Use the tab's child process (if available) to load and render the favicon.
@@ -1717,7 +1685,7 @@ export class Tabbrowser {
       options.contentParentId = contentParentId;
     }
 
-    return lazy.FaviconUtils.getMozRemoteImageURL(aUrl, options);
+    return lazy.FaviconUtils.getMozRemoteImageURL(url, options);
   }
 
   getIcon(aTab) {
@@ -9412,7 +9380,13 @@ export class Tabbrowser {
 
   on_change() {
     // "(prefers-color-scheme: dark)" changed
-    this.#maybeRefreshIcons();
+    for (const tab of this.tabs) {
+      const browser = this.getBrowserForTab(tab);
+      if (browser.mIconURL?.startsWith(lazy.FaviconUtils.SVG_DATA_URI_PREFIX)) {
+        tab.setAttribute("image", this.getIconForDisplay(browser));
+        this._tabAttrModified(tab, ["image"]);
+      }
+    }
   }
 
   /**

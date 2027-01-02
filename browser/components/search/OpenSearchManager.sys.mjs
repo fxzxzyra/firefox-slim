@@ -21,7 +21,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
  * @property {string} title
  *   The name of the engine.
  * @property {string} icon
- *   Data URI containing the engine's icon.
+ *   Icon URL for display in browser UI.
+ * @property {string} iconData
+ *   Original icon for installation.
  */
 
 /**
@@ -112,6 +114,10 @@ class _OpenSearchManager {
       uri: engine.href,
       title: engine.title,
       get icon() {
+        const source = browserRef.deref();
+        return source?.documentGlobal?.gBrowser?.getIconForDisplay(source);
+      },
+      get iconData() {
         return browserRef.deref()?.mIconURL;
       },
     });

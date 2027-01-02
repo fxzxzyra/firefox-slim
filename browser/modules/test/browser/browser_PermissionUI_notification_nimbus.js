@@ -682,7 +682,8 @@ add_task(async function test_use_site_favicon_falls_back_to_live_icon() {
 
       let liveIcon =
         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVQI12NgAAAAAgAB4iG8MwAAAABJRU5ErkJggg==";
-      browser.mIconURL = liveIcon;
+      const tab = gBrowser.getTabForBrowser(browser);
+      gBrowser.setIcon(tab, liveIcon);
 
       let { notification } = await showModalPrompt(browser);
       Assert.equal(
@@ -690,7 +691,16 @@ add_task(async function test_use_site_favicon_falls_back_to_live_icon() {
         liveIcon,
         "Falls back to the tab's live in-memory icon when nothing is cached"
       );
+      await hidePrompt(browser);
+      cleanupPrincipalPermission(browser);
 
+      const svg =
+        "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=";
+      gBrowser.setIcon(tab, svg);
+      const prompt = await showModalPrompt(browser);
+      const image = new URL(prompt.notification.options.popupIconURL);
+      Assert.equal(image.protocol, "moz-remote-image:");
+      Assert.equal(image.searchParams.get("url"), svg);
       await hidePrompt(browser);
       cleanupPrincipalPermission(browser);
     }
