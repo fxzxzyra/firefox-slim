@@ -12,7 +12,3 @@ line_length = 100
 tab_width = 2
 language = "C++"
 namespaces = ["mozilla", "intl", "ffi"]
-
-[parse]
-parse_deps = true
-include = ["unic-langid", "unic-langid-impl"]

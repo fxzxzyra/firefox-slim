@@ -81,12 +81,7 @@ if CONFIG["COMPILE_ENVIRONMENT"]:
         ],
     )
     CbindgenHeader(
-        "unic_langid_ffi_generated.h",
-        inputs=[
-            "/intl/locale/rust/unic-langid-ffi",
-            "/third_party/rust/unic-langid",
-            "/third_party/rust/unic-langid-impl",
-        ],
+        "unic_langid_ffi_generated.h", inputs=["/intl/locale/rust/unic-langid-ffi"]
     )
 
     EXPORTS.mozilla.intl += [

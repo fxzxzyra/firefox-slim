@@ -3,7 +3,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 use nsstring::nsACString;
-pub use unic_langid::{subtags, CharacterDirection, LanguageIdentifier, LanguageIdentifierError};
+use unic_langid::{CharacterDirection, LanguageIdentifier, LanguageIdentifierError};
 
 pub fn new_langid_for_mozilla(
     name: &nsACString,
@@ -25,11 +25,6 @@ pub extern "C" fn unic_langid_canonicalize(name: &mut nsACString) -> bool {
     name.assign(&langid.unwrap_or_default().to_string());
 
     result
-}
-
-#[no_mangle]
-pub unsafe extern "C" fn unic_langid_destroy(langid: *mut LanguageIdentifier) {
-    let _ = Box::from_raw(langid);
 }
 
 #[no_mangle]

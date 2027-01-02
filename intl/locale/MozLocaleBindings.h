@@ -11,18 +11,4 @@
 #include "mozilla/intl/unic_langid_ffi_generated.h"
 #include "mozilla/intl/fluent_langneg_ffi_generated.h"
 
-#include <memory>
-
-namespace std {
-
-template <>
-struct default_delete<mozilla::intl::ffi::LanguageIdentifier> {
- public:
-  void operator()(mozilla::intl::ffi::LanguageIdentifier* aPtr) const {
-    unic_langid_destroy(aPtr);
-  }
-};
-
-}  // namespace std
-
 #endif
