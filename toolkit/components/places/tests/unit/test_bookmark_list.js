@@ -40,10 +40,16 @@ add_task(async function test_url_tracking() {
     return deferredUpdate.promise;
   }
 
-  info("Check bookmark status of tracked URLs.");
-  equal(await bookmarkList.isBookmark("https://www.example.com/"), true);
-  equal(await bookmarkList.isBookmark("https://www.reddit.com/"), true);
-  equal(await bookmarkList.isBookmark("https://www.youtube.com/"), false);
+  Assert.deepEqual(
+    await Promise.all([
+      bookmarkList.isBookmark("https://www.example.com/"),
+      bookmarkList.isBookmark("https://www.reddit.com/"),
+      bookmarkList.isBookmark("https://www.example.com/"),
+      bookmarkList.isBookmark("https://www.youtube.com/"),
+    ]),
+    [true, true, true, false],
+    "Concurrent lookups share the initial bookmark results"
+  );
 
   info("Add a bookmark.");
   await waitForUpdateBookmarksTask(() =>
@@ -69,8 +75,14 @@ add_task(async function test_url_tracking() {
   );
   equal(await bookmarkList.isBookmark("https://www.reddit.com/"), false);
 
-  info("Add a bookmark after removing listeners.");
+  const url = "https://www.youtube.com/";
+  bookmarkList.setTrackedUrls([url, "https://www.wikipedia.org/"]);
+  const pending = bookmarkList.isBookmark("https://www.wikipedia.org/");
   bookmarkList.removeListeners();
+  equal(await pending, undefined, "A pending lookup cannot resume tracking");
+  equal(await bookmarkList.isBookmark(url), undefined);
+
+  info("Add a bookmark after removing listeners.");
   await PlacesUtils.bookmarks.insert({
     parentGuid: PlacesUtils.bookmarks.toolbarGuid,
     url: "https://www.example.com/",

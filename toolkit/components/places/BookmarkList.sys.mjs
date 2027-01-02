@@ -20,9 +20,11 @@ export class BookmarkList {
   /**
    * The set of hashed URLs that need to be fetched from the database.
    *
-   * @type {Set<string>}
+   * @type {Set<number>}
    */
   #urlsToFetch = new Set();
+  #pendingFetch = null;
+  #fetchInvalidated = false;
 
   /**
    * The function to call when changes are made.
@@ -34,14 +36,14 @@ export class BookmarkList {
   /**
    * Cached mapping of hashed URLs to how many bookmarks they are used in.
    *
-   * @type {Map<string, number>}
+   * @type {Map<number, number>}
    */
   #bookmarkCount = new Map();
 
   /**
    * Cached mapping of bookmark GUIDs to their respective URL hashes.
    *
-   * @type {Map<string, string>}
+   * @type {Map<string, number>}
    */
   #guidToUrl = new Map();
 
@@ -98,7 +100,8 @@ export class BookmarkList {
    *
    * @param {string[]} urls
    */
-  async setTrackedUrls(urls) {
+  setTrackedUrls(urls) {
+    const urlsToFetch = new Set();
     const updatedBookmarkCount = new Map();
     for (const url of urls) {
       // Use cached value if possible. Otherwise, it must be fetched from db.
@@ -107,9 +110,13 @@ export class BookmarkList {
       if (count != undefined) {
         updatedBookmarkCount.set(urlHash, count);
       } else {
-        this.#urlsToFetch.add(urlHash);
+        urlsToFetch.add(urlHash);
       }
     }
+    if (this.#pendingFetch && !this.#urlsToFetch.isSubsetOf(urlsToFetch)) {
+      this.#fetchInvalidated = true;
+    }
+    this.#urlsToFetch = urlsToFetch;
     this.#bookmarkCount = updatedBookmarkCount;
 
     const updateGuidToUrl = new Map();
@@ -129,10 +136,13 @@ export class BookmarkList {
    *   The result, or `undefined` if the URL is not tracked.
    */
   async isBookmark(url) {
-    if (this.#urlsToFetch.size) {
-      await this.#fetchTrackedUrls();
-    }
     const urlHash = lazy.PlacesUtils.history.hashURL(url);
+    while (this.#urlsToFetch.has(urlHash)) {
+      this.#pendingFetch ??= this.#fetchTrackedUrls().finally(() => {
+        this.#pendingFetch = null;
+      });
+      await this.#pendingFetch;
+    }
     const count = this.#bookmarkCount.get(urlHash);
     return count != undefined ? Boolean(count) : undefined;
   }
@@ -143,10 +153,7 @@ export class BookmarkList {
    */
   async #fetchTrackedUrls() {
     const urls = [...this.#urlsToFetch];
-    this.#urlsToFetch = new Set();
-    for (const urlHash of urls) {
-      this.#bookmarkCount.set(urlHash, 0);
-    }
+    this.#fetchInvalidated = false;
     const db = await lazy.PlacesUtils.promiseDBConnection();
     // Note that this query does not *explicitly* filter out tags, but we
     // should not expect to find any, unless the db is somehow malformed.
@@ -158,11 +165,16 @@ export class BookmarkList {
         WHERE p.url_hash IN carray(:urls)`,
       { urls }
     );
+    if (this.#fetchInvalidated) {
+      return;
+    }
+    for (const urlHash of urls) {
+      this.#urlsToFetch.delete(urlHash);
+      this.#bookmarkCount.set(urlHash, 0);
+    }
     for (const row of rows) {
-      this.#cacheBookmark(
-        row.getResultByName("guid"),
-        row.getResultByName("url_hash")
-      );
+      const urlHash = row.getResultByName("url_hash");
+      this.#cacheBookmark(row.getResultByName("guid"), urlHash);
     }
   }
 
@@ -171,46 +183,31 @@ export class BookmarkList {
    *
    * @param {PlacesBookmark[]} events
    */
-  async handlePlacesEvents(events) {
+  handlePlacesEvents(events) {
     let cacheUpdated = false;
-    let needsFetch = false;
     for (const { guid, type, url } of events) {
       const urlHash = lazy.PlacesUtils.history.hashURL(url);
-      if (this.#urlsToFetch.has(urlHash)) {
-        needsFetch = true;
-        continue;
-      }
-      const isUrlTracked = this.#bookmarkCount.has(urlHash);
-      switch (type) {
-        case "bookmark-added":
-          if (isUrlTracked) {
-            this.#cacheBookmark(guid, urlHash);
-            cacheUpdated = true;
-          }
-          break;
-        case "bookmark-removed":
-          if (isUrlTracked) {
-            this.#removeCachedBookmark(guid, urlHash);
-            cacheUpdated = true;
-          }
-          break;
-        case "bookmark-url-changed": {
-          const oldUrlHash = this.#guidToUrl.get(guid);
-          if (oldUrlHash) {
-            this.#removeCachedBookmark(guid, oldUrlHash);
-            cacheUpdated = true;
-          }
-          if (isUrlTracked) {
-            this.#cacheBookmark(guid, urlHash);
-            cacheUpdated = true;
-          }
-          break;
+      if (type == "bookmark-url-changed") {
+        // The event only includes the new URL. A pending query may contain
+        // the previous one.
+        this.#fetchInvalidated = true;
+        const oldUrlHash = this.#guidToUrl.get(guid);
+        if (oldUrlHash !== undefined) {
+          this.#removeCachedBookmark(guid, oldUrlHash);
+          cacheUpdated = true;
         }
       }
-    }
-    if (needsFetch) {
-      await this.#fetchTrackedUrls();
-      cacheUpdated = true;
+      if (this.#urlsToFetch.has(urlHash)) {
+        this.#fetchInvalidated = true;
+        cacheUpdated = true;
+      } else if (this.#bookmarkCount.has(urlHash)) {
+        if (type == "bookmark-removed") {
+          this.#removeCachedBookmark(guid, urlHash);
+        } else {
+          this.#cacheBookmark(guid, urlHash);
+        }
+        cacheUpdated = true;
+      }
     }
     if (cacheUpdated) {
       this.#observerTask.arm();
@@ -243,6 +240,9 @@ export class BookmarkList {
    * @param {string} urlHash
    */
   #cacheBookmark(guid, urlHash) {
+    if (this.#guidToUrl.get(guid) === urlHash) {
+      return;
+    }
     const count = this.#bookmarkCount.get(urlHash);
     this.#bookmarkCount.set(urlHash, count + 1);
     this.#guidToUrl.set(guid, urlHash);
@@ -255,6 +255,9 @@ export class BookmarkList {
    * @param {string} urlHash
    */
   #removeCachedBookmark(guid, urlHash) {
+    if (this.#guidToUrl.get(guid) !== urlHash) {
+      return;
+    }
     const count = this.#bookmarkCount.get(urlHash);
     this.#bookmarkCount.set(urlHash, count - 1);
     this.#guidToUrl.delete(guid);
