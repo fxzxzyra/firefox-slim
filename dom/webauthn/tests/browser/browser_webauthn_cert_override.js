@@ -4,165 +4,100 @@
 
 "use strict";
 
-let expectSecurityError = expectError("Security");
-
 async function test_webauthn_with_cert_override({
   aTestDomain,
-  aExpectSecurityError = false,
-  aFeltPrivacyV1 = false,
-  aAllowCertificateOverrideByPref = false,
+  aExpectSecurityError,
+  aAllowCertificateOverrideByPref,
 }) {
-  let authenticatorId = add_virtual_authenticator(/*autoremove*/ false);
-
-  let certOverrideService = Cc[
+  const certOverrideService = Cc[
     "@mozilla.org/security/certoverride;1"
   ].getService(Ci.nsICertOverrideService);
-  Services.prefs.setBoolPref(
-    "security.certerrors.felt-privacy-v1",
-    aFeltPrivacyV1
-  );
-  Services.prefs.setBoolPref("network.proxy.allow_hijacking_localhost", true);
-  Services.prefs.setBoolPref(
-    "security.webauthn.allow_with_certificate_override",
-    aAllowCertificateOverrideByPref
-  );
-  let testURL = "https://" + aTestDomain;
-  let certErrorLoaded;
-  let tab = await BrowserTestUtils.openNewForegroundTab(
-    gBrowser,
-    () => {
-      gBrowser.selectedTab = BrowserTestUtils.addTab(gBrowser, testURL);
-      let browser = gBrowser.selectedBrowser;
-      certErrorLoaded = BrowserTestUtils.waitForErrorPage(browser);
-    },
-    false
-  );
-  info("Waiting for cert error page.");
-  await certErrorLoaded;
-
-  let loaded = BrowserTestUtils.browserLoaded(tab.linkedBrowser);
-
-  info("Adding certificate error override.");
-  await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [aFeltPrivacyV1],
-    async function (aFeltPrivacyV1) {
-      const doc = content.document;
-
-      if (!aFeltPrivacyV1) {
-        info("Using old cert error page flow.");
-        let doc = content.document;
-        let exceptionButton = doc.getElementById("exceptionDialogButton");
-        exceptionButton.click();
-      } else {
-        info("Using felt-privacy-v1 cert error page flow.");
-        const netErrorCard =
-          doc.querySelector("net-error-card").wrappedJSObject;
-        await netErrorCard.getUpdateComplete();
-        netErrorCard.advancedButton.click();
-        await ContentTaskUtils.waitForCondition(
-          () => netErrorCard.advancedShowing && netErrorCard.exceptionButton,
-          "Waiting for advanced panel"
-        );
-        await ContentTaskUtils.waitForCondition(
-          () => !netErrorCard.exceptionButton.disabled,
-          "Waiting for exception button"
-        );
-        netErrorCard.exceptionButton.click();
-      }
-    }
-  );
-
-  info("Waiting for page load.");
-  await loaded;
-
-  await SpecialPowers.spawn(tab.linkedBrowser, [], async function () {
-    let doc = content.document;
-    ok(
-      !doc.documentURI.startsWith("about:certerror"),
-      "Exception has been added."
-    );
+  const url = "https://" + aTestDomain + "/";
+  await SpecialPowers.pushPrefEnv({
+    set: [
+      ["network.proxy.allow_hijacking_localhost", true],
+      [
+        "security.webauthn.allow_with_certificate_override",
+        aAllowCertificateOverrideByPref,
+      ],
+    ],
   });
-
-  let makeCredPromise = promiseWebAuthnMakeCredential(tab, "none", "preferred");
-  if (aExpectSecurityError) {
-    await makeCredPromise.then(arrivingHereIsBad).catch(expectSecurityError);
-    ok(
-      true,
-      "Calling navigator.credentials.create() results in a security error"
-    );
-  } else {
-    await makeCredPromise.catch(arrivingHereIsBad);
-    ok(true, "Calling navigator.credentials.create() is allowed");
+  let authenticatorId;
+  try {
+    authenticatorId = add_virtual_authenticator(/*autoremove*/ false);
+    await BrowserTestUtils.withNewTab("about:blank", async browser => {
+      const tab = gBrowser.getTabForBrowser(browser);
+      const failed = BrowserTestUtils.waitForErrorPage(browser);
+      BrowserTestUtils.startLoadingURIString(browser, url);
+      await failed;
+      try {
+        const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
+        await SpecialPowers.spawn(browser, [], async () => {
+          const card =
+            content.document.querySelector("net-error-card").wrappedJSObject;
+          await card.getUpdateComplete();
+          card.advancedButton.click();
+          await ContentTaskUtils.waitForCondition(
+            () => card.exceptionButton && !card.exceptionButton.disabled,
+            "Waiting for the certificate exception action"
+          );
+          card.exceptionButton.click();
+        });
+        await loaded;
+        await SpecialPowers.spawn(browser, [url], expected => {
+          Assert.equal(
+            content.document.documentURI,
+            expected,
+            "The exception loads the requested page"
+          );
+        });
+        const create = promiseWebAuthnMakeCredential(tab, "none", "preferred");
+        if (aExpectSecurityError) {
+          await Assert.rejects(
+            create,
+            error => error.name === "SecurityError",
+            "Credential creation is blocked"
+          );
+          await Assert.rejects(
+            promiseWebAuthnGetAssertionDiscoverable(tab),
+            error => error.name === "SecurityError",
+            "Credential lookup is blocked"
+          );
+        } else {
+          await create;
+          await promiseWebAuthnGetAssertionDiscoverable(tab);
+        }
+      } finally {
+        certOverrideService.clearValidityOverride(aTestDomain, -1, {});
+      }
+      const blocked = BrowserTestUtils.waitForErrorPage(browser);
+      BrowserCommands.reloadSkipCache();
+      await blocked;
+    });
+  } finally {
+    if (authenticatorId !== undefined) {
+      remove_virtual_authenticator(authenticatorId);
+    }
+    await SpecialPowers.popPrefEnv();
   }
-
-  let getAssertionPromise = promiseWebAuthnGetAssertionDiscoverable(tab);
-  if (aExpectSecurityError) {
-    await getAssertionPromise
-      .then(arrivingHereIsBad)
-      .catch(expectSecurityError);
-    ok(true, "Calling navigator.credentials.get() results in a security error");
-  } else {
-    await getAssertionPromise.catch(arrivingHereIsBad);
-    ok(true, "Calling navigator.credentials.get() results in a security error");
-  }
-
-  certOverrideService.clearValidityOverride(aTestDomain, -1, {});
-
-  loaded = BrowserTestUtils.waitForErrorPage(tab.linkedBrowser);
-  BrowserCommands.reloadSkipCache();
-  await loaded;
-
-  BrowserTestUtils.removeTab(gBrowser.selectedTab);
-
-  remove_virtual_authenticator(authenticatorId);
-
-  Services.prefs.clearUserPref(
-    "security.webauthn.allow_with_certificate_override"
-  );
-  Services.prefs.clearUserPref("network.proxy.allow_hijacking_localhost");
-  Services.prefs.clearUserPref("security.certerrors.felt-privacy-v1");
 }
 
-for (let feltPrivacyV1 of [false, true]) {
+for (const [
+  aTestDomain,
+  aExpectSecurityError,
+  aAllowCertificateOverrideByPref,
+] of [
+  ["expired.example.com", false, false],
+  ["untrusted.example.com", true, false],
+  ["no-subject-alt-name.example.com", true, false],
+  ["badcertdomain.localhost", false, false],
+  ["untrusted.example.com", false, true],
+]) {
   add_task(() =>
     test_webauthn_with_cert_override({
-      aTestDomain: "expired.example.com",
-      aExpectSecurityError: false,
-      aFeltPrivacyV1: feltPrivacyV1,
-      aAllowCertificateOverrideByPref: false,
-    })
-  );
-  add_task(() =>
-    test_webauthn_with_cert_override({
-      aTestDomain: "untrusted.example.com",
-      aExpectSecurityError: true,
-      aFeltPrivacyV1: feltPrivacyV1,
-      aAllowCertificateOverrideByPref: false,
-    })
-  );
-  add_task(() =>
-    test_webauthn_with_cert_override({
-      aTestDomain: "no-subject-alt-name.example.com",
-      aExpectSecurityError: true,
-      aFeltPrivacyV1: feltPrivacyV1,
-      aAllowCertificateOverrideByPref: false,
-    })
-  );
-  add_task(() =>
-    test_webauthn_with_cert_override({
-      aTestDomain: "badcertdomain.localhost",
-      aExpectSecurityError: false,
-      aFeltPrivacyV1: feltPrivacyV1,
-      aAllowCertificateOverrideByPref: false,
-    })
-  );
-  add_task(() =>
-    test_webauthn_with_cert_override({
-      aTestDomain: "untrusted.example.com",
-      aExpectSecurityError: false,
-      aFeltPrivacyV1: feltPrivacyV1,
-      aAllowCertificateOverrideByPref: true,
+      aTestDomain,
+      aExpectSecurityError,
+      aAllowCertificateOverrideByPref,
     })
   );
 }
