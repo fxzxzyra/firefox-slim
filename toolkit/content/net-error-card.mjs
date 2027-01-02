@@ -13,6 +13,7 @@ import {
   getCSSClass,
   getHostName,
   getSubjectAltNames,
+  getDomainMismatchURL,
   addCertException,
   getFailedCertificatesAsPEMString,
   handleNSSFailure,
@@ -127,9 +128,6 @@ export class NetErrorCard extends MozLitElement {
     // Fetch domain mismatch names and cert error text before rendering
     // to ensure Fluent localization has all required variables
     const promises = [
-      this.errorConfig?.advanced?.requiresDomainMismatchNames &&
-        !this.domainMismatchNames &&
-        this.getDomainMismatchNames(),
       document.getFailedCertSecurityInfo &&
         !this.certificateErrorText &&
         this.getCertificateErrorText(),
@@ -213,6 +211,9 @@ export class NetErrorCard extends MozLitElement {
     });
     this.errorConfig = this.getErrorConfig();
     this.hideExceptionButton = this.shouldHideExceptionButton();
+    if (this.errorConfig.advanced?.requiresDomainMismatchNames) {
+      this.domainMismatchNamesPromise = this.getDomainMismatchNames();
+    }
 
     const titles = {
       net: "neterror-page-title",
@@ -672,11 +673,25 @@ export class NetErrorCard extends MozLitElement {
     return html`<div>
         ${whyDangerousL10nId
           ? html`<h3 data-l10n-id="fp-certerror-why-site-dangerous"></h3>
-              <p
-                id="fp-why-site-dangerous"
-                data-l10n-id=${whyDangerousL10nId}
-                data-l10n-args=${JSON.stringify(whyDangerousL10nArgs)}
-              ></p>`
+              ${this.domainMismatchURL
+                ? html`<p
+                    id="fp-why-site-dangerous"
+                    data-l10n-id="cert-error-domain-mismatch-single"
+                    data-l10n-args=${JSON.stringify({
+                      hostname: this.hostname,
+                      "alt-name": this.domainMismatchNames,
+                    })}
+                  >
+                    <a
+                      data-l10n-name="domain-mismatch-link"
+                      href=${this.domainMismatchURL}
+                    ></a>
+                  </p>`
+                : html`<p
+                    id="fp-why-site-dangerous"
+                    data-l10n-id=${whyDangerousL10nId}
+                    data-l10n-args=${JSON.stringify(whyDangerousL10nArgs)}
+                  ></p>`}`
           : null}
       </div>
       ${whatCanYouDoL10nId
@@ -1020,18 +1035,10 @@ export class NetErrorCard extends MozLitElement {
   }
 
   async getDomainMismatchNames() {
-    if (this.domainMismatchNamesPromise) {
-      return;
-    }
-
-    this.domainMismatchNamesPromise = getSubjectAltNames(this.errorInfo);
-    let subjectAltNames = await this.domainMismatchNamesPromise;
-    this.domainMismatchNames = subjectAltNames.join(", ");
-
-    // Re-resolve errorConfig to display domain mismatch names
-    if (this.errorConfig?.advanced?.requiresDomainMismatchNames) {
-      this.errorConfig = this.getErrorConfig();
-    }
+    const names = await getSubjectAltNames(this.errorInfo);
+    this.domainMismatchURL = getDomainMismatchURL(names);
+    this.domainMismatchNames = names.join(", ");
+    this.errorConfig = this.getErrorConfig();
   }
 
   async getCertificateErrorText() {

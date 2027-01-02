@@ -142,18 +142,41 @@ export async function getFailedCertificatesAsPEMString() {
 }
 
 export async function getSubjectAltNames(failedCertInfo) {
-  const serverCertBase64 = failedCertInfo.certChainStrings[0];
-  const parsed = await parse(pemToDER(serverCertBase64));
-  const subjectAltNamesExtension = parsed.ext.san;
-  const subjectAltNames = [];
-  if (subjectAltNamesExtension) {
-    for (let [key, value] of subjectAltNamesExtension.altNames) {
-      if (key === "DNS Name" && value.length) {
-        subjectAltNames.push(value);
-      }
-    }
+  const serverCertBase64 = failedCertInfo.certChainStrings?.[0];
+  if (!serverCertBase64) {
+    return [];
   }
-  return subjectAltNames;
+
+  try {
+    const parsed = await parse(pemToDER(serverCertBase64));
+    const names = parsed.ext.san?.altNames ?? [];
+    return names
+      .filter(([key, value]) => key === "DNS Name" && value.length)
+      .map(([, value]) => value);
+  } catch (e) {
+    console.error("error parsing certificate:", e);
+    return [];
+  }
+}
+
+export function getDomainMismatchURL(names) {
+  if (names.length !== 1) {
+    return null;
+  }
+
+  // Compare the certificate's DNS name to the ASCII host, without a display port.
+  const host = RPMGetInnermostAsciiHost().toLowerCase();
+  const alternative = names[0].toLowerCase().replace(/^\*\./, "www.");
+  if (
+    !host ||
+    !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(alternative) ||
+    !(alternative.endsWith("." + host) || host.endsWith("." + alternative))
+  ) {
+    return null;
+  }
+
+  const url = URL.parse("https://" + alternative);
+  return url?.hostname === alternative ? url.href : null;
 }
 
 export async function recordSecurityUITelemetry(category, name, errorInfo) {
@@ -186,23 +209,19 @@ export async function recordSecurityUITelemetry(category, name, errorInfo) {
       errorCode == "SSL_ERROR_BAD_CERT_DOMAIN" &&
       (label.startsWith("-") || label.endsWith("-"))
     ) {
-      try {
-        let subjectAltNames = await getSubjectAltNames(errorInfo);
-        for (let subjectAltName of subjectAltNames) {
-          // If the certificate has a wildcard entry that matches the domain
-          // name (e.g. '*.example.com' matches 'foo-.example.com'), then
-          // this error is probably due to Firefox disallowing hyphens in
-          // domain names when matching wildcard entries.
-          if (
-            subjectAltName.startsWith("*.") &&
-            subjectAltName.substring(1) == asciiHostname.substring(label.length)
-          ) {
-            extraKeys.hyphen_compat = true;
-            break;
-          }
+      let subjectAltNames = await getSubjectAltNames(errorInfo);
+      for (let subjectAltName of subjectAltNames) {
+        // If the certificate has a wildcard entry that matches the domain
+        // name (e.g. '*.example.com' matches 'foo-.example.com'), then
+        // this error is probably due to Firefox disallowing hyphens in
+        // domain names when matching wildcard entries.
+        if (
+          subjectAltName.startsWith("*.") &&
+          subjectAltName.substring(1) == asciiHostname.substring(label.length)
+        ) {
+          extraKeys.hyphen_compat = true;
+          break;
         }
-      } catch (e) {
-        console.error("error parsing certificate:", e);
       }
     }
     let issuer = errorInfo.certChainStrings.at(-1);

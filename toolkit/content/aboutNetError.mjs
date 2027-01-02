@@ -15,6 +15,7 @@ import {
   getHostName,
   getLoopbackInfo,
   getSubjectAltNames,
+  getDomainMismatchURL,
   addCertException,
   getFailedCertificatesAsPEMString,
   recordSecurityUITelemetry,
@@ -914,45 +915,11 @@ function setTechnicalDetailsOnCertError(
         } else {
           const altName = subjectAltNames[0];
 
-          // If the alt name is a wildcard domain ("*.example.com")
-          // let's use "www" instead.  "*.example.com" isn't going to
-          // get anyone anywhere useful. bug 432491
-          const okHost = altName.replace(/^\*\./, "www.");
-
-          // We can't use HOST_NAME for the comparison, as that is
-          // display-formatted and can include a port. We need the ascii host as
-          // that is what the cert's SAN value would also contain.
-          const asciiHostname = RPMGetInnermostAsciiHost();
-
-          // Let's check if we want to make this a link.
-          const showLink =
-            /* case #1:
-             * example.com uses an invalid security certificate.
-             *
-             * The certificate is only valid for www.example.com
-             *
-             * Make sure to include the "." ahead of thisHost so that a
-             * MitM attack on paypal.com doesn't hyperlink to "notpaypal.com"
-             *
-             * We'd normally just use a RegExp here except that we lack a
-             * library function to escape them properly (bug 248062), and
-             * domain names are famous for having '.' characters in them,
-             * which would allow spurious and possibly hostile matches.
-             */
-            okHost.endsWith("." + asciiHostname) ||
-            /* case #2:
-             * browser.garage.maemo.org uses an invalid security certificate.
-             *
-             * The certificate is only valid for garage.maemo.org
-             */
-            asciiHostname.endsWith("." + okHost);
-
+          const href = getDomainMismatchURL(subjectAltNames);
           const l10nArgs = { hostname: HOST_NAME, "alt-name": altName };
-          if (showLink) {
-            // Set the link if we want it.
-            const proto = document.location.protocol + "//";
+          if (href) {
             addLabel("cert-error-domain-mismatch-single", l10nArgs, {
-              href: proto + okHost,
+              href,
               "data-l10n-name": "domain-mismatch-link",
               id: "cert_domain_link",
             });
