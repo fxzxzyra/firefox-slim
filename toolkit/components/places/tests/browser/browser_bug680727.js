@@ -3,133 +3,57 @@
 
 /* Ensure that clicking the button in the Offline mode neterror page updates
    global history. See bug 680727. */
-/* TEST_PATH=toolkit/components/places/tests/browser/browser_bug680727.js make -C $(OBJDIR) mochitest-browser-chrome */
-
-const kUniqueURI = Services.io.newURI("http://mochi.test:8888/#bug_680727");
-var ourTab;
-
-function test() {
-  waitForExplicitFinish();
-
-  // Once security.certerrors.felt-privacy-v1 is enabled by default this test
-  // can be removed because the felt privacy version is covered in
-  // browser_bug680727_feltPrivacy.js
-  Services.prefs.setBoolPref("security.certerrors.felt-privacy-v1", false);
-
-  // Clear network cache.
-  Services.cache2.clear();
-
-  // Go offline, expecting the error page.
-  Services.io.offline = true;
-
-  BrowserTestUtils.openNewForegroundTab(gBrowser).then(tab => {
-    ourTab = tab;
-    BrowserTestUtils.browserLoaded(
-      ourTab.linkedBrowser,
-      false,
-      null,
-      true
-    ).then(errorListener);
-    BrowserTestUtils.startLoadingURIString(
-      ourTab.linkedBrowser,
-      kUniqueURI.spec
-    );
-  });
-}
-
-// ------------------------------------------------------------------------------
-// listen to loading the neterror page. (offline mode)
-function errorListener() {
-  ok(Services.io.offline, "Services.io.offline is true.");
-
-  // This is an error page.
-  SpecialPowers.spawn(ourTab.linkedBrowser, [kUniqueURI.spec], function (uri) {
-    Assert.equal(
-      content.document.documentURI.substring(0, 27),
-      "about:neterror?e=netOffline",
-      "Document URI is the error page."
-    );
-
-    // But location bar should show the original request.
-    Assert.equal(
-      content.location.href,
-      uri,
-      "Docshell URI is the original URI."
-    );
-  }).then(() => {
-    // Global history does not record URI of a failed request.
-    PlacesTestUtils.promiseAsyncUpdates().then(() => {
-      PlacesUtils.history.hasVisits(kUniqueURI).then(isVisited => {
-        errorAsyncListener(kUniqueURI, isVisited);
+add_task(async function testOfflineRetryHistory() {
+  const url = "https://example.com/?retry=" + crypto.randomUUID();
+  const wasOffline = Services.io.offline;
+  try {
+    await BrowserTestUtils.withNewTab("about:blank", async browser => {
+      Services.io.offline = true;
+      const failed = BrowserTestUtils.waitForErrorPage(browser);
+      BrowserTestUtils.startLoadingURIString(browser, url);
+      await failed;
+      await SpecialPowers.spawn(browser, [url], expected => {
+        const uri = new URL(content.document.documentURI);
+        Assert.equal(uri.searchParams.get("e"), "netOffline");
+        Assert.equal(
+          content.location.href,
+          expected,
+          "The original address is preserved"
+        );
       });
-    });
-  });
-}
 
-function errorAsyncListener(aURI, aIsVisited) {
-  ok(
-    kUniqueURI.equals(aURI) && !aIsVisited,
-    "The neterror page is not listed in global history."
-  );
+      await PlacesTestUtils.promiseAsyncUpdates();
+      Assert.ok(
+        !(await PlacesUtils.history.hasVisits(url)),
+        "A failed load has no visit"
+      );
 
-  // Now press the "Try Again" button, with offline mode off.
-  Services.io.offline = false;
-
-  BrowserTestUtils.browserLoaded(ourTab.linkedBrowser, false, null, true).then(
-    reloadListener
-  );
-
-  SpecialPowers.spawn(ourTab.linkedBrowser, [], async function () {
-    const button = content.document.querySelector(
-      "#netErrorButtonContainer > .try-again"
-    );
-    Assert.ok(button, "The error page has a .try-again element");
-
-    await ContentTaskUtils.waitForCondition(
-      () => ContentTaskUtils.isVisible(button),
-      "Wait for button to be visible"
-    );
-
-    Assert.ok(
-      ContentTaskUtils.isVisible(button),
-      ".try-again button is visible"
-    );
-    button.click();
-  });
-}
-
-// ------------------------------------------------------------------------------
-// listen to reload of neterror.
-function reloadListener() {
-  // This listener catches "DOMContentLoaded" on being called
-  // nsIWPL::onLocationChange(...). That is right *AFTER*
-  // IHistory::VisitURI(...) is called.
-  ok(!Services.io.offline, "Services.io.offline is false.");
-
-  SpecialPowers.spawn(ourTab.linkedBrowser, [kUniqueURI.spec], function (uri) {
-    // This is not an error page.
-    Assert.equal(
-      content.document.documentURI,
-      uri,
-      "Document URI is not the offline-error page, but the original URI."
-    );
-  }).then(() => {
-    // Check if global history remembers the successfully-requested URI.
-    PlacesTestUtils.promiseAsyncUpdates().then(() => {
-      PlacesUtils.history.hasVisits(kUniqueURI).then(isVisited => {
-        reloadAsyncListener(kUniqueURI, isVisited);
+      Services.io.offline = false;
+      const loaded = BrowserTestUtils.browserLoaded(browser, false, url);
+      await SpecialPowers.spawn(browser, [], async () => {
+        const card =
+          content.document.querySelector("net-error-card").wrappedJSObject;
+        await card.getUpdateComplete();
+        Assert.ok(ContentTaskUtils.isVisible(card.tryAgainButton));
+        card.tryAgainButton.click();
       });
+      await loaded;
+      await SpecialPowers.spawn(browser, [url], expected => {
+        Assert.equal(
+          content.document.documentURI,
+          expected,
+          "Retry loads the original document"
+        );
+      });
+
+      await PlacesTestUtils.promiseAsyncUpdates();
+      Assert.ok(
+        await PlacesUtils.history.hasVisits(url),
+        "Retry records the visited address"
+      );
     });
-  });
-}
-
-function reloadAsyncListener(aURI, aIsVisited) {
-  ok(kUniqueURI.equals(aURI) && aIsVisited, "We have visited the URI.");
-  PlacesUtils.history.clear().then(finish);
-}
-
-registerCleanupFunction(async function () {
-  Services.prefs.setBoolPref("security.certerrors.felt-privacy-v1", true);
-  Services.io.offline = false;
-  BrowserTestUtils.removeTab(ourTab);
+  } finally {
+    Services.io.offline = wasOffline;
+    await PlacesUtils.history.remove(url);
+  }
 });

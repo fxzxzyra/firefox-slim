@@ -25,13 +25,6 @@ support-files = [
 https_first_disabled = true
 
 ["browser_bug680727.js"]
-https_first_disabled = true
-skip-if = [
-  "verify-standalone",
-]
-
-["browser_bug680727_feltPrivacy.js"]
-https_first_disabled = true
 skip-if = [
   "verify-standalone",
 ]
