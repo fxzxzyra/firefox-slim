@@ -458,7 +458,7 @@ export const URILoadingHelper = {
    * @param {Document} [params.initiatingDoc]
    *                   Used to determine where to prompt for a filename.
    * @param {boolean} [params.initiatedByURLBar]
-   *                   Indicates that the load was started by the addressbar or searchbar.
+   *                   Indicates that the load was started by the address bar.
    */
   openLinkIn(window, url, where, params) {
     if (!where || !url) {

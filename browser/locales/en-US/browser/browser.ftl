@@ -171,12 +171,6 @@ urlbar-menuitem-paste-and-search =
     .label = Paste and Search
     .accesskey = S
 
-## Searchbar context menu
-
-clear-search-history =
-    .label = Clear Search History
-    .accesskey = H
-
 ## Page Action Context Menu
 
 page-action-manage-extension2 =
@@ -198,21 +192,11 @@ full-screen-exit =
 ## Search Engine selection buttons (one-offs)
 
 # This string prompts the user to use the list of search shortcuts in
-# the Urlbar and searchbar.
+# the address bar.
 search-one-offs-with-title = This time, search with:
 
 search-one-offs-change-settings-compact-button =
     .tooltiptext = Change search settings
-
-search-one-offs-context-open-new-tab =
-    .label = Search in New Tab
-    .accesskey = T
-search-one-offs-context-set-as-default =
-    .label = Set as Default Search Engine
-    .accesskey = D
-search-one-offs-context-set-as-default-private =
-    .label = Set as Default Search Engine for Private Windows
-    .accesskey = P
 
 # Search engine one-off buttons with an @alias shortcut/keyword.
 # Variables:
@@ -222,7 +206,7 @@ search-one-offs-engine-with-alias =
     .tooltiptext = { $engineName } ({ $alias })
 
 # Shown when adding new engines from the address bar shortcut buttons or context
-# menu, or from the search bar shortcut buttons.
+# menu.
 # Variables:
 #  $engineName (String): The name of the engine.
 search-one-offs-add-engine =
@@ -1118,9 +1102,6 @@ navbar-print =
 navbar-home =
     .label = Home
     .tooltiptext = { -brand-short-name } Home Page
-
-navbar-search =
-    .title = Search
 
 # Name for the tabs toolbar as spoken by screen readers. The word
 # "toolbar" is appended automatically and should not be included in

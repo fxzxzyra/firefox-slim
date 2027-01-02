@@ -539,7 +539,6 @@ this.AccessibilityUtils = (function () {
    * Url bar buttons aren't keyboard focusable in the usual way. Instead,
    * focus is managed by JS code which sets tabindex on a single button at a
    * time. Thus, we need to special case the focusable check for these buttons.
-   * This also applies to the search bar buttons that reuse the same pattern.
    */
   function isKeyboardFocusableUrlbarButton(accessible) {
     const node = accessible.DOMNode;
@@ -550,15 +549,11 @@ this.AccessibilityUtils = (function () {
       node
         .closest(".urlbarView > .search-one-offs")
         ?.getAttribute("disabletab") == "true";
-    const isSearchBar =
-      node
-        .closest("#PopupSearchAutoComplete > .search-one-offs")
-        ?.getAttribute("is_searchbar") == "true";
     return (
-      (isUrlBar || isSearchBar) &&
+      isUrlBar &&
       node.getAttribute("tabindex") == "-1" &&
       node.tagName == "button" &&
-      node.classList.contains("searchbar-engine-one-off-item")
+      node.classList.contains("search-one-off-item")
     );
   }
 
@@ -652,26 +647,6 @@ this.AccessibilityUtils = (function () {
       return false;
     }
     return true;
-  }
-
-  /**
-   * Determine if a DOM node is a combobox container of the url bar. We
-   * intentionally leave this element unlabeled, because its child is a search
-   * input that is the target and main control of this component. In general, we
-   * want to avoid duplication in the label announcement when a user focuses the
-   * input. Both NVDA and VO ignore the label on at least one of these controls
-   * if both have a label. But the bigger concern here is that it's very
-   * difficult to keep the accessible name synchronized between the combobox and
-   * the input. Thus, we need to special case the label check for this control.
-   */
-  function isUnlabeledUrlBarCombobox(node) {
-    if (!node || !node.documentGlobal) {
-      return false;
-    }
-    let ariaRole = node.getAttribute("role");
-    // <searchbar> is the only case of this pattern.
-    const isSearchbar = node.tagName == "searchbar" && node.id == "searchbar";
-    return isSearchbar && ariaRole == "combobox";
   }
 
   /**
@@ -1110,13 +1085,7 @@ this.AccessibilityUtils = (function () {
       name = name.trim();
     }
     if (gEnv.labelRule && !name) {
-      // The URL and Search Bar comboboxes are purposefully unlabeled,
-      // since they include labeled inputs that are receiving focus.
-      // Or the Accessible died because the DOM node was removed or hidden.
-      if (
-        isUnlabeledUrlBarCombobox(DOMNode) ||
-        isUnlabeledUrlBarOption(DOMNode)
-      ) {
+      if (isUnlabeledUrlBarOption(DOMNode)) {
         return;
       }
       a11yFail("Interactive elements must be labeled", accessible);

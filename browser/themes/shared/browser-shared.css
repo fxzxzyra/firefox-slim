@@ -25,7 +25,6 @@
 @import url("chrome://browser/skin/identity-credential-notification.css");
 @import url("chrome://browser/skin/autocomplete.css");
 @import url("chrome://browser/skin/places/editBookmarkPanel.css");
-@import url("chrome://browser/skin/searchbar.css");
 @import url("chrome://browser/skin/sharePanel.css");
 @import url("chrome://browser/skin/sidebar.css");
 @import url("chrome://browser/skin/customizableui/customizeMode.css");
@@ -584,8 +583,8 @@ body {
 }
 
 #nav-bar-customization-target {
-  /* Don't grow if potentially-user-sized elements (like the searchbar or the
-   * bookmarks toolbar item list) are too wide. This forces them to flex to the
+  /* Don't grow if potentially-user-sized elements (like the bookmarks toolbar
+   * item list) are too wide. This forces them to flex to the
    * available space as much as possible, see bug 1795260. */
   min-width: 0;
 

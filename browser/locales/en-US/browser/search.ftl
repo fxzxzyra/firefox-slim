@@ -3,7 +3,7 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 ## These strings are used for errors when installing OpenSearch engines, e.g.
-## via "Add Search Engine" on the address bar or search bar.
+## via "Add Search Engine" on the address bar.
 ## Variables
 ## $location-url (String) - the URL of the OpenSearch engine that was attempted to be installed.
 
@@ -16,18 +16,6 @@ opensearch-error-format-desc = { -brand-short-name } could not install the searc
 opensearch-error-download-title = Download Error
 opensearch-error-download-desc =
     { -brand-short-name } could not download the search plugin from: { $location-url }
-
-##
-
-searchbar-submit =
-    .tooltiptext = Submit search
-
-# This string is displayed in the search box when the input field is empty
-searchbar-input =
-    .placeholder = Search
-
-searchbar-icon =
-    .tooltiptext = Search
 
 ## Infobar shown when search engine is removed and replaced.
 ## Variables

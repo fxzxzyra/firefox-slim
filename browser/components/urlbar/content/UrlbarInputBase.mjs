@@ -485,7 +485,7 @@ ${
     }
 
     // The engine name is not known yet, but update placeholder anyway to
-    // reflect value of keyword.enabled or set the searchbar placeholder.
+    // reflect the value of keyword.enabled.
     this._setPlaceholder(null);
 
     if (this.controller.maybeInitEngineStore()) {
@@ -4972,11 +4972,6 @@ ${
    * The name of the engine or null to use the default placeholder.
    */
   _setPlaceholder(engineName) {
-    if (!this.#navigationEnabled) {
-      document.l10n.setAttributes(this.inputField, "searchbar-input");
-      return;
-    }
-
     let l10nId;
     if (UrlbarShared.keywordEnabled(this.#sapName)) {
       l10nId = engineName
@@ -5025,7 +5020,7 @@ ${
     // in the same engagement and we should not discard.
     if (
       !event.target.classList.contains("urlbarView-result-menuitem") &&
-      (!event.target.classList.contains("searchbar-engine-one-off-item") ||
+      (!event.target.classList.contains("search-one-off-item") ||
         this.searchMode?.entry != "oneoff")
     ) {
       this.controller.engagementEvent.discard();

@@ -81,10 +81,6 @@ support-files = [
 ]
 
 ["browser_oneOffs_contextMenu.js"]
-support-files = [
-  "../browser/searchSuggestionEngine.xml",
-  "../browser/searchSuggestionEngine.sjs",
-]
 
 ["browser_oneOffs_heuristicRestyle.js"]
 

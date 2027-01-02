@@ -76,8 +76,7 @@
 
 /* Variables for Nova design tokens that don't exist yet and that are owned by
    other teams. Each should be removed after its token has been imported. */
-.urlbar,
-#searchbar {
+.urlbar {
   --chrome-box-shadow: rgba(0, 0, 0, 0.13);
   @media -moz-pref("browser.nova.enabled") {
     @media not ((-moz-native-theme) or (forced-colors)) {
@@ -98,8 +97,7 @@
  * - "focused" - when focused and the popover is *not* open
  * - none of the above - when the popover is not open and not focused
  */
-.urlbar,
-#searchbar {
+.urlbar {
   --urlbar-background-border: var(--urlbar-input-container-border-width) solid var(--toolbar-field-border-color);
   --urlbar-background-border-open: var(--urlbar-input-container-border-width) solid transparent;
   --urlbar-background-border-focused: var(--urlbar-input-container-border-width-open) solid var(--toolbar-field-border-color-focus);
@@ -158,7 +156,7 @@ toolbar[inactive="true"] .urlbar,
 #identity-box.chromeUI ~ #page-action-buttons > .urlbar-page-action:not(#star-button-box, #split-view-button, #share-button),
 #urlbar[usertyping] > .urlbar-input-container > #page-action-buttons,
 .urlbar:not([usertyping]) > .urlbar-input-container > .urlbar-go-button,
-.urlbar:not(#searchbar-new, [focused]) > .urlbar-input-container > .urlbar-go-button,
+.urlbar:not([focused]) > .urlbar-input-container > .urlbar-go-button,
 #urlbar-revert-button-container {
   display: none;
 }
@@ -190,17 +188,10 @@ toolbar[inactive="true"] .urlbar,
   box-sizing: border-box;
   -moz-user-focus: ignore;
   user-select: none;
-
-  /* Every bar gives its input container the same anchor name, so scope it here.
-     An unscoped name resolves to whichever container comes last in the
-     document, which would anchor the address bar's view to the search bar. */
-  anchor-scope: --urlbar-anchor;
 }
 
-.urlbar,
-#searchbar {
-  /* Setting a min-width to let the location & search bars maintain a constant
-   * width in case they haven't been resized manually. (bug 965772) */
+.urlbar {
+  /* Keep the address bar width stable until manually resized. */
   min-width: 1px;
   min-height: var(--urlbar-height);
   text-shadow: none;
@@ -219,8 +210,7 @@ toolbar[inactive="true"] .urlbar,
   }
 }
 
-.urlbar[focused],
-#searchbar:focus-within {
+.urlbar[focused] {
   :root[lwt-toolbar-field-focus="light"] & {
     color-scheme: light;
   }
@@ -308,43 +298,8 @@ toolbar[inactive="true"] .urlbar,
   }
 }
 
-#searchbar {
-  background-color: var(--urlbar-background-color);
-  background-clip: border-box;
-  border-radius: var(--urlbar-border-radius);
-  outline: var(--urlbar-input-container-border);
-  outline-offset: calc(-1 * var(--urlbar-input-container-border-width));
-  overflow: clip;
-  padding-inline-end: var(--urlbar-input-container-padding);
-
-  &:focus-within {
-    background-color: var(--urlbar-background-color-focus);
-    outline-color: var(--toolbar-field-border-color-focus);
-    outline-width: var(--urlbar-input-container-border-width-open);
-    outline-offset: calc(-1 * var(--urlbar-input-container-border-width-open));
-  }
-
-  @media not -moz-pref("browser.nova.enabled") {
-    outline: none;
-    padding-inline-end: 0;
-    border: var(--urlbar-input-container-border);
-
-    &:focus-within {
-      outline: var(--focus-outline);
-
-      /* We used --focus-outline above to inherit its width and style properties,
-         but we still want to use the theme's border-color.
-         --toolbar-field-border-color-focus is set equal to --focus-outline-color
-         on :root, but LWT themes can override this value. */
-      outline-color: var(--toolbar-field-border-color-focus);
-      border-color: transparent;
-    }
-  }
-}
-
 .urlbar-input,
-#urlbar-scheme,
-.searchbar-textbox {
+#urlbar-scheme {
   flex: 1;
   background-color: transparent;
   color: inherit;
@@ -451,26 +406,17 @@ toolbar[inactive="true"] .urlbar,
   }
 }
 
-.urlbar:is([focused], [open]),
-#searchbar:focus-within {
+.urlbar:is([focused], [open]) {
   color: var(--toolbar-field-text-color-focus);
 }
 
-#TabsToolbar #searchbar:not(:focus-within) {
-  /* The tabs toolbar is usually a different color than the other toolbars, and
-     we can't predict it, to avoid a transparent field we enforce a border. */
-  border-color: color-mix(in srgb, currentColor 20%, transparent);
-}
-
 :root[lwtheme] {
-  .urlbar-input::selection,
-  .searchbar-textbox::selection {
+  .urlbar-input::selection {
     background-color: var(--lwt-toolbar-field-highlight, Highlight);
     color: var(--lwt-toolbar-field-highlight-text, HighlightText);
   }
 
-  .urlbar-input:not(:focus)::selection,
-  .searchbar-textbox:not(:focus-within)::selection {
+  .urlbar-input:not(:focus)::selection {
     background-color: var(--lwt-toolbar-field-highlight, text-select-disabled-background);
   }
 }
@@ -698,18 +644,6 @@ toolbar[inactive="true"] .urlbar,
   min-width: 0;
 }
 
-#urlbar-search-splitter {
-  /* The splitter width should equal the location and search bars' combined
-     neighboring margin and border width. */
-  min-width: 12px;
-  margin: 0 -6px;
-  position: relative;
-  border: none;
-  background: transparent;
-  appearance: none;
-}
-
-/* Urlbar search mode indicator */
 #urlbar-search-mode-indicator {
   display: none;
   height: var(--urlbar-basic-component-size);
@@ -843,8 +777,6 @@ toolbar[inactive="true"] .urlbar,
 #urlbar-revert-button-container,
 .urlbar-page-action,
 .urlbar-go-button,
-.search-go-button,
-.searchbar-textbox::-moz-search-clear-button,
 .urlbar-input::-moz-search-clear-button {
   width: var(--urlbar-basic-component-size);
   height: var(--urlbar-basic-component-size);
@@ -869,25 +801,21 @@ toolbar[inactive="true"] .urlbar,
   }
 }
 
-.searchbar-textbox:placeholder-shown::-moz-search-clear-button,
 .urlbar-input:placeholder-shown::-moz-search-clear-button {
   display: none;
 }
 
-.searchbar-textbox::-moz-search-clear-button,
 .urlbar-input::-moz-search-clear-button {
   /* Overrides forms.css */
   padding: 0;
 }
 
-.searchbar-textbox::-moz-search-clear-button:hover,
 .urlbar-input::-moz-search-clear-button:hover {
   background-color: var(--urlbar-box-background-color-hover);
   color: var(--urlbar-box-text-color-hover);
   outline-color: var(--toolbarbutton-outline-color-hover);
 }
 
-.searchbar-textbox::-moz-search-clear-button:hover:active,
 .urlbar-input::-moz-search-clear-button:hover:active {
   background-color: var(--urlbar-box-background-color-active);
   color: var(--urlbar-box-text-color-active);
@@ -909,12 +837,7 @@ toolbar[inactive="true"] .urlbar,
   width: auto;
 }
 
-.search-go-button {
-  list-style-image: url("chrome://browser/skin/forward.svg");
-}
-
-.urlbar-go-button,
-.search-go-button {
+.urlbar-go-button {
   padding: var(--urlbar-icon-padding);
   &:dir(rtl) {
     transform: scaleX(-1);
@@ -1068,101 +991,102 @@ toolbar[inactive="true"] .urlbar,
   }
 }
 
-/* Search bar */
+/* Search shortcuts */
 
-#search-container,
-#wrapper-search-container:not([place="panel"]) {
-  flex: 175 175 auto;
+.search-one-offs {
+  display: block;
+  width: 100%;
 }
 
-#search-container {
-  min-width: 125px;
-  width: 125px;
-
-  &[width] {
-    /* Take something closer to the explicit width when requested. Also important
-     * to use flex-basis auto so that the width is actually honored. */
-    flex: 1 auto;
-  }
-
-  .widget-overflow-list > & {
-    margin: var(--panel-menuitem-margin);
-    width: auto;
-
-    :root[lwtheme] & > #searchbar {
-      /* Theme authors usually only consider contrast against the toolbar when
-         picking a border color for the search bar. Since the search bar can be
-         dragged into the overflow panel, we need to show a high-contrast border
-         around the searchbar in case the searchbar and panel background are the
-         same color. */
-      border-color: var(--panel-separator-color);
-    }
-  }
+.search-panel-one-offs-header {
+  display: block;
 }
 
-@media not -moz-pref("browser.search.widget.new") {
-  #searchbar-new {
-    display: none;
-  }
-}
-@media -moz-pref("browser.search.widget.new") {
-  #searchbar {
-    display: none;
-  }
+.search-panel-header {
+  font-weight: normal;
+  margin: 0;
 }
 
-.search-go-button {
-  margin-inline: 1px;
+.search-panel-header > label {
+  margin-top: 2px;
+  margin-bottom: 1px;
+  opacity: 0.6;
 }
 
-.searchbar-search-button {
-  align-items: center;
-  fill: currentColor;
+/* Make the contrast stronger in dark mode */
+:root[lwt-toolbar-field-focus="dark"] .search-panel-header > label {
+  opacity: 1;
 }
 
-.searchbar-search-icon {
-  list-style-image: url(chrome://global/skin/icons/search-glass.svg);
-  -moz-context-properties: fill, fill-opacity;
-  fill-opacity: var(--urlbar-icon-fill-opacity);
-  pointer-events: none;
-  margin-inline: 8px 6px;
+.search-panel-one-offs,
+.search-panel-one-offs-container {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+}
+
+.search-panel-one-offs {
+  margin: 0 !important;
+  /* Bug 1108841: prevent font-size from affecting the layout */
+  line-height: 0;
+  flex-wrap: wrap;
+}
+
+.search-one-off-item {
+  appearance: none;
+  display: inline-flex;
+  background-color: transparent;
+  border: none;
+  min-width: 32px;
+  height: 32px;
+  margin-inline-end: 8px;
+  margin-block: 0;
+  padding: 0;
+  color: inherit;
+  border-radius: var(--urlbar-border-radius);
+}
+
+/* We don't handle `:active` because it doesn't work on the search or settings
+   buttons due to event.preventDefault() in UrlbarSearchOneOffs._on_mousedown(). */
+.search-one-off-item:not([selected]):hover {
+  background-color: var(--urlbarview-background-color-hover);
+  color: var(--urlbarview-text-color-hover);
+}
+
+.search-one-off-item[selected] {
+  background-color: var(--urlbarview-background-color-selected);
+  color: var(--urlbarview-text-color-selected);
+}
+
+.search-one-off-item > .button-box > .button-text {
+  display: none;
+}
+
+.search-one-off-item > .button-box > .button-icon {
+  margin-inline: 0;
   width: 16px;
+  height: 16px;
 }
 
-.searchbar-search-icon-overlay {
-  pointer-events: none;
-
-  .searchbar-search-button[addengines="true"] > & {
-    list-style-image: url(chrome://browser/skin/search-indicator-badge-add.svg);
-    margin-inline: -15px 4px;
-    margin-top: -10px;
-    width: 11px;
-    height: 11px;
-
-    &:dir(rtl) {
-      margin-inline: -25px 14px;
-    }
-  }
-
-  .searchbar-search-button:hover:not([addengines="true"]) > & {
-    list-style-image: url(chrome://global/skin/icons/arrow-down-12.svg);
-    -moz-context-properties: fill;
-    margin-inline: -8px 2px;
-    width: 6px;
-    height: 6px;
-
-    &:dir(rtl) {
-      margin-inline: -26px 20px;
-    }
-  }
+.search-setting-button {
+  max-height: 32px;
+  align-self: end;
+  margin-inline: 0;
 }
 
-.searchbar-engine-one-off-add-engine:not([image]),
+.search-setting-button > .button-box > .button-icon {
+  list-style-image: url("chrome://global/skin/icons/settings.svg");
+  -moz-context-properties: fill, fill-opacity;
+  fill: currentColor;
+  fill-opacity: var(--urlbar-icon-fill-opacity);
+}
+
+.search-one-off-add-engine:not([image]),
 .context-menu-add-engine:not([image]) {
   list-style-image: image-set(url("chrome://browser/skin/search-engine-placeholder.png"), url("chrome://browser/skin/search-engine-placeholder@2x.png") 2x);
 }
 
-.searchbar-engine-one-off-add-engine > .button-box,
+.search-one-off-add-engine > .button-box,
 .context-menu-add-engine {
   position: relative;
 
@@ -1183,7 +1107,7 @@ toolbar[inactive="true"] .urlbar,
 
 /* Fade a little the icon so that the + badge is more evident and the button
    is less likely to be visually confused with a normal search shortcut */
-.searchbar-engine-one-off-add-engine[image]:not(:hover) > .button-box > .button-icon {
+.search-one-off-add-engine[image]:not(:hover) > .button-box > .button-icon {
   opacity: 0.7;
 }
 
@@ -1224,10 +1148,6 @@ toolbar[inactive="true"] .urlbar,
     @media -moz-pref("browser.urlbar.unifiedSearchButton.always") {
       gap: var(--space-xsmall);
     }
-
-    .urlbar[sap-name="searchbar"] & {
-      gap: var(--space-xsmall);
-    }
   }
 
   &[offscreen] {
@@ -1236,7 +1156,7 @@ toolbar[inactive="true"] .urlbar,
     top: -999px;
   }
 
-  .urlbar:not([sap-name="searchbar"]) & {
+  .urlbar & {
     @media (not -moz-pref("browser.urlbar.searchModeSwitcher.featureGate")) and (not -moz-pref("browser.urlbar.scotchBonnet.enableOverride")) {
       display: none;
     }
@@ -1264,7 +1184,7 @@ toolbar[inactive="true"] .urlbar,
   max-width: var(--search-engine-name-max-width);
 
   @media not -moz-pref("browser.urlbar.unifiedSearchButton.always") {
-    .urlbar:not([sap-name="searchbar"])[searchmode] & {
+    .urlbar[searchmode] & {
       display: block;
     }
   }
@@ -1277,7 +1197,7 @@ toolbar[inactive="true"] .urlbar,
   align-self: center;
 
   @media not -moz-pref("browser.urlbar.unifiedSearchButton.always") {
-    .urlbar:not([sap-name="searchbar"])[searchmode] & {
+    .urlbar[searchmode] & {
       display: revert;
     }
   }
@@ -1292,7 +1212,7 @@ toolbar[inactive="true"] .urlbar,
     transition: 300ms transform ease-in-out;
   }
 
-  .urlbar:not([sap-name="searchbar"])[searchmode] & {
+  .urlbar[searchmode] & {
     @media not -moz-pref("browser.urlbar.unifiedSearchButton.always") {
       display: none;
     }

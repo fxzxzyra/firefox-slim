@@ -3,84 +3,36 @@
 
 "use strict";
 
-/**
- * Tests that the right-click menu works correctly for the one-off buttons.
- */
-
-const TEST_ENGINE_BASENAME = "searchSuggestionEngine.xml";
-
-let gMaxResults;
-
-ChromeUtils.defineLazyGetter(this, "oneOffSearchButtons", () => {
-  return UrlbarTestUtils.getOneOffSearchButtons(window);
-});
-
-let originalEngine;
-let newEngine;
-
-add_setup(async () => {
+add_setup(async function () {
   await SpecialPowers.pushPrefEnv({
     set: [["browser.urlbar.scotchBonnet.enableOverride", false]],
   });
 });
 
-// The one-off context menu should not be shown.
-add_task(async function contextMenu_not_shown() {
-  // Add a popupshown listener on the context menu that sets this
-  // popupshownFired boolean.
-  let popupshownFired = false;
-  let onPopupshown = () => {
-    popupshownFired = true;
-  };
-  let contextMenu = oneOffSearchButtons.querySelector(
-    ".search-one-offs-context-menu"
-  );
-  contextMenu.addEventListener("popupshown", onPopupshown);
-
-  // Do a search to open the view.
+add_task(async function test_oneOffContextMenu() {
   await UrlbarTestUtils.promiseAutocompleteResultPopup({
     window,
-    value: "foo",
+    value: "example",
   });
-
-  // First, try to open the context menu on a remote engine.
-  let allOneOffs = oneOffSearchButtons.getSelectableButtons(true);
-  Assert.greater(allOneOffs.length, 0, "There should be at least one one-off");
-  Assert.ok(
-    allOneOffs[0].engine,
-    "The first one-off should be a remote one-off"
-  );
-  EventUtils.synthesizeMouseAtCenter(allOneOffs[0], {
-    type: "contextmenu",
-    button: 2,
-  });
-  let timeout = 500;
-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  await new Promise(resolve => setTimeout(resolve, timeout));
-  Assert.ok(
-    !popupshownFired,
-    "popupshown should not be fired on a remote one-off"
-  );
-
-  // Now try to open the context menu on a local one-off.
-  let localOneOffs = oneOffSearchButtons.localButtons;
-  Assert.greater(
-    localOneOffs.length,
-    0,
-    "There should be at least one local one-off"
-  );
-  EventUtils.synthesizeMouseAtCenter(localOneOffs[0], {
-    type: "contextmenu",
-    button: 2,
-  });
-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
-  await new Promise(resolve => setTimeout(resolve, timeout));
-  Assert.ok(
-    !popupshownFired,
-    "popupshown should not be fired on a local one-off"
-  );
-
-  contextMenu.removeEventListener("popupshown", onPopupshown);
-  await UrlbarTestUtils.promisePopupClose(window);
-  await SpecialPowers.popPrefEnv();
+  try {
+    let oneOffs = UrlbarTestUtils.getOneOffSearchButtons(window);
+    let engine = oneOffs
+      .getSelectableButtons(false)
+      .find(button => button.engine);
+    for (let button of [engine, oneOffs.localButtons[0]]) {
+      Assert.ok(button, "The search shortcut is available");
+      let contextMenu = BrowserTestUtils.waitForEvent(button, "contextmenu");
+      EventUtils.synthesizeMouseAtCenter(button, {
+        type: "contextmenu",
+        button: 2,
+      });
+      Assert.ok(
+        (await contextMenu).defaultPrevented,
+        "The shortcut suppresses the context menu"
+      );
+      Assert.ok(gURLBar.view.isOpen, "The results remain open");
+    }
+  } finally {
+    await UrlbarTestUtils.promisePopupClose(window);
+  }
 });

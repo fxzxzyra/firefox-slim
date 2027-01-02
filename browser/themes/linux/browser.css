@@ -91,9 +91,8 @@
 }
 
 /* Address bar */
-.urlbar,
-#searchbar {
-  /* Linux address/search bar font-size multiplier. */
+.urlbar {
+  /* Linux address bar font-size multiplier. */
   /* Value varies by OS, no design token equivalent. */
   /* stylelint-disable-next-line stylelint-plugin-mozilla/use-design-tokens */
   font-size: 1.05em;

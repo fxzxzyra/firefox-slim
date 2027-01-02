@@ -35,7 +35,7 @@ add_task(async function shortcuts_none() {
 
     Assert.ok(
       !Array.from(shortcutButtons.buttons.children).some(b =>
-        b.classList.contains("searchbar-engine-one-off-add-engine")
+        b.classList.contains("search-one-off-add-engine")
       ),
       "Check there's no buttons to add engines"
     );
@@ -97,7 +97,7 @@ async function do_test_shortcuts(activateTask) {
     await rebuildPromise;
 
     let addEngineButtons = Array.from(shortcutButtons.buttons.children).filter(
-      b => b.classList.contains("searchbar-engine-one-off-add-engine")
+      b => b.classList.contains("search-one-off-add-engine")
     );
     Assert.equal(
       addEngineButtons.length,
@@ -106,6 +106,14 @@ async function do_test_shortcuts(activateTask) {
     );
 
     for (let button of addEngineButtons) {
+      shortcutButtons.selectedButton = button;
+      Assert.equal(
+        document.getElementById(
+          gURLBar.inputField.getAttribute("aria-activedescendant")
+        ),
+        button,
+        "The address bar identifies the selected install button"
+      );
       Assert.ok(BrowserTestUtils.isVisible(button), "button is visible");
       Assert.ok(button.hasAttribute("image"), "button has image");
       await document.l10n.translateElements([button]);
@@ -115,14 +123,13 @@ async function do_test_shortcuts(activateTask) {
       Assert.ok(
         button.getAttribute("engine-name").startsWith("add_search_engine_")
       );
-      Assert.ok(
-        button.classList.contains("searchbar-engine-one-off-add-engine")
-      );
+      Assert.ok(button.classList.contains("search-one-off-add-engine"));
     }
 
     info("Activate the first button");
     rebuildPromise = BrowserTestUtils.waitForEvent(shortcutButtons, "rebuild");
     let enginePromise = SearchTestUtils.promiseEngine("add_search_engine_0");
+    shortcutButtons.selectedButton = null;
     await activateTask(addEngineButtons[0]);
     info("await engine install");
     let engine = await enginePromise;
@@ -135,7 +142,7 @@ async function do_test_shortcuts(activateTask) {
     );
 
     addEngineButtons = Array.from(shortcutButtons.buttons.children).filter(b =>
-      b.classList.contains("searchbar-engine-one-off-add-engine")
+      b.classList.contains("search-one-off-add-engine")
     );
     Assert.equal(
       addEngineButtons.length,
@@ -155,7 +162,7 @@ async function do_test_shortcuts(activateTask) {
     await rebuildPromise;
     Assert.equal(
       Array.from(shortcutButtons.buttons.children).filter(b =>
-        b.classList.contains("searchbar-engine-one-off-add-engine")
+        b.classList.contains("search-one-off-add-engine")
       ).length,
       2,
       "Check there's two buttons to add engines"
@@ -175,7 +182,7 @@ async function do_test_shortcuts(activateTask) {
       await rebuildPromise;
       Assert.ok(
         !Array.from(shortcutButtons.buttons.children).some(b =>
-          b.classList.contains("searchbar-engine-one-off-add-engine")
+          b.classList.contains("search-one-off-add-engine")
         ),
         "Check there's no option to add engines"
       );
@@ -199,7 +206,7 @@ add_task(async function shortcuts_many() {
     await rebuildPromise;
 
     let addEngineButtons = Array.from(shortcutButtons.buttons.children).filter(
-      b => b.classList.contains("searchbar-engine-one-off-add-engine")
+      b => b.classList.contains("search-one-off-add-engine")
     );
     Assert.equal(
       addEngineButtons.length,

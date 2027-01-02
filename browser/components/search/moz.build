@@ -5,7 +5,6 @@
 MOZ_SRC_FILES += [
     "BrowserSearchTelemetry.sys.mjs",
     "OpenSearchManager.sys.mjs",
-    "SearchOneOffs.sys.mjs",
     "SearchSERPTelemetry.sys.mjs",
     "SearchUIUtils.sys.mjs",
     "SERPCategorization.sys.mjs",

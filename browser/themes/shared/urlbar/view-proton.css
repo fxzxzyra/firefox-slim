@@ -576,7 +576,7 @@
     font-size: 0.8em;
     /* The color and opacity of labels is the same as the "This time, search with"
        text in the search shortcuts. See `.search-panel-header > label` in
-       searchbar.css. */
+       urlbar.css. */
     color: var(--toolbar-field-text-color-focus);
     opacity: 0.6;
     pointer-events: none;
@@ -593,7 +593,7 @@
   }
 
   :root[lwt-toolbar-field-focus="dark"] &::before {
-    /* Same as `.search-panel-header > label` in searchbar.css */
+    /* Same as `.search-panel-header > label` in urlbar.css */
     opacity: 1;
   }
 }
@@ -1203,14 +1203,14 @@
   padding-inline: var(--urlbarview-row-padding-inline) 18px;
 }
 
-#urlbar .searchbar-engine-one-off-item {
+#urlbar .search-one-off-item {
   min-width: 28px;
   height: 28px;
   margin-inline: 0 12px;
   border-radius: var(--urlbar-border-radius);
 }
 
-#urlbar .searchbar-engine-one-off-item:last-child {
+#urlbar .search-one-off-item:last-child {
   /* This applies to both the last one-off and the compact settings button */
   margin-inline-end: 0;
 }
@@ -1310,42 +1310,6 @@
     .urlbarView-row:not([selected], :hover) & {
       display: none;
     }
-  }
-}
-
-/* search bar popup */
-
-#PopupSearchAutoComplete {
-  --panel-text-color: var(--toolbar-field-text-color-focus);
-  --panel-background-color: var(--toolbar-field-background-color-focus);
-  --panel-border-color: inherit;
-
-  > richlistbox > richlistitem {
-    width: 100%;
-
-    &[selected] {
-      border-radius: var(--border-radius-large);
-      background-color: var(--urlbarview-background-color-selected);
-      color: var(--urlbarview-text-color-selected);
-    }
-
-    > autocomplete-row-item {
-      width: 100%;
-    }
-  }
-}
-
-#PopupSearchAutoComplete::part(content) {
-  --panel-padding: var(--panel-subview-body-padding);
-  /* NOTE(emilio): Once bug 1551637 is fixed we don't need to use block layout
-   * for this (though it doesn't really hurt) */
-  display: block;
-}
-
-@media not (prefers-contrast) {
-  #PopupSearchAutoComplete::part(content) {
-    /* Remove the top border since the panel is flush with the input. */
-    border-top-width: 0;
   }
 }
 
