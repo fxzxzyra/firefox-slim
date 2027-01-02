@@ -56,12 +56,12 @@ left/right properties must be used specifically for RTL, use the pseudo
 `:-moz-locale-dir(rtl)` (for XUL documents) or `:dir(rtl)` (for HTML
 documents).
 
-For example, this rule covers LTR to display searchicon.svg 7 pixels
+For example, this rule covers LTR to display the search icon 7 pixels
 from the left:
 
 ```css
 .search-box {
-  background-image: url(chrome://path/to/searchicon.svg);
+  background-image: url(chrome://global/skin/icons/search-textbox.svg);
   background-position: 7px center;
 }
 ```
@@ -97,8 +97,8 @@ are displayed, particularly those depicting a sequence of events.
   {searchfox}`default theme's preview.svg <mozilla-central/rev/f9beb753a84aa297713d1565dcd0c5e3c66e4174:toolkit/mozapps/extensions/default-theme/preview.svg>`
   or
   {searchfox}`pane-collapse.svg <mozilla-central/rev/74cc0f4dce444fe0757e2a6b8307d19e4d0e0212:devtools/client/debugger/images/pane-collapse.svg>`
-- Icons representing objects that are meant to be handheld should look
-  like they're being right-handed, like the {searchfox}`magnifying glass icon <mozilla-central/rev/e7c61f4a68b974d5fecd216dc7407b631a24eb8f:toolkit/themes/windows/global/icons/search-textbox.svg>`
+- Icons representing handheld objects, such as the
+  {searchfox}`magnifying glass <toolkit/themes/shared/global/icons/search-textbox.svg>`
 - Twisties in their collapsed state. Note that if the context in which
   they appear is LTR (e.g. code in a devtools HTML view), they should
   not be mirrored, even if the user might be using an RTL locale.
@@ -210,7 +210,7 @@ change position.
 Here's a non-exhaustive list of elements that should be displayed like
 they would be in LTR locales:
 
-- Paths (e.g., C:\\Users\\username\\Desktop)
+- File paths such as `/home/user/Documents`
 - Full URLs
 - Code and code containers (like the DevTools' Inspector or the CSS
   rules panel)
@@ -226,25 +226,10 @@ following on the relevant element:
 - `direction: ltr`
 - `dir="ltr"` in HTML
 
-Since the direction of such elements is forced to LTR, the text will
-also be aligned to the left, which is undesirable from an UI
-perspective, given that is inconsistent with the rest of the RTL UI
-which has text usually aligned to the right. You can fix this using
-`text-align: match-parent`. In the following screenshot, both text
-fields (username and password) and the URL have their direction set to
-LTR (to display text correctly), but the text itself is aligned to the
-right for consistency with the rest of the UI:
-
-```{image} about-logins-rtl.png
-:alt: about:logins textboxes in RTL layout
-```
-
-However, since the direction in LTR, this also means that the start/end
-properties will correspond to left/right respectively, which is probably
-not what you expect. This means you have to use extra rules instead of
-using logical properties.
-
-Here's a full code example:
+For example, a URL should read from left to right even in an RTL layout.
+Use `text-align: match-parent` to align it with the surrounding UI. The
+URL's own inline start is always on the left, so use the container's
+direction to choose which side gets padding.
 
 ```css
 .url {

@@ -39,13 +39,9 @@
 
   - `import` statements:
 
-    - Do not use wildcard imports like \`import java.util.\*;\`
-    - Organize imports by blocks separated by empty line:
-      org.mozilla.\*, android.\*, com.\*, net.\*, org.\*, then java.\*
-      This is basically what Android Studio does by default, except
-      that we place org.mozilla.\* at the front - please adjust
-      Settings -> Editor -> Code Style -> Java -> Imports
-      accordingly.
+    - Avoid wildcard imports such as `import java.util.*;`.
+    - Separate import groups with a blank line. Put `org.mozilla.*` first,
+      followed by `com.*`, `net.*`, other `org.*` packages, and `java.*`.
     - Within each import block, alphabetize import names with
       uppercase before lowercase. For example, `com.example.Foo` is
       before `com.example.bar`
@@ -54,17 +50,6 @@
 
   - Spaces, not tabs.
 
-  - Don't restrict yourself to 80-character lines. Google's Android
-    style guide suggests 100-character lines, which is also the
-    default setting in Android Studio. Java code tends to be long
-    horizontally, so use appropriate judgement when wrapping. Avoid
-    deep indents on wrapping. Note that aligning the wrapped part of a
-    line, with some previous part of the line (rather than just using
-    a fixed indent), may require shifting the code every time the line
-    changes, resulting in spurious whitespace changes.
-
-- NOTE: Geckoview uses the [Google Java Style](https://google.github.io/styleguide/javaguide.html) instead of the Java Coding Style.
-
-- However, the [Android Coding
-  Style Documentation](https://source.android.com/source/code-style.html) has some
-  useful guidelines too.
+  - Aim for 100 characters per line. Use a fixed indent for continuation
+    lines so that changing an identifier does not require realigning the
+    rest of the expression.
