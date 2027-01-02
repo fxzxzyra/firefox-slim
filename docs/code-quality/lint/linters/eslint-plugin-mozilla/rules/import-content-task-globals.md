@@ -1,11 +1,10 @@
 # import-content-task-globals
 
-For files containing ContentTask.spawn, SpecialPowers.spawn, and
-SpecialPowers.spawnChrome calls, this will automatically declare
-the frame script variables in the global scope. By default the configs only
-specify it for the mochitest based configurations.
+The general test configuration enables this rule for files under `test/`
+and `tests/`. It recognizes the globals available to a spawned task based on
+the call that creates it. For example, `SpecialPowers.spawn` provides
+`content`, while `SpecialPowers.spawnChrome` provides `windowGlobalParent`.
+The rule also recognizes existing `ContentTask.spawn` calls.
 
-Note: due to the way ESLint works, it appears it is only easy to declare these
-variables on a file global scope, rather than function global. This may mean that
-they are incorrectly allowed, but given they are test files, this should be
-detected during testing.
+ESLint adds these names to the scope containing the call. It can therefore
+miss an invalid reference outside the task callback.

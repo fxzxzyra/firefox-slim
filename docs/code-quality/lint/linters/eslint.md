@@ -41,7 +41,7 @@ that you don't get warnings about undefined or unused variables.
 
 - Only some files are linted, see the {searchfox}`configuration <tools/lint/eslint.yml>` for details.
 
-  - By design we do not lint/format reftests not crashtests as these are specially crafted tests.
+  - By design we do not lint/format reftests or crashtests as these are specially crafted tests.
 
 - If you don't understand a rule, you can look it in [eslint.org's rule list] for more
   information about it.
@@ -71,28 +71,19 @@ Please see [this page for enabling new rules](eslint/enabling-rules.md).
 
 ### I am getting a linter error "Unknown Services member property"
 
-Make sure to add any new Services to `tools/lint/eslint/eslint-plugin-mozilla/lib/services.json`. For example by copying from
-`<objdir>/xpcom/components/services.json` after a build.
+Check the service registration and the
+[service name mapping](eslint-plugin-mozilla/rules/valid-services.md).
 
 (adding-tests)=
 
 ### I'm adding tests, how do I set up the right configuration?
 
-Please note we prefer the tests to be in named directories as this makes it
-easier to identify the types of tests developers are working with. Additionally,
-it is not possible to scope ESLint rules to individual files based on .ini
-files without a build step that would break editors, or an expensive loading
-cycle.
-
-- If the directory path of the tests is one of the {searchfox}`known ones <mozilla-central/rev/287583a4a605eee8cd2d41381ffaea7a93d7b987:.eslintrc.js#24-40>`, then ESLint will
-  do the right thing for that test type. This is the preferred option.
-
-  - For example placing xpcshell-tests in `browser/components/foo/test/unit/`
-    will set up ESLint correctly.
-
-- If you really can't match the directory name, e.g. like the
-  `browser/base/content/tests/*`, then you'll need to add a new entry in
-  {searchfox}`eslint-test-paths.config.mjs <eslint-test-paths.config.mjs>`.
+Choose a directory matching the test type in
+{searchfox}`eslint-test-paths.config.mjs <eslint-test-paths.config.mjs>`.
+For example, both `browser/components/foo/test/unit/` and
+`browser/components/foo/tests/xpcshell/` select the xpcshell configuration.
+ESLint matches file paths directly so editors can apply the same rules before
+a build.
 
 Please do not add new cases of multiple types of tests within a single directory,
 this is [difficult for ESLint to handle]. Currently this may cause:
@@ -132,13 +123,14 @@ See the [prettier ignore docs] for more information.
 
 - I use `Services.scriptloader.loadSubScript`:
 
-  - `/* import-globals-from relative/path/to/file.js`
+  - `/* import-globals-from relative/path/to/file.js */`
 
 ## Configuration
 
-The global configuration file lives in `topsrcdir/.eslintrc`. This global configuration can be
-overridden by including an `.eslintrc` in the appropriate subdirectory. For an overview of the
-supported configuration, see [ESLint's documentation].
+The root {searchfox}`eslint.config.mjs <eslint.config.mjs>` applies rules
+by file pattern. It imports existing directory-specific configurations through
+{searchfox}`eslint-subdirs.config.mjs <eslint-subdirs.config.mjs>`.
+Placing an `.eslintrc` in a directory does not register it.
 
 Please keep differences in rules across the tree to a minimum. We want to be consistent to
 make it easier for developers.
@@ -148,7 +140,7 @@ make it easier for developers.
 - {searchfox}`Configuration (YAML) <tools/lint/eslint.yml>`
 - {searchfox}`Source <tools/lint/eslint/__init__.py>`
 
-## Builders
+## Upstream Taskcluster builders
 
 [Mark Banner (standard8)](https://people.mozilla.org/s?query=standard8) owns
 the builders. Questions can also be asked on #lint:mozilla.org on Matrix.
@@ -196,12 +188,9 @@ eslint/enabling-rules
 ```
 
 [difficult for eslint to handle]: https://bugzilla.mozilla.org/show_bug.cgi?id=1379669
-[eslint's documentation]: https://eslint.org/docs/user-guide/configuring
 [eslint-plugin-mozilla]: eslint-plugin-mozilla.md
 [eslint-plugin-spidermonkey-js]: eslint-plugin-spidermonkey-js.md
 [eslint.org's rule list]: https://eslint.org/docs/rules/
-[informed that it is a module]: https://searchfox.org/mozilla-central/rev/9399e5832979755cd340383f4ca4069dd5fc7774/browser/base/content/.eslintrc.js
-[patterns in .eslintrc.js]: https://searchfox.org/mozilla-central/rev/9399e5832979755cd340383f4ca4069dd5fc7774/.eslintrc.js#24-38
 [prettier]: https://prettier.io/
 [prettier ignore docs]: https://prettier.io/docs/en/ignore.html
 [seek help]: /code-quality/lint/index.md#getting-help
