@@ -49,33 +49,9 @@ XPCOMUtils.defineLazyServiceGetter(
 );
 
 /**
- * Utility class for testing a `UrlbarInputBase` implementation, whichever
- * element hosts it and whichever process the element lives in.
+ * Helpers for interacting with the address bar in a given browser window.
  */
-export class UrlbarInputBaseTestUtils {
-  /**
-   * @param {(window: ChromeWindow) => UrlbarInput} getUrlbarInputForWindow
-   */
-  constructor(getUrlbarInputForWindow) {
-    this.#urlbar = getUrlbarInputForWindow;
-  }
-
-  /**
-   * This maps the categories used by the FX_SEARCHBAR_SELECTED_RESULT_METHOD
-   * histogram to its indexes in the `labels` array. This only needs to be
-   * used by tests that need to map from category names to indexes in histogram
-   * snapshots. Actual app code can use these category names directly when
-   * they add to a histogram.
-   */
-  SELECTED_RESULT_METHODS = {
-    enter: 0,
-    enterSelection: 1,
-    click: 2,
-    arrowEnterSelection: 3,
-    tabEnterSelection: 4,
-    rightClickEnter: 5,
-  };
-
+class UrlbarTestUtilsImpl {
   // Fallback to the console.
   info = console.log;
 
@@ -88,9 +64,7 @@ export class UrlbarInputBaseTestUtils {
    */
   init(scope) {
     if (!scope) {
-      throw new Error(
-        "Must initialize UrlbarInputBaseTestUtils with a test scope"
-      );
+      throw new Error("Must initialize UrlbarTestUtils with a test scope");
     }
     // If you add other properties to `this`, null them in uninit().
     this.Assert = scope.Assert;
@@ -222,7 +196,7 @@ export class UrlbarInputBaseTestUtils {
    */
   async promiseSearchComplete(win) {
     let waitForQuery = async awaitedPromise => {
-      let urlbar = this.#urlbar(win);
+      let urlbar = win.gURLBar;
       // A query without results leaves the view closed, so also settle on the
       // query finishing. A pass that finds no newer query than the one already
       // awaited has nothing to wait for.
@@ -255,13 +229,13 @@ export class UrlbarInputBaseTestUtils {
       return { context, promise };
     };
     let { context, promise } = await waitForQuery();
-    if (this.#urlbar(win).searchMode) {
+    if (win.gURLBar.searchMode) {
       // Search mode may start a second query.
       ({ context } = await waitForQuery(promise));
     }
-    if (this.#urlbar(win).view.oneOffSearchButtons?._rebuilding) {
+    if (win.gURLBar.view.oneOffSearchButtons?._rebuilding) {
       await new Promise(resolve =>
-        this.#urlbar(win).view.oneOffSearchButtons.addEventListener(
+        win.gURLBar.view.oneOffSearchButtons.addEventListener(
           "rebuild",
           resolve,
           {
@@ -331,21 +305,21 @@ export class UrlbarInputBaseTestUtils {
     }
 
     const setup = () => {
-      this.#urlbar(window).focus();
+      window.gURLBar.focus();
       // Using the value setter in some cases may trim and fetch unexpected
       // results, then pick an alternate path.
       if (
         lazy.UrlbarPrefs.get("trimURLs") &&
         value != lazy.BrowserUIUtils.trimURL(value)
       ) {
-        this.#urlbar(window).setValue(value);
+        window.gURLBar.setValue(value);
         fireInputEvent = true;
       } else {
-        this.#urlbar(window).value = value;
+        window.gURLBar.value = value;
       }
       if (selectionStart >= 0 && selectionEnd >= 0) {
-        this.#urlbar(window).selectionEnd = selectionEnd;
-        this.#urlbar(window).selectionStart = selectionStart;
+        window.gURLBar.selectionEnd = selectionEnd;
+        window.gURLBar.selectionStart = selectionStart;
       }
 
       // An input event will start a new search, so be careful not to start a
@@ -354,8 +328,8 @@ export class UrlbarInputBaseTestUtils {
         // This is necessary to get the urlbar to set gBrowser.userTypedValue.
         this.fireInputEvent(window);
       } else {
-        this.#urlbar(window).setPageProxyState("invalid");
-        this.#urlbar(window).startQuery();
+        window.gURLBar.setPageProxyState("invalid");
+        window.gURLBar.startQuery();
       }
     };
     setup();
@@ -365,13 +339,13 @@ export class UrlbarInputBaseTestUtils {
     // never be shown. To avoid this, if losing the focus, retry setup to open
     // popup.
     if (reopenOnBlur) {
-      this.#urlbar(window).inputField.addEventListener("blur", setup, {
+      window.gURLBar.inputField.addEventListener("blur", setup, {
         once: true,
       });
     }
     const result = await this.promiseSearchComplete(window);
     if (reopenOnBlur) {
-      this.#urlbar(window).inputField.removeEventListener("blur", setup);
+      window.gURLBar.inputField.removeEventListener("blur", setup);
     }
     return result;
   }
@@ -402,7 +376,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {object} The oneOffSearchButtons
    */
   getOneOffSearchButtons(win) {
-    return this.#urlbar(win).view.oneOffSearchButtons;
+    return win.gURLBar.view.oneOffSearchButtons;
   }
 
   /**
@@ -426,7 +400,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {UrlbarInput}
    */
   getUrlbar(window) {
-    return this.#urlbar(window);
+    return window.gURLBar;
   }
 
   /**
@@ -459,12 +433,12 @@ export class UrlbarInputBaseTestUtils {
   async openResultMenu(
     win,
     {
-      resultIndex = this.#urlbar(win).view.selectedRowIndex,
+      resultIndex = win.gURLBar.view.selectedRowIndex,
       byMouse = false,
       activationKey = "KEY_Enter",
     } = {}
   ) {
-    this.Assert?.ok(this.#urlbar(win).view.isOpen, "view should be open");
+    this.Assert?.ok(win.gURLBar.view.isOpen, "view should be open");
     let menuButton = this.getButtonForResultIndex(
       win,
       "result-menu",
@@ -475,7 +449,7 @@ export class UrlbarInputBaseTestUtils {
       `found the menu button at result index ${resultIndex}`
     );
     let promiseMenuOpen = this.#waitForEvent(
-      this.#urlbar(win).view.resultMenu,
+      win.gURLBar.view.resultMenu,
       "shown"
     );
     if (byMouse) {
@@ -492,7 +466,7 @@ export class UrlbarInputBaseTestUtils {
       this.info(`waiting for the menu popup to open via mouse`);
     } else {
       this.info(`selecting the result at index ${resultIndex}`);
-      while (this.#urlbar(win).view.selectedRowIndex != resultIndex) {
+      while (win.gURLBar.view.selectedRowIndex != resultIndex) {
         this.EventUtils.synthesizeKey("KEY_ArrowDown", {}, win);
       }
       if (this.getSelectedElement(win) != menuButton) {
@@ -508,7 +482,7 @@ export class UrlbarInputBaseTestUtils {
     }
     await promiseMenuOpen;
     this.Assert?.ok(
-      this.#urlbar(win).view.resultMenu.hasAttribute("open"),
+      win.gURLBar.view.resultMenu.hasAttribute("open"),
       "Checking popup state"
     );
   }
@@ -541,7 +515,7 @@ export class UrlbarInputBaseTestUtils {
     window,
     accesskey,
     command,
-    resultIndex = this.#urlbar(window).view.selectedRowIndex,
+    resultIndex = window.gURLBar.view.selectedRowIndex,
     openByMouse = false,
     submenuSelectors = [],
   }) {
@@ -549,14 +523,13 @@ export class UrlbarInputBaseTestUtils {
 
     // Open the sequence of submenus that contains the item.
     for (let selector of submenuSelectors) {
-      let menuitem =
-        this.#urlbar(window).view.resultMenu.querySelector(selector);
+      let menuitem = window.gURLBar.view.resultMenu.querySelector(selector);
       if (!menuitem) {
         throw new Error("Submenu item not found for selector: " + selector);
       }
 
       let promisePopup = this.#waitForEvent(
-        this.#urlbar(window).view.resultMenu,
+        window.gURLBar.view.resultMenu,
         "shown"
       );
 
@@ -572,13 +545,13 @@ export class UrlbarInputBaseTestUtils {
     let menuitem;
     if (accesskey) {
       await lazy.TestUtils.waitForCondition(() => {
-        menuitem = this.#urlbar(window).view.resultMenu.querySelector(
+        menuitem = window.gURLBar.view.resultMenu.querySelector(
           `panel-item[accesskey=${accesskey}]`
         );
         return menuitem;
       }, "Waiting for strings to load");
     } else if (command) {
-      menuitem = this.#urlbar(window).view.resultMenu.querySelector(
+      menuitem = window.gURLBar.view.resultMenu.querySelector(
         `panel-item[data-command=${command}]`
       );
     } else {
@@ -604,7 +577,7 @@ export class UrlbarInputBaseTestUtils {
     win,
     accesskey,
     {
-      resultIndex = this.#urlbar(win).view.selectedRowIndex,
+      resultIndex = win.gURLBar.view.selectedRowIndex,
       openByMouse = false,
     } = {}
   ) {
@@ -644,7 +617,7 @@ export class UrlbarInputBaseTestUtils {
     win,
     commandOrArray,
     {
-      resultIndex = this.#urlbar(win).view.selectedRowIndex,
+      resultIndex = win.gURLBar.view.selectedRowIndex,
       openByMouse = false,
     } = {}
   ) {
@@ -666,7 +639,7 @@ export class UrlbarInputBaseTestUtils {
     }
 
     let promiseCommand = this.#waitForEvent(
-      this.#urlbar(win).view.resultMenu,
+      win.gURLBar.view.resultMenu,
       "click"
     );
 
@@ -807,7 +780,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {HtmlElement|XulElement} The selected element.
    */
   getSelectedElement(win) {
-    return this.#urlbar(win).view.selectedElement || null;
+    return win.gURLBar.view.selectedElement || null;
   }
 
   /**
@@ -817,7 +790,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {number} The selected index.
    */
   getSelectedElementIndex(win) {
-    return this.#urlbar(win).view.selectedElementIndex;
+    return win.gURLBar.view.selectedElementIndex;
   }
 
   /**
@@ -849,7 +822,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {number} The selected row index.
    */
   getSelectedRowIndex(win) {
-    return this.#urlbar(win).view.selectedRowIndex;
+    return win.gURLBar.view.selectedRowIndex;
   }
 
   /**
@@ -859,7 +832,7 @@ export class UrlbarInputBaseTestUtils {
    * @param {number} index The index to select.
    */
   setSelectedRowIndex(win, index) {
-    this.#urlbar(win).view.selectedRowIndex = index;
+    win.gURLBar.view.selectedRowIndex = index;
   }
 
   /**
@@ -869,7 +842,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {HTMLDivElement}
    */
   getResultsContainer(win) {
-    return this.#urlbar(win).view.panel.querySelector(".urlbarView-results");
+    return win.gURLBar.view.panel.querySelector(".urlbarView-results");
   }
 
   /**
@@ -883,7 +856,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {Promise} Resolved when a provider's `onEngagement` has run.
    */
   promiseProviderEngagement(win) {
-    let { controller } = this.#urlbar(win);
+    let { controller } = win.gURLBar;
     let { promise, resolve } = Promise.withResolvers();
     let registered = this.addControllerListener(controller, {
       onProviderEngagement() {
@@ -962,7 +935,7 @@ export class UrlbarInputBaseTestUtils {
       throw new Error("openFn should be supplied to promisePopupOpen");
     }
     await openFn();
-    let urlbar = this.#urlbar(win);
+    let urlbar = win.gURLBar;
     if (urlbar.view.isOpen) {
       return;
     }
@@ -987,7 +960,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {Promise} resolved once the popup is closed
    */
   async promisePopupClose(win, closeFn = null) {
-    let urlbar = this.#urlbar(win);
+    let urlbar = win.gURLBar;
     let closePromise = new Promise(resolve => {
       if (!urlbar.view.isOpen) {
         resolve();
@@ -1026,7 +999,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {Promise<any[]>} Resolves with the notification's arguments.
    */
   promiseControllerNotification(win, notification) {
-    let { controller } = this.#urlbar(win);
+    let { controller } = win.gURLBar;
     return new Promise(resolve => {
       let registered = this.addControllerListener(controller, {
         [notification](...args) {
@@ -1048,7 +1021,7 @@ export class UrlbarInputBaseTestUtils {
     let cxmenu = win.EditContextMenu.popup;
     let openPromise = this.#waitForEvent(cxmenu, "popupshown");
     this.EventUtils.synthesizeMouseAtCenter(
-      this.#urlbar(win).inputField,
+      win.gURLBar.inputField,
       {
         type: "contextmenu",
         button: 2,
@@ -1116,7 +1089,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {boolean} Whether the popup is open
    */
   isPopupOpen(win) {
-    return this.#urlbar(win).view.isOpen;
+    return win.gURLBar.view.isOpen;
   }
 
   /**
@@ -1151,7 +1124,7 @@ export class UrlbarInputBaseTestUtils {
    *   The expected search mode object.
    */
   async assertSearchMode(window, expectedSearchMode) {
-    const urlbar = this.#urlbar(window);
+    const urlbar = window.gURLBar;
     await lazy.TestUtils.waitForCondition(
       () => !!urlbar.searchMode == !!expectedSearchMode,
       "Waiting for the engine store to update search mode"
@@ -1204,10 +1177,7 @@ export class UrlbarInputBaseTestUtils {
       "uiLabel",
     ];
     for (let prop of ignoreProperties) {
-      if (
-        prop in expectedSearchMode &&
-        !(prop in this.#urlbar(window).searchMode)
-      ) {
+      if (prop in expectedSearchMode && !(prop in window.gURLBar.searchMode)) {
         this.info(
           `Ignoring unimportant property '${prop}' in expected search mode`
         );
@@ -1216,7 +1186,7 @@ export class UrlbarInputBaseTestUtils {
     }
 
     this.Assert.deepEqual(
-      this.#urlbar(window).searchMode,
+      window.gURLBar.searchMode,
       expectedSearchMode,
       "Expected searchMode"
     );
@@ -1410,7 +1380,7 @@ export class UrlbarInputBaseTestUtils {
     window,
     { backspace, clickClose, waitForSearch = true } = {}
   ) {
-    let urlbar = this.#urlbar(window);
+    let urlbar = window.gURLBar;
     if (!backspace && !clickClose) {
       backspace = true;
     }
@@ -1464,7 +1434,7 @@ export class UrlbarInputBaseTestUtils {
    */
   async promiseUserContextId(win) {
     const defaultId = Ci.nsIScriptSecurityManager.DEFAULT_USER_CONTEXT_ID;
-    let context = await this.#urlbar(win).lastQueryContextPromise;
+    let context = await win.gURLBar.lastQueryContextPromise;
     return context.userContextId || defaultId;
   }
 
@@ -1477,9 +1447,9 @@ export class UrlbarInputBaseTestUtils {
     // Set event.data to the last character in the input, for a couple of
     // reasons: It simulates the user typing, and it's necessary for autofill.
     let event = new win.InputEvent("input", {
-      data: this.#urlbar(win).value[this.#urlbar(win).value.length - 1] || null,
+      data: win.gURLBar.value[win.gURLBar.value.length - 1] || null,
     });
-    this.#urlbar(win).inputField.dispatchEvent(event);
+    win.gURLBar.inputField.dispatchEvent(event);
   }
 
   /**
@@ -1637,21 +1607,17 @@ export class UrlbarInputBaseTestUtils {
    *   The text to be input.
    */
   async inputIntoURLBar(win, text) {
-    if (this.#urlbar(win).focused) {
-      this.#urlbar(win).select();
+    if (win.gURLBar.focused) {
+      win.gURLBar.select();
     } else {
-      this.EventUtils.synthesizeMouseAtCenter(
-        this.#urlbar(win).inputField,
-        {},
-        win
-      );
-      await lazy.TestUtils.waitForCondition(() => this.#urlbar(win).focused);
+      this.EventUtils.synthesizeMouseAtCenter(win.gURLBar.inputField, {}, win);
+      await lazy.TestUtils.waitForCondition(() => win.gURLBar.focused);
     }
     if (text.length > 1) {
       // Set most of the string directly instead of going through sendString,
       // so that we don't make life unnecessarily hard for consumers by
       // possibly starting multiple searches.
-      this.#urlbar(win).setValue(text.substr(0, text.length - 1));
+      win.gURLBar.setValue(text.substr(0, text.length - 1));
     }
     this.EventUtils.sendString(text.substr(-1, 1), win);
   }
@@ -1690,7 +1656,7 @@ export class UrlbarInputBaseTestUtils {
     await new Promise(resolve => win.requestAnimationFrame(resolve));
     // `inputField` is waived because the input is and a waiver is transitive,
     // so it hides `editor` along with every other ChromeOnly member.
-    let editor = Cu.unwaiveXrays(this.#urlbar(win).inputField).editor;
+    let editor = Cu.unwaiveXrays(win.gURLBar.inputField).editor;
     let selectionController = editor.selectionController;
     let selection = selectionController.getSelection(selectionType);
     let value = editor.rootElement.textContent;
@@ -1717,7 +1683,7 @@ export class UrlbarInputBaseTestUtils {
    *   The search mode switcher popup.
    */
   searchModeSwitcherPopup(win) {
-    return this.#urlbar(win).querySelector(".searchmode-switcher-panel-list");
+    return win.gURLBar.querySelector(".searchmode-switcher-panel-list");
   }
 
   /**
@@ -1733,7 +1699,7 @@ export class UrlbarInputBaseTestUtils {
    */
   async openSearchModeSwitcher(win, openFn = null) {
     let popup = this.searchModeSwitcherPopup(win);
-    let button = this.#urlbar(win).querySelector(".searchmode-switcher");
+    let button = win.gURLBar.querySelector(".searchmode-switcher");
     this.Assert.ok(this.#isVisible(button));
     await this.EventUtils.promiseElementReadyForUserInput(button, win);
 
@@ -1801,7 +1767,7 @@ export class UrlbarInputBaseTestUtils {
    * @returns {?string}
    */
   getSearchModeSwitcherIcon(win) {
-    let searchModeSwitcherButton = this.#urlbar(win).querySelector(
+    let searchModeSwitcherButton = win.gURLBar.querySelector(
       ".searchmode-switcher"
     );
     return searchModeSwitcherButton.getAttribute("iconsrc");
@@ -1896,7 +1862,7 @@ export class UrlbarInputBaseTestUtils {
     await this.SimpleTest.promiseClipboardChange(str, () => {
       lazy.clipboardHelper.copyString(str);
     });
-    this.#urlbar(win).select();
+    win.gURLBar.select();
     win.document.commandDispatcher
       .getControllerForCommand("cmd_paste")
       .doCommand("cmd_paste");
@@ -1912,7 +1878,7 @@ export class UrlbarInputBaseTestUtils {
    *   Resolves to the mouseup event.
    */
   selectWithMouseDrag(fromX, toX, win) {
-    let target = this.#urlbar(win).inputField;
+    let target = win.gURLBar.inputField;
     let rect = target.getBoundingClientRect();
     let promise = this.#waitForEvent(target, "mouseup");
     this.EventUtils.synthesizeMouse(
@@ -1956,7 +1922,7 @@ export class UrlbarInputBaseTestUtils {
    *   Resolves to the dblclick event.
    */
   selectWithDoubleClick(offsetX, win) {
-    let target = this.#urlbar(win).inputField;
+    let target = win.gURLBar.inputField;
     let rect = target.getBoundingClientRect();
     let promise = this.#waitForEvent(target, "dblclick");
     this.EventUtils.synthesizeMouse(
@@ -2176,11 +2142,10 @@ export class UrlbarInputBaseTestUtils {
 
   #firstDayOfWeekStub;
   #localeStub;
-  #urlbar;
   #zonedDateTimeISOStub;
 }
 
-UrlbarInputBaseTestUtils.prototype.formHistory = {
+UrlbarTestUtilsImpl.prototype.formHistory = {
   /**
    * Adds values to the urlbar's form history.
    *
@@ -2406,8 +2371,6 @@ class TestProvider extends UrlbarProvider {
   }
 }
 
-UrlbarInputBaseTestUtils.prototype.TestProvider = TestProvider;
+UrlbarTestUtilsImpl.prototype.TestProvider = TestProvider;
 
-export var UrlbarTestUtils = new UrlbarInputBaseTestUtils(
-  window => window.gURLBar
-);
+export const UrlbarTestUtils = new UrlbarTestUtilsImpl();

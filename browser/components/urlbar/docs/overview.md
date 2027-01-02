@@ -2,7 +2,7 @@
 
 # Architecture
 
-The address bar and the search bars are implemented as a
+The address bar is implemented as a
 *model-view-controller* (MVC) system. One of the scopes of this architecture is
 to allow easy replacement of its components, for easier experimentation.
 
@@ -129,11 +129,10 @@ user and handling their input.
 % The View is a replaceable component, as such what is described here is a
 % reference for the default View, but may not be valid for other implementations.
 
-### {searchfox}`UrlbarInputBase.mjs <browser/components/urlbar/content/UrlbarInputBase.mjs>`
+### {searchfox}`UrlbarInput.mjs <browser/components/urlbar/content/UrlbarInput.mjs>`
 
-Implements an input box *View*, owns an *UrlbarView*. Each input is a custom
-element extending *UrlbarInputBase*: *UrlbarInput* (`<moz-urlbar>`) and
-*SearchbarInput* (`<moz-searchbar>`). {doc}`UrlbarInputBase` documents its API.
+The `<moz-urlbar>` custom element implements the input box and owns an
+*UrlbarView*. {doc}`UrlbarInput` documents its API.
 
 ### {searchfox}`UrlbarView.mjs <browser/components/urlbar/content/UrlbarView.mjs>`
 

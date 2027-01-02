@@ -13,7 +13,7 @@ import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 
 /**
  * @import {UrlbarSearchStringTokenData} from "moz-src:///browser/components/urlbar/UrlbarTokenizer.sys.mjs"
- * @import {SearchMode} from "moz-src:///browser/components/urlbar/content/UrlbarInputBase.mjs"
+ * @import {SearchMode} from "moz-src:///browser/components/urlbar/content/UrlbarInput.mjs"
  */
 
 // Source of the per-context `id`. Ids only have to be unique among the queries

@@ -1,11 +1,8 @@
-# Address Bar and Search Bars
+# Address Bar
 
 This document describes the implementation of Firefox's address bar, also known
 as the quantumbar or urlbar. The address bar was also called the awesomebar
 until Firefox 68, when it was substantially rewritten.
-
-The same code also runs the search bar in the toolbar, so most of these pages
-apply to both inputs.
 
 The address bar is a specialized search access point that aggregates data from
 several different sources, including:
@@ -49,7 +46,7 @@ contact
 ```{toctree}
 ProvidersManager
 UrlbarChildController
-UrlbarInputBase
+UrlbarInput
 UrlbarMuxer
 UrlbarParentController
 UrlbarProvider

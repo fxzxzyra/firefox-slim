@@ -12,7 +12,7 @@ import { UrlbarShared } from "chrome://browser/content/urlbar/UrlbarShared.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 /**
- * @import { SearchMode } from "chrome://browser/content/urlbar/UrlbarInputBase.mjs"
+ * @import { SearchMode } from "chrome://browser/content/urlbar/UrlbarInput.mjs"
  */
 
 const lazy = XPCOMUtils.declareLazy({

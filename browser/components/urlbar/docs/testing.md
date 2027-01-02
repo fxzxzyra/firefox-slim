@@ -2,10 +2,7 @@
 
 # Testing
 
-This documentation discusses how to write a test for the address bar, or for a
-search bar built on the address bar's architecture, such as the search bar in
-the toolbar or the one on New Tab. It also describes the different test
-utilities that are useful when writing such a test.
+This page describes how to test the address bar and which utilities to use.
 
 ## Test Types
 
@@ -168,19 +165,14 @@ history. In addition to cleanup, `head.js` calls the
 `registerCleanupFunction` to ensure the urlbar panel is closed after each
 test.
 
-### UrlbarTestUtils and SearchbarTestUtils
+### UrlbarTestUtils
 
 {searchfox}`UrlbarTestUtils.sys.mjs <browser/components/urlbar/tests/UrlbarTestUtils.sys.mjs>` is useful for url bar testing. This
 file contains methods that can help with starting a new search in the url bar,
 waiting for a new search to complete, returning the results in
 the view, and etc.
 
-The methods live on the `UrlbarInputBaseTestUtils` class, which drives any
-input built on `UrlbarInputBase`. Its constructor takes a function that returns
-the input for a window. The module exports two instances of it:
-`UrlbarTestUtils` drives the address bar, and `SearchbarTestUtils` drives the
-search bar in the toolbar. Both take a window as their first argument or as a
-`window` option.
+Pass the browser window as the first argument or in the `window` option.
 
 ### BrowserTestUtils
 
