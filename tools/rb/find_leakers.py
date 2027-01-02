@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
 #
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -9,99 +9,48 @@
 # sees if they `Release' or `Dtor'. If not, it reports them as leaks.
 # Please see README file in the same directory.
 
+import argparse
 import sys
-
-
-def print_output(allocation, obj_to_class):
-    """Formats and prints output."""
-    items = []
-    for (
-        obj,
-        count,
-    ) in allocation.items():
-        # Adding items to a list, so we can sort them.
-        items.append((obj, count))
-    # Sorting by count.
-    items.sort(key=lambda item: item[1])
-
-    for (
-        obj,
-        count,
-    ) in items:
-        print(f"{obj} ({count}) @ {obj_to_class[obj]}")
+from collections import Counter
 
 
 def process_log(log_lines):
-    """Process through the log lines, and print out the result.
+    """Report objects still live at the end of a refcount or allocation log."""
+    live = {}
+    class_count = Counter()
 
-    @param log_lines: List of strings.
-    """
-    allocation = {}
-    class_count = {}
-    obj_to_class = {}
-
-    for log_line in log_lines:
-        if not log_line.startswith("<"):
+    for line in log_lines:
+        if not line.startswith("<"):
             continue
 
-        (
-            class_name,
-            obj,
-            ignore,
-            operation,
-            count,
-        ) = log_line.strip("\r\n").split(" ")[:5]
-
-        # for AddRef/Release `count' is the refcount,
-        # for Ctor/Dtor it's the size.
+        fields = line.split(maxsplit=5)
+        if len(fields) < 5:
+            continue
+        class_name, obj, _, operation, count = fields[:5]
 
         if (operation == "AddRef" and count == "1") or operation == "Ctor":
-            # Examples:
-            #     <nsStringBuffer> 0x01AFD3B8 1 AddRef 1
-            #     <PStreamNotifyParent> 0x08880BD0 8 Ctor (20)
-            class_count[class_name] = class_count.setdefault(class_name, 0) + 1
-            allocation[obj] = class_count[class_name]
-            obj_to_class[obj] = class_name
-
+            class_count[class_name] += 1
+            live[obj] = (class_count[class_name], class_name)
         elif (operation == "Release" and count == "0") or operation == "Dtor":
-            # Examples:
-            #     <nsStringBuffer> 0x01AFD3B8 1 Release 0
-            #     <PStreamNotifyParent> 0x08880BD0 8 Dtor (20)
-            if obj not in allocation:
-                print(
-                    "An object was released that wasn't allocated!",
-                )
+            if live.pop(obj, None) is None:
+                print("An object was released that wasn't allocated!")
                 print(obj, "@", class_name)
-            else:
-                allocation.pop(obj)
-            obj_to_class.pop(obj)
 
-    # Printing out the result.
-    print_output(allocation, obj_to_class)
-
-
-def print_usage():
-    print("")
-    print("Usage: find-leakers.py [log-file]")
-    print("")
-    print("If `log-file' provided, it will read that as the input log.")
-    print("Else, it will read the stdin as the input log.")
-    print("")
+    for obj, (count, name) in sorted(live.items(), key=lambda item: item[1][0]):
+        print(f"{obj} ({count}) @ {name}")
 
 
 def main():
-    """Main method of the script."""
-    if len(sys.argv) == 1:
-        # Reading log from stdin.
-        process_log(sys.stdin.readlines())
-    elif len(sys.argv) == 2:
-        # Reading log from file.
-        with open(sys.argv[1]) as log_file:
-            log_lines = log_file.readlines()
-        process_log(log_lines)
+    parser = argparse.ArgumentParser(description=process_log.__doc__)
+    parser.add_argument(
+        "log_file", nargs="?", help="Read from this file instead of stdin"
+    )
+    args = parser.parse_args()
+    if args.log_file:
+        with open(args.log_file) as log_file:
+            process_log(log_file)
     else:
-        print("ERROR: Invalid number of arguments")
-        print_usage()
+        process_log(sys.stdin)
 
 
 if __name__ == "__main__":

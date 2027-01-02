@@ -39,22 +39,14 @@ record logs from the content process, due to sandboxing. You'll need to
 disable sandboxing by setting `MOZ_DISABLE_CONTENT_SANDBOX=t` when you
 run Firefox.
 
-On desktop Firefox you can override the default location of the log
-files by setting the `MOZ_CC_LOG_DIRECTORY` environment variable. By
-default, they go to a temporary directory which differs per OS - it's
-`/tmp/` on Linux/BSD, `$LOCALAPPDATA\Temp\` on Windows, and somewhere in
-`/var/folders/` on Mac (whatever the directory service returns for
-`TmpD`/`NS_OS_TEMP_DIR`). Note that just `MOZ_CC_LOG_DIRECTORY=.` won't
-work - you need to specify a full path. On Firefox for Android you can
-use the cc-dump.xpi
-extension to save the files to `/sdcard`. By default, the file is
-created in some temp directory, and the path to the file is printed to
-the Error Console.
+Set `MOZ_CC_LOG_DIRECTORY` to the absolute path of an existing writable
+directory. Otherwise, look in the system temporary directory. Wait for
+the `incomplete-` prefix to disappear before processing a log.
 
-To log every cycle collection, set the `MOZ_CC_LOG_ALL` environment
-variable. To log only shutdown collections, set `MOZ_CC_LOG_SHUTDOWN`.
-To make all CCs verbose, set `MOZ_CC_ALL_TRACES to "all`\", or to
-\"`shutdown`\" to make only shutdown CCs verbose.
+Set `MOZ_CC_LOG_ALL=1` to log every cycle collection or
+`MOZ_CC_LOG_SHUTDOWN=1` to log only shutdown collections.
+For verbose logs, set `MOZ_CC_ALL_TRACES=all` or
+`MOZ_CC_ALL_TRACES=shutdown`, respectively.
 
 Live GC logging can be enabled with the pref
 `javascript.options.mem.log`. Output to a file can be controlled with

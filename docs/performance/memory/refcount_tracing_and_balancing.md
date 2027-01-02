@@ -21,11 +21,6 @@ There are several environment variables that can be used.
 First, you select one of three environment variables to choose what kind
 of logging you want. You almost certainly want `XPCOM_MEM_REFCNT_LOG`.
 
-NOTE: Due to an issue with the sandbox on Windows (bug
-[1345568](https://bugzilla.mozilla.org/show_bug.cgi?id=1345568)
-refcount logging currently requires the MOZ_DISABLE_CONTENT_SANDBOX
-environment variable to be set.
-
 `XPCOM_MEM_REFCNT_LOG`
 
 Setting this environment variable enables refcount tracing. If you set
@@ -95,29 +90,26 @@ that gets allocated, and nothing else.
 
 ## **Post-processing step 1: finding the leakers**
 
-First you have to figure out which objects leaked. The script
-`tools/rb/find_leakers.py` does this. It grovels through the log file,
-and figures out which objects got allocated (it knows because they were
-just allocated because they got `AddRef()`-ed and their refcount became
-1). It adds them to a list. When it finds an object that got freed (it
-knows because its refcount goes to 0), it removes it from the list.
-Anything left over is leaked.
+Run the following command on a log from one process:
 
-The scripts output looks like the following.
+    python3 tools/rb/find_leakers.py refcounts.log
 
-    0x00253ab0 (1)
-    0x00253ae0 (2)
-    0x00253bd0 (4)
+The script pairs the first `AddRef` with the final `Release`, or a
+constructor with its destructor for allocation logs. It lists objects
+still live at the end of the log:
 
-The number in parentheses indicates the order in which it was allocated,
-if you care. Pick one of these pointers for use with Step 2.
+    0x00253ab0 (1) @ <nsDocShell>
+    0x00253ae0 (2) @ <nsDocShell>
+    0x00253bd0 (4) @ <nsDocShell>
+
+The number in parentheses is the allocation order within the class.
+Pick an address for step 2. If the log starts after an object was
+allocated, the script reports its unmatched release and continues.
+A partial log alone cannot establish that an object leaked.
 
 ## Post-processing step 2: filtering the log
 
-Once you've picked an object that leaked, you can use
-`tools/rb/filter-log.pl` to filter the log file to drop the call
-stack for other objects; This process reduces the size of the log file
-and also improves the performance.
+Keep only the call stacks for the address you selected:
 
     perl -w tools/rb/filter-log.pl --object 0x00253ab0 < ./refcounts.log > my-leak.log
 
@@ -127,7 +119,7 @@ The log files often lack function names, file
 names and line numbers. You'll need to run a script to fix the call
 stack.
 
-    python3 tools/rb/fix_stacks.py < ./refcounts.log > fixed_stack.log
+    python3 tools/rb/fix_stacks.py < my-leak.log > fixed.log
 
 Also, it is possible to [locally symbolicate](/contributing/debugging/local_symbols.md)
 logs generated on TreeHerder.
@@ -146,7 +138,7 @@ site.
 To build the balance tree, run `tools/rb/make-tree.pl`, specifying the
 object of interest. For example:
 
-    perl -w tools/rb/make-tree.pl --object 0x00253ab0 < my-leak.log
+    perl -w tools/rb/make-tree.pl --object 0x00253ab0 < fixed.log
 
 This will build an indented tree that looks something like this (except
 probably a lot larger and leafier):
