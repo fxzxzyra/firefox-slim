@@ -157,6 +157,28 @@ export class NetErrorCard extends MozLitElement {
     this.init();
   }
 
+  async updated(changedProperties) {
+    if (
+      window.top !== window ||
+      !this.advancedShowing ||
+      !this.showPrefReset ||
+      !(
+        changedProperties.has("advancedShowing") ||
+        changedProperties.has("showPrefReset")
+      )
+    ) {
+      return;
+    }
+
+    const button = this.prefResetButton;
+    if (button) {
+      await button.updateComplete;
+      if (button.isConnected) {
+        button.focus();
+      }
+    }
+  }
+
   firstUpdated() {
     // Dispatch this event so tests can detect that we finished loading the error page.
     document.dispatchEvent(
@@ -416,27 +438,6 @@ export class NetErrorCard extends MozLitElement {
     });
   }
 
-  handlePrefChangeDetected() {
-    this.showPrefReset = true;
-    this.focusPrefResetButton();
-  }
-
-  async focusPrefResetButton() {
-    await this.getUpdateComplete();
-
-    if (window.top != window) {
-      return;
-    }
-
-    if (!this.prefResetButton) {
-      return;
-    }
-
-    requestAnimationFrame(() => {
-      this.prefResetButton.focus();
-    });
-  }
-
   handlePrefResetClick() {
     RPMSendAsyncMessage("Browser:ResetSSLPreferences");
   }
@@ -510,7 +511,9 @@ export class NetErrorCard extends MozLitElement {
     }
 
     if (gErrorCode === "nssFailure2") {
-      const result = handleNSSFailure(() => this.handlePrefChangeDetected());
+      const result = handleNSSFailure(() => {
+        this.showPrefReset = true;
+      });
       if (result.versionError) {
         this.showTlsNotice = true;
       }
