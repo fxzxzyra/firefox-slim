@@ -13,13 +13,13 @@ and formatters, including:
 
 ## Run Locally
 
-The mozlint integration of ruff can be run using mach:
+Check Python code for lint violations with `ruff` and check formatting
+with `ruff-format`. To apply formatting, add `--fix` to the formatting check.
 
-```{eval-rst}
-.. parsed-literal::
-
-   $ mach lint --linter ruff <file paths>
-
+```shell
+./mach lint --linter ruff path/to/file.py
+./mach lint --linter ruff-format path/to/file.py
+./mach lint --linter ruff-format --fix path/to/file.py
 ```
 
 ## Configuration
@@ -34,7 +34,8 @@ For a list of options, see the [settings documentation].
 
 ## Sources
 
-- {searchfox}`Configuration (YAML) <tools/lint/ruff.yml>`
+- {searchfox}`Lint configuration <tools/lint/ruff.yml>`
+- {searchfox}`Formatter configuration <tools/lint/ruff-format.yml>`
 - {searchfox}`Source <tools/lint/python/ruff.py>`
 
 [configuration documentation]: https://beta.ruff.rs/docs/configuration/

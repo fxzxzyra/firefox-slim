@@ -253,7 +253,7 @@ To run the tests:
 To run a specific test:
 
 ```shell
-./mach python-test --subsuite mozlint tools/lint/test/test_black.py
+./mach python-test --subsuite mozlint tools/lint/test/test_ruff_format.py
 ```
 
 More tests can be {searchfox}`found in-tree <tools/lint/test>`.

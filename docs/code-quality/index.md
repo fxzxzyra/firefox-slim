@@ -115,11 +115,6 @@ typescript/index
      - `bug 1811850 <https://bugzilla.mozilla.org/show_bug.cgi?id=1811850>`__
      - :doc:`lint/linters/ruff`
      - https://github.com/charliermarsh/ruff
-   * - black
-     - Yes
-     - `bug 1555560 <https://bugzilla.mozilla.org/show_bug.cgi?id=1555560>`__
-     - :doc:`lint/linters/black`
-     - https://black.readthedocs.io/en/stable
 ```
 
 ```{eval-rst}

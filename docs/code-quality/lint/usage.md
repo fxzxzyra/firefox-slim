@@ -151,9 +151,9 @@ Although mozilla-central does not currently have an integration available for
 linting tools that we use:
 
 - [ESLint]
-- [Black (Python)]
+- [Ruff (Python)]
 
-[black (python)]: https://black.readthedocs.io/en/stable/editor_integration.html
+[ruff (python)]: https://docs.astral.sh/ruff/editors/
 [eslint]: https://eslint.org/docs/user-guide/integrations#editors
 [jujutsu scm's]: https://jj-vcs.github.io/jj/latest/
 [quickfix list]: http://vimdoc.sourceforge.net/htmldoc/quickfix.html
