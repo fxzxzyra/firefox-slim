@@ -33,9 +33,10 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
  *
  * @typedef {object} CardEntry
  *
- * @property {string} domain
+ * @property {string} [domain]
  * @property {HistoryVisit[]} items
- * @property {string} l10nId
+ * @property {string} [l10nId]
+ * @property {boolean} [monthly]
  * @property {{beginDate: Date, endDate: Date}} [dateRange]
  */
 
@@ -50,8 +51,6 @@ export class HistoryController {
   sortDescending;
   #profileAge = Infinity;
   #cacheRevision = 0;
-  #todaysDate;
-  #yesterdaysDate;
 
   /**
    * Construct a new HistoryController.
@@ -364,7 +363,6 @@ export class HistoryController {
     }
     switch (sortOption) {
       case "date":
-        this.#setTodaysDate();
         return this.#getVisitsForDate(historyMap);
       case "site":
         return this.#getVisitsForSite(historyMap);
@@ -379,186 +377,67 @@ export class HistoryController {
     }
   }
 
-  #setTodaysDate() {
-    const now = new Date();
-    this.#todaysDate = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate()
-    );
-    this.#yesterdaysDate = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() - 1
-    );
-  }
-
   /**
-   * Get a list of visits, sorted by date, in reverse chronological order.
+   * Group daily visits into cards, keeping yesterday separate across months.
    *
    * @param {Map<number, HistoryVisit[]>} historyMap
    * @returns {CardEntry[]}
    */
   #getVisitsForDate(historyMap) {
+    const now = new Date();
+    const today = this.placesQuery.getStartOfDayTimestamp(now);
+    const yesterday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - 1
+    ).getTime();
+    const thisMonth = this.placesQuery.getStartOfMonthTimestamp(now);
     const entries = [];
-    const visitsFromToday = this.#getVisitsFromToday(historyMap);
-    const visitsFromYesterday = this.#getVisitsFromYesterday(historyMap);
-    const visitsByDay = this.#getVisitsByDay(historyMap);
-    const visitsByMonth = this.#getVisitsByMonth(historyMap);
-
-    // Add visits from today and yesterday.
-    if (visitsFromToday.length) {
-      entries.push({
-        l10nId: "firefoxview-history-date-today",
-        items: visitsFromToday,
-      });
-    }
-    if (visitsFromYesterday.length) {
-      entries.push({
-        l10nId: "firefoxview-history-date-yesterday",
-        items: visitsFromYesterday,
-      });
-    }
-
-    // Add visits from this month, grouped by day.
-    visitsByDay.forEach(visits => {
-      entries.push({
-        l10nId: "firefoxview-history-date-this-month",
-        items: visits,
-      });
-    });
-
-    // Add visits from previous months, grouped by month.
-    visitsByMonth.forEach(visits => {
-      entries.push({
-        l10nId: "firefoxview-history-date-prev-month",
-        items: visits,
-      });
-    });
-    for (const entry of entries) {
-      const date = entry.items[0].date;
-      const monthly = entry.l10nId === "firefoxview-history-date-prev-month";
-      const beginDate = new Date(
-        date.getFullYear(),
-        date.getMonth(),
-        monthly ? 1 : date.getDate()
-      );
-      let endDate = new Date(
-        date.getFullYear(),
-        date.getMonth() + (monthly ? 1 : 0),
-        monthly ? 1 : date.getDate() + 1
-      );
-      if (monthly && this.#yesterdaysDate < endDate) {
-        endDate = this.#yesterdaysDate;
+    let monthlyCard;
+    for (const day of [...historyMap.keys()].sort((a, b) => b - a)) {
+      const visits = historyMap.get(day);
+      if (!visits.length) {
+        continue;
       }
-      entry.dateRange = { beginDate, endDate };
+      const date = new Date(day);
+      const year = date.getFullYear();
+      const month = date.getMonth();
+      if (day < thisMonth && day !== yesterday) {
+        if (!monthlyCard || day < monthlyCard.dateRange.beginDate.getTime()) {
+          const beginDate = new Date(year, month, 1);
+          const endDate = new Date(
+            Math.min(new Date(year, month + 1, 1).getTime(), yesterday)
+          );
+          monthlyCard = {
+            l10nId: "firefoxview-history-date-prev-month",
+            monthly: true,
+            dateRange: { beginDate, endDate },
+            items: [],
+          };
+          entries.push(monthlyCard);
+        }
+        for (const visit of visits) {
+          monthlyCard.items.push(visit);
+        }
+      } else {
+        let l10nId = "firefoxview-history-date-this-month";
+        if (day === today) {
+          l10nId = "firefoxview-history-date-today";
+        } else if (day === yesterday) {
+          l10nId = "firefoxview-history-date-yesterday";
+        }
+        entries.push({
+          l10nId,
+          monthly: false,
+          dateRange: {
+            beginDate: date,
+            endDate: new Date(year, month, date.getDate() + 1),
+          },
+          items: [...visits],
+        });
+      }
     }
     return entries;
-  }
-
-  #getVisitsFromToday(cachedHistory) {
-    const mapKey = this.placesQuery.getStartOfDayTimestamp(this.#todaysDate);
-    const visits = cachedHistory.get(mapKey) ?? [];
-    return [...visits];
-  }
-
-  #getVisitsFromYesterday(cachedHistory) {
-    const mapKey = this.placesQuery.getStartOfDayTimestamp(
-      this.#yesterdaysDate
-    );
-    const visits = cachedHistory.get(mapKey) ?? [];
-    return [...visits];
-  }
-
-  /**
-   * Get a list of visits per day for each day on this month, excluding today
-   * and yesterday.
-   *
-   * @param {CachedHistory} cachedHistory
-   *   The history cache to process.
-   * @returns {HistoryVisit[][]}
-   *   A list of visits for each day.
-   */
-  #getVisitsByDay(cachedHistory) {
-    const visitsPerDay = [];
-    for (const [time, visits] of cachedHistory.entries()) {
-      const date = new Date(time);
-      if (
-        this.#isSameDate(date, this.#todaysDate) ||
-        this.#isSameDate(date, this.#yesterdaysDate)
-      ) {
-        continue;
-      } else if (!this.#isSameMonth(date, this.#todaysDate)) {
-        break;
-      } else {
-        visitsPerDay.push(visits);
-      }
-    }
-    return visitsPerDay;
-  }
-
-  /**
-   * Get a list of visits per month for each month, excluding this one, and
-   * excluding yesterday's visits if yesterday happens to fall on the previous
-   * month.
-   *
-   * @param {CachedHistory} cachedHistory
-   *   The history cache to process.
-   * @returns {HistoryVisit[][]}
-   *   A list of visits for each month.
-   */
-  #getVisitsByMonth(cachedHistory) {
-    const visitsPerMonth = [];
-    let previousMonth = null;
-    for (const [time, visits] of cachedHistory.entries()) {
-      const date = new Date(time);
-      if (
-        this.#isSameMonth(date, this.#todaysDate) ||
-        this.#isSameDate(date, this.#yesterdaysDate)
-      ) {
-        continue;
-      }
-      const month = this.placesQuery.getStartOfMonthTimestamp(date);
-      if (month !== previousMonth) {
-        visitsPerMonth.push(visits);
-      } else {
-        visitsPerMonth[visitsPerMonth.length - 1] = visitsPerMonth
-          .at(-1)
-          .concat(visits);
-      }
-      previousMonth = month;
-    }
-    return visitsPerMonth;
-  }
-
-  /**
-   * Given two date instances, check if their dates are equivalent.
-   *
-   * @param {Date} dateToCheck
-   * @param {Date} date
-   * @returns {boolean}
-   *   Whether both date instances have equivalent dates.
-   */
-  #isSameDate(dateToCheck, date) {
-    return (
-      dateToCheck.getDate() === date.getDate() &&
-      this.#isSameMonth(dateToCheck, date)
-    );
-  }
-
-  /**
-   * Given two date instances, check if their months are equivalent.
-   *
-   * @param {Date} dateToCheck
-   * @param {Date} month
-   * @returns {boolean}
-   *   Whether both date instances have equivalent months.
-   */
-  #isSameMonth(dateToCheck, month) {
-    return (
-      dateToCheck.getMonth() === month.getMonth() &&
-      dateToCheck.getFullYear() === month.getFullYear()
-    );
   }
 
   /**

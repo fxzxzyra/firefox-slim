@@ -18,32 +18,6 @@ const IMPORT_HISTORY_DISMISSED_PREF =
   "browser.tabs.firefox-view.importHistory.dismissed";
 const NEVER_REMEMBER_HISTORY_PREF = "browser.privatebrowsing.autostart";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const today = new Date();
-const yesterday = new Date(Date.now() - DAY_MS);
-const twoDaysAgo = new Date(Date.now() - DAY_MS * 2);
-const threeDaysAgo = new Date(Date.now() - DAY_MS * 3);
-const fourDaysAgo = new Date(Date.now() - DAY_MS * 4);
-const oneMonthAgo = new Date(today);
-const dates = [
-  today,
-  yesterday,
-  twoDaysAgo,
-  threeDaysAgo,
-  fourDaysAgo,
-  oneMonthAgo,
-];
-
-// Set the date for the first day of the last month
-oneMonthAgo.setDate(1);
-if (oneMonthAgo.getMonth() === 0) {
-  // If today's date is in January, use first day in December from the previous year
-  oneMonthAgo.setMonth(11);
-  oneMonthAgo.setFullYear(oneMonthAgo.getFullYear() - 1);
-} else {
-  oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
-}
-
 function isElInViewport(element) {
   const boundingRect = element.getBoundingClientRect();
   return (
@@ -62,10 +36,19 @@ async function historyComponentReady(historyComponent, expectedHistoryItems) {
     "History component ready"
   );
 
-  let expected = historyComponent.controller.historyVisits.length;
-  let actual = historyComponent.cards.length;
-
-  is(expected, actual, `Total number of cards should be ${expected}`);
+  await historyComponent.updateComplete;
+  Assert.equal(
+    historyComponent.cards.length,
+    3,
+    "Today, yesterday and an older month have separate cards"
+  );
+  Assert.deepEqual(
+    historyComponent.controller.historyVisits.map(group =>
+      group.items.map(item => item.url)
+    ),
+    [[URLs[0]], [URLs[1]], [URLs[2], URLs[3]]],
+    "Older days share one card with the most recent visits first"
+  );
 }
 
 async function addHistoryItems(dateAdded) {
@@ -92,15 +75,19 @@ async function addHistoryItems(dateAdded) {
 }
 
 function createHistoryEntries() {
-  let historyEntries = [];
-  for (let i = 0; i < 4; i++) {
-    historyEntries.push({
-      url: URLs[i],
-      title: `Example Domain ${i}`,
-      visits: dates.map(date => [{ date }]),
-    });
-  }
-  return historyEntries;
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  return [
+    today,
+    new Date(year, month, today.getDate() - 1),
+    new Date(year, month - 2, 2),
+    new Date(year, month - 2, 1),
+  ].map((date, index) => ({
+    url: URLs[index],
+    title: `Example Domain ${index}`,
+    visits: [{ date }],
+  }));
 }
 
 async function withDefaultHistoryView(options, callback) {
@@ -513,7 +500,7 @@ add_task(async function test_search_ignores_stale_queries() {
 
 add_task(async function test_persist_collapse_card_after_view_change() {
   await PlacesUtils.history.clear();
-  await addHistoryItems(today);
+  await addHistoryItems(new Date());
   await withDefaultHistoryView({}, async browser => {
     const { document } = browser.contentWindow;
     await navigateToViewAndWait(document, "history");
@@ -657,7 +644,7 @@ const HISTORY_BULK_URLS = [
 async function withHistoryBulkFixture(callback) {
   await PlacesUtils.history.clear();
   const now = new Date();
-  const older = new Date(now.getTime() - DAY_MS);
+  const older = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   await PlacesUtils.history.insertMany(
     HISTORY_BULK_URLS.map((url, index) => ({
       url,
@@ -1726,7 +1713,10 @@ add_task(async function test_forget_site_scope_and_cancellation() {
         const checkUnavailable = async (url, reason) => {
           const option = await openForgetSiteMenu(view, url);
           Assert.ok(option.hidden, reason);
-          const hidden = BrowserTestUtils.waitForEvent(view.panelList, "hidden");
+          const hidden = BrowserTestUtils.waitForEvent(
+            view.panelList,
+            "hidden"
+          );
           view.panelList.hide();
           await hidden;
         };

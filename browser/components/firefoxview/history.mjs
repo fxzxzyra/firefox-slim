@@ -648,7 +648,7 @@ class HistoryInView extends ViewPage {
             ${this.#historyListTemplate(
               historyItem.items,
               this.#groupLabel(historyItem),
-              historyItem.l10nId.includes("prev-month") ? "dateTime" : "time"
+              historyItem.monthly ? "dateTime" : "time"
             )}
           </card-container>`;
         });
