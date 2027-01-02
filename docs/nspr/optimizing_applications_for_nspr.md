@@ -1,43 +1,19 @@
 # Optimizing applications for NSPR
 
-NetScape Portable Runtime (NSPR) tries to provide a consistent level of
-service across the platforms it supports. This has proven to be quite
-challenging, a challenge that was met to a large degree, but there is
-always room for improvement. The casual client may not encounter a need
-to know the details of the shortcomings to the level described here, but
-if and when clients become more sophisticated, these issues will
-certainly surface.
+## Waiting for I/O on Linux
 
-> *This memo is by no way complete.*
+NSPR uses POSIX threads on Linux. A blocking call stops the calling
+thread from servicing other requests. When a thread handles multiple
+sockets, use {doc}`nonblocking_io_in_nspr` and {doc}`reference/pr_poll`
+to wait for readiness across the set.
 
-## Multiplatform
+To wake a poll loop for shutdown, add the descriptor returned by
+`PR_NewPollableEvent` to the set with `PR_POLL_READ`. Signal it with
+`PR_SetPollableEvent` from another thread. When the descriptor becomes
+readable, call `PR_WaitForPollableEvent` to clear the event before
+polling again. Destroy it with `PR_DestroyPollableEvent` once no
+thread can access it.
 
-- Do not call any blocking system call from a local thread. The only
-  exception to this rule is the \<tt>select()\</tt> and \<tt>poll()\</tt>
-  system calls on Unix, both of which NSPR has overridden to make sure
-  they are aware of the NSPR local threads.
-- In the combined (MxN) model, which includes NT, IRIX (sprocs), and
-  pthreads-user, the primordial thread is always a local thread.
-  Therefore, if you call a blocking system call from the primordial
-  thread, it is going to block more than just the primordial thread and
-  the system may not function correctly. On NT, this problem is
-  especially obvious because the idle thread, which is in charge of
-  driving the asynch io completion port, is also blocked. Do not call
-  blocking system calls from the primordial thread. Create a global
-  thread and call the system call in that thread, and have the
-  primordial thread join that thread.
-- NSPR uses timer signals to implement thread preemption for local
-  threads on some platforms. If all the software linked into the
-  application is not ported to the NSPR API, the application may fail
-  because of threads being preempted during critical sections. To
-  disable thread preemption call
-  \<tt>PR_DisableClockInterrupts()\</tt>during initialization.
-- Interrupting threads (via \<tt>PR_Interrupt()\</tt>) on threads blocked
-  in I/O functions is implemented to various degrees on different
-  platforms. The UNIX based platforms all implement the function though
-  there may be up to a 5 second delay in processing the request.
-- The mechanism used to implement \<tt>PR_Interrupt()\</tt> on the
-  *pthreads* versions of NSPR is flawed. No failure attributable to the
-  flaw has shown up in any tests or products - yet. The specific area
-  surrounding pthread's *continuation thread* has been both observed
-  and empirically proven faulty, and a correction identified.
+Check the limits of {doc}`reference/pr_interrupt` before relying on it
+to stop a worker. In particular, it cannot interrupt a blocking read
+from standard input.

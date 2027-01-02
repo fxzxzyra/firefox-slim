@@ -1,4 +1,4 @@
-# NSPR pool method
+# NSPR poll method
 
 This technical note documents the poll method of PRFileDesc. The poll
 method is not to be confused with the PR_Poll function. The poll method

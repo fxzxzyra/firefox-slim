@@ -13,7 +13,6 @@ nonblockinglayeredio
 nspr_build_instructions
 nspr_contributor_guide
 nspr_poll_method
-nspr_release_procedure
 nspr_s_position_on_abrupt_thread_termination
 optimizing_applications_for_nspr
 platforms

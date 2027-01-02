@@ -33,11 +33,6 @@ paths are relative to the standalone checkout.
 
 : How to build and test the standalone library on Linux.
 
-{doc}`nspr_release_procedure`
-
-: How to cut a new NSPR release: bumping the version and producing the
-  distributions.
-
 {doc}`listing`
 
 : All NSPR pages
@@ -51,6 +46,11 @@ library instead, add `ac_add_options --with-system-nspr` to your mozconfig.
 This is the option used by the Flatpak build. Check that the development
 files are available in the build environment with
 `pkg-config --atleast-version=4.32 nspr`.
+
+For the bundled library, `config/external/nspr/moz.yaml` identifies the
+[upstream source](https://github.com/mozilla/nspr) and release tag.
+During import, `config/external/nspr/prdepend.py` appends the release
+to `third_party/nspr/config/prdepend.h` to trigger a rebuild.
 
 See {doc}`platforms` for the Linux build layout.
 
