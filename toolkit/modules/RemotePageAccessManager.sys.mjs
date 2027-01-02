@@ -31,29 +31,19 @@ export let RemotePageAccessManager = {
     "about:certerror": {
       RPMSendAsyncMessage: [
         "Browser:EnableOnlineMode",
-        "Browser:ResetSSLPreferences",
-        "GetChangedCertPrefs",
         "Browser:OpenCaptivePortalPage",
         "Browser:SSLErrorGoBack",
         "Browser:PrimeMitm",
         "DisplayOfflineSupportPage",
       ],
-      RPMRecordGleanEvent: ["*"],
-      RPMAddMessageListener: [
-        "AboutNetErrorCaptivePortalFreed",
-        "HasChangedCertPrefs",
-      ],
+      RPMRecordGleanEvent: ["securityUiCerterror"],
+      RPMAddMessageListener: ["AboutNetErrorCaptivePortalFreed"],
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetBoolPref: [
         "security.certerrors.mitm.priming.enabled",
         "security.certerrors.permanentOverride",
         "security.certerror.hideAddException",
         "network.sslkeylog_warning",
-        // net-error-card.mjs is shared with about:neterror and reads this at
-        // module scope, so it must be allowed here too even though the search
-        // CTA itself only ever renders on about:neterror. A denied read throws,
-        // which would leave every cert error page blank.
-        "browser.netError.searchCTA.enabled",
         "browser.netError.illustration.enabled",
       ],
       RPMGetIntPref: [
@@ -96,9 +86,7 @@ export let RemotePageAccessManager = {
         "Browser:EnableOnlineMode",
         "Browser:ResetSSLPreferences",
         "GetChangedCertPrefs",
-        "Browser:OpenCaptivePortalPage",
         "Browser:SSLErrorGoBack",
-        "Browser:PrimeMitm",
         "DisplayOfflineSupportPage",
         "SearchCTA:Search",
         "SearchCTA:SearchAborted",
@@ -109,13 +97,9 @@ export let RemotePageAccessManager = {
         "securityUiCerterror",
         "securityUiNeterror",
       ],
-      RPMAddMessageListener: [
-        "AboutNetErrorCaptivePortalFreed",
-        "HasChangedCertPrefs",
-      ],
+      RPMAddMessageListener: ["HasChangedCertPrefs"],
       RPMGetFormatURLPref: ["app.support.baseURL"],
       RPMGetBoolPref: [
-        "security.certerrors.mitm.priming.enabled",
         "security.certerrors.permanentOverride",
         "security.certerror.hideAddException",
         "network.sslkeylog_warning",

@@ -39,10 +39,9 @@ import "chrome://global/content/elements/moz-support-link.mjs";
 const HOST_NAME = getHostName();
 const CAPTIVE_PORTAL = gIsCertError && isCaptive();
 const EXPERT_BAD_CERT = getCSSClass() === "expertBadCert";
-const SEARCH_CTA_ENABLED = RPMGetBoolPref(
-  "browser.netError.searchCTA.enabled",
-  false
-);
+const SEARCH_CTA_ENABLED =
+  gErrorCode === "dnsNotFound" &&
+  RPMGetBoolPref("browser.netError.searchCTA.enabled", false);
 const ILLUSTRATION_ENABLED = RPMGetBoolPref(
   "browser.netError.illustration.enabled",
   true
@@ -272,15 +271,12 @@ export class NetErrorCard extends MozLitElement {
     // Check if the connection is being man-in-the-middled. When the parent
     // detects an intercepted connection, the page may be reloaded with a new
     // error code (MOZILLA_PKIX_ERROR_MITM_DETECTED).
-    const mitmPrimingEnabled = RPMGetBoolPref(
-      "security.certerrors.mitm.priming.enabled"
-    );
     if (
+      gIsCertError &&
       !CAPTIVE_PORTAL &&
-      mitmPrimingEnabled &&
+      window.parent == window &&
       this.errorConfig.errorCode == "SEC_ERROR_UNKNOWN_ISSUER" &&
-      // Only do this check for top-level failures.
-      window.parent == window
+      RPMGetBoolPref("security.certerrors.mitm.priming.enabled")
     ) {
       RPMSendAsyncMessage("Browser:PrimeMitm");
     }
