@@ -42,9 +42,6 @@ platform_microbenchmarks/platform_microbenchmarks
 
 * [JIT Profiling with perf](jit_profiling_with_perf.md) Using perf to collect JIT profiles.
 * [JIT Profiling with samply](jit_profiling_with_samply.md) Using samply to collect JIT profiles
-* [Profiling with Instruments](profiling_with_instruments.md) How to use Apple's Instruments tool to profile Mozilla code.
-* [Profiling with xperf](profiling_with_xperf.md) How to use Microsoft's Xperf tool to profile Mozilla code.
-* [Profiling with Concurrency Visualizer](profiling_with_concurrency_visualizer.md) How to use Visual Studio's Concurrency Visualizer tool to profile Mozilla code.
 * [Profiling with Zoom](profiling_with_zoom.md) Zoom is a profiler for Linux done by the people who made Shark.
 * {doc}`Adding a new telemetry probe </toolkit/components/telemetry/start/adding-a-new-probe>` Information on how to add a new measurement to the Telemetry performance-reporting system
 

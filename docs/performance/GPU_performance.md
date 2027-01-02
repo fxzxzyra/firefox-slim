@@ -1,46 +1,14 @@
 # GPU Performance
 
-Doing performance work with GPUs is harder than with CPUs because of the
-asynchronous and massively parallel architecture.
+GPU commands run asynchronously. The time spent submitting a frame on
+the CPU can be much shorter than the time the GPU needs to render it.
 
-## Tools
+Start with a [Firefox profile](reporting_a_performance_problem.md) and
+identify a slow frame. Check whether the renderer is preparing work or
+waiting for the GPU. Compare captures at the same window size and display
+scale, since both affect the number of pixels rendered.
 
-[PIX](https://devblogs.microsoft.com/pix/introduction/) - Can do
-timing of Direct3D calls. Works reasonably well with Firefox.
-
-NVIDIA PerfHUD - Last I checked required a special build to be used.
-
-NVIDIA Parallel Nsight - Haven\'t tried.
-
-AMD GPU ShaderAnalyzer - Will compile a shader and show the machine code
-and give static pipeline estimations. Not that useful for Firefox
-because all of our shaders are pretty simple.
-
-AMD GPU PerfStudio - I had trouble getting this to work, and can\'t
-remember whether I actually did or not.
-
-[Intel Graphics Performance Analyzers](http://software.intel.com/en-us/articles/intel-gpa/ "http://software.intel.com/en-us/articles/intel-gpa/")
-
-- Haven\'t tried.
-
-[APITrace](https://github.com/apitrace/apitrace "https://github.com/apitrace/apitrace")
-
-- Open source, works OK.
-
-[PVRTrace](http://www.imgtec.com/powervr/insider/pvrtrace.asp "http://www.imgtec.com/powervr/insider/pvrtrace.asp")
-
-- Doesn\'t seem to emit traces on android/Nexus S. Looks like it\'s
-designed for X11-based linux-ARM devices, OMAP3 is mentioned a lot in
-the docs \...
-
-## Guides
-
-[Accurately Profiling Direct3D API Calls (Direct3D
-9)](http://msdn.microsoft.com/en-us/library/bb172234%28v=vs.85%29.aspx "http://msdn.microsoft.com/en-us/library/bb172234(v=vs.85).aspx")
-Suggests avoiding normal profilers like xperf and instead measuring the
-time to flush the command buffer.
-
-[OS X - Best Practices for Working with Texture
-Data](http://developer.apple.com/library/mac/#documentation/GraphicsImaging/Conceptual/OpenGL-MacProgGuide/opengl_texturedata/opengl_texturedata.html "http://developer.apple.com/library/mac/#documentation/GraphicsImaging/Conceptual/OpenGL-MacProgGuide/opengl_texturedata/opengl_texturedata.html")
-
-- Sort of old, but still useful.
+For OpenGL workloads, [apitrace](https://github.com/apitrace/apitrace)
+can capture API calls for replay. Inspect the draw calls and texture
+uploads for the frame in question. Use the original run for timing,
+since tracing and replay can change the workload.

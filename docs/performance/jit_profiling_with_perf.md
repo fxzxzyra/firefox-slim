@@ -1,10 +1,7 @@
 # JIT Profiling with perf
 
-## Maybe preferable: profiling with `samply`
-
-`samply` makes profiling JIT a lot easier and should be preferred if running
-macOS or Linux. Documentation is at [JIT profiling with
-`samply`](jit_profiling_with_samply.md).
+For an interactive view of JIT profiles, see
+[JIT profiling with `samply`](jit_profiling_with_samply.md).
 
 ## Introduction
 

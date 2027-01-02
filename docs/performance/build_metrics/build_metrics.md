@@ -12,8 +12,8 @@ Firefox is started.
 
 ## installer size
 
-Size in bytes of the Firefox installer. Lower is better here, especially
-on space-restricted platforms like Android.
+Compare the size of the packaged browser in bytes using the same package
+format and compression settings.
 
 ## build times
 

@@ -71,24 +71,15 @@ mouse to interact with the UI:
 
 ![image3](img/reportingperf3.png)
 
-## Viewing addon performance in GeckoView
+## Profiling extensions
 
-Sometimes an addon or more are slowing down Firefox. These addons might
-be using the extension API in ways that were not meant to. You can see
-which of these addons are causing problems by adding the
-**moz-extension** filter.
+Filter the profile by **moz-extension** to find samples from extension
+scripts. Select the process where the slowdown occurred, then check
+which scripts were running during that interval.
 
 ![moz-extension filter print screen](img/EJCrt4N.png)
 
-Make sure you are selecting the process that is using up the CPU since
-all of the processes are shown. You might have a content process using
-up the CPU and not the main one.
-
-Make sure you are doing whatever it is that slows down Firefox while
-recording the profile. For example you might have one addon that slows down page load
-and another one that slows down tab switch.
-
-Your first reflex once you find what addon is slowing down the profile
-might be to disable it and search for alternatives. Before you do this,
-please share the performance profile with the addon authors through a
-bug report. Gecko profiler allows you to share a link with the profile.
+Repeat the same action with the extension disabled to see whether the
+slowdown persists. If the extension affects performance, include the
+steps to reproduce it in your report to the authors. Review the profile
+for sensitive data before sharing it.

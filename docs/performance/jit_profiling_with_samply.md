@@ -1,6 +1,6 @@
 # JIT profiling with `samply`
 
-TL;DR: On Linux and macOS, if you have a local Firefox or Spidermonkey shell
+TL;DR: On Linux, if you have a local Firefox or SpiderMonkey shell
 build with default options, then you can use
 [`samply`](https://github.com/mstange/samply) to get profiles like [this shell
 profile](https://share.firefox.dev/3xMCwI7) or [this browser
@@ -10,7 +10,7 @@ assembly views) by running the following commands:
 - Firefox:
 
 ```
-samply record PERF_SPEW_DIR=/tmp IONPERF=src MOZ_DISABLE_CONTENT_SANDBOX=1 MOZ_USE_PERFORMANCE_MARKER_FILE=1 JIT_OPTION_enableICFramePointers=true JIT_OPTION_onlyInlineSelfHosted=true JIT_OPTION_emitInterpreterEntryTrampoline=true python3 ./mach run
+samply record PERF_SPEW_DIR=/tmp IONPERF=src MOZ_DISABLE_CONTENT_SANDBOX=1 MOZ_USE_PERFORMANCE_MARKER_FILE=1 JIT_OPTION_enableICFramePointers=true JIT_OPTION_onlyInlineSelfHosted=true JIT_OPTION_emitInterpreterEntryTrampoline=true ./mach run
 ```
 
 - JS shell:
@@ -28,14 +28,11 @@ For JIT profiling, the Gecko profiler currently has some shortcomings:
 - It doesn't allow accessing the assembly code of jitted functions.
 - It doesn't allow accessing the JavaScript source code or IR code.
 
-[`samply`](https://github.com/mstange/samply) is an alternative to the Gecko
-profiler which can address these shortcomings, at least on Linux and macOS,
-until these features are available in the Gecko profiler. It does this by
-leveraging Spidermonkey's support for Jitdump, and it presents profiles in the
-familiar Firefox Profiler UI.
+[`samply`](https://github.com/mstange/samply) uses SpiderMonkey's Jitdump
+support to display generated code in the Firefox Profiler UI.
 
-Additionally, on Linux, the Linux tool `perf` can be used to get even more
-control. For example, `perf` can sample performance counters such as cache
+For more control, use [perf](jit_profiling_with_perf.md). It can sample
+performance counters such as cache
 misses, instructions executed, or page faults. It can also unwind with frame
 pointers whereas samply currently always uses DWARF unwinding.
 
@@ -92,7 +89,7 @@ the process has shut down, it opens the profile.
 
 So, with the browser, you use it as follows:
 
- 1. `samply record [env-vars] python3 ./mach run [flags]`
+ 1. `samply record [env-vars] ./mach run [flags]`
  2. Run the workload you want to profile in your Firefox build.
  3. Shut down Firefox.
  4. Wait for the profile to appear.
@@ -108,13 +105,6 @@ And with the JS shell:
  5. When done, press Ctrl+C on the terminal to stop the samply server.
 
 ## Hints
-
-- On macOS, `samply` cannot record shell scripts or system applications because
-
-  of signing restrictions. So `samply record ./mach run` will not work. But if
-  `python3` is installed from homebrew, then `samply record python3` works. This is
-  why I've been writing `samply record python3 ./mach run` rather than `samply
-  record ./mach run` above.
 
 - Get more samples: In the source view and especially in the assembly view,
   you'll often want more samples than what you get from a single run.
