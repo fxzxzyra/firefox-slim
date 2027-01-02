@@ -59,7 +59,7 @@ def _setup_logger(log, show_verbose):
         log.setLevel(logging.WARNING)
 
 
-def _run_worker(config, paths, **lintargs):
+def _run_worker(config, paths, *, code_review, **lintargs):
     log = logging.LoggerAdapter(
         logger, {"lintname": config.get("name"), "pid": os.getpid()}
     )
@@ -70,11 +70,7 @@ def _run_worker(config, paths, **lintargs):
     if SHUTDOWN:
         return result
 
-    # Override warnings setup for code review
-    # Only disactivating when code_review_warnings is set to False on a linter.yml in use
-    if os.environ.get("CODE_REVIEW") == "1" and config.get(
-        "code_review_warnings", True
-    ):
+    if code_review and config.get("code_review_warnings", True):
         lintargs["show_warnings"] = True
 
     func = supported_types[config["type"]]
@@ -200,9 +196,7 @@ class LintRoller:
     :param lintargs: Arguments to pass to the underlying linter(s).
     """
 
-    MAX_PATHS_PER_JOB = (
-        50  # set a max size to prevent command lines that are too long on Windows
-    )
+    MAX_PATHS_PER_JOB = 50
 
     def __init__(
         self,
@@ -498,9 +492,9 @@ class LintRoller:
 
         # Make sure we never spawn more processes than we have jobs.
         num_procs = min(len(jobs), num_procs) or 1
-        if sys.platform == "win32":
-            # https://github.com/python/cpython/pull/13132
-            num_procs = min(num_procs, 61)
+        worker_args = dict(
+            self.lintargs, code_review=os.environ.get("CODE_REVIEW") == "1"
+        )
 
         signal.signal(signal.SIGINT, _worker_sigint_handler)
         executor = ProcessPoolExecutor(num_procs)
@@ -536,14 +530,14 @@ class LintRoller:
             for group_jobs in _group_jobs(jobs):
                 group_futures = []
                 for job in group_jobs:
-                    future = executor.submit(_run_worker, *job, **self.lintargs)
+                    future = executor.submit(_run_worker, *job, **worker_args)
                     future.add_done_callback(self._collect_results)
                     futures.append(future)
                     group_futures.append(future)
                 futures_wait(group_futures)
         else:
             for job in jobs:
-                future = executor.submit(_run_worker, *job, **self.lintargs)
+                future = executor.submit(_run_worker, *job, **worker_args)
                 future.add_done_callback(self._collect_results)
                 futures.append(future)
         executor.shutdown()

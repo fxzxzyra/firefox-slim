@@ -15,8 +15,11 @@ different kinds of linters in all of these different places could quickly balloo
    different lint commands to test your patch, a single `mach lint` command will automatically run
    all applicable linters. This means there is a single API surface that other tools can use to
    invoke linters.
-3. With a simple taskcluster configuration, Mozlint provides an easy way to execute all these jobs
-   at review phase.
+3. It distributes work across processes and combines their results. A
+   linter that fails during setup is skipped and reported as a failure.
+   Other linters can still run.
 
-`Mozlint` isn't designed to be used directly by end users. Instead, it can be consumed by things
-like mach, phabricator and taskcluster.
+In code review (`CODE_REVIEW=1`), Mozlint reports warnings by default.
+A linter can opt out of this default with `code_review_warnings: false`
+in its YAML configuration. Use `./mach lint --warnings` to see warnings
+locally.

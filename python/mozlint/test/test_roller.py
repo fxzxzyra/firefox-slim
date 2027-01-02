@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import os
-import platform
 import signal
 import subprocess
 import sys
@@ -91,12 +90,12 @@ def test_roll_from_subdir(lint, linters):
         os.chdir(oldcwd)
 
 
-def test_roll_catch_exception(lint, linters, files, capfd):
+def test_roll_catch_exception(lint, linters, files):
     lint.read(linters("raises"))
 
-    lint.roll(files)  # assert not raises
-    out, err = capfd.readouterr()
-    assert "LintException" in err
+    result = lint.roll(files)
+    assert result.failed_run == {"RaisesLinter"}
+    assert result.returncode == 1
 
 
 def test_roll_payload_shadowed_on_sys_path(lint, linters, files, tmp_path, monkeypatch):
@@ -132,7 +131,7 @@ def test_roll_with_local_excluded_path(lint, linters, files):
     assert result.failed == set([])
 
 
-def test_roll_with_no_files_to_lint(lint, linters, capfd):
+def test_roll_with_no_files_to_lint(lint, linters, caplog):
     lint.read(linters("string", "regex", "external"))
     lint.mock_vcs([])
     result = lint.roll([], workdir=True)
@@ -140,8 +139,7 @@ def test_roll_with_no_files_to_lint(lint, linters, capfd):
     assert len(result.issues) == 0
     assert len(result.failed) == 0
 
-    out, err = capfd.readouterr()
-    assert "WARNING: no files linted" in err
+    assert any(record.levelname == "WARNING" for record in caplog.records)
 
 
 def test_roll_with_invalid_extension(lint, linters, filedir):
@@ -175,10 +173,14 @@ def test_roll_warnings(lint, linters, files):
     assert result.total_suppressed_warnings == 0
 
 
-def test_roll_code_review(monkeypatch, linters, files):
-    monkeypatch.setenv("CODE_REVIEW", "1")
-    lint = LintRoller(root=here, show_warnings=False)
+@pytest.mark.parametrize("fix", [False, True])
+def test_roll_code_review(monkeypatch, linters, files, fix):
+    monkeypatch.delenv("CODE_REVIEW", raising=False)
+    lint = LintRoller(root=here, show_warnings=False, fix=fix)
     lint.read(linters("warning"))
+    assert lint.roll(files).total_suppressed_warnings == 2
+
+    monkeypatch.setenv("CODE_REVIEW", "1")
     result = lint.roll(files)
     assert len(result.issues) == 1
     assert result.total_issues == 2
@@ -228,10 +230,6 @@ def fake_run_worker(config, paths, **lintargs):
     return result
 
 
-@pytest.mark.skipif(
-    platform.system() == "Windows",
-    reason="monkeypatch issues with multiprocessing on Windows",
-)
 @pytest.mark.parametrize("num_procs", [1, 4, 8, 16])
 def test_number_of_jobs(monkeypatch, lint, linters, files, num_procs):
     monkeypatch.setattr(sys.modules[lint.__module__], "_run_worker", fake_run_worker)
@@ -247,10 +245,6 @@ def test_number_of_jobs(monkeypatch, lint, linters, files, num_procs):
         assert num_jobs == len(filtered_files) * len(linters)
 
 
-@pytest.mark.skipif(
-    platform.system() == "Windows",
-    reason="monkeypatch issues with multiprocessing on Windows",
-)
 @pytest.mark.parametrize("max_paths,expected_jobs", [(1, 9), (4, 6), (16, 6)])
 def test_max_paths_per_job(monkeypatch, lint, linters, files, max_paths, expected_jobs):
     monkeypatch.setattr(sys.modules[lint.__module__], "_run_worker", fake_run_worker)
@@ -267,10 +261,6 @@ def test_max_paths_per_job(monkeypatch, lint, linters, files, max_paths, expecte
     assert num_jobs == expected_jobs
 
 
-@pytest.mark.skipif(
-    platform.system() == "Windows",
-    reason="monkeypatch issues with multiprocessing on Windows",
-)
 @pytest.mark.parametrize("num_procs", [1, 4, 8, 16])
 def test_number_of_jobs_global(monkeypatch, lint, linters, files, num_procs):
     monkeypatch.setattr(sys.modules[lint.__module__], "_run_worker", fake_run_worker)
@@ -282,10 +272,6 @@ def test_number_of_jobs_global(monkeypatch, lint, linters, files, num_procs):
     assert num_jobs == 1
 
 
-@pytest.mark.skipif(
-    platform.system() == "Windows",
-    reason="monkeypatch issues with multiprocessing on Windows",
-)
 @pytest.mark.parametrize("max_paths", [1, 4, 16])
 def test_max_paths_per_job_global(monkeypatch, lint, linters, files, max_paths):
     monkeypatch.setattr(sys.modules[lint.__module__], "_run_worker", fake_run_worker)
@@ -302,10 +288,6 @@ def test_max_paths_per_job_global(monkeypatch, lint, linters, files, max_paths):
     assert num_jobs == 1
 
 
-@pytest.mark.skipif(
-    platform.system() == "Windows",
-    reason="signal.CTRL_C_EVENT isn't causing a KeyboardInterrupt on Windows",
-)
 def test_keyboard_interrupt():
     # We use two linters so we'll have two jobs. One (string.yml) will complete
     # quickly. The other (slow.yml) will run slowly.  This way the first worker
@@ -449,7 +431,7 @@ def test_group_jobs(filedir):
     ]
 
 
-def test_setup(lint, linters, filedir, capfd):
+def test_setup(lint, linters):
     with pytest.raises(NoValidLinter):
         lint.setup()
 
@@ -457,20 +439,17 @@ def test_setup(lint, linters, filedir, capfd):
     ret = lint.setup()
     assert ret == 1
 
-    out, err = capfd.readouterr()
-    assert "oh no setup failed" in err
-    assert "ERROR: problem with lint setup, skipping" in err
-    assert lint.result.failed_setup == set(["SetupFailedLinter", "SetupRaisedLinter"])
+    assert lint.result.failed_setup == {"SetupFailedLinter", "SetupRaisedLinter"}
+    assert lint.result.skipped == lint.result.failed_setup | {"SetupSkippedLinter"}
 
 
-def test_setup_all_skipped(lint, linters, filedir, capfd):
+def test_setup_all_skipped(lint, linters):
     lint.read(linters("setupskipped"))
     ret = lint.setup()
     assert ret == 1
 
-    out, err = capfd.readouterr()
-    assert "ERROR: all linters were skipped due to setup, nothing to do!" in err
-    assert lint.result.failed_setup == set()
+    assert lint.result.skipped == {"SetupSkippedLinter"}
+    assert not lint.result.failed_setup
 
 
 def test_setup_roll(lint, linters, filedir, capfd):
