@@ -7,13 +7,6 @@
 
 "use strict";
 
-
-
-const { CustomizableUITestUtils } = ChromeUtils.importESModule(
-  "resource://testing-common/CustomizableUITestUtils.sys.mjs"
-);
-let gCUITestUtils = new CustomizableUITestUtils(window);
-
 const CHECKBOX_ID = "searchShowSearchTermCheckbox";
 const PREF_SEARCHTERMS = "browser.urlbar.showSearchTerms.enabled";
 const PREF_FEATUREGATE = "browser.urlbar.showSearchTerms.featureGate";
@@ -179,72 +172,6 @@ add_task(async function showSearchTerms_checkbox() {
 
   // Clean-up.
   Services.prefs.clearUserPref(PREF_SEARCHTERMS);
-  gBrowser.removeCurrentTab();
-  await SpecialPowers.popPrefEnv();
-});
-
-/*
-  When loading the search preferences panel, the showSearchTerms checkbox
-  should be hidden if the search bar is enabled.
-*/
-add_task(async function showSearchTerms_and_searchBar_preference_load() {
-  // Enable the feature.
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [PREF_SCOTCH_BONNET, true],
-      [PREF_FEATUREGATE, true],
-    ],
-  });
-  await gCUITestUtils.addSearchBar();
-
-  await openPreferencesViaOpenPreferencesAPI("search", { leaveOpen: true });
-  let doc = gBrowser.selectedBrowser.contentDocument;
-
-  let checkbox = doc.getElementById(CHECKBOX_ID).parentElement;
-  Assert.ok(
-    checkbox.hidden,
-    "showSearchTerms checkbox should be hidden when search bar is enabled."
-  );
-
-  // Clean-up.
-  gBrowser.removeCurrentTab();
-  await SpecialPowers.popPrefEnv();
-  gCUITestUtils.removeSearchBar();
-});
-
-/*
-  If the search bar is enabled while the search preferences panel is open, the
-  showSearchTerms checkbox should not be clickable.
-*/
-add_task(async function showSearchTerms_and_searchBar_preference_change() {
-  // Enable the feature.
-  await SpecialPowers.pushPrefEnv({
-    set: [
-      [PREF_SCOTCH_BONNET, true],
-      [PREF_FEATUREGATE, true],
-    ],
-  });
-
-  await openPreferencesViaOpenPreferencesAPI("search", { leaveOpen: true });
-  let doc = gBrowser.selectedBrowser.contentDocument;
-
-  let checkbox = doc.getElementById(CHECKBOX_ID).parentElement;
-  Assert.ok(!checkbox.hidden, "showSearchTerms checkbox should be shown.");
-
-  await gCUITestUtils.addSearchBar();
-  Assert.ok(
-    checkbox.hidden,
-    "showSearchTerms checkbox should be hidden when search bar is enabled."
-  );
-
-  // Clean-up.
-  gCUITestUtils.removeSearchBar();
-  await TestUtils.waitForCondition(
-    () => !checkbox.hidden,
-    "Wait for preferences to know search bar has been removed."
-  );
-  Assert.ok(!checkbox.hidden, "showSearchTerms checkbox should be shown.");
-
   gBrowser.removeCurrentTab();
   await SpecialPowers.popPrefEnv();
 });

@@ -14,8 +14,6 @@ const lazy = XPCOMUtils.declareLazy({
     "moz-src:///toolkit/components/search/AddonSearchEngine.sys.mjs",
   ConfigSearchEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
-  CustomizableUI:
-    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   ExtensionSettingsStore:
     "resource://gre/modules/ExtensionSettingsStore.sys.mjs",
 
@@ -213,26 +211,8 @@ Preferences.addSetting({
   id: "searchShowSearchTermCheckbox",
   pref: "browser.urlbar.showSearchTerms.enabled",
   deps: ["scotchBonnetEnabled", "showSearchTermsFeatureGate"],
-  visible: ({ scotchBonnetEnabled, showSearchTermsFeatureGate }) => {
-    if (lazy.CustomizableUI.getPlacementOfWidget("search-container")) {
-      return false;
-    }
-    return showSearchTermsFeatureGate.value || scotchBonnetEnabled.value;
-  },
-  setup: onChange => {
-    // Add observer of CustomizableUI as showSearchTerms checkbox should be
-    // hidden while searchbar is enabled.
-    /** @type {Parameters<typeof lazy.CustomizableUI.addListener>[0]} */
-    let customizableUIListener = {
-      onWidgetAfterDOMChange: node => {
-        if (node.id == "search-container") {
-          onChange();
-        }
-      },
-    };
-    lazy.CustomizableUI.addListener(customizableUIListener);
-    return () => lazy.CustomizableUI.removeListener(customizableUIListener);
-  },
+  visible: ({ scotchBonnetEnabled, showSearchTermsFeatureGate }) =>
+    showSearchTermsFeatureGate.value || scotchBonnetEnabled.value,
 });
 
 Preferences.addSetting({
@@ -292,117 +272,28 @@ Preferences.addSetting({
   pref: "browser.urlbar.trending.featureGate",
 });
 
-// The show search suggestion box behaves differently depending on whether the
-// separate search bar is shown. When the separate search bar is shown, it
-// controls just the search suggestion preference, and the
-// `urlBarSuggestionCheckbox` handles the urlbar suggestions. When the separate
-// search bar is not shown, this checkbox toggles both preferences to ensure
-// that the urlbar suggestion preference is set correctly, since that will be
-// the only bar visible.
 Preferences.addSetting({
   id: "suggestionsInSearchFieldsCheckbox",
   deps: ["searchSuggestionsEnabledPref", "urlbarSuggestionsEnabledPref"],
-  get(_, deps) {
-    let searchBarVisible =
-      !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
-    return (
-      deps.searchSuggestionsEnabledPref.value &&
-      (searchBarVisible || deps.urlbarSuggestionsEnabledPref.value)
-    );
-  },
+  get: (_, deps) =>
+    deps.searchSuggestionsEnabledPref.value &&
+    deps.urlbarSuggestionsEnabledPref.value,
   set(newCheckedValue, deps) {
-    let searchBarVisible =
-      !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
-    if (!searchBarVisible) {
-      deps.urlbarSuggestionsEnabledPref.value = newCheckedValue;
-    }
+    deps.urlbarSuggestionsEnabledPref.value = newCheckedValue;
     deps.searchSuggestionsEnabledPref.value = newCheckedValue;
     return newCheckedValue;
   },
 });
 
 Preferences.addSetting({
-  id: "urlBarSuggestionCheckbox",
-  deps: [
-    "urlbarSuggestionsEnabledPref",
-    "suggestionsInSearchFieldsCheckbox",
-    "searchSuggestionsEnabledPref",
-    "permanentPBEnabledPref",
-  ],
-  get: (_, deps) => {
-    let searchBarVisible =
-      !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
-    if (
-      deps.suggestionsInSearchFieldsCheckbox.value &&
-      searchBarVisible &&
-      deps.urlbarSuggestionsEnabledPref.value
-    ) {
-      return true;
-    }
-    return false;
-  },
-  set: (newCheckedValue, deps, setting) => {
-    if (setting.disabled) {
-      deps.urlbarSuggestionsEnabledPref.value = false;
-      return false;
-    }
-
-    let searchBarVisible =
-      !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
-    if (deps.suggestionsInSearchFieldsCheckbox.value && searchBarVisible) {
-      deps.urlbarSuggestionsEnabledPref.value = newCheckedValue;
-    }
-    return newCheckedValue;
-  },
-  setup: onChange => {
-    // Add observer of CustomizableUI as checkbox should be hidden while
-    // searchbar is enabled.
-    /** @type {Parameters<typeof lazy.CustomizableUI.addListener>[0]} */
-    let customizableUIListener = {
-      onWidgetAfterDOMChange: node => {
-        if (node.id == "search-container") {
-          onChange();
-        }
-      },
-    };
-    lazy.CustomizableUI.addListener(customizableUIListener);
-    return () => lazy.CustomizableUI.removeListener(customizableUIListener);
-  },
-  disabled: deps => {
-    return (
-      !deps.searchSuggestionsEnabledPref.value ||
-      deps.permanentPBEnabledPref.value
-    );
-  },
-  visible: () => {
-    let searchBarVisible =
-      !!lazy.CustomizableUI.getPlacementOfWidget("search-container");
-    return searchBarVisible;
-  },
-});
-
-Preferences.addSetting({
   id: "showSearchSuggestionsFirstCheckbox",
   pref: "browser.urlbar.showSearchSuggestionsFirst",
-  deps: [
-    "suggestionsInSearchFieldsCheckbox",
-    "urlbarSuggestionsEnabledPref",
-    "searchSuggestionsEnabledPref",
-    "permanentPBEnabledPref",
-  ],
-  get: (newCheckedValue, deps) => {
-    if (!deps.searchSuggestionsEnabledPref.value) {
-      return false;
-    }
-    return deps.urlbarSuggestionsEnabledPref.value ? newCheckedValue : false;
-  },
-  disabled: deps => {
-    return (
-      !deps.suggestionsInSearchFieldsCheckbox.value ||
-      !deps.urlbarSuggestionsEnabledPref.value ||
-      deps.permanentPBEnabledPref.value
-    );
-  },
+  deps: ["suggestionsInSearchFieldsCheckbox", "permanentPBEnabledPref"],
+  get: (checked, deps) =>
+    deps.suggestionsInSearchFieldsCheckbox.value && checked,
+  disabled: deps =>
+    !deps.suggestionsInSearchFieldsCheckbox.value ||
+    deps.permanentPBEnabledPref.value,
 });
 
 Preferences.addSetting({
@@ -434,16 +325,6 @@ Preferences.addSetting({
       !deps.searchSuggestionsEnabledPref.value ||
       deps.permanentPBEnabledPref.value ||
       !trendingSupported
-    );
-  },
-});
-
-Preferences.addSetting({
-  id: "urlBarSuggestionPermanentPBMessage",
-  deps: ["urlBarSuggestionCheckbox", "permanentPBEnabledPref"],
-  visible: deps => {
-    return (
-      deps.urlBarSuggestionCheckbox.visible && deps.permanentPBEnabledPref.value
     );
   },
 });
@@ -1052,10 +933,6 @@ SettingGroupManager.registerGroups({
         l10nId: "search-show-suggestions-option",
         items: [
           {
-            id: "urlBarSuggestionCheckbox",
-            l10nId: "search-show-suggestions-url-bar-option",
-          },
-          {
             id: "showSearchSuggestionsFirstCheckbox",
             l10nId: "search-show-suggestions-above-history-option-2",
           },
@@ -1067,14 +944,6 @@ SettingGroupManager.registerGroups({
             id: "showTrendingSuggestionsCheckbox",
             l10nId: "addressbar-locbar-showtrendingsuggestions-option-2",
             supportPage: "google-trending-searches-on-awesomebar",
-          },
-          {
-            id: "urlBarSuggestionPermanentPBMessage",
-            l10nId: "search-suggestions-cant-show-2",
-            control: "moz-message-bar",
-            controlAttrs: {
-              role: "status",
-            },
           },
         ],
       },

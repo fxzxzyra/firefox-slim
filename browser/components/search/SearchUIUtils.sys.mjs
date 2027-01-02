@@ -8,7 +8,6 @@
 
 /**
  * @import { SearchUtils } from "moz-src:///toolkit/components/search/SearchUtils.sys.mjs"
- * @import { UrlbarInput } from "chrome://browser/content/urlbar/UrlbarInput.mjs"
  * @import { SearchEngine } from "moz-src:///toolkit/components/search/SearchEngine.sys.mjs"
  */
 
@@ -22,8 +21,6 @@ const lazy = XPCOMUtils.declareLazy({
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   ConfigSearchEngine:
     "moz-src:///toolkit/components/search/ConfigSearchEngine.sys.mjs",
-  CustomizableUI:
-    "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SearchEngineInstallError:
     "moz-src:///toolkit/components/search/SearchUtils.sys.mjs",
@@ -282,12 +279,11 @@ export var SearchUIUtils = {
   },
 
   /**
-   * Focuses the search bar if present on the toolbar, or the address bar,
-   * putting it in search mode. Will do so in an existing non-popup browser
-   * window or open a new one if necessary.
+   * Enters search mode in the address bar of an existing browser window,
+   * opening a new window if necessary.
    *
    * @param {WindowProxy} window
-   *   The window where the seach was triggered.
+   *   The window where the search was triggered.
    */
   webSearch(window) {
     if (
@@ -322,55 +318,7 @@ export var SearchUIUtils = {
       return;
     }
 
-    /** @type {(searchBar: MozSearchbar | UrlbarInput) => void} */
-    let focusUrlBarIfSearchFieldIsNotActive = function (searchBar) {
-      if (!searchBar || window.document.activeElement != searchBar.inputField) {
-        // Limit the results to search suggestions, like the search bar.
-        window.gURLBar.searchModeShortcut();
-      }
-    };
-
-    let searchBar = /** @type {MozSearchbar | UrlbarInput} */ (
-      window.document.getElementById(
-        Services.prefs.getBoolPref("browser.search.widget.new")
-          ? "searchbar-new"
-          : "searchbar"
-      )
-    );
-    let placement =
-      lazy.CustomizableUI.getPlacementOfWidget("search-container");
-    let focusSearchBar = () => {
-      searchBar = /** @type {MozSearchbar | UrlbarInput} */ (
-        window.document.getElementById(
-          Services.prefs.getBoolPref("browser.search.widget.new")
-            ? "searchbar-new"
-            : "searchbar"
-        )
-      );
-      searchBar.select();
-      focusUrlBarIfSearchFieldIsNotActive(searchBar);
-    };
-    if (
-      placement &&
-      searchBar &&
-      ((searchBar.parentElement.getAttribute("overflowedItem") == "true" &&
-        placement.area == lazy.CustomizableUI.AREA_NAVBAR) ||
-        placement.area == lazy.CustomizableUI.AREA_FIXED_OVERFLOW_PANEL)
-    ) {
-      let navBar = window.document.getElementById(
-        lazy.CustomizableUI.AREA_NAVBAR
-      );
-      // @ts-expect-error - Navbar receives the overflowable property upon registration.
-      navBar.overflowable.show().then(focusSearchBar);
-      return;
-    }
-    if (searchBar) {
-      if (window.fullScreen) {
-        window.FullScreen.showNavToolbox();
-      }
-      searchBar.select();
-    }
-    focusUrlBarIfSearchFieldIsNotActive(searchBar);
+    window.gURLBar.searchModeShortcut();
   },
 
   /**

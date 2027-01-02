@@ -104,8 +104,6 @@ support-files = [
   "!/browser/base/content/test/browser-contextMenu/subtst_contextmenu_add_search_engine.html",
 ]
 
-["browser_policy_searchbar.js"]
-
 ["browser_policy_set_homepage.js"]
 
 ["browser_policy_set_startpage.js"]

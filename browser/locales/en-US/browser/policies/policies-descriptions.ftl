@@ -169,8 +169,6 @@ policy-RequestedLocales = Set the list of requested locales for the application 
 
 policy-SanitizeOnShutdown2 = Clear navigation data on shutdown.
 
-policy-SearchBar = Set the default location of the search bar. The user is still allowed to customize it.
-
 policy-SearchEngines2 = Configure search engine settings.
 
 policy-SearchSuggestEnabled = Enable or disable search suggestions.

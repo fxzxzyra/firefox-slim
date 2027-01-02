@@ -4,86 +4,29 @@
 
 const kTestString = "  hello hello  \n  world\nworld  ";
 
-var gTests = [
-  {
-    desc: "Urlbar strips newlines and surrounding whitespace",
-    element: gURLBar,
-    expected: kTestString.replace(/\s*\n\s*/g, ""),
-  },
-
-  {
-    desc: "Searchbar replaces newlines with spaces",
-    element: document.getElementById("searchbar"),
-    expected: kTestString.replace(/\n/g, " "),
-  },
-];
-
 // Test for bug 23485 and bug 321000.
-// Urlbar should strip newlines,
-// search bar should replace newlines with spaces.
-function test() {
-  waitForExplicitFinish();
-
+add_task(async function test_multiline_paste() {
   let cbHelper = Cc["@mozilla.org/widget/clipboardhelper;1"].getService(
     Ci.nsIClipboardHelper
   );
 
-  // Put a multi-line string in the clipboard.
   // Setting the clipboard value is an async OS operation, so we need to poll
   // the clipboard for valid data before going on.
-  waitForClipboard(
-    kTestString,
-    function () {
-      cbHelper.copyString(kTestString);
-    },
-    next_test,
-    finish
+  await SimpleTest.promiseClipboardChange(kTestString, () => {
+    cbHelper.copyString(kTestString);
+  });
+
+  await SimpleTest.promiseFocus(window);
+  gURLBar.select();
+  // Pasting is async because the Accel+V codepath ends up going through
+  // nsDocumentViewer::FireClipboardEvent.
+  let input = BrowserTestUtils.waitForEvent(gURLBar.inputField, "input");
+  EventUtils.synthesizeKey("v", { accelKey: true });
+  await input;
+  is(
+    gURLBar.value,
+    kTestString.replace(/\s*\n\s*/g, ""),
+    "Urlbar strips newlines and surrounding whitespace"
   );
-}
-
-function next_test() {
-  if (gTests.length) {
-    test_paste(gTests.shift());
-  } else {
-    finish();
-  }
-}
-
-function test_paste(aCurrentTest) {
-  var element = aCurrentTest.element;
-
-  // Register input listener.
-  var inputListener = {
-    test: aCurrentTest,
-    handleEvent(event) {
-      element.removeEventListener(event.type, this);
-
-      is(element.value, this.test.expected, this.test.desc);
-
-      // Clear the field and go to next test.
-      element.value = "";
-      setTimeout(next_test, 0);
-    },
-  };
-  element.addEventListener("input", inputListener);
-
-  // Focus the window.
-  window.focus();
-  gBrowser.selectedBrowser.focus();
-
-  // Focus the element and wait for focus event.
-  info("About to focus " + element.id);
-  element.addEventListener(
-    "focus",
-    function () {
-      executeSoon(function () {
-        // Pasting is async because the Accel+V codepath ends up going through
-        // nsDocumentViewer::FireClipboardEvent.
-        info("Pasting into " + element.id);
-        EventUtils.synthesizeKey("v", { accelKey: true });
-      });
-    },
-    { once: true }
-  );
-  element.focus();
-}
+  gURLBar.handleRevert();
+});

@@ -760,10 +760,6 @@ search-show-suggestions-option =
     .label = Show search suggestions
     .accesskey = S
 
-search-show-suggestions-url-bar-option =
-    .label = Show search suggestions in address bar results
-    .accesskey = l
-
 # This string describes what the user will observe when the system
 # prioritizes search suggestions over browsing history in the results
 # that extend down from the address bar. In the original English string,
@@ -774,9 +770,6 @@ search-show-suggestions-above-history-option-2 =
 
 search-show-suggestions-private-windows-2 =
     .label = Search suggestions in private windows
-
-search-suggestions-cant-show-2 =
-    .message = Search suggestions will not be shown in location bar results because you have configured { -brand-short-name } to never remember history.
 
 addressbar-header-1 =
     .label = Address Bar

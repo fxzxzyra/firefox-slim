@@ -49,25 +49,6 @@ add_task(async function test_urlbar() {
   document.documentElement.focus();
 });
 
-add_task(async function test_searchBar() {
-  let searchBar = await gCUITestUtils.addSearchBar();
-
-  let focusPromise = BrowserTestUtils.waitForEvent(
-    searchBar.inputField,
-    "focus"
-  );
-  EventUtils.synthesizeKey("k", { accelKey: true });
-  await focusPromise;
-  Assert.equal(
-    document.activeElement,
-    searchBar.inputField,
-    "Focused the search bar."
-  );
-
-  gCUITestUtils.removeSearchBar();
-  document.documentElement.focus();
-});
-
 add_task(async function test_urlbarReadOnly() {
   gURLBar.readOnly = true;
 

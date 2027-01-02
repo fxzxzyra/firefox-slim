@@ -2193,26 +2193,6 @@ export var Policies = {
     },
   },
 
-  SearchBar: {
-    onAllWindowsRestored(manager, param) {
-      // This policy is meant to change the default behavior, not to force it.
-      // If this policy was already applied and the user chose move the search
-      // bar, don't move it again.
-      lazy.runOncePerModification("searchInNavBar", param, () => {
-        if (param == "separate") {
-          lazy.CustomizableUI.addWidgetToArea(
-            "search-container",
-            lazy.CustomizableUI.AREA_NAVBAR,
-            lazy.CustomizableUI.getPlacementOfWidget("urlbar-container")
-              .position + 1
-          );
-        } else if (param == "unified") {
-          lazy.CustomizableUI.removeWidgetFromArea("search-container");
-        }
-      });
-    },
-  },
-
   SearchEngines: {
     onBeforeUIStartup(manager, param) {
       if (param.PreventInstalls) {

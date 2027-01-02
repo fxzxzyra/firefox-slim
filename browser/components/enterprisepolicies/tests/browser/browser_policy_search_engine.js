@@ -3,20 +3,16 @@
 "use strict";
 
 ChromeUtils.defineESModuleGetters(this, {
-  CustomizableUITestUtils:
-    "resource://testing-common/CustomizableUITestUtils.sys.mjs",
   OpenSearchManager:
     "moz-src:///browser/components/search/OpenSearchManager.sys.mjs",
-  SearchbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
+  UrlbarTestUtils: "resource://testing-common/UrlbarTestUtils.sys.mjs",
 });
 
-let gCUITestUtils = new CustomizableUITestUtils(window);
-SearchbarTestUtils.init(this);
+UrlbarTestUtils.init(this);
 
-add_task(async function test_setup() {
-  await gCUITestUtils.addSearchBar();
-  registerCleanupFunction(() => {
-    gCUITestUtils.removeSearchBar();
+add_setup(async function () {
+  await SpecialPowers.pushPrefEnv({
+    set: [["browser.urlbar.unifiedSearchButton.always", true]],
   });
 });
 
@@ -29,7 +25,7 @@ async function test_opensearch(shouldWork) {
     rootDir + "opensearch.html"
   );
 
-  let popup = await SearchbarTestUtils.openSearchModeSwitcher(window);
+  let popup = await UrlbarTestUtils.openSearchModeSwitcher(window);
   let engineElement = popup.querySelector(
     "panel-item[data-engine-name=newEngine]"
   );
