@@ -8,7 +8,7 @@ import {
   styleMap,
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
-import { escapeHtmlEntities } from "./helpers.mjs";
+import { escapeHtmlEntities, recordContextMenuTelemetry } from "./helpers.mjs";
 import { ViewPage } from "./viewpage.mjs";
 import { HISTORY_COLUMNS, ManagementColumns } from "./management-columns.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -196,7 +196,7 @@ class HistoryInView extends ViewPage {
     return { host, hostOrBaseDomain };
   }
 
-  async forgetAboutThisSite(e) {
+  async forgetAboutThisSite() {
     const target = this.#forgetSiteTarget;
     if (!target) {
       return;
@@ -205,7 +205,7 @@ class HistoryInView extends ViewPage {
       "chrome://browser/content/places/clearDataForSite.xhtml",
       target
     );
-    this.recordContextMenuTelemetry("forget-about-this-site", e, "history");
+    recordContextMenuTelemetry("history", "forget-about-this-site");
   }
 
   get selectedHistory() {
@@ -261,7 +261,6 @@ class HistoryInView extends ViewPage {
   selectContextRow(row) {
     this.clearGroupContext();
     const list = row.getRootNode().host;
-    this.triggerNode = row;
     if (!this.treeView.isSelected(list, row.guid)) {
       this.treeView.resetSelection();
       this.treeView.selectRowInList(list, row.guid);
@@ -295,7 +294,6 @@ class HistoryInView extends ViewPage {
     event.preventDefault();
     event.stopPropagation();
     this.contextGroup = group;
-    this.triggerNode = null;
     this.requestUpdate();
     this.panelList.show(event, event.currentTarget);
   }
@@ -366,7 +364,7 @@ class HistoryInView extends ViewPage {
 
   async deleteFromHistory(event) {
     if (event) {
-      this.recordContextMenuTelemetry("delete-from-history", event);
+      recordContextMenuTelemetry("history", "delete-from-history");
     }
     try {
       if (this.contextGroup) {
@@ -417,8 +415,26 @@ class HistoryInView extends ViewPage {
       Ci.nsIClipboard.kGlobalClipboard
     );
     if (event) {
-      this.recordContextMenuTelemetry("copy-link", event);
+      recordContextMenuTelemetry("history", "copy-link");
     }
+  }
+
+  openInNewWindow(isPrivate) {
+    const pages = this.selectedHistory;
+    if (
+      this.contextGroup ||
+      pages.length !== 1 ||
+      (isPrivate && !lazy.PrivateBrowsingUtils.enabled)
+    ) {
+      return;
+    }
+    this.getWindow().openTrustedLinkIn(pages[0].url, "window", {
+      private: isPrivate,
+    });
+    recordContextMenuTelemetry(
+      "history",
+      isPrivate ? "open-in-private-window" : "open-in-new-window"
+    );
   }
 
   async openSelectedInTabs(event) {
@@ -530,11 +546,7 @@ class HistoryInView extends ViewPage {
       }
     }
     return html`
-      <panel-list
-        slot="menu"
-        data-tab-type="history"
-        @hidden=${this.onHistoryMenuHidden}
-      >
+      <panel-list slot="menu" @hidden=${this.onHistoryMenuHidden}>
         <panel-item
           data-l10n-id="firefoxview-history-open-pages"
           @click=${this.openSelectedInTabs}
@@ -557,12 +569,12 @@ class HistoryInView extends ViewPage {
         <hr />
         <panel-item
           ?hidden=${!!this.contextGroup || this.selectedHistory.length !== 1}
-          @click=${this.openInNewWindow}
+          @click=${() => this.openInNewWindow(false)}
           data-l10n-id="fxviewtabrow-open-in-window"
           data-l10n-attrs="accesskey"
         ></panel-item>
         <panel-item
-          @click=${this.openInNewPrivateWindow}
+          @click=${() => this.openInNewWindow(true)}
           data-l10n-id="fxviewtabrow-open-in-private-window"
           data-l10n-attrs="accesskey"
           ?hidden=${!!this.contextGroup ||

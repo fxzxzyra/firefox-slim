@@ -14,7 +14,6 @@ import "chrome://browser/content/firefoxview/fxview-tab-list.mjs";
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
-  BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
 });
 
@@ -70,32 +69,6 @@ export class ViewPageContent extends MozLitElement {
   get isSelectedBrowserTab() {
     const { gBrowser } = this.getWindow();
     return gBrowser.selectedBrowser.browsingContext == window.browsingContext;
-  }
-
-  copyLink(e) {
-    lazy.BrowserUtils.copyLink(this.triggerNode.url, this.triggerNode.title);
-    this.recordContextMenuTelemetry("copy-link", e);
-  }
-
-  openInNewWindow(e) {
-    this.getWindow().openTrustedLinkIn(this.triggerNode.url, "window", {
-      private: false,
-    });
-    this.recordContextMenuTelemetry("open-in-new-window", e);
-  }
-
-  openInNewPrivateWindow(e) {
-    this.getWindow().openTrustedLinkIn(this.triggerNode.url, "window", {
-      private: true,
-    });
-    this.recordContextMenuTelemetry("open-in-private-window", e);
-  }
-
-  recordContextMenuTelemetry(menuAction, event, tabType) {
-    Glean.firefoxviewNext.contextMenuTabs.record({
-      menu_action: menuAction,
-      data_type: tabType ?? event.target.panel.dataset.tabType,
-    });
   }
 
   toggleVisibilityInCardContainer() {

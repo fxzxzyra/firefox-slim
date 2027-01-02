@@ -9,7 +9,10 @@ import {
   when,
 } from "chrome://global/content/vendor/lit.all.mjs";
 import { MozLitElement } from "chrome://global/content/lit-utils.mjs";
-import { MAX_TABS_FOR_RECENT_BROWSING } from "./helpers.mjs";
+import {
+  MAX_TABS_FOR_RECENT_BROWSING,
+  recordContextMenuTelemetry,
+} from "./helpers.mjs";
 import { searchTabList } from "./search-helpers.mjs";
 import { ViewPage, ViewPageContent } from "./viewpage.mjs";
 // eslint-disable-next-line import-x/no-unassigned-import
@@ -625,21 +628,12 @@ customElements.define("view-opentabs-card", OpenTabsInViewCard);
  */
 class OpenTabsContextMenu extends MozLitElement {
   static properties = {
-    triggerNode: { hasChanged: () => true, type: Object },
+    target: { state: true },
   };
 
   static queries = {
     panelList: "panel-list",
   };
-
-  constructor() {
-    super();
-    this.triggerNode = null;
-  }
-
-  get ownerViewPage() {
-    return this.ownerDocument.querySelector("view-opentabs");
-  }
 
   async toggle({ triggerNode, originalEvent }) {
     if (this.panelList?.open) {
@@ -647,65 +641,70 @@ class OpenTabsContextMenu extends MozLitElement {
       this.panelList.toggle(originalEvent);
       return;
     }
-    this.triggerNode = triggerNode;
+    const { tabElement, url, title } = triggerNode;
+    const target = { tab: tabElement, url, title };
+    this.target = target;
     await this.getUpdateComplete();
-    this.panelList.toggle(originalEvent);
+    if (this.target === target && this.isConnected) {
+      this.panelList.toggle(originalEvent);
+    }
   }
 
-  copyLink(e) {
-    lazy.BrowserUtils.copyLink(this.triggerNode.url, this.triggerNode.title);
-    this.ownerViewPage.recordContextMenuTelemetry("copy-link", e);
+  onMenuHidden() {
+    if (!this.panelList?.open) {
+      this.target = null;
+    }
   }
 
-  closeTab(e) {
-    const tab = this.triggerNode.tabElement;
-    tab?.documentGlobal.gBrowser.removeTab(tab);
-    this.ownerViewPage.recordContextMenuTelemetry("close-tab", e);
+  copyLink() {
+    lazy.BrowserUtils.copyLink(this.target.url, this.target.title);
+    recordContextMenuTelemetry("opentabs", "copy-link");
   }
 
-  pinTab(e) {
-    const tab = this.triggerNode.tabElement;
-    tab?.documentGlobal.gBrowser.pinTab(tab);
-    this.ownerViewPage.recordContextMenuTelemetry("pin-tab", e);
+  #runTabAction(action, callback) {
+    const tab = this.target?.tab;
+    if (!tab?.isConnected || tab.closing) {
+      return;
+    }
+    callback(tab.documentGlobal.gBrowser, tab);
+    recordContextMenuTelemetry("opentabs", action);
   }
 
-  unpinTab(e) {
-    const tab = this.triggerNode.tabElement;
-    tab?.documentGlobal.gBrowser.unpinTab(tab);
-    this.ownerViewPage.recordContextMenuTelemetry("unpin-tab", e);
+  pinTab() {
+    this.#runTabAction("pin-tab", (browser, tab) => browser.pinTab(tab));
   }
 
-  toggleAudio(e) {
-    const tab = this.triggerNode.tabElement;
-    tab.toggleMuteAudio();
-    this.ownerViewPage.recordContextMenuTelemetry(
-      `${
-        this.triggerNode.indicators.includes("muted") ? "unmute" : "mute"
-      }-tab`,
-      e
+  unpinTab() {
+    this.#runTabAction("unpin-tab", (browser, tab) => browser.unpinTab(tab));
+  }
+
+  toggleAudio() {
+    const muted = this.target.tab.hasAttribute("muted");
+    this.#runTabAction(muted ? "unmute-tab" : "mute-tab", (_, tab) =>
+      tab.toggleMuteAudio()
     );
   }
 
-  moveTabsToStart(e) {
-    const tab = this.triggerNode.tabElement;
-    tab?.documentGlobal.gBrowser.moveTabsToStart(tab);
-    this.ownerViewPage.recordContextMenuTelemetry("move-tab-start", e);
+  moveTabsToStart() {
+    this.#runTabAction("move-tab-start", (browser, tab) =>
+      browser.moveTabsToStart(tab)
+    );
   }
 
-  moveTabsToEnd(e) {
-    const tab = this.triggerNode.tabElement;
-    tab?.documentGlobal.gBrowser.moveTabsToEnd(tab);
-    this.ownerViewPage.recordContextMenuTelemetry("move-tab-end", e);
+  moveTabsToEnd() {
+    this.#runTabAction("move-tab-end", (browser, tab) =>
+      browser.moveTabsToEnd(tab)
+    );
   }
 
-  moveTabsToWindow(e) {
-    const tab = this.triggerNode.tabElement;
-    tab?.documentGlobal.gBrowser.replaceTabsWithWindow(tab);
-    this.ownerViewPage.recordContextMenuTelemetry("move-tab-window", e);
+  moveTabsToWindow() {
+    this.#runTabAction("move-tab-window", (browser, tab) =>
+      browser.replaceTabsWithWindow(tab)
+    );
   }
 
   moveMenuTemplate() {
-    const tab = this.triggerNode?.tabElement;
+    const tab = this.target?.tab;
     if (!tab) {
       return null;
     }
@@ -739,7 +738,7 @@ class OpenTabsContextMenu extends MozLitElement {
   }
 
   render() {
-    const tab = this.triggerNode?.tabElement;
+    const tab = this.target?.tab;
     if (!tab) {
       return null;
     }
@@ -749,7 +748,7 @@ class OpenTabsContextMenu extends MozLitElement {
         rel="stylesheet"
         href="chrome://browser/content/firefoxview/firefoxview.css"
       />
-      <panel-list data-tab-type="opentabs">
+      <panel-list @hidden=${this.onMenuHidden}>
         <panel-item
           data-l10n-id="fxviewtabrow-move-tab"
           data-l10n-attrs="accesskey"

@@ -12,3 +12,10 @@ export function escapeHtmlEntities(text) {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 }
+
+export function recordContextMenuTelemetry(dataType, menuAction) {
+  Glean.firefoxviewNext.contextMenuTabs.record({
+    menu_action: menuAction,
+    data_type: dataType,
+  });
+}
