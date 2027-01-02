@@ -37,23 +37,19 @@ async function checkCertificateException() {
   });
 }
 
-async function checkMixedContentCertOverride(feltPrivacyV1) {
-  await SpecialPowers.pushPrefEnv({
-    set: [["security.certerrors.felt-privacy-v1", feltPrivacyV1]],
-  });
+add_task(async function checkMixedContentCertOverride() {
   let tab;
   try {
     tab = await BrowserTestUtils.openNewForegroundTab(gBrowser);
-    // check that a warning is shown when loading a page with mixed content and an overridden certificate
-    await loadBadCertPage(MIXED_CONTENT_URL, feltPrivacyV1);
+    const browser = tab.linkedBrowser;
+    await addCertificateException(browser, MIXED_CONTENT_URL);
     await checkCertificateException();
 
     // check that a warning is shown even without mixed content
-    BrowserTestUtils.startLoadingURIString(
-      gBrowser.selectedBrowser,
-      "https://self-signed.example.com"
-    );
-    await BrowserTestUtils.browserLoaded(gBrowser.selectedBrowser);
+    await BrowserTestUtils.loadURIString({
+      browser,
+      uriString: "https://self-signed.example.com/",
+    });
     await checkCertificateException();
   } finally {
     // remove cert exception
@@ -68,9 +64,5 @@ async function checkMixedContentCertOverride(feltPrivacyV1) {
     if (tab) {
       BrowserTestUtils.removeTab(tab);
     }
-    await SpecialPowers.popPrefEnv();
   }
-}
-
-add_task(async () => await checkMixedContentCertOverride(true));
-add_task(async () => await checkMixedContentCertOverride(false));
+});

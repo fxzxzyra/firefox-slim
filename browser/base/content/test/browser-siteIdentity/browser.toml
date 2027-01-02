@@ -5,11 +5,12 @@ support-files = [
   "dummy_page.html",
   "!/image/test/mochitest/blue.png",
 ]
-prefs = ["security.certerrors.felt-privacy-v1=true"]
 
 ["browser_about_blank_same_document_tabswitch.js"]
 https_first_disabled = true
 support-files = ["open-self-from-frame.html"]
+
+["browser_addCertException.js"]
 
 ["browser_check_identity_state.js"]
 https_first_disabled = true

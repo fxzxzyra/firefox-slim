@@ -313,6 +313,46 @@ async function checkAdvancedDetails(
   }
 }
 
+add_task(async function testExpertCertificateDetails() {
+  const tab = await openErrorPage("https://nocert.example.com/");
+  const browser = tab.linkedBrowser;
+  try {
+    await SpecialPowers.spawn(browser, [], async () => {
+      const card =
+        content.document.querySelector("net-error-card").wrappedJSObject;
+      await card.getUpdateComplete();
+      Assert.ok(!card.advancedContainer, "Details start collapsed");
+    });
+    await SpecialPowers.pushPrefEnv({
+      set: [["browser.xul.error_pages.expert_bad_cert", true]],
+    });
+    try {
+      const failed = BrowserTestUtils.waitForErrorPage(browser);
+      browser.reload();
+      await failed;
+      await SpecialPowers.spawn(browser, [], async () => {
+        const doc = content.document;
+        Assert.ok(doc.documentURI.startsWith("about:certerror"));
+        const card = doc.querySelector("net-error-card").wrappedJSObject;
+        await card.getUpdateComplete();
+        Assert.ok(
+          ContentTaskUtils.isVisible(card.advancedContainer),
+          "Expert mode opens details automatically"
+        );
+        Assert.ok(!card.advancedButton, "Expert mode needs no toggle");
+        Assert.ok(
+          ContentTaskUtils.isVisible(card.errorCode),
+          "The diagnostic link is available immediately"
+        );
+      });
+    } finally {
+      await SpecialPowers.popPrefEnv();
+    }
+  } finally {
+    BrowserTestUtils.removeTab(tab);
+  }
+});
+
 add_task(async function test_advancedDetails() {
   for (const useFrame of [false, true]) {
     await checkAdvancedDetails(

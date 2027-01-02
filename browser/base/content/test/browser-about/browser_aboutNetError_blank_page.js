@@ -43,14 +43,9 @@ async function checkHttpError(status, reason, length) {
           doc.documentURI.startsWith("about:neterror"),
           "Empty HTTP error opens the error page"
         );
-        const card = doc.querySelector("net-error-card")?.wrappedJSObject;
-        if (card) {
-          await card.getUpdateComplete();
-        }
-        const label = card
-          ? card.shadowRoot.getElementById("error-intro")
-          : doc.getElementById("response-status-label");
-        const args = JSON.parse(label.getAttribute("data-l10n-args"));
+        const card = doc.querySelector("net-error-card").wrappedJSObject;
+        await card.getUpdateComplete();
+        const args = JSON.parse(card.errorIntro.dataset.l10nArgs);
         Assert.equal(
           args.responsestatus,
           code,
@@ -61,16 +56,12 @@ async function checkHttpError(status, reason, length) {
           text,
           "Server reason reaches the error page"
         );
-        if (card) {
-          Assert.equal(
-            args.hostname,
-            "example.com",
-            "The error identifies the affected host"
-          );
-        }
-        const retry = card
-          ? card.tryAgainButton
-          : doc.getElementById("neterrorTryAgainButton");
+        Assert.equal(
+          args.hostname,
+          "example.com",
+          "The error identifies the affected host"
+        );
+        const retry = card.tryAgainButton;
         Assert.ok(
           retry?.checkVisibility() && !retry.disabled,
           "Retry is available"
