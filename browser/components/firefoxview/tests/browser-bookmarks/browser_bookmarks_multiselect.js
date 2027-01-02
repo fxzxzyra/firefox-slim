@@ -17,32 +17,14 @@ add_setup(async () => {
   });
 });
 
-/**
- * Opens the first folder in the bookmark list.
- *
- * @param {BookmarkList} tabList - The sidebar's root bookmark list.
- * @returns {HTMLDetailsElement} The first folder's <details> element.
- */
-async function openFirstToolbarFolder(tabList) {
-  await BrowserTestUtils.waitForMutationCondition(
-    tabList.shadowRoot,
-    { childList: true, subtree: true },
-    () => tabList.folderEls[0]
+async function getToolbarList(component) {
+  return getNestedList(
+    await BookmarksTestUtils.openToolbarFolder(component.bookmarkList)
   );
-  const toolbarDetails = tabList.folderEls[0];
-  if (!toolbarDetails.open) {
-    toolbarDetails.querySelector("summary").click();
-    await BrowserTestUtils.waitForMutationCondition(
-      toolbarDetails,
-      { attributes: true },
-      () => toolbarDetails.open
-    );
-  }
-  return toolbarDetails;
 }
 
-async function getNestedList(toolbarDetails) {
-  const nestedList = toolbarDetails.querySelector("bookmark-list");
+async function getNestedList(folder) {
+  const nestedList = folder.querySelector("bookmark-list");
   await BrowserTestUtils.waitForMutationCondition(
     nestedList.shadowRoot,
     { childList: true, subtree: true },
@@ -53,8 +35,11 @@ async function getNestedList(toolbarDetails) {
 
 async function clickRow(row, event = {}, contentWindow) {
   AccessibilityUtils.setEnv({ focusableRule: false });
-  EventUtils.synthesizeMouseAtCenter(row.mainEl, event, contentWindow);
-  AccessibilityUtils.resetEnv();
+  try {
+    EventUtils.synthesizeMouseAtCenter(row.mainEl, event, contentWindow);
+  } finally {
+    AccessibilityUtils.resetEnv();
+  }
 }
 
 function getSelectedRows(list) {
@@ -67,9 +52,7 @@ add_task(async function test_accel_click_selects_row() {
   await addBookmark({ url: "https://example.net/", title: "Bookmark C" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   Assert.equal(
@@ -109,9 +92,7 @@ add_task(async function test_accel_click_deselects_row() {
   await addBookmark({ url: "https://example.org/", title: "Bookmark B" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   info("Accel + Click first row to select it.");
@@ -145,9 +126,7 @@ add_task(async function test_shift_click_selects_range() {
   await addBookmark({ url: "https://example.com/4", title: "Bookmark 4" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   Assert.greaterOrEqual(rows.length, 4, "At least 4 rows rendered.");
@@ -184,9 +163,7 @@ add_task(async function test_normal_click_clears_selection() {
   await addBookmark({ url: "https://example.com/2", title: "Bookmark 2" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   info("Accel + Click first row to select it.");
@@ -206,7 +183,9 @@ add_task(async function test_normal_click_clears_selection() {
   Assert.equal(getSelectedRows(nestedList).length, 2, "Two rows selected.");
 
   info("Normal click on a row should clear selection.");
+  const opened = BrowserTestUtils.waitForNewTab(gBrowser, rows[0].url);
   await clickRow(rows[0], {}, contentWindow);
+  BrowserTestUtils.removeTab(await opened);
   await BrowserTestUtils.waitForMutationCondition(
     rows[0],
     { attributes: true },
@@ -228,9 +207,7 @@ add_task(async function test_space_key_toggles_selection() {
   await addBookmark({ url: "https://example.com/2", title: "Bookmark 2" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   info("Focus the first row.");
@@ -267,9 +244,7 @@ add_task(async function test_shift_arrowdown_extends_selection() {
   await addBookmark({ url: "https://example.com/3", title: "Bookmark 3" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   Assert.greaterOrEqual(rows.length, 3, "At least 3 rows rendered.");
@@ -318,9 +293,7 @@ add_task(async function test_shift_arrowup_extends_selection() {
   await addBookmark({ url: "https://example.com/3", title: "Bookmark 3" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   info("Focus last row and select with Space.");
@@ -357,9 +330,7 @@ add_task(async function test_plain_arrow_clears_selection() {
   await addBookmark({ url: "https://example.com/3", title: "Bookmark 3" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   info("Accel + Click first and second rows to multiselect.");
@@ -404,11 +375,7 @@ add_task(async function test_shift_click_across_nested_folders() {
   //     - Inner 2
   //   - Outer 1
   //   - Outer 2
-  const folder = await PlacesUtils.bookmarks.insert({
-    type: PlacesUtils.bookmarks.TYPE_FOLDER,
-    title: "Folder",
-    parentGuid: PlacesUtils.bookmarks.toolbarGuid,
-  });
+  const folder = await addFolder();
   await addBookmark({
     url: "https://example.com/inner-1",
     title: "Inner 1",
@@ -423,21 +390,9 @@ add_task(async function test_shift_click_across_nested_folders() {
   await addBookmark({ url: "https://example.com/outer-2", title: "Outer 2" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarFolder = await openFirstToolbarFolder(tabList);
-  const toolbarList = await getNestedList(toolbarFolder);
-
-  const folderEl = [...toolbarList.folderEls].find(
-    el => el.guid === folder.guid
-  );
-  Assert.ok(folderEl, "Inner folder rendered.");
-  if (!folderEl.open) {
-    folderEl.open = true;
-    await TestUtils.waitForCondition(
-      () => toolbarList.expandedFolderGuids.has(folder.guid),
-      "Folder open propagated to expandedFolderGuids."
-    );
-  }
+  const toolbarList = await getToolbarList(component);
+  const folderEl = await getBookmarkFolder(component.bookmarkList, folder);
+  await BookmarksTestUtils.openFolder(folderEl);
   const innerList = await getNestedList(folderEl);
 
   const innerRows = [...innerList.rowEls];
@@ -475,9 +430,7 @@ add_task(async function test_multiselect_context_menu_items() {
   await addBookmark({ url: "https://example.com/3", title: "Bookmark 3" });
 
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
+  const nestedList = await getToolbarList(component);
   const rows = [...nestedList.rowEls];
 
   info("Accel + Click first and second rows to multiselect.");
@@ -566,29 +519,40 @@ add_task(async function test_multiselect_context_menu_items() {
   await PlacesUtils.bookmarks.eraseEverything();
 });
 
-add_task(async function test_multiselect_context_menu_delete() {
-  await addBookmark({ url: "https://example.com/1", title: "Bookmark 1" });
-  await addBookmark({ url: "https://example.com/2", title: "Bookmark 2" });
-  await addBookmark({ url: "https://example.com/3", title: "Bookmark 3" });
-
+add_task(async function test_multiselect_context_menu_delete_after_collapse() {
+  const first = await addBookmark({ url: "https://example.com/1" });
+  const second = await addBookmark({ url: "https://example.com/2" });
+  const third = await addBookmark({ url: "https://example.com/3" });
+  const parent = await addFolder();
+  const child = await addFolder("Child", parent.guid);
+  const nested = await addBookmark({ parentGuid: child.guid });
   const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
-  const rows = [...nestedList.rowEls];
+  const list = component.bookmarkList;
+  const details = await getBookmarkFolder(list, parent);
+  const nestedRow = await getBookmarkRow(list, nested);
+  const firstRow = await getBookmarkRow(list, first);
+  const secondRow = await getBookmarkRow(list, second);
+  for (const row of [firstRow, secondRow, nestedRow]) {
+    await clickRow(row, { accelKey: true }, contentWindow);
+    await TestUtils.waitForCondition(
+      () => row.getAttribute("aria-selected") === "true",
+      "The row is selected"
+    );
+  }
 
-  info("Multi-select first two rows.");
-  await clickRow(rows[0], { accelKey: true }, contentWindow);
-  await BrowserTestUtils.waitForMutationCondition(
-    rows[0],
-    { attributes: true },
-    () => rows[0].selected
+  for (const open of [false, true]) {
+    const toggled = BrowserTestUtils.waitForEvent(details, "toggle");
+    details.open = open;
+    await toggled;
+  }
+  const reopened = await getBookmarkRow(list, nested);
+  await TestUtils.waitForCondition(
+    () => reopened.getAttribute("aria-selected") === "false",
+    "Collapsing the parent clears its grandchild selection"
   );
-  await clickRow(rows[1], { accelKey: true }, contentWindow);
-  await BrowserTestUtils.waitForMutationCondition(
-    rows[1],
-    { attributes: true },
-    () => rows[1].selected
+  ok(
+    firstRow.selected && secondRow.selected,
+    "Outside selections survive collapse"
   );
 
   const contextMenu = document.getElementById(
@@ -596,63 +560,25 @@ add_task(async function test_multiselect_context_menu_delete() {
   );
   const promiseRemoved =
     PlacesTestUtils.waitForNotification("bookmark-removed");
-  await openAndWaitForContextMenu(contextMenu, rows[0].mainEl, () =>
+  await openAndWaitForContextMenu(contextMenu, firstRow.mainEl, () =>
     contextMenu.activateItem(
       document.getElementById("firefoxview-bookmarks-context-delete-bookmark")
     )
   );
   await promiseRemoved;
-
-  await BrowserTestUtils.waitForMutationCondition(
-    nestedList.shadowRoot,
-    { childList: true, subtree: true },
-    () => nestedList.rowEls.length === 1
-  );
-  Assert.equal(
-    nestedList.rowEls[0].title,
-    "Bookmark 3",
-    "Only the unselected bookmark remains."
-  );
-
-  component.treeView.resetSelection();
-  BookmarksTestUtils.close(window);
-  await PlacesUtils.bookmarks.eraseEverything();
-});
-
-add_task(async function test_treeview_getSelectedTabItems() {
-  await addBookmark({ url: "https://example.com/1", title: "Bookmark 1" });
-  await addBookmark({ url: "https://example.com/2", title: "Bookmark 2" });
-  await addBookmark({ url: "https://example.com/3", title: "Bookmark 3" });
-
-  const { component, contentWindow } = await showBookmarks(window);
-  const tabList = component.bookmarkList;
-  const toolbarDetails = await openFirstToolbarFolder(tabList);
-  const nestedList = await getNestedList(toolbarDetails);
-  const rows = [...nestedList.rowEls];
-
-  info("Accel + Click first and third rows.");
-  await clickRow(rows[0], { accelKey: true }, contentWindow);
-  await BrowserTestUtils.waitForMutationCondition(
-    rows[0],
-    { attributes: true },
-    () => rows[0].selected
-  );
-  await clickRow(rows[2], { accelKey: true }, contentWindow);
-  await BrowserTestUtils.waitForMutationCondition(
-    rows[2],
-    { attributes: true },
-    () => rows[2].selected
-  );
-
-  const selectedItems = component.treeView.getSelectedTabItems();
-  Assert.equal(selectedItems.length, 2, "getSelectedTabItems returns 2 items.");
-
-  component.treeView.resetSelection();
-  Assert.equal(
-    component.treeView.getSelectedTabItems().length,
-    0,
-    "Selection cleared after resetSelection."
-  );
+  for (const item of [first, second]) {
+    Assert.equal(
+      await PlacesUtils.bookmarks.fetch(item.guid),
+      null,
+      "The selected bookmark was deleted"
+    );
+  }
+  for (const item of [third, nested]) {
+    Assert.ok(
+      await PlacesUtils.bookmarks.fetch(item.guid),
+      "The unselected bookmark was preserved"
+    );
+  }
 
   BookmarksTestUtils.close(window);
   await PlacesUtils.bookmarks.eraseEverything();

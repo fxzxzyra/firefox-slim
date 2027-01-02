@@ -94,9 +94,16 @@ export class BookmarkList extends TreeList {
         ?.querySelector("virtual-list")
         ?.triggerIntersectionObserver();
     } else {
-      this.treeView.clearSelectionForList(this);
+      this.#clearSubtreeSelection(this.treeView);
     }
   };
+
+  #clearSubtreeSelection(treeView) {
+    treeView.clearSelectionForList(this);
+    for (const child of this.shadowRoot.querySelectorAll("bookmark-list")) {
+      child.#clearSubtreeSelection(treeView);
+    }
+  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -231,6 +238,7 @@ export class BookmarkList extends TreeList {
    */
   itemTemplate = (tabItem, i) => {
     const tabIndex = this.treeView?.isActiveNode(this, tabItem.guid) ? 0 : -1;
+    const selected = this.isTabItemSelected(tabItem);
     if (!tabItem.url && !tabItem.children) {
       return html`<div
         class="bookmark-separator"
@@ -238,7 +246,7 @@ export class BookmarkList extends TreeList {
         draggable="true"
         role="treeitem"
         data-l10n-id="firefoxview-bookmarks-separator"
-        aria-selected=${this.isTabItemSelected(tabItem)}
+        aria-selected=${selected}
         aria-level=${this.level}
         aria-posinset=${i + 1}
         aria-setsize=${this.tabItems.length}
@@ -266,7 +274,7 @@ export class BookmarkList extends TreeList {
           ?cutting=${this.cutGuids.has(tabItem.bookmarkGuid)}
           role="treeitem"
           aria-label=${title}
-          aria-selected=${this.isTabItemSelected(tabItem)}
+          aria-selected=${selected}
           aria-level=${this.level}
           aria-posinset=${i + 1}
           aria-setsize=${this.tabItems.length}
@@ -297,7 +305,7 @@ export class BookmarkList extends TreeList {
             ?cutting=${this.cutGuids.has(tabItem.bookmarkGuid)}
             role="treeitem"
             aria-label=${title}
-            aria-selected=${this.isTabItemSelected(tabItem)}
+            aria-selected=${selected}
             aria-level=${this.level}
             aria-posinset=${i + 1}
             aria-setsize=${this.tabItems.length}
@@ -352,7 +360,8 @@ export class BookmarkList extends TreeList {
         )}
         .secondaryL10nArgs=${ifDefined(tabItem.secondaryL10nArgs)}
         .secondaryL10nId=${tabItem.secondaryL10nId}
-        .selected=${this.isTabItemSelected(tabItem)}
+        .selected=${selected}
+        aria-selected=${selected}
         tabindex=${tabIndex}
         .title=${title}
         .url=${tabItem.url}
@@ -423,6 +432,7 @@ export class BookmarkList extends TreeList {
         id="fxview-tab-list"
         class="fxview-tab-list"
         role=${this.level > 1 ? "group" : "tree"}
+        aria-multiselectable=${this.level > 1 ? ifDefined(undefined) : true}
         @keydown=${this.handleFocusElementInRow}
         @dragstart=${this.#onDragStart}
         @dragover=${this.#onDragOver}
