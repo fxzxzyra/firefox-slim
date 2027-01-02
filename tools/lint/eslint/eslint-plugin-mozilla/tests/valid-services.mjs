@@ -19,7 +19,14 @@ function invalidCode(code, alias) {
 }
 
 ruleTester.run("valid-services", rule, {
-  valid: ["Services.crashmanager", "lazy.Services.crashmanager"],
+  valid: [
+    "Services.crashmanager",
+    "lazy.Services.crashmanager",
+    "Services.xulStore",
+    "Services.cpmm",
+    "Services.mm",
+    "Services.ppmm",
+  ],
   invalid: [
     invalidCode("Services.foo", "foo"),
     invalidCode("Services.foo()", "foo"),

@@ -22,6 +22,7 @@ process.env.MOZ_XPT_ARTIFACTS_DIR = `${import.meta.dirname}/xpidl`;
 
 ruleTester.run("valid-services-property", rule, {
   valid: [
+    "Services.mm.addMessageListener()",
     "Services.uriFixup.keywordToURI()",
     "Services.uriFixup.FIXUP_FLAG_NONE",
   ],

@@ -24,7 +24,6 @@ const EXTRA_SCRIPTS = [
   "browser/components/downloads/content/downloads.js",
   "browser/components/downloads/content/indicator.js",
   "toolkit/content/customElements.js",
-  "toolkit/content/editMenuOverlay.js",
 ];
 
 /**
@@ -44,7 +43,7 @@ const extraGlobals = {
   structuredClone: "readonly",
 };
 
-// Some files in global-scripts.inc need mapping to specific locations.
+// Some files in global-scripts.js need mapping to specific locations.
 const MAPPINGS = {
   "browserPlacesViews.js":
     "browser/components/places/content/browserPlacesViews.js",
@@ -67,7 +66,7 @@ function getGlobalScriptIncludes(scriptPath) {
     fileData = fs.readFileSync(scriptPath, { encoding: "utf8" });
   } catch (ex) {
     // The file isn't present, so this isn't an m-c repository.
-    return null;
+    return [];
   }
 
   fileData = fileData.split("\n");
@@ -106,19 +105,15 @@ function getGlobalScriptIncludes(scriptPath) {
   return result;
 }
 
-function getGlobalScripts() {
-  let results = [];
-  for (let scriptPath of helpers.globalScriptPaths) {
-    results = results.concat(getGlobalScriptIncludes(scriptPath));
-  }
-  return results;
-}
+const browserjsScripts = helpers.globalScriptPaths
+  .flatMap(getGlobalScriptIncludes)
+  .concat(EXTRA_SCRIPTS);
 
 export default {
   ...getScriptGlobals({
     environmentName: "browser-window",
-    files: getGlobalScripts().concat(EXTRA_SCRIPTS),
+    files: browserjsScripts,
     extraGlobals,
   }),
-  browserjsScripts: getGlobalScripts().concat(EXTRA_SCRIPTS),
+  browserjsScripts,
 };

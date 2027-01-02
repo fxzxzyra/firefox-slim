@@ -1,7 +1,8 @@
 # valid-services-property
 
-Ensures that accesses of properties of items accessed via the `Services`
-object are valid.
+Checks methods and constants against the service's XPIDL interfaces and their
+parents. Services without an interface are skipped. The
+[valid-services](valid-services.md) rule checks the service name.
 
 This rule requires a full build to run, and is not turned on by default. To run
 this rule manually, use:
@@ -20,8 +21,6 @@ Services.io.foo();
 
 ## Examples of correct code for this rule
 
-Assuming `bar` is defined within `Ci.nsIIOService`.
-
 ```js
-Services.io.bar();
+Services.io.newURI("https://example.org/");
 ```

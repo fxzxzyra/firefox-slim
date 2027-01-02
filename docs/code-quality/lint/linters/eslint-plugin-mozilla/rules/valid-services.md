@@ -1,12 +1,15 @@
 # valid-services
 
-Ensures that accesses of the `Services` object are valid.
-`Services` are defined in `tools/lint/eslint/eslint-plugin-mozilla/lib/services.json` and can be added by copying from
-`<objdir>/xpcom/components/services.json` after a build.
+Checks service names in expressions such as `Services.io` and `lazy.Services.io`.
+To refresh the interface mapping after a build, copy
+`<objdir>/xpcom/components/services.json` to
+`tools/lint/eslint/eslint-plugin-mozilla/lib/services.json`.
+The rule also recognizes services registered without an interface.
+
+Use [valid-services-property](valid-services-property.md) to check members of
+the service itself.
 
 ## Examples of incorrect code for this rule
-
-Assuming `foo` is not defined within Services.
 
 ```js
 Services.foo.fn();
@@ -14,8 +17,6 @@ Services.foo.fn();
 
 ## Examples of correct code for this rule
 
-Assuming `bar` is defined within Services.
-
 ```js
-Services.bar.fn();
+Services.io.newURI("https://example.org/");
 ```

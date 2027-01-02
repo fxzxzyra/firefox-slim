@@ -8,6 +8,15 @@
 
 import helpers from "../helpers.mjs";
 
+const serviceAliases = new Set([
+  ...Object.values(helpers.servicesData),
+  // These services are registered without interfaces.
+  "cpmm",
+  "crashmanager",
+  "mm",
+  "ppmm",
+]);
+
 export default {
   meta: {
     docs: {
@@ -21,19 +30,6 @@ export default {
   },
 
   create(context) {
-    let servicesInterfaceMap = helpers.servicesData;
-    let serviceAliases = new Set([
-      ...Object.values(servicesInterfaceMap),
-      // This is defined only for Android/iOS, so most builds won't pick it up.
-      "geckoviewBridge",
-      // These are defined without interfaces and hence are not in the services map.
-      "cpmm",
-      "crashmanager",
-      "mm",
-      "ppmm",
-      // The new xulStore also does not have an interface.
-      "xulStore",
-    ]);
     return {
       MemberExpression(node) {
         if (node.computed || node.object.type !== "Identifier") {

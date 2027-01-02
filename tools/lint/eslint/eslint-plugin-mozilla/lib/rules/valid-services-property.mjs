@@ -1,7 +1,6 @@
 /**
  * @file Ensures that property accesses on Services.<alias> are valid.
- * Although this largely duplicates the valid-services rule, the checks here
- * require an objdir and a manual run.
+ * This check requires XPIDL artifacts from a build.
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this
@@ -10,14 +9,12 @@
 
 import helpers from "../helpers.mjs";
 
-function findInterfaceNames(name) {
-  let interfaces = [];
-  for (let [key, value] of Object.entries(helpers.servicesData)) {
-    if (value == name) {
-      interfaces.push(key);
-    }
+const interfacesByAlias = new Map();
+for (const [name, alias] of Object.entries(helpers.servicesData)) {
+  if (!interfacesByAlias.has(alias)) {
+    interfacesByAlias.set(alias, []);
   }
-  return interfaces;
+  interfacesByAlias.get(alias).push(name);
 }
 
 function isInInterface(interfaceName, name) {
@@ -52,19 +49,6 @@ export default {
   },
 
   create(context) {
-    let servicesInterfaceMap = helpers.servicesData;
-    let serviceAliases = new Set([
-      ...Object.values(servicesInterfaceMap),
-      // This is defined only for Android/iOS, so most builds won't pick it up.
-      "geckoviewBridge",
-      // These are defined without interfaces and hence are not in the services map.
-      "cpmm",
-      "crashmanager",
-      "mm",
-      "ppmm",
-      // The new xulStore also does not have an interface.
-      "xulStore",
-    ]);
     return {
       MemberExpression(node) {
         if (node.computed || node.object.type !== "Identifier") {
@@ -84,7 +68,8 @@ export default {
         }
 
         let alias = mainNode.property.name;
-        if (!serviceAliases.has(alias)) {
+        const interfaces = interfacesByAlias.get(alias);
+        if (!interfaces) {
           return;
         }
 
@@ -96,17 +81,10 @@ export default {
           if (propertyName == "wrappedJSObject") {
             return;
           }
-          let interfaces = findInterfaceNames(alias);
-          if (!interfaces.length) {
-            return;
-          }
-
-          let checkedInterfaces = [];
           for (let item of interfaces) {
             if (isInInterface(item, propertyName)) {
               return;
             }
-            checkedInterfaces.push(item);
           }
           context.report({
             node,
@@ -114,7 +92,7 @@ export default {
             data: {
               alias,
               propertyName,
-              checkedInterfaces,
+              checkedInterfaces: interfaces,
             },
           });
         }
